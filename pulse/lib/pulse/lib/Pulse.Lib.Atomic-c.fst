@@ -43,23 +43,23 @@ module I32 = FStar.Int32
 module I64 = FStar.Int64
 module SZ = FStar.SizeT
 
-let is_atomic_base t =
-  t == bool \/
-  t == U8.t \/ t == U16.t \/ t == U32.t \/ t == U64.t \/
-  t == I8.t \/ t == I16.t \/ t == I32.t \/ t == I64.t \/
-  t == SZ.t
-let is_atomic_base_intro () = ()
+let atomic_base t = squash (hasEq t)
+let atomic_base_bool = ()
+let atomic_base_u8 = ()
+let atomic_base_u16 = ()
+let atomic_base_u32 = ()
+let atomic_base_u64 = ()
+let atomic_base_i8 = ()
+let atomic_base_i16 = ()
+let atomic_base_i32 = ()
+let atomic_base_i64 = ()
+let atomic_base_sizet = ()
 
-let is_atomic_uint t add_mod sub_mod logand logor logxor =
-  (t == U8.t /\ (forall (x y: t).
-     add_mod x y == U8.add_mod x y /\ sub_mod x y == U8.sub_mod x y /\ logand x y == U8.logand x y /\ logor x y == U8.logor x y /\ logxor x y == U8.logxor x y)) \/
-  (t == U16.t /\ (forall (x y: t).
-     add_mod x y == U16.add_mod x y /\ sub_mod x y == U16.sub_mod x y /\ logand x y == U16.logand x y /\ logor x y == U16.logor x y /\ logxor x y == U16.logxor x y)) \/
-  (t == U32.t /\ (forall (x y: t).
-     add_mod x y == U32.add_mod x y /\ sub_mod x y == U32.sub_mod x y /\ logand x y == U32.logand x y /\ logor x y == U32.logor x y /\ logxor x y == U32.logxor x y)) \/
-  (t == U64.t /\ (forall (x y: t).
-     add_mod x y == U64.add_mod x y /\ sub_mod x y == U64.sub_mod x y /\ logand x y == U64.logand x y /\ logor x y == U64.logor x y /\ logxor x y == U64.logxor x y))
-let is_atomic_uint_intro () = ()
+let atomic_uint_ok _ _ _ _ _ _ = unit
+let atomic_uint_ok_u8 = ()
+let atomic_uint_ok_u16 = ()
+let atomic_uint_ok_u32 = ()
+let atomic_uint_ok_u64 = ()
 
 
 [@@custard_extern "_Atomic({0})"; custard_c_header "Pulse_Lib_Atomic_runtime.h"]
@@ -178,7 +178,7 @@ fn compare_exchange_seq (#t: Type0) {| d: atomic_base t |} (r: atomic_ref t) (ex
 {
   unfold pts_to r v;
   let y = of_atomic R.(!r);
-  let _ : squash (hasEq t) = d.atomic_base_has_eq;
+  let _ : squash (hasEq t) = d;
   if (y = expected) {
     R.(r := to_atomic desired);
     fold pts_to r desired;

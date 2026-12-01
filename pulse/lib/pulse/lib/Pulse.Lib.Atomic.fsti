@@ -72,49 +72,34 @@ module SZ = FStar.SizeT
     64 bits, and [SizeT.t].  These are lock-free on all mainstream C targets
     and are compared by value (no padding bits).
 
-    The set is closed: [is_atomic_base] is abstract, and only holds of these
-    types. *)
-val is_atomic_base (t: Type0) : prop
+    [atomic_base t] is abstract and only inhabited by the instances below,
+    so the set is closed. *)
+[@@FStar.Tactics.Typeclasses.tcclass; erasable]
+val atomic_base (t: Type0) : Type0
 
-val is_atomic_base_intro (_: unit)
-  : Lemma (is_atomic_base bool /\
-           is_atomic_base U8.t /\ is_atomic_base U16.t /\
-           is_atomic_base U32.t /\ is_atomic_base U64.t /\
-           is_atomic_base I8.t /\ is_atomic_base I16.t /\
-           is_atomic_base I32.t /\ is_atomic_base I64.t /\
-           is_atomic_base SZ.t)
-
-[@@erasable]
-class atomic_base (t: Type0) = {
-  atomic_base_has_eq : squash (hasEq t);
-  atomic_base_ok : squash (is_atomic_base t);
-}
-
-let mk_atomic_base (t: eqtype) (_: squash (is_atomic_base t)) : atomic_base t =
-  { atomic_base_has_eq = (); atomic_base_ok = () }
-
-instance atomic_base_bool : atomic_base bool = is_atomic_base_intro (); mk_atomic_base bool ()
-instance atomic_base_u8   : atomic_base U8.t  = is_atomic_base_intro (); mk_atomic_base U8.t ()
-instance atomic_base_u16  : atomic_base U16.t = is_atomic_base_intro (); mk_atomic_base U16.t ()
-instance atomic_base_u32  : atomic_base U32.t = is_atomic_base_intro (); mk_atomic_base U32.t ()
-instance atomic_base_u64  : atomic_base U64.t = is_atomic_base_intro (); mk_atomic_base U64.t ()
-instance atomic_base_i8   : atomic_base I8.t  = is_atomic_base_intro (); mk_atomic_base I8.t ()
-instance atomic_base_i16  : atomic_base I16.t = is_atomic_base_intro (); mk_atomic_base I16.t ()
-instance atomic_base_i32  : atomic_base I32.t = is_atomic_base_intro (); mk_atomic_base I32.t ()
-instance atomic_base_i64  : atomic_base I64.t = is_atomic_base_intro (); mk_atomic_base I64.t ()
-instance atomic_base_sizet : atomic_base SZ.t = is_atomic_base_intro (); mk_atomic_base SZ.t ()
+instance val atomic_base_bool : atomic_base bool
+instance val atomic_base_u8   : atomic_base U8.t
+instance val atomic_base_u16  : atomic_base U16.t
+instance val atomic_base_u32  : atomic_base U32.t
+instance val atomic_base_u64  : atomic_base U64.t
+instance val atomic_base_i8   : atomic_base I8.t
+instance val atomic_base_i16  : atomic_base I16.t
+instance val atomic_base_i32  : atomic_base I32.t
+instance val atomic_base_i64  : atomic_base I64.t
+instance val atomic_base_sizet : atomic_base SZ.t
 
 (** The unsigned machine integers, which additionally support the
     read-modify-write arithmetic operations ([fetch_add], ...).  The methods
-    specify them, with wrap-around semantics.  Again, [is_atomic_uint] is
-    abstract, and only holds of the instances below. *)
-val is_atomic_uint (t: Type0) (add_mod sub_mod logand logor logxor: t -> t -> t) : prop
+    specify them, with wrap-around semantics.  [atomic_uint_ok] is abstract
+    and only inhabited for the instances below, so the set is closed and the
+    methods are the usual operations. *)
+[@@erasable]
+val atomic_uint_ok (t: Type0) (add_mod sub_mod logand logor logxor: t -> t -> t) : Type0
 
-val is_atomic_uint_intro (_: unit)
-  : Lemma (is_atomic_uint U8.t U8.add_mod U8.sub_mod U8.logand U8.logor U8.logxor /\
-           is_atomic_uint U16.t U16.add_mod U16.sub_mod U16.logand U16.logor U16.logxor /\
-           is_atomic_uint U32.t U32.add_mod U32.sub_mod U32.logand U32.logor U32.logxor /\
-           is_atomic_uint U64.t U64.add_mod U64.sub_mod U64.logand U64.logor U64.logxor)
+val atomic_uint_ok_u8 : atomic_uint_ok U8.t U8.add_mod U8.sub_mod U8.logand U8.logor U8.logxor
+val atomic_uint_ok_u16 : atomic_uint_ok U16.t U16.add_mod U16.sub_mod U16.logand U16.logor U16.logxor
+val atomic_uint_ok_u32 : atomic_uint_ok U32.t U32.add_mod U32.sub_mod U32.logand U32.logor U32.logxor
+val atomic_uint_ok_u64 : atomic_uint_ok U64.t U64.add_mod U64.sub_mod U64.logand U64.logor U64.logxor
 
 class atomic_uint (t: Type0) = {
   [@@@FStar.Tactics.Typeclasses.tcinstance]
@@ -125,32 +110,32 @@ class atomic_uint (t: Type0) = {
   logor : t -> t -> t;
   logxor : t -> t -> t;
   [@@@FStar.Tactics.Typeclasses.no_method]
-  atomic_uint_ok : squash (is_atomic_uint t add_mod sub_mod logand logor logxor);
+  uint_ok : atomic_uint_ok t add_mod sub_mod logand logor logxor;
 }
 
-instance atomic_uint_u8 : atomic_uint U8.t = is_atomic_uint_intro (); {
+instance atomic_uint_u8 : atomic_uint U8.t = {
   uint_base = atomic_base_u8;
   add_mod = U8.add_mod; sub_mod = U8.sub_mod;
   logand = U8.logand; logor = U8.logor; logxor = U8.logxor;
-  atomic_uint_ok = ();
+  uint_ok = atomic_uint_ok_u8;
 }
-instance atomic_uint_u16 : atomic_uint U16.t = is_atomic_uint_intro (); {
+instance atomic_uint_u16 : atomic_uint U16.t = {
   uint_base = atomic_base_u16;
   add_mod = U16.add_mod; sub_mod = U16.sub_mod;
   logand = U16.logand; logor = U16.logor; logxor = U16.logxor;
-  atomic_uint_ok = ();
+  uint_ok = atomic_uint_ok_u16;
 }
-instance atomic_uint_u32 : atomic_uint U32.t = is_atomic_uint_intro (); {
+instance atomic_uint_u32 : atomic_uint U32.t = {
   uint_base = atomic_base_u32;
   add_mod = U32.add_mod; sub_mod = U32.sub_mod;
   logand = U32.logand; logor = U32.logor; logxor = U32.logxor;
-  atomic_uint_ok = ();
+  uint_ok = atomic_uint_ok_u32;
 }
-instance atomic_uint_u64 : atomic_uint U64.t = is_atomic_uint_intro (); {
+instance atomic_uint_u64 : atomic_uint U64.t = {
   uint_base = atomic_base_u64;
   add_mod = U64.add_mod; sub_mod = U64.sub_mod;
   logand = U64.logand; logor = U64.logor; logxor = U64.logxor;
-  atomic_uint_ok = ();
+  uint_ok = atomic_uint_ok_u64;
 }
 
 (** {1 Atomic values}
