@@ -65,8 +65,8 @@ uint32_t AtomicTest_sub_u32(_Atomic(uint32_t) *r) {
   return Pulse_Lib_Atomic_fetch_sub__t(r, 1);
 }
 
-void AtomicTest_store_sizet(_Atomic(size_t) *r, size_t eta) {
-  Pulse_Lib_Atomic_store(r, eta);
+void AtomicTest_store_sizet(_Atomic(size_t) *r, size_t x) {
+  Pulse_Lib_Atomic_store(r, x);
 }
 
 bool AtomicTest_cas_i64(_Atomic(int64_t) *r) {
