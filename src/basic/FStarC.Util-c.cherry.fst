@@ -611,7 +611,7 @@ let byte_of_char c = U8.uint_to_t (int_of_char c % 256)
 
 (* U+FFFD if [n] is not a code point. *)
 let char_of_int n =
-  if (0 <= n && n < 0xd7ff) || (0xe000 <= n && n <= 0x10ffff)
+  if (0 <= n && n <= 0xd7ff) || (0xe000 <= n && n <= 0x10ffff)
   then FStar.Char.char_of_u32 (U32.uint_to_t n)
   else FStar.Char.char_of_u32 0xFFFDul
 
