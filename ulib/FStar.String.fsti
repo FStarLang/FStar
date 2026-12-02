@@ -25,12 +25,6 @@ open FStar.List.Tot
 
    2. All the total functions, plus two functions in the ML effect,
       have native OCaml implementations in FStar_String.ml
-
-   These functions are, however, not suitable for use in Low* code,
-   since many of them incur implicit allocations that must be garbage
-   collected.
-
-   For strings in Low*, see LowStar.String, LowStar.Literal etc.
 *)
 
 type char = FStar.Char.char

@@ -2,6 +2,7 @@ module Bug2557
 
 // 0x0000 - 0xD799 are valid characters
 let _ = Char.char_of_int 0xD799
+let _ = Char.char_of_int 0xD7FF
 
 // 0xD800 - 0xDFFF are invalid characters (reserved for UTF-16 encoding)
 [@@expect_failure]
