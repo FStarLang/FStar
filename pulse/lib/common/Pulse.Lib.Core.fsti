@@ -221,7 +221,7 @@ val add_already_there (i:iname) (is:inames)
 //  Since it is not a thunked Dv computation, `stt` is not in Type0.
 ////////////////////////////////////////////////////////////////////
 [@@extract_as_impure_effect]
-val stt (a:Type u#a) (pre:slprop) (post:a -> slprop) : Type u#(max 4 a)
+val stt ([@@@strictly_positive] a:Type u#a) (pre:slprop) ([@@@strictly_positive] post:a -> slprop) : Type u#(max 4 a)
 
 val return_stt_noeq
     (#a:Type u#a)
@@ -272,7 +272,7 @@ val conv_stt (#a:Type u#a)
 //  surface syntax `divergent fn` produces `stt_div`.
 ////////////////////////////////////////////////////////////////////
 [@@extract_as_impure_effect]
-val stt_div (a:Type u#a) (pre:slprop) (post:a -> slprop) : Type0
+val stt_div ([@@@strictly_positive] a:Type u#a) (pre:slprop) ([@@@strictly_positive] post:a -> slprop) : Type0
 
 val return_stt_div_noeq
     (#a:Type u#a)

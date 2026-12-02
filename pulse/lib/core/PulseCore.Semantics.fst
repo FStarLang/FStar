@@ -211,7 +211,7 @@ and res (#st:state u#s) (d:bool)
       res d a q frame s0
 
 (** [m #st d a pre post]: the computation type, with the usual argument order *)
-let m (#st:state u#s) (d:bool) (a:Type u#a) (pre:st.pred) (post:post st a)
+let m (#st:state u#s) (d:bool) ([@@@strictly_positive] a:Type u#a) (pre:st.pred) ([@@@strictly_positive] post:post st a)
 : Type u#(max s a)
 = tree #st d a post pre
 

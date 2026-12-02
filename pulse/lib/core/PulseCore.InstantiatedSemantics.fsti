@@ -74,9 +74,9 @@ val slprop_equiv_exists
 (* Total computations: when run in a state satisfying [pre] (and with
    enough budget), they always terminate, returning [x:a] in a state
    satisfying [post x]. *)
-val stt (a:Type u#a) 
+val stt ([@@@strictly_positive] a:Type u#a) 
         (pre:slprop)
-        (post:a -> slprop)
+        ([@@@strictly_positive] post:a -> slprop)
 : Type u#(max 4 a)
 
 val return (#a:Type u#a) (x:a) (p:a -> slprop)
@@ -122,9 +122,9 @@ val sub (#a:Type u#a)
 (* Possibly divergent computations: when run in a state satisfying [pre],
    they may loop forever, but if they return [x:a], the final state
    satisfies [post x]. *)
-val stt_div (a:Type u#a) 
+val stt_div ([@@@strictly_positive] a:Type u#a) 
         (pre:slprop)
-        (post:a -> slprop)
+        ([@@@strictly_positive] post:a -> slprop)
 : Type0
 
 val return_div (#a:Type u#a) (x:a) (p:a -> slprop)

@@ -67,3 +67,13 @@ fn open_in_div (i:iname) (p:slprop)
 let stt_is_not_small : Type0 = unit -> stt unit emp (fun _ -> emp)
 
 let stt_div_is_small : Type0 = unit -> stt_div unit emp (fun _ -> emp)
+
+(* stt and stt_div are strictly positive in their result type and
+   postcondition, so they can appear in recursive types. *)
+noeq type proc : Type u#4 = | P : stt proc emp (fun _ -> emp) -> proc
+noeq type proc_div : Type0 = | PD : stt_div proc_div emp (fun _ -> emp) -> proc_div
+noeq type proc_post : Type u#4 = | PP : stt unit emp (fun _ -> emp) -> stt proc_post emp (fun (x:proc_post) -> emp) -> proc_post
+
+(* ... but not in their precondition. *)
+[@@expect_failure [3]]
+noeq type bad_pre : Type u#4 = | B : stt unit (pure (forall (x:bad_pre -> bool). True)) (fun _ -> emp) -> bad_pre

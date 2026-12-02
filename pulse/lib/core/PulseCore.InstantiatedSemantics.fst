@@ -84,9 +84,9 @@ let slprop_equiv_exists
 
 (* The type of total computations: a grade-false (well-founded) action tree.
    It is not lowered to Type0, since its semantics does not rely on divergence. *)
-let stt (a:Type u#a) 
+let stt ([@@@strictly_positive] a:Type u#a) 
         (pre:slprop)
-        (post:a -> slprop)
+        ([@@@strictly_positive] post:a -> slprop)
 : Type u#(max 4 a)
 = Sem.m u#4 u#a #state false a pre (F.on_dom a post)
 
@@ -138,9 +138,9 @@ let sub (#a:Type u#a)
 (* The type of possibly divergent computations: a grade-true action tree,
    lowered to Type0 by thunking it in Dv *)
 let lower (t:Type u#a) : Type0 = unit -> Dv t
-let stt_div (a:Type u#a) 
+let stt_div ([@@@strictly_positive] a:Type u#a) 
         (pre:slprop)
-        (post:a -> slprop)
+        ([@@@strictly_positive] post:a -> slprop)
 : Type0
 = lower (Sem.m u#4 u#a #state true a pre (F.on_dom a post))
 
