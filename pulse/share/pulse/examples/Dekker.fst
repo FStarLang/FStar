@@ -71,6 +71,8 @@ preserves
 requires
   (ra |-> Frac 0.5R false) **        //if a is initially false
   (exists* (ua:bool). ga |-> Frac 0.5R ua)  //and with ga
+requires later_credit 1
+requires later_credit 1
 returns b:bool
 ensures
   (ra |-> Frac 0.5R true) **  //a is true

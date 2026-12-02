@@ -168,7 +168,7 @@ atomic fn link_opened (#cells:N.arena) (q:Q.queue cells) (p:U32.t -> slprop)
   ok
 }
 
-(** Fund both openings and combine them through Actions.with_update.
+(** Spend caller-supplied credits for both openings, combined through Actions.with_update.
 The client-open mask must exclude q.name; otherwise the implementation
 invariant could be opened twice. Failure still spends this attempt's credits. *)
 fn try_link (#cells:N.arena) (q:Q.queue cells) (p:U32.t -> slprop)
@@ -177,11 +177,11 @@ fn try_link (#cells:N.arena) (q:Q.queue cells) (p:U32.t -> slprop)
   preserves Q.is_queue q p
   requires update q n inner credits phi ** N.ticket cells n ** p (N.value cells n) **
     Q.observed q false tail
+  requires later_credit credits
+  requires later_credit 1
   returns ok:bool
   ensures attempt_post q p tail n inner credits phi ok
 {
-  later_credit_buy credits;
-  later_credit_buy 1;
   fold resources q p tail n;
   unfold update;
   slprop_equivs ();
@@ -202,14 +202,19 @@ divergent fn rec enqueue (#cells:N.arena) (q:Q.queue cells) (p:U32.t -> slprop)
   requires update q n inner credits phi ** N.ticket cells n ** p (N.value cells n)
   ensures phi ()
 {
+  later_credit_buy 1;
   let tail = Q.read_pointer q p false;
+  later_credit_buy 1;
   let next = Q.read_successor q p tail;
   if (next = N.null) {
     rewrite (if next == N.null then Q.observed q false tail else Q.edge q tail next)
       as Q.observed q false tail;
+    later_credit_buy credits;
+    later_credit_buy 1;
     let ok = try_link q p tail n inner credits phi;
     unfold attempt_post;
     if ok {
+      later_credit_buy 1;
       let _ = Q.help_tail q p tail n;
     } else {
       enqueue q p n inner credits phi;
@@ -217,6 +222,7 @@ divergent fn rec enqueue (#cells:N.arena) (q:Q.queue cells) (p:U32.t -> slprop)
   } else {
     rewrite (if next == N.null then Q.observed q false tail else Q.edge q tail next)
       as Q.edge q tail next;
+    later_credit_buy 1;
     let _ = Q.help_tail q p tail next;
     enqueue q p n inner credits phi;
   }

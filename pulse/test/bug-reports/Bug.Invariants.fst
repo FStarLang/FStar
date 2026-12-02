@@ -89,6 +89,7 @@ fn return_with_invariant
       (p:slprop)
       (i:iname)
 preserves inv i p
+requires later_credit 1
 returns x:bool
 {
     with_invariants bool emp_inames i p emp (fun _ -> emp) fn _ {
@@ -102,6 +103,7 @@ fn return_with_invariant2
       (x:A.atomic_ref U32.t)
       (i:iname)
 preserves inv i (pts_to x 1ul)
+requires later_credit 1
 returns _:U32.t
 {
     with_invariants U32.t emp_inames i (pts_to x 1ul) emp (fun _ -> emp) fn _ {
@@ -113,6 +115,7 @@ returns _:U32.t
 
 fn test_invariant_annot (x:A.atomic_ref U32.t) (i:iname) (y:ref U32.t)
 preserves inv i (pts_to x 0ul)
+requires later_credit 1
 requires pts_to y 'w
 ensures pts_to y 0ul
 {

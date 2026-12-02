@@ -14,13 +14,13 @@ val incr_atomic_box (r:B.box int) (#n:erased int)
         (fun i -> B.pts_to r i ** pure (i == n + 1))
 
 inline_for_extraction
-let next_f (inv: perm -> int -> slprop) =    p:perm -> i:erased int -> stt int (inv p i) (fun j -> inv p j ** pure (i < j))
+let next_f (inv: perm -> int -> slprop) =    p:perm -> i:erased int -> stt int (inv p i ** later_credit 1) (fun j -> inv p j ** pure (i < j))
 inline_for_extraction
 let share_f (inv: perm -> int -> slprop) =   p:perm -> i:erased int -> stt_ghost unit emp_inames (inv p i) (fun y -> inv (p /. 2.0R) i ** inv (p /. 2.0R) i)
 inline_for_extraction
 let gather_f (inv: perm -> int -> slprop) =  p:perm -> q:perm -> i:erased int -> j:erased int -> stt_ghost unit emp_inames (inv p i ** inv q j) (fun y -> inv (p +. q) i)
 inline_for_extraction
-let destroy_f (inv: perm -> int -> slprop) = i:erased int -> stt unit (inv 1.0R i) (fun _ -> emp)
+let destroy_f (inv: perm -> int -> slprop) = i:erased int -> stt unit (inv 1.0R i ** later_credit 1) (fun _ -> emp)
 
 noeq
 type ctr = {
@@ -99,7 +99,6 @@ ensures c.inv 1.0R 0
     };
 
     fn destroy (#_: unit) : destroy_f inv = i {
-        later_credit_buy 1;
         CI.cancel ii;
         unfold inv_core;
         B.free x;
@@ -114,6 +113,8 @@ ensures c.inv 1.0R 0
 
 fn do_something (c:ctr) #p (#i:erased int) (_:unit)
 requires c.inv p i
+requires later_credit 1
+requires later_credit 1
 ensures exists* j. c.inv p j
 { 
     let v1 = next c;
@@ -126,8 +127,13 @@ fn test_counter ()
 {
     let c = new_counter ();
     share c;
+    later_credit_buy 1;
+    later_credit_buy 1;
+    later_credit_buy 1;
+    later_credit_buy 1;
     par (do_something c #(1.0R/.2.0R) #0) (do_something c #(1.0R/.2.0R) #0);
     gather c;
     rewrite each (1.0R /. 2.0R +. 1.0R /. 2.0R) as 1.0R;
+    later_credit_buy 1;
     destroy c
 }

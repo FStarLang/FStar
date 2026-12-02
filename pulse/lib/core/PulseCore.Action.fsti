@@ -179,8 +179,10 @@ val later_elim (p:slprop)
 val implies_elim (p:slprop) (q:slprop { implies p q })
 : act unit Ghost emp_inames p (fun _ -> q)
 
+(* Buying a later credit consumes budget, so it is only available
+   to possibly divergent computations *)
 val buy1 ()
-: stt unit emp (fun _ -> later_credit 1)
+: stt_div unit emp (fun _ -> later_credit 1)
 
 ////////////////////////////////////////////////////////////////////////
 // References
@@ -445,5 +447,11 @@ val impersonate #a #r #is #pre #post l (k: act a r is pre post) :
 val impersonate_stt #a #pre #post (l: loc_id) (k: stt a pre post) :
     stt a (Sep.on l pre) (fun x -> Sep.on l (post x))
 
+val impersonate_stt_div #a #pre #post (l: loc_id) (k: stt_div a pre post) :
+    stt_div a (Sep.on l pre) (fun x -> Sep.on l (post x))
+
 val fork #p0 (l l': loc_id) (f0:stt unit (loc l' ** on l p0) (fun _ -> emp)) :
     stt unit (loc l ** p0) (fun _ -> emp)
+
+val fork_div #p0 (l l': loc_id) (f0:stt_div unit (loc l' ** on l p0) (fun _ -> emp)) :
+    stt_div unit (loc l ** p0) (fun _ -> emp)

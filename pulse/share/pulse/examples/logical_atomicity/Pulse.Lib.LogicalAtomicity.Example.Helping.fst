@@ -92,11 +92,13 @@ divergent fn claim (#p:perm)
     B.(status := Running);
     fold content r inner credits phi Running v;
     fold body status result ticket r inner credits phi;
+    later_credit_buy 1;
     L.release lock;
     fold cond true (request r inner credits phi ** G.pts_to ticket #0.5R Running) emp;
     true
   } else {
     fold body status result ticket r inner credits phi;
+    later_credit_buy 1;
     L.release lock;
     fold cond false (request r inner credits phi ** G.pts_to ticket #0.5R Running) emp;
     false
@@ -123,6 +125,7 @@ divergent fn complete (#p:perm)
   B.(result := old);
   fold content r inner credits phi Done old;
   fold body status result ticket r inner credits phi;
+  later_credit_buy 1;
   L.release lock;
 }
 
@@ -166,10 +169,12 @@ divergent fn rec await (#p:perm)
     B.(status := Taken);
     fold content r inner credits phi Taken old;
     fold body status result ticket r inner credits phi;
+    later_credit_buy 1;
     L.release lock;
     old
   } else {
     fold body status result ticket r inner credits phi;
+    later_credit_buy 1;
     L.release lock;
     await lock status result ticket r inner credits phi
   }
@@ -280,6 +285,7 @@ divergent fn two_helpers ()
   G.free ticket;
   B.free status;
   B.free result;
+  later_credit_buy 1;
   L.free lock;
   rewrite phi old as delivered g payload old;
   unfold delivered g payload old;

@@ -81,6 +81,7 @@ ensures p
 //acquire_body$
 {
   unfold lock_alive;
+  later_credit_buy 1;
   let b = 
     with_invariants bool emp_inames l.i (lock_inv l.r p)
       emp (fun b -> maybe b p) fn _ {
@@ -112,6 +113,7 @@ ensures p
 fn release (#p:slprop) (l:lock)
 preserves lock_alive l p
 requires p
+requires later_credit 1
 {
   unfold lock_alive;
   with_invariants unit emp_inames l.i (lock_inv l.r p) p (fun _ -> emp) fn _ {

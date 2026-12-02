@@ -39,6 +39,7 @@ ensures R.pts_to x #0.5R ('i + 1)
     x := (v + 1);
     R.share x;
     with p _v. rewrite (R.pts_to x #p _v) as (R.pts_to x #0.5R _v);
+    later_credit_buy 1;
     L.release l;
     with p _v. rewrite (R.pts_to x #p _v) as (R.pts_to x #0.5R _v);
 }
@@ -69,6 +70,7 @@ ensures qpred ('i + 1)
     x := (!x + 1);
     R.share x;
     f vx;
+    later_credit_buy 1;
     L.release l;
 }
 
@@ -93,6 +95,7 @@ ensures qpred ('i + 1)
     let vx = !x;
     x := vx + 1;
     f vx 'i;
+    later_credit_buy 1;
     L.release l;
 }
 
@@ -172,6 +175,7 @@ ensures pts_to x ('i + 2)
     with _p _v. rewrite (pts_to right #_p _v) as (pts_to right _v);
     GR.free left;
     GR.free right;
+    later_credit_buy 1;
     L.free lock
 }
 
@@ -195,6 +199,7 @@ fn atomic_increment_f2
                   (fun _ -> pred (v + 1) ** qpred (vq + 1) ** pts_to x (v + 1))))
 preserves inv l (pts_to_refine x pred)
 requires qpred 'i
+requires later_credit 1
 ensures qpred ('i + 1)
 {
   with_invariants unit emp_inames l (pts_to_refine x pred) (qpred 'i) (fun _ -> qpred ('i + 1))
@@ -222,6 +227,7 @@ requires
   (forall* v vq.
      (pred v ** qpred vq ** pts_to x (v + 1)) @==>
      (pred (v + 1) ** qpred (vq + 1) ** pts_to x (v + 1)))
+requires later_credit 1
 ensures inv l (pts_to_refine x pred)
 ensures qpred ('i + 1)
 {
@@ -260,6 +266,7 @@ requires
   qpred 'i **
   (invp @==> (exists* v. pts_to x v ** pred v)) ** 
   ((exists* v. pts_to x v ** pred v) @==> invp)
+requires later_credit 1
 ensures inv l invp
 ensures qpred ('i + 1)
 {
@@ -317,6 +324,7 @@ ensures qpred ('i + 1)
 {
   fn read ()
   preserves inv l invp
+  requires later_credit 1
   returns v:int
   {
     with_invariants int emp_inames l invp emp (fun _ -> emp) fn _ {
@@ -334,7 +342,9 @@ ensures qpred ('i + 1)
     ensures (observe qpred == 'i + 1)
   {
     with j. rewrite qpred j as qpred 'i;
+    later_credit_buy 1;
     let v = read ();
+    later_credit_buy 1;
     let next = 
       with_invariants bool emp_inames l invp
         (qpred 'i)
@@ -381,6 +391,7 @@ fn atomic_increment_f6
 preserves inv (C.iname_of c) (C.cinv_vp c (exists* v. pts_to x v ** pred v))
 requires qpred 'i
 preserves C.active c p
+requires later_credit 1
 ensures qpred ('i + 1)
 {
   with_invariants unit emp_inames (C.iname_of c) (C.cinv_vp c (exists* v. pts_to x v ** pred v))
@@ -450,15 +461,18 @@ ensures pts_to x ('i + 2)
 
     C.share c;
     with pred. assert (inv (C.iname_of c) (C.cinv_vp c (exists* v. pts_to x v ** pred v)));
-
+    later_credit_buy 1;
+    later_credit_buy 1;
     par
       #(requires pts_to left #0.5R 0 **
+            later_credit 1 **
             C.active c 0.5R **
             inv (C.iname_of c) (C.cinv_vp c (exists* v. pts_to x v ** pred v)))
       #(ensures  pts_to left #0.5R 1 **
             C.active c 0.5R **
             inv (C.iname_of c) (C.cinv_vp c (exists* v. pts_to x v ** pred v)))
       #(requires pts_to right #0.5R 0 **
+            later_credit 1 **
             C.active c 0.5R **
             inv (C.iname_of c) (C.cinv_vp c (exists* v. pts_to x v ** pred v)))
       #(ensures pts_to right #0.5R 1 **

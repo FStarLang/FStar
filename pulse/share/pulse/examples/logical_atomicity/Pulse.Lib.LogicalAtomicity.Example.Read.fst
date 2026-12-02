@@ -69,13 +69,13 @@ let read_attempt r inner phi
             M.finish_gaction v (fun v -> phi v)
               (A.commit emp_inames inner (alpha r) (update r inner phi) (beta r) (fun n _ -> phi n) v v))))
 
-(** Public read wrapper supplies the one opening credit required by its AU. *)
+(** Public read wrapper; the caller supplies the one opening credit required by its AU. *)
 fn read (r:AT.atomic_box U32.t) inner phi
   requires update r inner phi
+  requires later_credit 1
   returns v:U32.t
   ensures phi v
 {
-  later_credit_buy 1;
   let v = read_attempt r inner phi;
   v
 }
@@ -88,6 +88,7 @@ let observed g n = G.pts_to g #0.5R 37ul ** pure (n == 37ul)
 (** A usable client theorem: the result is 37, not merely some UInt32.
 The private ghost half rules out any other value at commitment. *)
 fn client ()
+  requires later_credit 1
   returns result:(AT.atomic_box U32.t & U32.t)
   ensures exists* i g.
     inv i (T.payload (alpha (fst result)) (residual g)) **

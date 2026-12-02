@@ -144,18 +144,18 @@ atomic fn read_opened (#cells:N.arena) (q:Q.queue cells) (p:U32.t -> slprop)
   next
 }
 
-(** Supply fresh AU and implementation credits for the potentially
+(** Consume caller-supplied AU and implementation credits for the potentially
 linearizing load, enforcing disjoint client/implementation invariant masks. *)
 fn read_head_successor (#cells:N.arena) (q:Q.queue cells) (p:U32.t -> slprop)
   (head:N.id cells) (inner:inames { not (mem_inv inner q.Q.name) })
   (credits:nat) (phi:option U32.t -> slprop)
   preserves Q.is_queue q p
   requires update q p inner credits phi ** Q.observed q true head
+  requires later_credit credits
+  requires later_credit 1
   returns next:Q.pointer cells
   ensures read_post q p head inner credits phi next
 {
-  later_credit_buy credits;
-  later_credit_buy 1;
   fold read_resources q p head;
   unfold update;
   slprop_equivs ();
@@ -248,17 +248,17 @@ atomic fn cas_opened (#cells:N.arena) (q:Q.queue cells) (p:U32.t -> slprop)
   ok
 }
 
-(** Fund and execute one head-CAS attempt, with no credit refund on abort. *)
+(** Execute one caller-funded head-CAS attempt, with no credit refund on abort. *)
 fn try_advance (#cells:N.arena) (q:Q.queue cells) (p:U32.t -> slprop)
   (head next:N.id cells) (inner:inames { not (mem_inv inner q.Q.name) })
   (credits:nat) (phi:option U32.t -> slprop)
   preserves Q.is_queue q p
   requires update q p inner credits phi ** Q.ahead q head next
+  requires later_credit credits
+  requires later_credit 1
   returns ok:bool
   ensures cas_post q p next inner credits phi ok
 {
-  later_credit_buy credits;
-  later_credit_buy 1;
   fold cas_resources q p head next;
   unfold update;
   slprop_equivs ();
@@ -278,7 +278,10 @@ divergent fn rec dequeue (#cells:N.arena) (q:Q.queue cells) (p:U32.t -> slprop)
   returns result:option U32.t
   ensures phi result
 {
+  later_credit_buy 1;
   let head = Q.read_pointer q p true;
+  later_credit_buy credits;
+  later_credit_buy 1;
   let next = read_head_successor q p head inner credits phi;
   unfold read_post q p head inner credits phi next;
   if (next = N.null) {
@@ -288,8 +291,11 @@ divergent fn rec dequeue (#cells:N.arena) (q:Q.queue cells) (p:U32.t -> slprop)
   } else {
     rewrite (if next == N.null then phi None else update q p inner credits phi ** Q.edge q head next)
       as (update q p inner credits phi ** Q.edge q head next);
+    later_credit_buy 1;
     let ready = Q.tail_ahead q p head next;
     if ready {
+      later_credit_buy credits;
+      later_credit_buy 1;
       let ok = try_advance q p head next inner credits phi;
       unfold cas_post q p next inner credits phi ok;
       if ok {
@@ -298,6 +304,7 @@ divergent fn rec dequeue (#cells:N.arena) (q:Q.queue cells) (p:U32.t -> slprop)
         dequeue q p inner credits phi
       }
     } else {
+      later_credit_buy 1;
       let _ = Q.help_tail q p head next;
       dequeue q p inner credits phi
     }

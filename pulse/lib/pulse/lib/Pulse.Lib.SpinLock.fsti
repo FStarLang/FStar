@@ -45,6 +45,7 @@ fn rec acquire (#v:slprop) (#p:perm) (l:lock)
   ensures lock_acquired l
 
 fn release (#v:slprop) (#p:perm) (l:lock)
+  requires later_credit 1
   preserves lock_alive l #p v
   requires lock_acquired l
   requires v
@@ -65,6 +66,7 @@ fn gather (#v:slprop) (#p1 #p2 :perm) (l:lock)
 fn free (#v:slprop) (l:lock)
   requires lock_alive l #1.0R v
   requires lock_acquired l
+  requires later_credit 1
 
 (* A given lock is associated to a single slprop, roughly.
 I'm not sure if we can prove v1 == v2 here. *)

@@ -14,6 +14,7 @@ divergent fn test (m:mutex int)
   preserves mutex_live m p
 {
   let r = lock m;
+  later_credit_buy 1;
   unlock m r;
   ()
 }
@@ -26,6 +27,7 @@ divergent fn test2 (m:mutex int)
   let r = lock m;
   assert (mutex_live m p ** belongs_to r m ** (exists* (x:int). pts_to r x ** p x));
   with x. assert (mutex_live m p ** p x);
+  later_credit_buy 1;
   unlock m r;
   ()
 }
@@ -36,6 +38,7 @@ divergent fn test3 (m:mutex int)
   preserves mutex_live m p
 {
   let r = lock m;
+  later_credit_buy 1;
   unlock m r;
   ()
 }

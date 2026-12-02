@@ -71,10 +71,13 @@ val slprop_equiv_exists
     (_:squash (forall x. slprop_equiv (p x) (q x)))
 : slprop_equiv (op_exists_Star p) (op_exists_Star q)
 
+(* Total computations: when run in a state satisfying [pre] (and with
+   enough budget), they always terminate, returning [x:a] in a state
+   satisfying [post x]. *)
 val stt (a:Type u#a) 
         (pre:slprop)
         (post:a -> slprop)
-: Type0
+: Type u#(max 4 a)
 
 val return (#a:Type u#a) (x:a) (p:a -> slprop)
 : stt a (p x) p
@@ -116,8 +119,59 @@ val sub (#a:Type u#a)
         (e:stt a pre1 post1)
 : stt a pre2 post2
 
+(* Possibly divergent computations: when run in a state satisfying [pre],
+   they may loop forever, but if they return [x:a], the final state
+   satisfies [post x]. *)
+val stt_div (a:Type u#a) 
+        (pre:slprop)
+        (post:a -> slprop)
+: Type0
+
+val return_div (#a:Type u#a) (x:a) (p:a -> slprop)
+: stt_div a (p x) p
+
+val bind_div
+    (#a:Type u#a) (#b:Type u#b)
+    (#pre1:slprop) (#post1:a -> slprop) (#post2:b -> slprop)
+    (e1:stt_div a pre1 post1)
+    (e2:(x:a -> stt_div b (post1 x) post2))
+: stt_div b pre1 post2
+
+val frame_div
+  (#a:Type u#a)
+  (#pre:slprop) (#post:a -> slprop)
+  (frame:slprop)
+  (e:stt_div a pre post)
+: stt_div a (pre ** frame) (fun x -> post x ** frame)
+
+val conv_div (#a:Type u#a)
+         (pre1:slprop)
+         (pre2:slprop)
+         (post1:a -> slprop)
+         (post2:a -> slprop)
+         (pf1:slprop_equiv pre1 pre2)
+         (pf2:slprop_post_equiv post1 post2)
+: Lemma (stt_div a pre1 post1 == stt_div a pre2 post2)
+
+val sub_div (#a:Type u#a)
+        (#pre1:slprop)
+        (pre2:slprop)
+        (#post1:a -> slprop)
+        (post2:a -> slprop)
+        (pf1:slprop_equiv pre1 pre2)
+        (pf2:slprop_post_equiv post1 post2)
+        (e:stt_div a pre1 post1)
+: stt_div a pre2 post2
+
+val lift_div (#a:Type u#a) (#pre:slprop) (#post:a -> slprop)
+             (e:stt a pre post)
+: stt_div a pre post
+
 val fork #p0 (f0:stt unit p0 (fun _ -> emp))
 : stt unit p0 (fun _ -> emp)
 
-val hide_div #a #pre #post (f:unit -> Dv (stt a pre post))
-: stt a pre post
+val fork_div #p0 (f0:stt_div unit p0 (fun _ -> emp))
+: stt_div unit p0 (fun _ -> emp)
+
+val hide_div #a #pre #post (f:unit -> Dv (stt_div a pre post))
+: stt_div a pre post

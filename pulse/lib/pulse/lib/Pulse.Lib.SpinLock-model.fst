@@ -86,6 +86,7 @@ fn rec acquire (#v:slprop) (#p:perm) (l:lock)
   ensures lock_acquired l
 {
   unfold (lock_alive l #p v);
+  later_credit_buy 1;
   let b =
     with_invariants bool emp_inames (CInv.iname_of l.i) (cinv_vp l.i (lock_inv l.r l.gr v))
         (active l.i p)
@@ -140,6 +141,7 @@ fn rec acquire (#v:slprop) (#p:perm) (l:lock)
 
 
 fn release (#v:slprop) (#p:perm) (l:lock)
+  requires later_credit 1
   preserves lock_alive l #p v
   requires lock_acquired l
   requires v
@@ -200,10 +202,10 @@ fn gather (#v:slprop) (#p1 #p2 :perm) (l:lock)
 fn free (#v:slprop) (l:lock)
   requires lock_alive l #1.0R v
   requires lock_acquired l
+  requires later_credit 1
 {
   unfold (lock_alive l #1.0R v);
   unfold (lock_acquired l);
-  later_credit_buy 1;
   cancel l.i;
   unfold (lock_inv l.r l.gr v);
   unfold (lock_inv_aux l.r l.gr v); with i. _;

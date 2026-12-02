@@ -220,9 +220,9 @@ fn with_invariants u#a (a: Type u#a)
     (k: unit -> stt_atomic a #Observable is (pre ** p) (fun x -> post x ** p))
   requires inv i p
   requires pre
+  requires later_credit 1
   returns x:a
   ensures post x
 {
-  later_credit_buy 1;
   with_invariants_a a is i p pre post k
 }

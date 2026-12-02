@@ -34,6 +34,7 @@ fn par (#preL: slprop) #postL #preR #postR
   let c = create postL #_;
   fork' (preL ** send c postL) fn _ {
     f ();
+    later_credit_buy 1;
     signal c #postL;
   };
   g ();
@@ -55,6 +56,7 @@ divergent fn par_div (#preL: slprop) #postL #preR #postR
   let c = create postL #_;
   fork' (preL ** send c postL) fn _ {
     f ();
+    later_credit_buy 1;
     signal c #postL;
   };
   g ();

@@ -500,6 +500,7 @@ fn weaken_single_entry
 /// Try to acquire reader: CAS counter from expected to expected+1
 fn try_acquire_reader_at (#pred : perm -> slprop) {| fractional pred |} (#perm_lock:perm) (l : rwlock pred) 
                          (expected : (n:U32.t{U32.v n <= U32.v max_readers}))
+  requires later_credit 1
   preserves is_rwlock l #perm_lock
   returns result : option perm
   ensures (match result with Some f -> reader_token l f | None -> emp)
@@ -626,6 +627,7 @@ fn try_acquire_reader_at (#pred : perm -> slprop) {| fractional pred |} (#perm_l
 
 /// Read the current counter value
 fn read_counter (#pred : perm -> slprop) {| fractional pred |} (#perm_lock:perm) (l : rwlock pred)
+  requires later_credit 1
   preserves is_rwlock l #perm_lock
   returns n : U32.t
 {
@@ -658,6 +660,7 @@ fn read_counter (#pred : perm -> slprop) {| fractional pred |} (#perm_lock:perm)
 /// Read the current counter value while holding a reader token
 /// Proves that the counter is > 0 and < writer_sentinel
 fn read_counter_for_release (#pred : perm -> slprop) {| fractional pred |} (#perm_lock:perm) (l : rwlock pred) (#f:perm)
+  requires later_credit 1
   preserves is_rwlock l #perm_lock
   preserves reader_token l f
   returns n : (v:U32.t{U32.v v > 0 /\ U32.v v < U32.v writer_sentinel})
@@ -739,6 +742,7 @@ fn rec acquire_reader (#pred : perm -> slprop) {| fractional pred |} (#perm_lock
   ensures pred f
 {
   // Read current counter value through the invariant
+  later_credit_buy 1;
   let current = read_counter l;
   
   // Check if we can try to acquire (not writer-held, not at max)
@@ -754,6 +758,7 @@ fn rec acquire_reader (#pred : perm -> slprop) {| fractional pred |} (#perm_lock
       acquire_reader l
     } else {
       // Try to CAS from current to current+1
+      later_credit_buy 1;
       let result = try_acquire_reader_at l current;
       match result {
         Some f -> { 
@@ -773,6 +778,7 @@ fn rec acquire_reader (#pred : perm -> slprop) {| fractional pred |} (#perm_lock
 /// Try to release reader with expected count
 fn try_release_reader_at (#pred : perm -> slprop) {| fractional pred |} (#perm_lock:perm) (l : rwlock pred) (#f:perm)
                          (expected : (n:U32.t{U32.v n > 0 /\ U32.v n < U32.v writer_sentinel}))
+  requires later_credit 1
   preserves is_rwlock l #perm_lock
   requires reader_token l f
   returns b : bool
@@ -943,10 +949,12 @@ fn rec release_reader (#pred : perm -> slprop) {| fractional pred |} (#perm_lock
   fold (reader_token l f);
   
   // Read current counter value - proves counter is valid since we hold reader_token
+  later_credit_buy 1;
   let current = read_counter_for_release l;
   
   // current is guaranteed to be > 0 and < writer_sentinel by read_counter_for_release
   // Try to CAS from current to current-1
+  later_credit_buy 1;
   let success = try_release_reader_at l current;
   if success {
     elim_cond_true success _ _;
@@ -971,6 +979,7 @@ fn rec acquire_writer (#pred : perm -> slprop) {| fractional pred |} (#perm_lock
 {
   unfold (is_rwlock l #perm_lock);
   
+  later_credit_buy 1;
   let result =
     with_invariants bool emp_inames (CInv.iname_of l.cinv)
         (cinv_vp l.cinv (rwlock_inv pred l.counter l.ghost_counter l.perm_table))
@@ -1057,6 +1066,7 @@ fn rec acquire_writer (#pred : perm -> slprop) {| fractional pred |} (#perm_lock
 
 /// Release writer: set counter back to 0
 fn release_writer (#pred : perm -> slprop) {| fractional pred |} (#perm_lock:perm) (l : rwlock pred)
+  requires later_credit 1
   preserves is_rwlock l #perm_lock
   requires writer_token l
   requires pred 1.0R
@@ -1115,7 +1125,9 @@ fn release_writer (#pred : perm -> slprop) {| fractional pred |} (#perm_lock:per
 
 /// Try to free the lock if it is not acquired (counter = 0)
 fn try_free (#pred : perm -> slprop) {| fractional pred |} (l : rwlock pred)
+  requires later_credit 1
   requires is_rwlock l #1.0R
+  requires later_credit 1
   returns b:bool
   ensures cond b (pred 1.0R) (is_rwlock l #1.0R)
 {
@@ -1189,8 +1201,6 @@ fn try_free (#pred : perm -> slprop) {| fractional pred |} (l : rwlock pred)
   if result {
     elim_cond_true result _ _;
     
-    // Buy a later credit for cancel
-    later_credit_buy 1;
     
     // Cancel the invariant and free the lock
     CInv.cancel l.cinv;
@@ -1224,6 +1234,7 @@ fn try_free (#pred : perm -> slprop) {| fractional pred |} (l : rwlock pred)
     elim_cond_false result _ _;
     fold (is_rwlock l #1.0R);
     fold (cond false (pred 1.0R) (is_rwlock l #1.0R));
+    drop_ (later_credit 1);
     false
   }
 }
