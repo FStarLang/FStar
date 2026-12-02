@@ -41,7 +41,7 @@ private let byte (s:string) (n i:int) : int =
 
 (* The code point, or U+FFFD if [n] is a surrogate or out of range. *)
 private let to_char (n:int) : char =
-  if (0 <= n && n < 0xd7ff) || (0xe000 <= n && n <= 0x10ffff)
+  if (0 <= n && n <= 0xd7ff) || (0xe000 <= n && n <= 0x10ffff)
   then char_of_u32 (U32.uint_to_t n)
   else char_of_u32 0xFFFDul
 

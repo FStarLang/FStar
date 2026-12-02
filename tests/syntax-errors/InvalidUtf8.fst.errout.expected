@@ -1,0 +1,3 @@
+* Error 107 at InvalidUtf8.fst(7,10-7,10):
+  - invalid UTF-8 in source: F* source files must be UTF-8 encoded
+

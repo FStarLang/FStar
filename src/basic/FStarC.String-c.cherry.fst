@@ -35,8 +35,6 @@ private assume val byte_at64 : string -> I.t -> I.t
 private assume val slice64 : string -> I.t -> I.t -> string
 [@@custard_extern "cherry_str_find64"]
 private assume val find64 : string -> string -> I.t -> I.t
-[@@custard_extern "cherry_str_of_byte"]
-private assume val of_byte : U32.t -> string
 [@@custard_extern "cherry_str_lowercase_ascii"]
 private assume val lowercase_ascii : string -> string
 [@@custard_extern "cherry_str_uppercase_ascii"]
@@ -53,7 +51,7 @@ let byte_at s i = byte_at64 s i
 
 (* The code point, or U+FFFD if [n] is a surrogate or out of range. *)
 private let char_of_int (n:int) : char =
-  if (0 <= n && n < 0xd7ff) || (0xe000 <= n && n <= 0x10ffff)
+  if (0 <= n && n <= 0xd7ff) || (0xe000 <= n && n <= 0x10ffff)
   then char_of_u32 (U32.uint_to_t n)
   else char_of_u32 0xFFFDul
 
@@ -150,14 +148,7 @@ let uppercase s = uppercase_ascii s
 
 let escaped s = escaped_bytes s
 
-(* A single byte, as OCaml's [Char.chr]: a code point from 128 to 255 makes
-   a string that is not UTF-8.  One above 255 is outside its domain (OCaml
-   raises Invalid_argument); Cherry's debug mode reports it. *)
-#push-options "--admit_smt_queries true"
-let string_of_char c =
-  let n = U32.v (u32_of_char c) in
-  if n < 256 then of_byte (u32_of_char c) else false_elim ()
-#pop-options
+let string_of_char c = S.make 1 c
 
 let substring s i j =
   if i < 0 || j < 0 || i + j > S.length s then failwith "String.substring: index out of bounds"
