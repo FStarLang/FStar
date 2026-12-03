@@ -33,7 +33,7 @@ let is_closure_timeless #t c p = ()
 
 instance is_send_is_closure #t c p = is_send_placeless emp #placeless_emp
 
-fn alloc (#t: Type0) (f: t)
+fn alloc u#a (#t: Type u#a) (f: t)
   returns c: closure t
   ensures is_closure c
 {
@@ -42,21 +42,21 @@ fn alloc (#t: Type0) (f: t)
 }
 
 unobservable
-fn call (#t: Type0) (c: closure t) (#p: perm)
+fn call u#a (#t: Type u#a) (c: closure t) (#p: perm)
   preserves is_closure c #p
   returns f: t
 {
   c
 }
 
-fn free (#t: Type0) (c: closure t)
+fn free u#a (#t: Type u#a) (c: closure t)
   requires is_closure c
 {
   unfold is_closure c #1.0R
 }
 
 ghost
-fn share (#t: Type0) (c: closure t) (#p: perm)
+fn share u#a (#t: Type u#a) (c: closure t) (#p: perm)
   requires is_closure c #p
   ensures is_closure c #(p /. 2.0R)
   ensures is_closure c #(p /. 2.0R)
@@ -67,7 +67,7 @@ fn share (#t: Type0) (c: closure t) (#p: perm)
 }
 
 ghost
-fn gather (#t: Type0) (c: closure t) (#p0 #p1: perm)
+fn gather u#a (#t: Type u#a) (c: closure t) (#p0 #p1: perm)
   requires is_closure c #p0
   requires is_closure c #p1
   ensures is_closure c #(p0 +. p1)

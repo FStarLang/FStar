@@ -44,6 +44,7 @@ fn signal_atomic (c:cvar_t) (#p:slprop)
 fn signal (c:cvar_t) (#p:slprop)
   requires send c p
   requires p
+  requires later_credit 1
 
 divergent
 fn wait (b:cvar_t) (#p:slprop)

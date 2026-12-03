@@ -18,11 +18,70 @@ module C = Pulse.Lib.LogicalAtomicity.Example.CachedWaitFree.CAS
 module D = Pulse.Lib.LogicalAtomicity.Example.MSQueue.Actions
 module T = Pulse.Lib.LogicalAtomicity.Triple
 
+(** R.read needs its AU budget plus five later credits, and C.cas needs two
+AU budgets plus thirteen; these split an aggregate budget accordingly. *)
+ghost fn split_credits (m n:nat)
+  requires later_credit (m + n)
+  ensures later_credit m ** later_credit n
+{
+  later_credit_add m n;
+  rewrite later_credit (m + n) as later_credit m ** later_credit n
+}
+
+ghost fn read_credits (n:nat)
+  requires later_credit (n + 5)
+  ensures later_credit n ** later_credit 1 **
+    later_credit 1 **
+    later_credit 1 **
+    later_credit 1 **
+    later_credit 1
+{
+  split_credits n 5;
+  split_credits 1 4;
+  split_credits 1 3;
+  split_credits 1 2;
+  split_credits 1 1;
+}
+
+ghost fn cas_credits (n:nat)
+  requires later_credit (n + n + 13)
+  ensures later_credit n ** later_credit n ** later_credit 1 **
+    later_credit 1 **
+    later_credit 1 **
+    later_credit 1 **
+    later_credit 1 **
+    later_credit 1 **
+    later_credit 1 **
+    later_credit 1 **
+    later_credit 1 **
+    later_credit 1 **
+    later_credit 1 **
+    later_credit 1 **
+    later_credit 1
+{
+  split_credits (n + n) 13;
+  split_credits n n;
+  split_credits 1 12;
+  split_credits 1 11;
+  split_credits 1 10;
+  split_credits 1 9;
+  split_credits 1 8;
+  split_credits 1 7;
+  split_credits 1 6;
+  split_credits 1 5;
+  split_credits 1 4;
+  split_credits 1 3;
+  split_credits 1 2;
+  split_credits 1 1;
+}
+
 fn read_owned (#cells:N.arena) (q:Q.big_atomic cells) (#old:erased H.value)
   preserves Q.shared q ** Q.model q old
+  requires later_credit 5
   returns v:H.value
   ensures pure (v == old)
 {
+  read_credits 0;
   D.from_owned (Q.model q) (R.beta q) old;
   fold R.update q emp_inames 0 (fun v -> R.beta q old v);
   let v = R.read q emp_inames 0 (fun v -> R.beta q old v);
@@ -34,10 +93,12 @@ fn cas_owned (#cells:N.arena) (q:Q.big_atomic cells)
   (expected:H.value) (node:N.id cells) (#old:erased H.value)
   preserves Q.shared q
   requires Q.model q old ** N.ticket cells node
+  requires later_credit 13
   returns ok:bool
   ensures Q.model q (if ok then N.value cells node else old) **
     pure (ok == (reveal old = expected)) ** C.unused expected node ok
 {
+  cas_credits 0;
   D.from_owned_at (Q.mask q) (Q.model q) (C.beta q expected (N.value cells node)) old;
   fold C.update q expected (N.value cells node) (Q.mask q) 0
     (fun ok -> C.beta q expected (N.value cells node) old ok);
@@ -54,6 +115,7 @@ let c : H.value = (31ul, 32ul)
 (** A--B--A reuses VALUES, not node identities. Also prove mismatch returns
 false and equal expected/desired succeeds without consuming its node. *)
 fn sequential ()
+  requires later_credit 63
   returns v:H.value
   ensures pure (v == a) **
     (exists* (cells:N.arena) (q:Q.big_atomic cells). Q.shared q ** Q.model q a)
@@ -69,21 +131,27 @@ fn sequential ()
   rewrite G.pts_to n2.N.token () as N.ticket cells 2;
   rewrite G.pts_to n3.N.token () as N.ticket cells 3;
   rewrite G.pts_to n4.N.token () as N.ticket cells 4;
+  split_credits 1 62;
   let q = Q.create cells 0;
   rewrite Q.model q (N.value cells 0) as Q.model q a;
+  split_credits 5 57;
   let first = read_owned q;
+  split_credits 13 44;
   let changed = cas_owned q a 1;
   assert pure changed;
   rewrite Q.model q (if changed then N.value cells 1 else a) as Q.model q b;
   rewrite C.unused #cells a 1 changed as emp;
+  split_credits 13 31;
   let back = cas_owned q b 2;
   assert pure back;
   rewrite Q.model q (if back then N.value cells 2 else b) as Q.model q a;
   rewrite C.unused #cells b 2 back as emp;
+  split_credits 13 18;
   let mismatch = cas_owned q b 3;
   assert pure (not mismatch);
   rewrite Q.model q (if mismatch then N.value cells 3 else a) as Q.model q a;
   rewrite C.unused #cells b 3 mismatch as N.ticket cells 3;
+  split_credits 13 5;
   let noop = cas_owned q a 4;
   assert pure noop;
   rewrite Q.model q (if noop then N.value cells 4 else a) as Q.model q a;
@@ -124,8 +192,10 @@ ghost fn share_model (#cells:N.arena) (q:Q.big_atomic cells) (#v:erased H.value)
 
 fn read_shared (#cells:N.arena) (q:Q.big_atomic cells) (i:iname { i =!= q.Q.name })
   preserves shared q i
+  requires later_credit 6
   returns v:H.value
 {
+  read_credits 1;
   unfold shared;
   dup_inv i (T.payload (Q.model q) residual);
   slprop_equivs ();
@@ -151,9 +221,11 @@ fn cas_shared (#cells:N.arena) (q:Q.big_atomic cells) (i:iname { i =!= q.Q.name 
   (expected:H.value) (node:N.id cells)
   preserves shared q i
   requires N.ticket cells node
+  requires later_credit 15
   returns ok:bool
   ensures C.unused expected node ok
 {
+  cas_credits 1;
   unfold shared;
   dup_inv i (T.payload (Q.model q) residual);
   slprop_equivs ();
@@ -186,9 +258,11 @@ fn cas_shared_local (#cells:N.arena) (q:Q.big_atomic cells) (i:iname { i =!= q.Q
   (expected:H.value) (node:N.id cells)
   preserves shared q i
   requires N.ticket cells node
+  requires later_credit 15
   returns ok:bool
   ensures C.unused expected node ok
 {
+  cas_credits 1;
   unfold shared;
   dup_inv i (T.payload (Q.model q) residual);
   let caller = loc_get ();

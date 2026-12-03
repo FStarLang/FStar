@@ -143,6 +143,7 @@ fn create (cells:N.arena) (p:U32.t -> slprop)
 lexical invariant opening suffices: no client AU is committed by this read. *)
 fn read_pointer (#cells:N.arena) (q:queue cells) (p:U32.t -> slprop) (head:bool)
   preserves is_queue q p
+  requires later_credit 1
   returns n:N.id cells
   ensures observed q head n
 {
@@ -174,6 +175,7 @@ the tail will still be last at a later CAS. Used by enqueue, not empty dequeue. 
 fn read_successor (#cells:N.arena) (q:queue cells) (p:U32.t -> slprop) (tail:N.id cells)
   preserves is_queue q p
   requires observed q false tail
+  requires later_credit 1
   returns n:pointer cells
   ensures (if n == N.null then observed q false tail else edge q tail n)
 {
@@ -223,6 +225,7 @@ staleness or spurious failure; neither branch changes the abstract FIFO. *)
 fn help_tail (#cells:N.arena) (q:queue cells) (p:U32.t -> slprop) (tail next:N.id cells)
   preserves is_queue q p
   requires edge q tail next
+  requires later_credit 1
   returns moved:bool
 {
   unfold is_queue;
@@ -272,6 +275,7 @@ retry. No current-head assertion is made without the subsequent head CAS. *)
 fn tail_ahead (#cells:N.arena) (q:queue cells) (p:U32.t -> slprop) (head next:N.id cells)
   preserves is_queue q p
   requires edge q head next
+  requires later_credit 1
   returns ready:bool
   ensures (if ready then ahead q head next else edge q head next)
 {

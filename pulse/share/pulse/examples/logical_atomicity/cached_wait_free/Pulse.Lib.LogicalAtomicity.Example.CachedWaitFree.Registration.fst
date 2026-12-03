@@ -190,14 +190,14 @@ fn backup (#cells:N.arena) (q:Q.big_atomic cells) r phi
   (old:erased (Q.history cells))
   preserves Q.shared q
   requires Q.snapshot q old ** pre q r phi
+  // One budget opens the AU now. A separate budget accompanies a pending
+  // request so a later helper can open it without spending its own credits.
+  requires later_credit credits
+  requires later_credit credits
+  requires later_credit 1
   returns p:Q.pointer cells
   ensures post q r p ** R.observed q old p
 {
-  later_credit_buy 1;
-  // One budget opens the AU now. A separate budget accompanies a pending
-  // request so a later helper can open it without spending its own credits.
-  later_credit_buy credits;
-  later_credit_buy credits;
   rewrite each credits as r.P.credits;
   slprop_equivs ();
   Q.with_body q

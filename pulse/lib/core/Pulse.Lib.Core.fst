@@ -164,13 +164,13 @@ let bind_stt = I.bind
 let frame_stt = I.frame
 let sub_stt = I.sub
 let conv_stt pf1 pf2 = I.conv #_ _ _ _ _ pf1 pf2
-let stt_div = I.stt
-let return_stt_div_noeq = I.return
-let bind_stt_div = I.bind
-let frame_stt_div = I.frame
-let sub_stt_div = I.sub
-let conv_stt_div pf1 pf2 = I.conv #_ _ _ _ _ pf1 pf2
-let lift_stt_div e = e
+let stt_div = I.stt_div
+let return_stt_div_noeq = I.return_div
+let bind_stt_div = I.bind_div
+let frame_stt_div = I.frame_div
+let sub_stt_div = I.sub_div
+let conv_stt_div pf1 pf2 = I.conv_div #_ _ _ _ _ pf1 pf2
+let lift_stt_div e = I.lift_div e
 let hide_div = I.hide_div
 
 ////////////////////////////////////////////////////////////////////
@@ -240,13 +240,13 @@ let later_credit_add a b = PulseCore.InstantiatedSemantics.later_credit_add a b
 
 let rec later_credit_buy n =
   if n = 0 then
-    (later_credit_zero (); coerce_eq () <| return_stt_noeq () fun _ -> later_credit n)
+    (later_credit_zero (); coerce_eq () <| return_stt_div_noeq () fun _ -> later_credit n)
   else
-    bind_stt (A.buy1 ()) fun _ ->
+    bind_stt_div (A.buy1 ()) fun _ ->
       slprop_equiv_unit (later_credit 1); slprop_equiv_elim (emp ** later_credit 1) (later_credit 1);
-      coerce_eq () <| bind_stt #unit #unit #_ #_ #(fun _ -> later_credit n) (frame (later_credit 1) (later_credit_buy (n-1))) fun _ ->
+      coerce_eq () <| bind_stt_div #unit #unit #_ #_ #(fun _ -> later_credit n) (frame_stt_div (later_credit 1) (later_credit_buy (n-1))) fun _ ->
         later_credit_add (n-1) 1;
-        coerce_eq () <| return_stt_noeq () fun _ -> later_credit n
+        coerce_eq () <| return_stt_div_noeq () fun _ -> later_credit n
 
 let later = later
 let later_intro p = A.later_intro p
@@ -322,7 +322,7 @@ let run_closed_action = M.run_closed_action
 
 let fork_core pre #l f =
   let l' = l in // TODO
-  PulseCore.Action.fork l l' (f l')
+  PulseCore.Action.fork_div l l' (f l')
 
 let rewrite p q (pf:squash (slprop_equiv p q))
   : stt_ghost unit emp_inames p (fun _ -> q)

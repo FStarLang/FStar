@@ -182,8 +182,8 @@ ensures
 fn signal (c:cvar_t) (#p:slprop)
   requires send c p
   requires p
+  requires later_credit 1
 {
-  later_credit_buy 1;
   signal_atomic c #p
 }
 
@@ -246,6 +246,7 @@ ensures
   with i. assert (SLT.pts_to b.core.tab i #0.5R p);
   with q. assert (cvar b q);
   unfold cvar;
+  later_credit_buy 1;
   later_credit_buy 1;
   let res =
     with_invariants bool emp_inames b.i (cvar_inv b.core q)

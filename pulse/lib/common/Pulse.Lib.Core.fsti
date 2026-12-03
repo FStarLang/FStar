@@ -212,12 +212,16 @@ val add_already_there (i:iname) (is:inames)
 ////////////////////////////////////////////////////////////////////
 // stt a pre post: The main type of a pulse computation
 //  that when run in a state satisfying `pre`
-//  may loop forever
-//  but if it returns, it returns `x:a`
-//  such that the final state satisfies `post x
+//  always terminates, returning `x:a`
+//  such that the final state satisfies `post x`.
+//
+//  Termination is semantic: `stt` is a well-founded tree of
+//  budget-preserving actions, so it cannot buy later credits;
+//  computations that need credits must take them in their precondition.
+//  Since it is not a thunked Dv computation, `stt` is not in Type0.
 ////////////////////////////////////////////////////////////////////
 [@@extract_as_impure_effect]
-val stt (a:Type u#a) (pre:slprop) (post:a -> slprop) : Type0
+val stt ([@@@strictly_positive] a:Type u#a) (pre:slprop) ([@@@strictly_positive] post:a -> slprop) : Type u#(max 4 a)
 
 val return_stt_noeq
     (#a:Type u#a)
@@ -268,7 +272,7 @@ val conv_stt (#a:Type u#a)
 //  surface syntax `divergent fn` produces `stt_div`.
 ////////////////////////////////////////////////////////////////////
 [@@extract_as_impure_effect]
-val stt_div (a:Type u#a) (pre:slprop) (post:a -> slprop) : Type0
+val stt_div ([@@@strictly_positive] a:Type u#a) (pre:slprop) ([@@@strictly_positive] post:a -> slprop) : Type0
 
 val return_stt_div_noeq
     (#a:Type u#a)
@@ -584,9 +588,12 @@ val later_credit_zero ()
 val later_credit_add (a b: nat)
 : Lemma (later_credit (a + b) == later_credit a ** later_credit b)
 
+(* Buying later credits consumes the semantic budget, so it is only
+   available to possibly divergent computations. Terminating computations
+   that need credits must require them in their precondition. *)
 inline_for_extraction [@@extract_as (`(fun (amt: nat) -> ()))]
 val later_credit_buy (amt: nat)
-: stt unit emp fun _ -> later_credit amt
+: stt_div unit emp fun _ -> later_credit amt
 
 val later (p: slprop) : slprop
 val later_intro (p: slprop) : stt_ghost unit emp_inames p fun _ -> later p
@@ -796,7 +803,7 @@ let non_info_tac () : T.Tac unit =
 val fork_core
   (pre:slprop) #l
   (f: (l':loc_id { process_of l' == process_of l } -> stt_div unit (loc l' ** on l pre) (fun _ -> emp)))
-: stt unit (loc l ** pre) (fun _ -> emp)
+: stt_div unit (loc l ** pre) (fun _ -> emp)
 
 val rewrite (p:slprop) (q:slprop) (_:slprop_equiv p q)
 : stt_ghost unit emp_inames p (fun _ -> q)

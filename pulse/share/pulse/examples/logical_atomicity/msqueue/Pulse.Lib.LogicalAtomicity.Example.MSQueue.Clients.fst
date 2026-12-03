@@ -177,11 +177,15 @@ divergent fn rec enqueue_deferred (#cells:N.arena) (q:Q.queue cells) (p:U32.t ->
   returns tail:N.id cells
   ensures phi () ** Q.edge q tail n
 {
+  later_credit_buy 1;
   let tail = Q.read_pointer q p false;
+  later_credit_buy 1;
   let next = Q.read_successor q p tail;
   if (next = N.null) {
     rewrite (if next == N.null then Q.observed q false tail else Q.edge q tail next)
       as Q.observed q false tail;
+    later_credit_buy credits;
+    later_credit_buy 1;
     let ok = E.try_link q p tail n inner credits phi;
     unfold E.attempt_post q p tail n inner credits phi ok;
     if ok { tail }
@@ -189,6 +193,7 @@ divergent fn rec enqueue_deferred (#cells:N.arena) (q:Q.queue cells) (p:U32.t ->
   } else {
     rewrite (if next == N.null then Q.observed q false tail else Q.edge q tail next)
       as Q.edge q tail next;
+    later_credit_buy 1;
     let _ = Q.help_tail q p tail next;
     enqueue_deferred q p n inner credits phi
   }
@@ -220,6 +225,7 @@ divergent fn delayed_tail ()
   let old_tail = enqueue_deferred q (fun _ -> emp) 1ul emp_inames 0 (E.beta q 1ul S.empty);
   unfold E.beta q 1ul S.empty ();
   enqueue_owned q (fun _ -> emp) 2ul;
+  later_credit_buy 1;
   let moved = Q.help_tail q (fun _ -> emp) old_tail 1ul;
   S.append_empty_l (S.create 1 11ul);
   S.append_empty_r (S.create 1 22ul);
@@ -253,6 +259,7 @@ divergent fn stale_tail_retry ()
   rewrite AT.box_pts_to first N.null as N.ticket cells 1ul;
   rewrite AT.box_pts_to second N.null as N.ticket cells 2ul;
   let q = Q.create cells (fun _ -> emp);
+  later_credit_buy 1;
   let stale = Q.read_pointer q (fun _ -> emp) false;
   enqueue_owned q (fun _ -> emp) 1ul;
   let xs:erased (S.seq U32.t) = hide (S.append S.empty (S.create 1 (N.value cells 1ul)));
@@ -260,9 +267,12 @@ divergent fn stale_tail_retry ()
   D.from_owned (Q.model q) (E.beta q 2ul) xs;
   rewrite A.atomic_update emp_inames emp_inames 0 (Q.model q) (E.beta q 2ul)
     (fun _ y -> E.beta q 2ul xs y) as E.update q 2ul emp_inames 0 (E.beta q 2ul xs);
+  later_credit_buy 0;
+  later_credit_buy 1;
   let ok = E.try_link q (fun _ -> emp) stale 2ul emp_inames 0 (E.beta q 2ul xs);
   unfold E.attempt_post q (fun _ -> emp) stale 2ul emp_inames 0 (E.beta q 2ul xs) ok;
   if ok {
+    later_credit_buy 1;
     let _ = Q.help_tail q (fun _ -> emp) stale 2ul;
   } else {
     E.enqueue q (fun _ -> emp) 2ul emp_inames 0 (E.beta q 2ul xs);

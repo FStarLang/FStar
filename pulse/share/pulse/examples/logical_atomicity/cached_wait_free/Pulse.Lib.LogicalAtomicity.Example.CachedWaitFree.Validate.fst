@@ -42,6 +42,7 @@ let released (#cells:N.arena) (q:Q.big_atomic cells) node =
 fn try_lock (#cells:N.arena) (q:Q.big_atomic cells) (ver:nat) (node:N.id cells)
   preserves Q.shared q
   requires published q ver node
+  requires later_credit 1
   returns ok:bool
   ensures cond ok (exists* cache. held q (ver + 1) node cache) emp
 {
@@ -91,6 +92,7 @@ fn try_lock (#cells:N.arena) (q:Q.big_atomic cells) (ver:nat) (node:N.id cells)
     ok
   } else {
     drop_ (published q ver node);
+    drop_ (later_credit 1);
     fold cond false (exists* cache. held q (ver + 1) node cache) emp;
     false
   }
@@ -100,6 +102,7 @@ fn write_word (#cells:N.arena) (q:Q.big_atomic cells) ver (node:N.id cells)
   (first:bool) (cache:erased H.value)
   preserves Q.shared q
   requires held q ver node cache
+  requires later_credit 1
   ensures held q ver node
     (if first then (fst (N.value cells node), snd cache) else (fst cache, snd (N.value cells node)))
 {
@@ -160,6 +163,7 @@ fn write_word (#cells:N.arena) (q:Q.big_atomic cells) ver (node:N.id cells)
 fn unlock (#cells:N.arena) (q:Q.big_atomic cells) ver (node:N.id cells)
   preserves Q.shared q
   requires held q ver node (N.value cells node)
+  requires later_credit 1
   ensures released q node
 {
   unfold Q.shared;
@@ -193,6 +197,7 @@ fn unlock (#cells:N.arena) (q:Q.big_atomic cells) ver (node:N.id cells)
 fn unmark (#cells:N.arena) (q:Q.big_atomic cells) (node:N.id cells)
   preserves Q.shared q
   requires released q node
+  requires later_credit 1
 {
   unfold Q.shared;
   dup_inv q.Q.name (Q.body q.Q.core);
@@ -228,6 +233,11 @@ fn unmark (#cells:N.arena) (q:Q.big_atomic cells) (node:N.id cells)
 fn try_validate (#cells:N.arena) (q:Q.big_atomic cells) (ver:nat) (node:N.id cells)
   preserves Q.shared q
   requires published q ver node
+  requires later_credit 1
+  requires later_credit 1
+  requires later_credit 1
+  requires later_credit 1
+  requires later_credit 1
 {
   let ok = try_lock q ver node;
   if ok {
@@ -241,5 +251,9 @@ fn try_validate (#cells:N.arena) (q:Q.big_atomic cells) (ver:nat) (node:N.id cel
     unmark q node;
   } else {
     elim_cond_false _ _ _;
+    drop_ (later_credit 1);
+    drop_ (later_credit 1);
+    drop_ (later_credit 1);
+    drop_ (later_credit 1);
   }
 }

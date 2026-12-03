@@ -36,6 +36,7 @@ let snap (mr:ghost_monotonic_ref) v = MR.snapshot mr v
 fn increment (x:ref int) (#mr:ghost_monotonic_ref) (#i:iname) (#v0:erased int)
 requires inv i (inv_core x mr) //x and mr are related, i.e., their values are equal
 requires snap mr v0     //and the value pf m,r
+requires later_credit 1 //a later credit, to open the invariant
 ensures exists* v1. snap mr v1 ** pure (v1 >= v0 + 1) //and value of mr is at least one more than it was before
 {
     with_invariants unit emp_inames i (inv_core x mr) (snap mr v0)
@@ -54,6 +55,8 @@ ensures exists* v1. snap mr v1 ** pure (v1 >= v0 + 1) //and value of mr is at le
 fn double_increment (x:ref int) (#mr:ghost_monotonic_ref) (#i:iname) (#v0:erased int)
 preserves inv i (inv_core x mr)
 requires snap mr v0
+requires later_credit 1
+requires later_credit 1
 ensures exists* v1. snap mr v1 ** pure (v1 >= v0 + 2) // value of mr is at least two more than it was before
 {
     increment x;

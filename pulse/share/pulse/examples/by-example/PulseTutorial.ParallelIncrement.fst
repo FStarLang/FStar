@@ -86,12 +86,14 @@ ensures exists* v. pts_to x v
     L.acquire l;
     let v = !x;
     x := v + 1;
+    later_credit_buy 1;
     L.release l
   };
   L.share l;
   par_div incr incr;
   L.gather l;
   L.acquire l;
+  later_credit_buy 1;
   L.free l
 }
 //end attempt$
@@ -131,6 +133,7 @@ ensures GR.pts_to left #0.5R ('vl + 1)
   GR.share left;
   fold (contributions left right i (v + 1));
   fold lock_inv x i left right;
+  later_credit_buy 1;
   L.release lock
 }
 //end incr_left$
@@ -157,6 +160,7 @@ ensures GR.pts_to right #0.5R ('vl + 1)
   GR.share right;
   fold (contributions left right i (v + 1));
   fold (lock_inv x i left right);
+  later_credit_buy 1;
   L.release lock
 }
 //end incr_right$
@@ -179,6 +183,7 @@ ensures  pts_to x ('i + 2)
       (fun _ -> incr_right x #0.5R #left #right #'i lock #0);
   L.gather lock;
   L.acquire lock;
+  later_credit_buy 1;
   L.free lock;
   unfold lock_inv;
   unfold contributions;
@@ -216,6 +221,7 @@ ensures aspec ('i + 1)
     let vx = !x;
     x := vx + 1;
     ghost_steps vx 'i;
+    later_credit_buy 1;
     L.release l;
 }
 //end incr$
@@ -271,6 +277,7 @@ ensures pts_to x ('i + 2)
         (fun _ -> incr x #0.5R lock (step right false) #0);
     L.gather lock;
     L.acquire lock;
+    later_credit_buy 1;
     L.free lock;
     unfold (contributions left right 'i);
     GR.gather left;
@@ -355,6 +362,7 @@ ensures aspec ('i + 1)
     with j. rewrite aspec j as aspec 'i;
     later_credit_buy 1;
     let v = read ();
+    later_credit_buy 1;
     let next =
       with_invariants bool emp_inames
         (C.iname_of c) (C.cinv_vp c (exists* v. pts_to x v ** refine v))
@@ -587,6 +595,7 @@ fn incr_pcm_t (r:ref int) (ghost_r:GPR.gref pcm) (l:L.lock) (t1:bool) (#n:int)
     GPR.share ghost_r (half (add_one n1), half n2) (half (add_one n1), None);
     fold lock_inv_ghost ghost_r (!r);
     fold lock_inv_pcm r;
+    later_credit_buy 1;
     L.release l;
     fold (t1_perm ghost_r (add_one n) true);
   } else {
@@ -604,6 +613,7 @@ fn incr_pcm_t (r:ref int) (ghost_r:GPR.gref pcm) (l:L.lock) (t1:bool) (#n:int)
     GPR.share ghost_r (half n1, half (add_one n2)) (None, half (add_one n2));
     fold lock_inv_ghost ghost_r (!r);
     fold lock_inv_pcm;
+    later_credit_buy 1;
     L.release l;
     fold (t1_perm ghost_r (add_one n) false)
   }
@@ -649,6 +659,7 @@ fn incr_pcm (r:ref int) (#n:erased int)
   unfold (t1_perm ghost_r (add_one 0) true);
   unfold (t1_perm ghost_r (add_one 0) false);
   gather ghost_r;
+  later_credit_buy 1;
   L.free l;
   drop_ (GPR.pts_to ghost_r _)
 }
@@ -678,6 +689,7 @@ fn incr_pcm_t_abstract (r:ref int) (l:L.lock)
   let v = !r;
   r := v + 1;
   ghost_steps v;
+  later_credit_buy 1;
   L.release #(exists* v. pts_to r v ** ghost_inv v) l
 }
 
@@ -757,6 +769,7 @@ fn incr_pcm_abstract (r:ref int)
   L.acquire l;
   unfold lock_inv_ghost;
   gather ghost_r;
+  later_credit_buy 1;
   L.free l;
   drop_ (GPR.pts_to ghost_r _)
 }

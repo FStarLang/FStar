@@ -174,6 +174,7 @@ fn new_sem_0 (p: slprop)
 
 (** Read the counter value *)
 fn read_counter (#p: slprop) (#f: perm) (s: sem p)
+  requires later_credit 1
   preserves sem_alive s #f
   returns v: U32.t
 {
@@ -203,6 +204,7 @@ fn read_counter (#p: slprop) (#f: perm) (s: sem p)
 
 (** Read counter for release - proves counter < sem_max when holding a permit *)
 fn read_counter_for_release (#p: slprop) (#f: perm) (s: sem p) (#perm_amt: erased nat)
+  requires later_credit 1
   requires sem_alive s #f ** permit s perm_amt ** pure (perm_amt > 0)
   returns v: (v:U32.t{U32.v v < U32.v sem_max})
   ensures sem_alive s #f ** permit s perm_amt
@@ -240,6 +242,8 @@ fn read_counter_for_release (#p: slprop) (#f: perm) (s: sem p) (#perm_amt: erase
 }
 
 fn try_acquire_many (#p: slprop) (#f: perm) (s: sem p) (n: U32.t)
+  requires later_credit 1
+  requires later_credit 1
   preserves sem_alive s #f
   returns b: bool
   ensures (if b then permit s (U32.v n) ** replicate p (U32.v n) else emp)
@@ -249,6 +253,7 @@ fn try_acquire_many (#p: slprop) (#f: perm) (s: sem p) (n: U32.t)
   
   if (U32.lt v n) {
     // Not enough available
+    drop_ (later_credit 1);
     false
   } else {
     unfold (sem_alive s #f);
@@ -315,6 +320,8 @@ fn try_acquire_many (#p: slprop) (#f: perm) (s: sem p) (n: U32.t)
 }
 
 fn try_acquire (#p: slprop) (#f: perm) (s: sem p)
+  requires later_credit 1
+  requires later_credit 1
   preserves sem_alive s #f
   returns b: bool
   ensures (if b then permit s 1 ** p else emp)
@@ -336,6 +343,7 @@ fn rec release_loop (#p: slprop) (#f: perm) (s: sem p)
   ensures sem_alive s #f
 {
   // Read counter to get expected value, proving it's < sem_max since we hold a permit
+  later_credit_buy 1;
   let v = read_counter_for_release s #1;
   // v < sem_max, so v + 1 won't overflow
   let new_v : U32.t = U32.add v 1ul;
@@ -343,6 +351,7 @@ fn rec release_loop (#p: slprop) (#f: perm) (s: sem p)
   unfold (sem_alive s #f);
   rewrite (permit s 1) as (Tank.owns s.ptank 1);
   
+  later_credit_buy 1;
   let result : bool =
     with_invariants bool emp_inames (CInv.iname_of s.i)
         (CInv.cinv_vp s.i (sem_inv p s.counter s.ptank))
@@ -433,10 +442,10 @@ ghost fn gather (#p: slprop) (#p1 #p2: perm) (s: sem p)
 
 fn free (#p: slprop) (s: sem p)
   requires sem_alive s
+  requires later_credit 1
 {
   unfold (sem_alive s);
   
-  later_credit_buy 1;
   CInv.cancel s.i;
   
   unfold (sem_inv p s.counter s.ptank);

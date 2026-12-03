@@ -51,6 +51,7 @@ ensures protects l p
 fn release (#p:slprop) (l:lock)
 preserves protects l p
 requires p
+requires later_credit 1
 {
   with_invariants unit emp_inames l.i (lock_inv l.r p)
     p (fun _ -> emp)
@@ -67,6 +68,7 @@ fn rec acquire #p (l:lock)
 preserves protects l p
 ensures p
 {
+  later_credit_buy 1;
   let retry =
     with_invariants bool emp_inames l.i (lock_inv l.r p)
       emp (fun retry -> cond retry emp p)

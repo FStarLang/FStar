@@ -75,9 +75,10 @@ ensures pure False
 [@@expect_failure [19]]
 fn double_open_bad (r:A.atomic_ref U32.t) (i:iname)
 requires inv i (owns r)
+requires later_credit 1
+requires later_credit 1
 ensures pure False
 {
-  later_credit_buy 1;
   with_invariants unit emp_inames i (owns r) (inv i (owns r) ** later_credit 1) (fun _ -> pure False) fn _ {
     with_invariants_a unit emp_inames i (owns r) (owns r) (fun _ -> pure False) fn _ {
       unfold owns; with v. _;
@@ -94,8 +95,8 @@ ensures pure False
 //update_ref$
 fn update_ref (r:A.atomic_ref U32.t) (i:iname) (v:U32.t)
 preserves inv i (owns r)
-{                    
-  later_credit_buy 1;
+requires later_credit 1
+{
   update_ref_atomic r i v;
 }
 //end update_ref$
@@ -104,6 +105,7 @@ preserves inv i (owns r)
 [@@expect_failure [228]]
 fn update_ref_fail (r:A.atomic_ref U32.t) (i:iname) (v:U32.t)
 preserves inv i (owns r)
+requires later_credit 1
 {
   with_invariants unit emp_inames i (owns r) emp (fun _ -> emp) fn _ {
     unfold owns;

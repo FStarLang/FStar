@@ -46,40 +46,40 @@ open Pulse.Lib.Send
 
 module T = FStar.Tactics.V2
 
-val closure (t: Type0) : Type0
+val closure (t: Type u#a) : Type u#a
 
-val is_closure (#t: Type0) ([@@@mkey] c: closure t) (#[T.exact (`1.0R)] p: perm) : slprop
+val is_closure (#t: Type u#a) ([@@@mkey] c: closure t) (#[T.exact (`1.0R)] p: perm) : slprop
 
-val is_closure_timeless (#t: Type0) ([@@@mkey] c: closure t) (p: perm)
+val is_closure_timeless (#t: Type u#a) ([@@@mkey] c: closure t) (p: perm)
   : Lemma (timeless (is_closure c #p))
           [SMTPat (timeless (is_closure c #p))]
 
-instance val is_send_is_closure (#t: Type0) (c: closure t) (p: perm)
+instance val is_send_is_closure (#t: Type u#a) (c: closure t) (p: perm)
   : is_send (is_closure c #p)
 
 (* Box [f], with everything it captures. *)
-fn alloc (#t: Type0) (f: t)
+fn alloc u#a (#t: Type u#a) (f: t)
   returns c: closure t
   ensures is_closure c
 
 (* The boxed function.  Under [--codegen C] the result must be applied to all
    of its arguments immediately. *)
 unobservable
-fn call (#t: Type0) (c: closure t) (#p: perm)
+fn call u#a (#t: Type u#a) (c: closure t) (#p: perm)
   preserves is_closure c #p
   returns f: t
 
-fn free (#t: Type0) (c: closure t)
+fn free u#a (#t: Type u#a) (c: closure t)
   requires is_closure c
 
 ghost
-fn share (#t: Type0) (c: closure t) (#p: perm)
+fn share u#a (#t: Type u#a) (c: closure t) (#p: perm)
   requires is_closure c #p
   ensures is_closure c #(p /. 2.0R)
   ensures is_closure c #(p /. 2.0R)
 
 ghost
-fn gather (#t: Type0) (c: closure t) (#p0 #p1: perm)
+fn gather u#a (#t: Type u#a) (c: closure t) (#p0 #p1: perm)
   requires is_closure c #p0
   requires is_closure c #p1
   ensures is_closure c #(p0 +. p1)

@@ -182,6 +182,7 @@ A false result is compatible with another producer having helped first. *)
 fn finish_produce (#cells:N.arena) (q:Q.queue cells) (i:iname) (tail n:N.id cells)
   preserves shared q i
   requires Q.edge q tail n
+  requires later_credit 1
   returns moved:bool
 {
   unfold shared;
