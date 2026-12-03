@@ -414,6 +414,10 @@ let go_normal () : ML unit =
         let filenames, dep_graph, fly_deps = 
           if FStarC.Parser.Dep.fly_deps_enabled()
           then (
+            (* Deciding what to check below may build the module map more
+               than once (for [fn] and for its interface's dependences); scan
+               the include directories only once for all of them. *)
+            FStarC.Parser.Dep.with_include_scan_snapshot fun () ->
             //we first check if fn is already has a valid .checked file
             //if so, we disable fly_deps and proceed; this will cause the
             //batch mode tc to load all the checked files. It is important
