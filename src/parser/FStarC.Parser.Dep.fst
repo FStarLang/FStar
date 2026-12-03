@@ -153,20 +153,24 @@ let all_file_suffixes () =
   let base = ".fst" :: lang_exts in
   base @ List.map (fun ext -> ext ^ "i") base
 
+(* Strip the first suffix of [all_file_suffixes] that [f] has (and is longer
+   than). This runs on every entry of every include directory, so it works on
+   bytes: [String.substring] counts code points and is quadratic. A byte suffix
+   of a UTF-8 string that is itself valid UTF-8 is also a code point suffix, so
+   this agrees with comparing code points. *)
 let check_and_strip_suffix (f: string): ML (option string) =
-  let matches = List.map (fun ext ->
-    let lext = String.length ext in
-    let l = String.length f in
-    if l > lext && String.substring f (l - lext) lext = ext then
-      Some (String.substring f 0 (l - lext))
-    else
-      None
-  ) (all_file_suffixes ()) in
-  match List.filter Some? matches with
-  | Some m :: _ ->
-      Some m
-  | _ ->
-      None
+  let open FStarC.SmallInt in
+  let lf = String.byte_length f in
+  let rec first_match (exts : list string) : ML (option string) =
+    match exts with
+    | [] -> None
+    | ext :: exts ->
+      let lext = String.byte_length ext in
+      if lf > lext && String.byte_substring f (lf - lext) lf = ext
+      then Some (String.byte_substring f zero (lf - lext))
+      else first_match exts
+  in
+  first_match (all_file_suffixes ())
 
 (* Compilation targets.  A file [A.B-s2.qemu-c.fst] belongs to module [A.B]
    and has the tag [s2.qemu-c]; [A.B.fst] is a common file.  See
@@ -857,14 +861,9 @@ let check_unique_module_names_for_dir (dir:string)
     We fail hard if any module long name is provided by more than one file of
     the same role within a single include directory (e.g. both a flat
     [X.Y.Z.fst] and a nested [X/Y/Z.fst]). *)
-(* In public interface *)
-let build_inclusion_candidates_list (): ML (list (string & string)) =
-  let include_paths = Find.module_include_paths_normalized () in
-  (* Note that [BatList.unique] keeps the last occurrence, that way one can
-   * always override the precedence order. *)
-  let include_paths = List.unique include_paths in
+let scan_include_paths (include_paths : list Find.module_include_path) (cwd : string)
+  : ML (list (string & string)) =
   let include_directories = List.map (fun (path:Find.module_include_path) -> path.dir) include_paths in
-  let cwd = Filepath.normalize_file_path (getcwd ()) in
   include_paths |> List.concatMap (fun (path:Find.module_include_path) ->
     let candidates =
       match path.kind with
@@ -872,12 +871,48 @@ let build_inclusion_candidates_list (): ML (list (string & string)) =
       | Find.Flat ->
         safe_readdir_for_include path.dir |> List.concatMap (fun entry ->
           let entry = Filepath.basename entry in
+          (* Only an F* source name can be a candidate: check the name before
+             building a path and calling [stat] (a flat root such as the cache
+             directory may hold many other files). *)
+          if None? (check_and_strip_suffix entry) then [] else
           let file_path = if path.dir = cwd then entry else Filepath.join_paths path.dir entry in
           if Filepath.is_directory file_path then []
           else module_candidate_of_file [] file_path entry)
     in
     check_unique_module_names_for_dir path.dir candidates;
     candidates)
+
+(* While enabled (see [with_include_scan_snapshot]), the result of the last
+   scan, with the include paths and current directory it was made for. *)
+let include_scan_snapshot_enabled : ref bool = mk_ref false
+let include_scan_snapshot
+  : ref (option ((list Find.module_include_path & string) & list (string & string)))
+  = mk_ref None
+
+(* In public interface *)
+let with_include_scan_snapshot (f : unit -> ML 'a) : ML 'a =
+  let enabled = !include_scan_snapshot_enabled in
+  include_scan_snapshot_enabled := true;
+  FStarC.Util.finally (fun _ ->
+    include_scan_snapshot_enabled := enabled;
+    if not enabled then include_scan_snapshot := None) f
+
+(* In public interface *)
+let build_inclusion_candidates_list (): ML (list (string & string)) =
+  (* Note that [BatList.unique] keeps the last occurrence, that way one can
+   * always override the precedence order. *)
+  let include_paths = List.unique (Find.module_include_paths_normalized ()) in
+  let cwd = Filepath.normalize_file_path (getcwd ()) in
+  if not !include_scan_snapshot_enabled
+  then scan_include_paths include_paths cwd
+  else
+    let key = (include_paths, cwd) in
+    match !include_scan_snapshot with
+    | Some (key', candidates) when key' = key -> candidates
+    | _ ->
+      let candidates = scan_include_paths include_paths cwd in
+      include_scan_snapshot := Some (key, candidates);
+      candidates
 
 (** List the contents of all include directories, then build a map from long
     names (e.g. a.b) to pairs of filenames (/path/to/A.B.fst). Long names are
