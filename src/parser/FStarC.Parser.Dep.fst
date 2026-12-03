@@ -488,11 +488,11 @@ let check_stable (rng:option Range.t) (from:string) (m:string) (k:file_kind)
               else "Give the file a more specific tag.");
       ])
 
-(* Find the module (lowercase, without tag) that [key] names in [map], as
-   seen from context [ctx]. *)
-let module_of_key (map:files_for_module_name) (ctx:Target.tag) (key:string) : ML (option string) =
+(* Find the module (lowercase, without tag) that [key] names in the module map
+   looked up by [find], as seen from context [ctx]. *)
+let module_of_key (find:string -> ML (option intf_and_impl)) (ctx:Target.tag) (key:string) : ML (option string) =
   let probe (k:string) : ML (option string) =
-    match HashTable.try_find map k with
+    match find k with
     | Some (Some fn, _)
     | Some (_, Some fn) -> Some (lowercase_module_name fn)
     | _ -> None
@@ -981,13 +981,13 @@ let dep_subsumed_by d d' =
 
 let warned_about : ref (list (option intf_and_impl)) = mk_ref Nil
 
-(** For all items [i] in the map that start with [prefix], add an additional
-    entry where [i] stripped from [prefix] points to the same value. Returns a
-    boolean telling whether the map was modified.
+(** For all items [i] in the map that start with [prefix], bring into the
+    file's [scope] an entry where [i] stripped from [prefix] points to the same
+    value. Returns a boolean telling whether the scope was extended.
 
     If the open is an implicit open (as indicated by the flag),
     and doing so shadows an existing entry, warn! *)
-(* [enter_namespace] shortens every module under [sprefix] into [working_map],
+(* [enter_namespace] shortens every module under [sprefix] into a file's scope,
    and used to do so by scanning the whole module map and recomputing, for each
    hit, the suffix, the file it maps to and whether that suffix shadows an
    existing module.  All of that depends only on [original_map], while
@@ -1005,12 +1005,16 @@ type ns_entry = {
   ne_shadowed : option intf_and_impl; //the module this shortening shadows, if any
 }
 
-let ns_index_memo : ref (option (files_for_module_name & HashTable.t string (list ns_entry))) =
+(* The index, and the [namespace_scope]s computed so far, of a map. *)
+let ns_index_memo : ref (option (files_for_module_name &
+                                 HashTable.t string (list ns_entry) &
+                                 HashTable.t string files_for_module_name)) =
   mk_ref None
 
-let namespace_index (m:files_for_module_name) : ML (HashTable.t string (list ns_entry)) =
+let namespace_index_and_scopes (m:files_for_module_name)
+  : ML (HashTable.t string (list ns_entry) & HashTable.t string files_for_module_name) =
   match !ns_index_memo with
-  | Some (m', idx) when BU.physical_equality m m' -> idx
+  | Some (m', idx, scopes) when BU.physical_equality m m' -> idx, scopes
   | _ ->
     let idx : HashTable.t string (list ns_entry) = HashTable.create 100 in
     let suffix_exists mopt =
@@ -1043,12 +1047,45 @@ let namespace_index (m:files_for_module_name) : ML (HashTable.t string (list ns_
     HashTable.keys idx |> List.iter (fun p ->
       HashTable.add idx p (List.rev (Option.must (HashTable.try_find idx p)))
     );
-    ns_index_memo := Some (m, idx);
-    idx
+    let scopes : HashTable.t string files_for_module_name = HashTable.create 16 in
+    ns_index_memo := Some (m, idx, scopes);
+    idx, scopes
+
+let namespace_index (m:files_for_module_name) : ML (HashTable.t string (list ns_entry)) =
+  fst (namespace_index_and_scopes m)
+
+(* The names that opening the namespace [sprefix] (dot-terminated) brings into
+   scope: the entries of its bucket in [namespace_index], in order, a later one
+   replacing an earlier one of the same name, and modules that only have tagged
+   files under their plain names too (see [module_of_key]). Memoized with the
+   index. *)
+let namespace_scope (m:files_for_module_name) (sprefix:string) (entries:list ns_entry)
+  : ML files_for_module_name =
+  let _, scopes = namespace_index_and_scopes m in
+  match HashTable.try_find scopes sprefix with
+  | Some s -> s
+  | None ->
+    let s : files_for_module_name = HashTable.create (List.length entries) in
+    entries |> List.iter (fun e ->
+      HashTable.add s e.ne_suffix e.ne_file;
+      (match split_target e.ne_suffix with
+       | plain, Some _ -> HashTable.add s plain e.ne_file
+       | _ -> ()));
+    HashTable.add scopes sprefix s;
+    s
+
+(* What a file sees of the module map while its dependences are collected
+   ([deps_from_parsing_data]): the names of the namespaces it has opened and
+   of the module aliases it has declared, the most recent first, over the map
+   as it was when the file was entered. *)
+noeq
+type scope_layer =
+  | Opened_namespace of files_for_module_name  //a [namespace_scope]
+  | Module_alias of string & intf_and_impl
 
 let enter_namespace
   (original_map: files_for_module_name)
-  (working_map: files_for_module_name)
+  (scope: ref (list scope_layer))
   (sprefix: string)
   (implicit_open:bool) : ML bool =
   let sprefix = sprefix ^ "." in
@@ -1074,14 +1111,10 @@ let enter_namespace
           ];
           text "Rename" ^/^ fquotes (doc_of_string str) ^/^ text "to avoid conflicts.";
        ]
-     | _ -> ());
-    HashTable.add working_map e.ne_suffix e.ne_file;
-    (* Make a module that only has tagged files findable under its plain
-       short name too; see [module_of_key]. *)
-    (match split_target e.ne_suffix with
-     | plain, Some _ -> HashTable.add working_map plain e.ne_file
      | _ -> ())
   );
+  if Cons? entries then
+    scope := Opened_namespace (namespace_scope original_map sprefix entries) :: !scope;
   Cons? entries
 
 let prelude_lid = Ident.lid_of_str "FStar.Prelude"
@@ -1560,7 +1593,34 @@ let deps_from_parsing_data (pd:parsing_data) (original_map:files_for_module_name
       @open_module_ns
   in
 
-  let working_map = HashTable.copy original_map in
+  (* This file's view of the module map: [original_map] as it was on entry,
+     under the layers of [scope]. Rather than copying the whole map (which
+     dominated collecting the dependences of a file), the entries of
+     [original_map] that [key_in_context] changes while the file is processed
+     are pinned to their value on entry. *)
+  let scope : ref (list scope_layer) = mk_ref [] in
+  let pinned : ref (list (string & option intf_and_impl)) = mk_ref [] in
+  let find_original (k:string) : ML (option intf_and_impl) =
+    match List.assoc k !pinned with
+    | Some v -> v
+    | None -> HashTable.try_find original_map k
+  in
+  let find_working (k:string) : ML (option intf_and_impl) =
+    let rec go (ls:list scope_layer) : ML (option intf_and_impl) =
+      match ls with
+      | [] -> find_original k
+      | Opened_namespace s :: ls ->
+        (match HashTable.try_find s k with
+         | Some v -> Some v
+         | None -> go ls)
+      | Module_alias (a, v) :: ls ->
+        if a = k then Some v else go ls
+    in
+    go !scope
+  in
+  let find_current (k:string) : ML (option intf_and_impl) =
+    HashTable.try_find original_map k
+  in
 
   let set_interface_inlining () =
     if is_interface filename
@@ -1578,11 +1638,12 @@ let deps_from_parsing_data (pd:parsing_data) (original_map:files_for_module_name
     else PreferInterface module_name
   in
 
-  (* Resolve [key] (naming a module in [map]) from this file's context,
+  (* Resolve [key] (naming a module in the map looked up by [find]) from this
+     file's context,
      checking that the files it depends on are fixed by its tag: always the
      interface, and the implementation if it is befriended or stands in for
      a missing interface. *)
-  let resolve_dep map lid key is_friend : ML (option module_name) =
+  let resolve_dep find lid key is_friend : ML (option module_name) =
     let r = range_of_lid lid in
     let has_range = Range.file_of_range r <> Range.file_of_range Range.dummyRange in
     let rng = Some (if has_range then r else file_range) in
@@ -1592,7 +1653,7 @@ let deps_from_parsing_data (pd:parsing_data) (original_map:files_for_module_name
        [A-model.fst]). *)
     let from = if has_range then Range.file_of_range r else filename in
     let tgt = if from = filename then tgt else target_of_file from in
-    match module_of_key map tgt key with
+    match module_of_key find tgt key with
     | None -> None
     | Some m ->
       if m <> own_module then begin
@@ -1601,13 +1662,20 @@ let deps_from_parsing_data (pd:parsing_data) (original_map:files_for_module_name
         if is_friend || None? i then
           check_stable rng from m KImpl tgt (select_or_fail rng m KImpl tgt)
       end;
-      key_in_context original_map rng m tgt
+      (* [key_in_context] may add or replace the entry [k] of [original_map];
+         pin its value on entry first. *)
+      let k = key_for_target m tgt in
+      let old = HashTable.try_find original_map k in
+      let r = key_in_context original_map rng m tgt in
+      if r = Some k && None? (List.assoc k !pinned) then
+        pinned := (k, old) :: !pinned;
+      r
   in
 
-  let add_dependence_edge original_or_working_map lid is_friend =
+  let add_dependence_edge find lid is_friend =
     let key = lowercase_join_longident lid true in
     if !dbg then Format.print1 "Resolving %s ..\n" key;
-    match resolve_dep original_or_working_map lid key is_friend with
+    match resolve_dep find lid key is_friend with
     | Some module_name ->
       if is_friend
       && fly_deps_enabled()
@@ -1633,17 +1701,17 @@ let deps_from_parsing_data (pd:parsing_data) (original_map:files_for_module_name
 
   let record_open_module let_open lid =
     //use the original_map here
-    //since the working_map will resolve lid while accounting
+    //since the working scope will resolve lid while accounting
     //for already opened namespaces
     //if let_open, then this is the form `UInt64.( ... )`
     //             where UInt64 can resolve to FStar.UInt64
-    //           So, use the working map, accounting for opened namespaces
+    //           So, use the working scope, accounting for opened namespaces
     //Otherwise, this is the form `open UInt64`,
     //           where UInt64 must resolve to either
     //           a module or a namespace for F# compatibility
     //           So, use the original map, disregarding opened namespaces
-    if (let_open     && add_dependence_edge working_map lid false)
-    || (not let_open && add_dependence_edge original_map lid false)
+    if (let_open     && add_dependence_edge find_working lid false)
+    || (not let_open && add_dependence_edge find_current lid false)
     then true
     else begin
       if let_open then
@@ -1655,7 +1723,7 @@ let deps_from_parsing_data (pd:parsing_data) (original_map:files_for_module_name
 
   let record_open_namespace lid (implicit_open:bool) =
     let key = lowercase_join_longident lid true in
-    let r = enter_namespace original_map working_map key implicit_open in
+    let r = enter_namespace original_map scope key implicit_open in
     if not r && not implicit_open then  //suppress the warning for implicit opens
       log_issue lid Errors.Warning_ModuleOrFileNotFoundWarning
         (Format.fmt1 "No modules in namespace %s and no file with that name either" (string_of_lid lid true))
@@ -1678,9 +1746,9 @@ let deps_from_parsing_data (pd:parsing_data) (original_map:files_for_module_name
     let key = String.lowercase (string_of_id ident) in
     let full = lowercase_join_longident lid true in
     // Only fully qualified module aliases are allowed.
-    match resolve_dep original_map lid full false with
+    match resolve_dep find_current lid full false with
     | Some alias ->
-      HashTable.add working_map key (Option.must (HashTable.try_find original_map alias));
+      scope := Module_alias (key, Option.must (HashTable.try_find original_map alias)) :: !scope;
       add_dep (dep_edge alias false);
       true
     | None ->
@@ -1692,7 +1760,7 @@ let deps_from_parsing_data (pd:parsing_data) (original_map:files_for_module_name
   let add_dep_on_module (module_name : lid) (is_friend : bool) =
     if !dbg then
       Format.print1 "Adding dep on module %s ..\n" (show module_name);
-    if add_dependence_edge working_map module_name is_friend
+    if add_dependence_edge find_working module_name is_friend
     then ()
     else if !dbg then
       log_issue module_name Errors.Warning_UnboundModuleReference
@@ -1713,7 +1781,7 @@ let deps_from_parsing_data (pd:parsing_data) (original_map:files_for_module_name
   let begin_module lid =
     if Cons? (ns_of_lid lid) then (
       if !dbg then Format.print1 "Begin module %s ..\n" (show lid);
-      ignore (enter_namespace original_map working_map (String.lowercase (namespace_of_lid lid)))
+      ignore (enter_namespace original_map scope (String.lowercase (namespace_of_lid lid)))
     )
   in
 
