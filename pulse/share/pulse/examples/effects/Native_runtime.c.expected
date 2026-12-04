@@ -75,6 +75,9 @@ static inline void cherry_mark_FStar_Pervasives_Native_option__string(FStar_Perv
 static inline void cherry_inc_Pulse_Lib_Effects_Rules_outcome__int_ref_int(Pulse_Lib_Effects_Rules_outcome__int_ref_int x);
 static inline void cherry_dec_Pulse_Lib_Effects_Rules_outcome__int_ref_int(Pulse_Lib_Effects_Rules_outcome__int_ref_int x);
 static inline void cherry_mark_Pulse_Lib_Effects_Rules_outcome__int_ref_int(Pulse_Lib_Effects_Rules_outcome__int_ref_int x, int m);
+static inline void cherry_inc_Pulse_Lib_Effects_Rules_outcome__int_bool(Pulse_Lib_Effects_Rules_outcome__int_bool x);
+static inline void cherry_dec_Pulse_Lib_Effects_Rules_outcome__int_bool(Pulse_Lib_Effects_Rules_outcome__int_bool x);
+static inline void cherry_mark_Pulse_Lib_Effects_Rules_outcome__int_bool(Pulse_Lib_Effects_Rules_outcome__int_bool x, int m);
 
 struct Pulse_Lib_NativeExceptions_ControlFlow_exn_s { cherry_exn_hdr hdr; cherry_string f0; };
 static void Pulse_Lib_NativeExceptions_ControlFlow_exn_free(cherry_obj *x, int m);
@@ -770,6 +773,37 @@ static inline void cherry_mark_Pulse_Lib_Effects_Rules_outcome__int_ref_int(Puls
   }
 }
 
+static inline void cherry_inc_Pulse_Lib_Effects_Rules_outcome__int_bool(Pulse_Lib_Effects_Rules_outcome__int_bool x) {
+  (void)x;
+  switch (x.tag) {
+    case PULSE_LIB_EFFECTS_RULES_RAISED__INT_BOOL:
+      cherry_inc(x.val.Raised);
+      break;
+    default: break;
+  }
+}
+
+static inline void cherry_dec_Pulse_Lib_Effects_Rules_outcome__int_bool(Pulse_Lib_Effects_Rules_outcome__int_bool x) {
+  (void)x;
+  switch (x.tag) {
+    case PULSE_LIB_EFFECTS_RULES_RAISED__INT_BOOL:
+      cherry_dec(x.val.Raised);
+      break;
+    default: break;
+  }
+}
+
+static inline void cherry_mark_Pulse_Lib_Effects_Rules_outcome__int_bool(Pulse_Lib_Effects_Rules_outcome__int_bool x, int m) {
+  (void)m;
+  (void)x;
+  switch (x.tag) {
+    case PULSE_LIB_EFFECTS_RULES_RAISED__INT_BOOL:
+      cherry_mark(x.val.Raised, m);
+      break;
+    default: break;
+  }
+}
+
 static cherry_int Example_Effects_NativeStress_nested__clo1(cherry_int mode, FStar_Pervasives_Native_option__int *_jump_result);
 static cherry_int Example_Effects_NativeStress_nested__clo2(cherry_int mode, FStar_Pervasives_Native_option__int *_jump_result, cherry_fn note);
 static cherry_int Example_Effects_NativeStress_nested__clo3(cherry_int mode, FStar_Pervasives_Native_option__int *_jump_result, cherry_fn note);
@@ -883,6 +917,12 @@ static cherry_int Example_Effects_NativeAbi_raise_in_condition(cherry_int *r);
 static Pulse_Lib_Effects_Rules_outcome__bool_int Example_Effects_NativeAbi_nested_payload_types__clo1(void);
 static Pulse_Lib_Effects_Rules_outcome__int_int Example_Effects_NativeAbi_nested_payload_types__clo2(cherry_int *r);
 static cherry_int Example_Effects_NativeAbi_nested_payload_types(cherry_int *r);
+static Pulse_Lib_Effects_Rules_outcome__int_unit Example_Effects_NativeAbi_raise_of_raise__clo1(void);
+static Pulse_Lib_Effects_Rules_outcome__int_unit Example_Effects_NativeAbi_raise_of_raise(void);
+static Pulse_Lib_Effects_Rules_outcome__int_int Example_Effects_NativeAbi_catch_raise_of_raise__clo1(void);
+static cherry_int Example_Effects_NativeAbi_catch_raise_of_raise(void);
+static Pulse_Lib_Effects_Rules_outcome__int_bool Example_Effects_NativeAbi_aliased(void);
+static cherry_int Example_Effects_NativeAbi_match_aliased(void);
 static bool Example_Effects_NativeAbi_test(void);
 static Pulse_Lib_Effects_Rules_outcome__int_int Example_Effects_NativeRuntime_test__clo1(void);
 static Pulse_Lib_Effects_Rules_outcome__int_int Example_Effects_NativeRuntime_test__clo2(void);
@@ -5235,6 +5275,134 @@ static cherry_int Example_Effects_NativeAbi_nested_payload_types(cherry_int *r) 
   }
 }
 
+static Pulse_Lib_Effects_Rules_outcome__int_unit Example_Effects_NativeAbi_raise_of_raise__clo1(void) {
+  Pulse_Lib_Effects_Rules_outcome__int_int __anf0;
+  Pulse_Lib_Effects_Rules_outcome__int_int cherry_tmp1 = Example_Effects_NativeAbi_pick(false);
+  if (CHERRY_EXN_PENDING()) {
+    { Pulse_Lib_Effects_Rules_outcome__int_unit cherry_dummy; memset(&cherry_dummy, 0, sizeof cherry_dummy); return cherry_dummy; }
+  }
+  else {
+    __anf0 = cherry_tmp1;
+  }
+  cherry_int __anf01;
+  if (__anf0.tag == PULSE_LIB_EFFECTS_RULES_NORMAL__INT_INT) {
+    cherry_int ___1 = __anf0.val.Normal;
+    __anf01 = ___1;
+  }
+  else {
+    CHERRY_ASSUME(__anf0.tag == PULSE_LIB_EFFECTS_RULES_RAISED__INT_INT, "incomplete match in Example.Effects.NativeAbi.raise_of_raise__clo1");
+    cherry_int __ = __anf0.val.Raised;
+    cherry_exn cherry_tmp2;
+    cherry_any cherry_tmp3 = cherry_any0_mk(__);
+    cherry_tmp2 = cherry_exn_new_Pulse_Lib_NativeExceptions_NativeException(cherry_tmp3);
+    cherry_raise(cherry_tmp2);
+    { Pulse_Lib_Effects_Rules_outcome__int_unit cherry_dummy; memset(&cherry_dummy, 0, sizeof cherry_dummy); return cherry_dummy; }
+  }
+  cherry_int __anf02;
+  cherry_int cherry_tmp4 = Example_Effects_NativeAbi_add(__anf01, CHERRY_INT_SMALL(10));
+  cherry_dec(__anf01);
+  __anf02 = cherry_tmp4;
+  cherry_any cherry_tmp5;
+  cherry_exn cherry_tmp6;
+  cherry_any cherry_tmp7 = cherry_any0_mk(__anf02);
+  cherry_tmp6 = cherry_exn_new_Pulse_Lib_NativeExceptions_NativeException(cherry_tmp7);
+  cherry_raise(cherry_tmp6);
+  { Pulse_Lib_Effects_Rules_outcome__int_unit cherry_dummy; memset(&cherry_dummy, 0, sizeof cherry_dummy); return cherry_dummy; }
+  cherry_any_dec(cherry_tmp5);
+  return (Pulse_Lib_Effects_Rules_outcome__int_unit){ .tag = PULSE_LIB_EFFECTS_RULES_NORMAL__INT_UNIT };
+}
+
+static Pulse_Lib_Effects_Rules_outcome__int_unit Example_Effects_NativeAbi_raise_of_raise(void) {
+  Pulse_Lib_Effects_Rules_outcome__int_unit cherry_tmp1 = Example_Effects_NativeAbi_raise_of_raise__clo1();
+  if (CHERRY_EXN_PENDING()) {
+    cherry_exn cherry_tmp2 = cherry_exn_take();
+    if (cherry_exn_is(cherry_tmp2, &Pulse_Lib_NativeExceptions_NativeException_exn_info)) {
+      cherry_any _payload = ((struct Pulse_Lib_NativeExceptions_NativeException_exn_s *)cherry_tmp2)->f0;
+      cherry_any_inc(_payload);
+      cherry_exn_dec(cherry_tmp2);
+      cherry_int cherry_tmp3 = cherry_any0_get(_payload);
+      return (Pulse_Lib_Effects_Rules_outcome__int_unit){ .tag = PULSE_LIB_EFFECTS_RULES_RAISED__INT_UNIT, .val = { .Raised = cherry_tmp3 } };
+    }
+    else {
+      cherry_exn _other = cherry_tmp2;
+      cherry_inc(_other);
+      cherry_exn_dec(cherry_tmp2);
+      cherry_raise(_other);
+      { Pulse_Lib_Effects_Rules_outcome__int_unit cherry_dummy; memset(&cherry_dummy, 0, sizeof cherry_dummy); return cherry_dummy; }
+    }
+  }
+  else {
+    return cherry_tmp1;
+  }
+}
+
+static Pulse_Lib_Effects_Rules_outcome__int_int Example_Effects_NativeAbi_catch_raise_of_raise__clo1(void) {
+  Pulse_Lib_Effects_Rules_outcome__int_unit tmp1;
+  Pulse_Lib_Effects_Rules_outcome__int_unit cherry_tmp1 = Example_Effects_NativeAbi_raise_of_raise();
+  if (CHERRY_EXN_PENDING()) {
+    { Pulse_Lib_Effects_Rules_outcome__int_int cherry_dummy; memset(&cherry_dummy, 0, sizeof cherry_dummy); return cherry_dummy; }
+  }
+  else {
+    tmp1 = cherry_tmp1;
+  }
+  if (tmp1.tag == PULSE_LIB_EFFECTS_RULES_NORMAL__INT_UNIT) { }
+  else {
+    CHERRY_ASSUME(tmp1.tag == PULSE_LIB_EFFECTS_RULES_RAISED__INT_UNIT, "incomplete match in Example.Effects.NativeAbi.catch_raise_of_raise__clo1");
+    cherry_int __ = tmp1.val.Raised;
+    cherry_exn cherry_tmp2;
+    cherry_any cherry_tmp3 = cherry_any0_mk(__);
+    cherry_tmp2 = cherry_exn_new_Pulse_Lib_NativeExceptions_NativeException(cherry_tmp3);
+    cherry_raise(cherry_tmp2);
+    { Pulse_Lib_Effects_Rules_outcome__int_int cherry_dummy; memset(&cherry_dummy, 0, sizeof cherry_dummy); return cherry_dummy; }
+  }
+  return (Pulse_Lib_Effects_Rules_outcome__int_int){ .tag = PULSE_LIB_EFFECTS_RULES_NORMAL__INT_INT, .val = { .Normal = CHERRY_INT_SMALL(0) } };
+}
+
+static cherry_int Example_Effects_NativeAbi_catch_raise_of_raise(void) {
+  Pulse_Lib_Effects_Rules_outcome__int_int _fret;
+  Pulse_Lib_Effects_Rules_outcome__int_int cherry_tmp1 = Example_Effects_NativeAbi_catch_raise_of_raise__clo1();
+  if (CHERRY_EXN_PENDING()) {
+    cherry_exn cherry_tmp2 = cherry_exn_take();
+    if (cherry_exn_is(cherry_tmp2, &Pulse_Lib_NativeExceptions_NativeException_exn_info)) {
+      cherry_any _payload = ((struct Pulse_Lib_NativeExceptions_NativeException_exn_s *)cherry_tmp2)->f0;
+      cherry_any_inc(_payload);
+      cherry_exn_dec(cherry_tmp2);
+      cherry_int cherry_tmp3 = cherry_any0_get(_payload);
+      _fret = (Pulse_Lib_Effects_Rules_outcome__int_int){ .tag = PULSE_LIB_EFFECTS_RULES_RAISED__INT_INT, .val = { .Raised = cherry_tmp3 } };
+    }
+    else {
+      cherry_exn _other = cherry_tmp2;
+      cherry_inc(_other);
+      cherry_exn_dec(cherry_tmp2);
+      cherry_raise(_other);
+      return CHERRY_INT_SMALL(0);
+    }
+  }
+  else {
+    _fret = cherry_tmp1;
+  }
+  if (_fret.tag == PULSE_LIB_EFFECTS_RULES_NORMAL__INT_INT) {
+    cherry_int ___1 = _fret.val.Normal;
+    return ___1;
+  }
+  else {
+    CHERRY_ASSUME(_fret.tag == PULSE_LIB_EFFECTS_RULES_RAISED__INT_INT, "incomplete match in Example.Effects.NativeAbi.catch_raise_of_raise");
+    cherry_int __ = _fret.val.Raised;
+    return __;
+  }
+}
+
+static Pulse_Lib_Effects_Rules_outcome__int_bool Example_Effects_NativeAbi_aliased(void) {
+  return (Pulse_Lib_Effects_Rules_outcome__int_bool){ .tag = PULSE_LIB_EFFECTS_RULES_RAISED__INT_BOOL, .val = { .Raised = CHERRY_INT_SMALL(7) } };
+}
+
+static cherry_int Example_Effects_NativeAbi_match_aliased(void) {
+  Pulse_Lib_Effects_Rules_outcome__int_bool v = Example_Effects_NativeAbi_aliased();
+  CHERRY_ASSUME(v.tag == PULSE_LIB_EFFECTS_RULES_RAISED__INT_BOOL, "incomplete match in Example.Effects.NativeAbi.match_aliased");
+  cherry_int e = v.val.Raised;
+  return e;
+}
+
 static bool Example_Effects_NativeAbi_test(void) {
   cherry_int a = Example_Effects_NativeAbi_split_constructed();
   cherry_int b;
@@ -5339,8 +5507,26 @@ static bool Example_Effects_NativeAbi_test(void) {
     i = cherry_tmp8;
   }
   cherry_int j = cherry_pbuf2_read(r, 0);
+  cherry_int k;
+  cherry_int cherry_tmp9 = Example_Effects_NativeAbi_catch_raise_of_raise();
+  if (CHERRY_EXN_PENDING()) {
+    cherry_dec(j);
+    cherry_dec(i);
+    cherry_dec(h);
+    cherry_dec(g);
+    cherry_dec(f);
+    cherry_dec(e);
+    cherry_dec(d);
+    cherry_dec(c);
+    cherry_dec(b);
+    cherry_dec(a);
+    { bool cherry_dummy; memset(&cherry_dummy, 0, sizeof cherry_dummy); return cherry_dummy; }
+  }
+  else {
+    k = cherry_tmp9;
+  }
+  cherry_int l = Example_Effects_NativeAbi_match_aliased();
   cherry_pbuf2_free(r);
-  bool cherry_tmp9;
   bool cherry_tmp10;
   bool cherry_tmp11;
   bool cherry_tmp12;
@@ -5349,88 +5535,109 @@ static bool Example_Effects_NativeAbi_test(void) {
   bool cherry_tmp15;
   bool cherry_tmp16;
   bool cherry_tmp17;
-  bool cherry_tmp18 = (cherry_int_eq(a, CHERRY_INT_SMALL(5)));
+  bool cherry_tmp18;
+  bool cherry_tmp19;
+  bool cherry_tmp20;
+  bool cherry_tmp21 = (cherry_int_eq(a, CHERRY_INT_SMALL(5)));
   cherry_dec(a);
-  cherry_tmp17 = cherry_tmp18;
-  if (cherry_tmp17) {
-    bool cherry_tmp19 = (cherry_int_eq(b, CHERRY_INT_SMALL(4)));
+  cherry_tmp20 = cherry_tmp21;
+  if (cherry_tmp20) {
+    bool cherry_tmp22 = (cherry_int_eq(b, CHERRY_INT_SMALL(4)));
     cherry_dec(b);
-    cherry_tmp16 = cherry_tmp19;
+    cherry_tmp19 = cherry_tmp22;
   }
   else {
     cherry_dec(b);
+    cherry_tmp19 = false;
+  }
+  if (cherry_tmp19) {
+    bool cherry_tmp23 = (cherry_int_eq(c, CHERRY_INT_SMALL(3)));
+    cherry_dec(c);
+    cherry_tmp18 = cherry_tmp23;
+  }
+  else {
+    cherry_dec(c);
+    cherry_tmp18 = false;
+  }
+  if (cherry_tmp18) {
+    bool cherry_tmp24 = (cherry_int_eq(d, CHERRY_INT_SMALL(5)));
+    cherry_dec(d);
+    cherry_tmp17 = cherry_tmp24;
+  }
+  else {
+    cherry_dec(d);
+    cherry_tmp17 = false;
+  }
+  if (cherry_tmp17) {
+    bool cherry_tmp25 = (cherry_int_eq(e, CHERRY_INT_SMALL(1)));
+    cherry_dec(e);
+    cherry_tmp16 = cherry_tmp25;
+  }
+  else {
+    cherry_dec(e);
     cherry_tmp16 = false;
   }
   if (cherry_tmp16) {
-    bool cherry_tmp20 = (cherry_int_eq(c, CHERRY_INT_SMALL(3)));
-    cherry_dec(c);
-    cherry_tmp15 = cherry_tmp20;
+    bool cherry_tmp26 = (cherry_int_eq(f, CHERRY_INT_SMALL(6)));
+    cherry_dec(f);
+    cherry_tmp15 = cherry_tmp26;
   }
   else {
-    cherry_dec(c);
+    cherry_dec(f);
     cherry_tmp15 = false;
   }
   if (cherry_tmp15) {
-    bool cherry_tmp21 = (cherry_int_eq(d, CHERRY_INT_SMALL(5)));
-    cherry_dec(d);
-    cherry_tmp14 = cherry_tmp21;
+    bool cherry_tmp27 = (cherry_int_eq(g, CHERRY_INT_SMALL(2)));
+    cherry_dec(g);
+    cherry_tmp14 = cherry_tmp27;
   }
   else {
-    cherry_dec(d);
+    cherry_dec(g);
     cherry_tmp14 = false;
   }
   if (cherry_tmp14) {
-    bool cherry_tmp22 = (cherry_int_eq(e, CHERRY_INT_SMALL(1)));
-    cherry_dec(e);
-    cherry_tmp13 = cherry_tmp22;
+    bool cherry_tmp28 = (cherry_int_eq(h, CHERRY_INT_SMALL(2)));
+    cherry_dec(h);
+    cherry_tmp13 = cherry_tmp28;
   }
   else {
-    cherry_dec(e);
+    cherry_dec(h);
     cherry_tmp13 = false;
   }
   if (cherry_tmp13) {
-    bool cherry_tmp23 = (cherry_int_eq(f, CHERRY_INT_SMALL(6)));
-    cherry_dec(f);
-    cherry_tmp12 = cherry_tmp23;
+    bool cherry_tmp29 = (cherry_int_eq(i, CHERRY_INT_SMALL(8)));
+    cherry_dec(i);
+    cherry_tmp12 = cherry_tmp29;
   }
   else {
-    cherry_dec(f);
+    cherry_dec(i);
     cherry_tmp12 = false;
   }
   if (cherry_tmp12) {
-    bool cherry_tmp24 = (cherry_int_eq(g, CHERRY_INT_SMALL(2)));
-    cherry_dec(g);
-    cherry_tmp11 = cherry_tmp24;
+    bool cherry_tmp30 = (cherry_int_eq(j, CHERRY_INT_SMALL(1)));
+    cherry_dec(j);
+    cherry_tmp11 = cherry_tmp30;
   }
   else {
-    cherry_dec(g);
+    cherry_dec(j);
     cherry_tmp11 = false;
   }
   if (cherry_tmp11) {
-    bool cherry_tmp25 = (cherry_int_eq(h, CHERRY_INT_SMALL(2)));
-    cherry_dec(h);
-    cherry_tmp10 = cherry_tmp25;
+    bool cherry_tmp31 = (cherry_int_eq(k, CHERRY_INT_SMALL(2)));
+    cherry_dec(k);
+    cherry_tmp10 = cherry_tmp31;
   }
   else {
-    cherry_dec(h);
+    cherry_dec(k);
     cherry_tmp10 = false;
   }
   if (cherry_tmp10) {
-    bool cherry_tmp26 = (cherry_int_eq(i, CHERRY_INT_SMALL(8)));
-    cherry_dec(i);
-    cherry_tmp9 = cherry_tmp26;
+    bool cherry_tmp32 = (cherry_int_eq(l, CHERRY_INT_SMALL(7)));
+    cherry_dec(l);
+    return cherry_tmp32;
   }
   else {
-    cherry_dec(i);
-    cherry_tmp9 = false;
-  }
-  if (cherry_tmp9) {
-    bool cherry_tmp27 = (cherry_int_eq(j, CHERRY_INT_SMALL(1)));
-    cherry_dec(j);
-    return cherry_tmp27;
-  }
-  else {
-    cherry_dec(j);
+    cherry_dec(l);
     return false;
   }
 }

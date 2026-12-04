@@ -234,6 +234,50 @@ fn nested_payload_types (r:B.box int)
   catch { e -> { e } }
 }
 
+// A raise whose payload expression itself raises: the inner raise wins, and
+// the outer raise (which would carry 12) never runs.
+fn raise_of_raise ()
+  returns u:unit
+  ensures pure False
+  raises (fun (e:int) -> pure (e == 2))
+{
+  raise (add (pick false) 10)
+}
+
+fn catch_raise_of_raise ()
+  returns x:int
+  ensures pure (x == 2)
+{
+  try
+    returns x:int
+    ensures pure (x == 2)
+    raises (fun (e:int) -> pure (e == 2))
+  { raise_of_raise (); 0 }
+  catch { e -> { e } }
+}
+
+// A user alias of native_outcome is not the reserved spelling, so values of
+// this type are ordinary data for both the callee and its callers.
+type my_outcome = E.native_outcome int bool
+
+fn aliased ()
+  returns v:my_outcome
+  ensures pure (v == E.Raised 7)
+{
+  E.Raised #int #bool 7
+}
+
+fn match_aliased ()
+  returns x:int
+  ensures pure (x == 7)
+{
+  let v = aliased ();
+  match v {
+    E.Normal _ -> { unreachable () }
+    E.Raised e -> { e }
+  }
+}
+
 divergent fn test ()
   returns ok:bool
   ensures pure ok
@@ -249,7 +293,9 @@ divergent fn test ()
   let h = raise_in_condition r;
   let i = nested_payload_types r;
   let j = B.(!r);
+  let k = catch_raise_of_raise ();
+  let l = match_aliased ();
   B.free r;
   (a = 5 && b = 4 && c = 3 && d = 5 && e = 1 && f = 6 &&
-   g = 2 && h = 2 && i = 8 && j = 1)
+   g = 2 && h = 2 && i = 8 && j = 1 && k = 2 && l = 7)
 }

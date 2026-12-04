@@ -31,6 +31,7 @@ typedef struct FStar_Pervasives_Native_option__string_s FStar_Pervasives_Native_
 typedef struct Pulse_Lib_Effects_Rules_outcome__bool_bool_s Pulse_Lib_Effects_Rules_outcome__bool_bool;
 typedef struct Pulse_Lib_Effects_Rules_outcome__int_ref_unit_s Pulse_Lib_Effects_Rules_outcome__int_ref_unit;
 typedef struct Pulse_Lib_Effects_Rules_outcome__int_ref_int_s Pulse_Lib_Effects_Rules_outcome__int_ref_int;
+typedef struct Pulse_Lib_Effects_Rules_outcome__int_bool_s Pulse_Lib_Effects_Rules_outcome__int_bool;
 
 enum Pulse_Lib_Effects_Rules_outcome__int_int_tags {
   PULSE_LIB_EFFECTS_RULES_NORMAL__INT_INT,
@@ -220,6 +221,17 @@ struct Pulse_Lib_Effects_Rules_outcome__int_ref_int_s {
   union {
     cherry_int Normal;
     cherry_int *Raised;
+  } val;
+};
+enum Pulse_Lib_Effects_Rules_outcome__int_bool_tags {
+  PULSE_LIB_EFFECTS_RULES_NORMAL__INT_BOOL,
+  PULSE_LIB_EFFECTS_RULES_RAISED__INT_BOOL
+};
+struct Pulse_Lib_Effects_Rules_outcome__int_bool_s {
+  enum Pulse_Lib_Effects_Rules_outcome__int_bool_tags tag;
+  union {
+    bool Normal;
+    cherry_int Raised;
   } val;
 };
 

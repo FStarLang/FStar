@@ -773,6 +773,43 @@ let example_Effects_NativeAbi_nested_payload_types (r : (Prims.int ref)) : Prims
     | (Pulse_Lib_Effects_Rules_Raised (u___)) -> u___
   ))
 
+let example_Effects_NativeAbi_raise_of_raise (tmp : unit) : (Prims.int, unit) pulse_Lib_Effects_Rules_outcome =
+  (try (let u___anf0 = (example_Effects_NativeAbi_pick false) in
+  let u___anf01 = (match u___anf0 with
+      | (Pulse_Lib_Effects_Rules_Normal (u___)) -> u___
+      | (Pulse_Lib_Effects_Rules_Raised (u___)) -> (raise (Pulse_Lib_NativeExceptions_NativeException ((Obj.magic (u___)))))
+    ) in
+  let u___anf02 = (example_Effects_NativeAbi_add u___anf01 (Prims.of_int (10))) in
+  let u__fret = (raise (Pulse_Lib_NativeExceptions_NativeException ((Obj.magic (u___anf02))))) in
+  (Pulse_Lib_Effects_Rules_Normal (u__fret))) with
+    | (Pulse_Lib_NativeExceptions_NativeException (u__payload)) -> (Pulse_Lib_Effects_Rules_Raised ((Obj.magic (u__payload))))
+    | u__other -> (raise u__other)
+  )
+
+let example_Effects_NativeAbi_catch_raise_of_raise (tmp : unit) : Prims.int =
+  (let u__fret = (try (let tmp1 = (example_Effects_NativeAbi_raise_of_raise ()) in
+    (match tmp1 with
+      | (Pulse_Lib_Effects_Rules_Normal (u___)) -> u___
+      | (Pulse_Lib_Effects_Rules_Raised (u___)) -> (raise (Pulse_Lib_NativeExceptions_NativeException ((Obj.magic (u___)))))
+    );
+    (Pulse_Lib_Effects_Rules_Normal (Prims.int_zero))) with
+      | (Pulse_Lib_NativeExceptions_NativeException (u__payload)) -> (Pulse_Lib_Effects_Rules_Raised ((Obj.magic (u__payload))))
+      | u__other -> (raise u__other)
+    ) in
+  (match u__fret with
+    | (Pulse_Lib_Effects_Rules_Normal (u___)) -> u___
+    | (Pulse_Lib_Effects_Rules_Raised (u___)) -> u___
+  ))
+
+let example_Effects_NativeAbi_aliased (tmp : unit) : (Prims.int, bool) pulse_Lib_Effects_Rules_outcome =
+  (Pulse_Lib_Effects_Rules_Raised ((Prims.of_int (7))))
+
+let example_Effects_NativeAbi_match_aliased (tmp : unit) : Prims.int =
+  (let v = (example_Effects_NativeAbi_aliased ()) in
+  (match v with
+    | (Pulse_Lib_Effects_Rules_Raised (e)) -> e
+  ))
+
 let example_Effects_NativeAbi_test (tmp : unit) : bool =
   (let a = (example_Effects_NativeAbi_split_constructed ()) in
   let b = (example_Effects_NativeAbi_catch_constructed ()) in
@@ -785,8 +822,10 @@ let example_Effects_NativeAbi_test (tmp : unit) : bool =
   let h = (example_Effects_NativeAbi_raise_in_condition r) in
   let i = (example_Effects_NativeAbi_nested_payload_types r) in
   let j = (!(r)) in
+  let k = (example_Effects_NativeAbi_catch_raise_of_raise ()) in
+  let l = (example_Effects_NativeAbi_match_aliased ()) in
   ();
-  (((((((((((=) a (Prims.of_int (5))) && ((=) b (Prims.of_int (4)))) && ((=) c (Prims.of_int (3)))) && ((=) d (Prims.of_int (5)))) && ((=) e Prims.int_one)) && ((=) f (Prims.of_int (6)))) && ((=) g (Prims.of_int (2)))) && ((=) h (Prims.of_int (2)))) && ((=) i (Prims.of_int (8)))) && ((=) j Prims.int_one)))
+  (((((((((((((=) a (Prims.of_int (5))) && ((=) b (Prims.of_int (4)))) && ((=) c (Prims.of_int (3)))) && ((=) d (Prims.of_int (5)))) && ((=) e Prims.int_one)) && ((=) f (Prims.of_int (6)))) && ((=) g (Prims.of_int (2)))) && ((=) h (Prims.of_int (2)))) && ((=) i (Prims.of_int (8)))) && ((=) j Prims.int_one)) && ((=) k (Prims.of_int (2)))) && ((=) l (Prims.of_int (7)))))
 
 let example_Effects_NativeRuntime_test (tmp : unit) : bool =
   (let a = (example_Effects_NativeRuntime_early true) in

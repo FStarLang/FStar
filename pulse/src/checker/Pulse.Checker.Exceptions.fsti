@@ -49,7 +49,8 @@ val check_raise
 // expression. The actual entry context is pre. Check body with a fresh lexical
 // destination, then close its proof scope, yielding a native_outcome
 // computation. ph applies to that outcome, not to the body's normal result.
-// The checked runtime body returns the normal result without a Normal wrapper.
+// The result is a Tm_NativeScope around the checked body and its Normal
+// wrapper; raises targeting this scope become Raised at runtime.
 // Payloads/results are Type0, and the ambient effect must be STT or STTDiv.
 val check_scope
   (g:env)
@@ -70,8 +71,8 @@ val check_scope
 // propagates through check_raise. This must run even when no exception label
 // is visible or the source discards the call result. ph applies to the
 // unwrapped normal continuation, not to the intermediate outcome.
-// The split is for checking only: the runtime call either returns an a or
-// throws. Preserve its single evaluation and omit the checked outcome match.
+// The checked match is also the runtime term: the call is evaluated once,
+// and its Raised branch raises to this function's nearest scope.
 val unwrap
   (#g:env)
   (#pre:term)
@@ -89,8 +90,8 @@ val unwrap
 // its ordered pattern match and unmatched-payload re-raise. It is checked
 // OUTSIDE the protected body's exception label, so re-raises target the outer
 // scope. The returned computation exposes the normal result, not an outcome.
-// Its runtime node pairs the checked protected body with the checked Raised
-// branch; native extraction supplies the payload binder.
+// At runtime this is the checked composition: the protected scope yields
+// outcome data, and the match dispatches it after the scope has exited.
 val check_try
   (g:env)
   (pre:term)
