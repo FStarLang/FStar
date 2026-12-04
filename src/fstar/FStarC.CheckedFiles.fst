@@ -294,6 +294,15 @@ let load_tc_result (checked_fn:string) : ML (option (list (string & string) & tc
   | Some ((_,_,s2)) -> Some (s2.deps_dig, tc_result_of_stored checked_fn s2.tc_res)
   | _ -> None
 
+(* The tc_result read from a checked file while validating it, keyed by the
+   file and its digest. Validating a checked file means reading all of it, and
+   in fly-deps mode the checked files of all the dependences of a module are
+   first validated as a whole, and then loaded again one by one as the module
+   is checked; this saves reading each of them a second time. A tc_result is
+   not modified once read. It is only used while [mcache] still holds the
+   entry, with the same digest, that recorded the file as valid. *)
+let validated_tc_results : HashTable.t string (string & tc_result) = HashTable.create 64
+
 (*
  * Second step for loading checked files, validates the tc data
  * Either the reason why tc_result is invalid
@@ -321,7 +330,10 @@ let load_checked_file_with_tc_result
   let elt = load_checked_file fn checked_fn in  //first step, in case some client calls it directly
   match elt with
   | Invalid msg, _ -> Inl msg
-  | Valid _, _ -> (
+  | Valid checked_digest, _ -> (
+    match HashTable.try_find validated_tc_results checked_fn with
+    | Some (d, tc_result) when d = checked_digest -> Inr tc_result
+    | _ ->
     match load_tc_result checked_fn with
     | None -> vanished ()
     | Some (_, tc_result) -> Inr tc_result
@@ -343,6 +355,7 @@ let load_checked_file_with_tc_result
         //mark the tc data of the file as valid
         let elt = (Valid checked_digest, parsing_data) in
         let _ = add_and_return checked_fn elt in
+        HashTable.add validated_tc_results checked_fn (checked_digest, tc_result);
         (*
          * if there exists an interface for it, mark that too as valid
          * this is specially needed for extraction, which reads implementations
