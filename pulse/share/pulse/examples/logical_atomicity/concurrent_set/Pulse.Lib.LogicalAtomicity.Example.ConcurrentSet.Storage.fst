@@ -272,6 +272,7 @@ divergent fn acquire (cells:list cell) (k:nat { k < L.length cells })
 fn release (cells:list cell) (k:nat { k < L.length cells }) (#v:erased nat)
   preserves accesses cells
   requires held (at cells k) v
+  requires later_credit 1
 {
   let c = at cells k;
   rewrite held (at cells k) v as held c v;

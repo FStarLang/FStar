@@ -13,7 +13,7 @@ val incr_atomic_box (r:B.box int) (#n:erased int)
         (fun i -> B.pts_to r i ** pure (i == n + 1))
 
 inline_for_extraction let next_f (inv: int -> slprop) =
-    i:erased int -> stt int (inv i) (fun j -> inv j ** pure (i < j))
+    i:erased int -> stt int (inv i ** later_credit 1) (fun j -> inv j ** pure (i < j))
 inline_for_extraction let dup_f (inv: int -> slprop) =
     i:erased int -> stt_ghost unit emp_inames (inv i) (fun y -> inv i ** inv i)
 
@@ -71,6 +71,8 @@ ensures c.inv 0
 
 fn do_something (c:ctr) (#i:erased int) (_:unit)
 requires c.inv i
+requires later_credit 1
+requires later_credit 1
 ensures exists* j. c.inv j
 { 
     let v1 = next c;
@@ -83,6 +85,10 @@ fn test_counter ()
 {
     let c = new_counter ();
     dup c;
+    later_credit_buy 1;
+    later_credit_buy 1;
+    later_credit_buy 1;
+    later_credit_buy 1;
     par (do_something c #0) (do_something c #0);
     // with j. assert (c.inv j);
     // show_proof_state;
@@ -93,6 +99,8 @@ let named (name:string) (p:slprop) = p
 
 fn do_something' (name:string) (c:ctr) (#i:erased int) (_:unit)
 requires c.inv i
+requires later_credit 1
+requires later_credit 1
 ensures named name (exists* j. c.inv j)
 { 
     let v1 = next c;
@@ -106,6 +114,10 @@ fn test_counter' ()
 {
     let c = new_counter ();
     dup c;
+    later_credit_buy 1;
+    later_credit_buy 1;
+    later_credit_buy 1;
+    later_credit_buy 1;
     par (do_something' "left" c #0) (do_something' "right" c #0);
     drop_ (named "left" _);
     drop_ (named "right" _)

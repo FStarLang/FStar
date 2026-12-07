@@ -60,9 +60,9 @@ let unused (#cells:N.arena) expected (node:N.id cells) ok =
 
 private fn finish (r:P.request) phi (ok:bool)
   requires loc r.P.caller ** P.tags r phi ** on r.P.caller (P.result r ok)
+  requires later_credit 1
   ensures phi ok
 {
-  later_credit_buy 1;
   on_elim #r.P.caller (P.result r ok);
   P.recover_result r phi ok;
   drop_ (loc r.P.caller);
@@ -73,6 +73,21 @@ fn cas (#cells:N.arena) (q:Q.big_atomic cells)
   (inner:inames { mem_inv inner q.Q.name }) credits phi
   preserves Q.shared q
   requires update q expected (N.value cells node) inner credits phi ** N.ticket cells node
+  requires later_credit credits
+  requires later_credit credits
+  requires later_credit 1
+  requires later_credit 1
+  requires later_credit 1
+  requires later_credit 1
+  requires later_credit 1
+  requires later_credit 1
+  requires later_credit 1
+  requires later_credit 1
+  requires later_credit 1
+  requires later_credit 1
+  requires later_credit 1
+  requires later_credit 1
+  requires later_credit 1
   returns ok:bool
   ensures phi ok ** unused expected node ok
 {
@@ -88,7 +103,8 @@ fn cas (#cells:N.arena) (q:Q.big_atomic cells)
   on_intro #r.P.caller (P.au q.Q.core.Q.model (Q.mask q) r phi);
   fold K.pre q r phi;
   slprop_equivs ();
-  let sample = R.read_with q (K.pre q r phi) (K.post q r)
+  let sample = R.read_with q
+    (K.pre q r phi ** later_credit credits ** later_credit credits ** later_credit 1) (K.post q r)
     (fun old -> K.backup q r phi credits old);
   let v = fst sample;
   let p = fst (snd sample);
@@ -101,6 +117,8 @@ fn cas (#cells:N.arena) (q:Q.big_atomic cells)
     drop_ (R.sampled q ver p v);
     G.free r.P.token;
     rewrite N.ticket cells node as unused expected node false;
+    drop_ (later_credit 1 ** later_credit 1 ** later_credit 1 ** later_credit 1 **
+      later_credit 1 ** later_credit 1 ** later_credit 1);
     finish r phi false;
     false
   } else if (expected = N.value cells node) {
@@ -108,6 +126,8 @@ fn cas (#cells:N.arena) (q:Q.big_atomic cells)
     drop_ (R.sampled q ver p v);
     G.free r.P.token;
     rewrite N.ticket cells node as unused expected node true;
+    drop_ (later_credit 1 ** later_credit 1 ** later_credit 1 ** later_credit 1 **
+      later_credit 1 ** later_credit 1 ** later_credit 1);
     finish r phi true;
     true
   } else {
@@ -122,6 +142,7 @@ fn cas (#cells:N.arena) (q:Q.big_atomic cells)
         as (on r.P.caller (P.result r true) ** V.published q ver node);
       V.try_validate q ver node;
       rewrite emp as unused expected node true;
+      drop_ (later_credit 1);
       finish r phi true;
       true
     } else {
@@ -143,6 +164,7 @@ fn cas (#cells:N.arena) (q:Q.big_atomic cells)
         rewrite E.post q r node ver p true ok
           as (on r.P.caller (P.result r false) ** N.ticket cells node);
         rewrite N.ticket cells node as unused expected node false;
+        drop_ (later_credit 1 ** later_credit 1 ** later_credit 1 ** later_credit 1 ** later_credit 1);
         finish r phi false;
         false
       }

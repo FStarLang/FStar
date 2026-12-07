@@ -35,8 +35,9 @@ module H = PulseCore.HoareStateMonad
 module IA = PulseCore.IndirectionTheoryActions
 
 (** The ambient invariant assertion owns all bodies except those in the open
-mask. Every step preserves an arbitrary frame and spends at most one unit of
-semantic budget. Neutral steps preserve the budget and ghost-state relation. *)
+mask. Every step preserves an arbitrary frame and the semantic budget (only
+buying later credits consumes budget, and that is not an atomic step).
+Neutral steps also preserve the ghost-state relation. *)
 let action (a:Type u#a) (obs:observability)
   (before after:inames) (pre:slprop) (post:a -> slprop)
   : Type u#(max 4 a)
@@ -47,8 +48,8 @@ let action (a:Type u#a) (obs:observability)
         Sep.inames_ok before m /\
         Sep.interp (pre ** frame ** Sep.mem_invariant before m) m)
       (fun m0 x m1 ->
-        Sep.budget m0 - Sep.budget m1 <= 1 /\
-        (obs == Neutral ==> Sep.is_ghost_action m0 m1 /\ Sep.budget m0 == Sep.budget m1) /\
+        Sep.budget m0 == Sep.budget m1 /\
+        (obs == Neutral ==> Sep.is_ghost_action m0 m1) /\
         Sep.inames_ok after m1 /\
         Sep.interp (post x ** frame ** Sep.mem_invariant after m1) m1)
 

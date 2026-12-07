@@ -212,6 +212,7 @@ fn destroy_channel_lock (#t:Type0) (c:channel t)
   unfold channel_perm;
   L.gather c.l;
   L.acquire c.l;
+  later_credit_buy 1;
   L.free c.l;
 }
 
@@ -236,6 +237,7 @@ fn rec write (#t:Type) (c:channel t) (m:t) (#s:stream t)
   let ok = RB.push_back c.ch.buffer m;
   if not ok
   { //no space left; recurse to retry
+    later_credit_buy 1;
     L.release c.l;
     fold channel_perm;
     write c m #s
@@ -255,6 +257,7 @@ fn rec write (#t:Type) (c:channel t) (m:t) (#s:stream t)
     fold (stream_snapshot c.ch (send m s'));
     fold (writer_state c (send m s'));
     fold stream_exactly;
+    later_credit_buy 1;
     L.release c.l;
     fold channel_perm;
   }
@@ -272,6 +275,7 @@ fn rec read (#t:Type) (c:channel t) (#s:stream t)
   L.acquire c.l;
   if RB.is_empty c.ch.buffer
   { //no messages to read; recurse to retry
+    later_credit_buy 1;
     L.release c.l;
     fold channel_perm;
     read c #s
@@ -293,6 +297,7 @@ fn rec read (#t:Type) (c:channel t) (#s:stream t)
     fold (stream_snapshot c.ch (incr_recv_position s'));
     fold (reader_state c (receive m s));
     fold stream_exactly;
+    later_credit_buy 1;
     L.release c.l;
     fold channel_perm;
     m

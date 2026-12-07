@@ -335,7 +335,7 @@ val implies_elim (p: slprop) (q: slprop { implies p q })
 : stt_ghost unit emp_inames p (fun _ -> q)
 
 val buy1 ()
-: stt unit emp (fun _ -> later_credit 1)
+: stt_div unit emp (fun _ -> later_credit 1)
 
 ////////////////////////////////////////////////////////////////////////
 // References

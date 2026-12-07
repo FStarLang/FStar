@@ -79,37 +79,27 @@ let inames_ok_empty (m:Sep.mem)
   [SMTPat (Sep.inames_ok GhostSet.empty m)]
 = Sep.inames_ok_empty m
 
-let stt_of_action (#a:Type u#100) #ak #pre #post (m:ITA._act_except a ak GhostSet.empty pre post)
+(* Budget-preserving (ghost or atomic) actions become total computations *)
+let stt_of_action (#a:Type u#a) (#ak:ITA.action_kind { ~(ITA.BUY? ak) }) #pre #post
+                  (m:ITA._act_except a ak GhostSet.empty pre post)
 : stt a pre post
 = let step (frame:slprop)
-    : Sem.st_sep state a (pre `star` frame) (fun x -> post x `star` frame)
+    : Sem.st_sep state false a (pre `star` frame) (fun x -> post x `star` frame)
     = ST.weaken (m frame)
   in
-  let action : Sem.action state a = {pre=pre; post=F.on_dom _ post; step} in
-  let m : Sem.m a pre _ = Sem.act action in
-  fun _ -> m
+  let action : Sem.action state false a = {pre=pre; post=F.on_dom _ post; step} in
+  Sem.act action
 
-let stt_of_action0 (#a:Type u#0) #ak #pre #post (m:ITA._act_except a ak GhostSet.empty pre post)
-: stt a pre post
+(* Any action, including those that consume budget, can be a possibly divergent computation *)
+let stt_div_of_action (#a:Type u#a) #ak #pre #post
+                      (m:ITA._act_except a ak GhostSet.empty pre post)
+: stt_div a pre post
 = let step (frame:slprop)
-    : Sem.st_sep state a (pre `star` frame) (fun x -> post x `star` frame)
-    = m frame
+    : Sem.st_sep state true a (pre `star` frame) (fun x -> post x `star` frame)
+    = ST.weaken (m frame)
   in
-  let action : Sem.action state a = {pre=pre; post=F.on_dom _ post; step} in
-  fun _ -> Sem.act_as_m0 action
-
-let stt_of_action4 (#a:Type u#4) #ak #pre #post (m:ITA._act_except a ak GhostSet.empty pre post)
-: stt a pre post
-= let step (frame:slprop)
-    : Sem.st_sep state a (pre `star` frame) (fun x -> post x `star` frame)
-    = m frame
-  in
-  let action : Sem.action state a = {pre=pre; post=F.on_dom _ post; step} in
-  let lift : Sem.liftable u#4 u#100 = {
-    downgrade_val = (fun t x -> U.downgrade_val x);
-    laws = ()
-  } in
-  fun _ -> Sem.act_as_m_poly u#_ u#4 u#100 lift action
+  let action : Sem.action state true a = {pre=pre; post=F.on_dom _ post; step} in
+  fun _ -> Sem.act action
 
 
 let maybe_ghost (r:reifiability) = r = Ghost
@@ -374,7 +364,7 @@ let lift (#a:Type u#a) #r #opens #pre #post
          (m:act a r opens pre post)
 : stt a pre post
 = let (| a, f, m |) = m #emp_inames in
-  bind (stt_of_action4 m) (fun x -> I.return (f x) post)
+  bind (stt_of_action m) (fun x -> I.return (f x) post)
 
 ///////////////////////////////////////////////////////
 // invariants
@@ -419,8 +409,8 @@ let implies_elim (p:slprop) (q:slprop { implies p q })
 = lift_pre_act0_act fun #ictx -> ITA.implies_elim ictx p q
 
 let buy1 ()
-: stt unit emp (fun _ -> later_credit 1)
-= stt_of_action0 (ITA.buy emp_inames)
+: stt_div unit emp (fun _ -> later_credit 1)
+= stt_div_of_action (ITA.buy emp_inames)
 
 ///////////////////////////////////////////////////////////////////
 // Core operations on references
@@ -690,24 +680,19 @@ let impersonate #a #r #is #pre #post l k = fun #ictx ->
   let (| am, fm, f |) = k #ictx in
   (| am, fm, impersonate_pre_act l f |)
 
-let impersonate_sem_act #a (l: loc_id) (k: Sem.action state a) :
-    k': Sem.action state a { k'.pre == on l k.pre /\ (forall x. k'.post x == on l (k.post x)) } =
-  {
-    pre = on l k.pre;
-    post = F.on_domain a #(fun _ -> state.pred) (fun x -> on l (k.post x));
-    step = fun frame m0 ->
-      let ictx = GhostSet.empty in
-      assert interp (on l k.pre `star` frame `star` mem_invariant ictx m0) m0;
-      let l0 = current_loc m0 in
-      let m1 = set_loc m0 l in
-      impersonate_lem1 l m0 k.pre ictx frame;
-      assert interp (k.pre `star` (loc l `star` on l0 frame) `star` mem_invariant ictx m1) m1;
-      let x, m2 = k.step (loc l `star` on l0 frame) m1 in
-      assert interp (k.post x `star` (loc l `star` on l0 frame) `star` mem_invariant ictx m2) m2;
-      let m3 = set_loc m2 l0 in
-      impersonate_lem2 l l0 m2 (k.post x) ictx frame;
-      x, m3
-  }
+let impersonate_step (#d:bool) (l: loc_id) : Sem.hom_fn state d (on l) =
+  fun #r #p #post (k: Sem.step_fn state d r p post) frame m0 ->
+    let ictx = GhostSet.empty in
+    assert interp (on l p `star` frame `star` mem_invariant ictx m0) m0;
+    let l0 = current_loc m0 in
+    let m1 = set_loc m0 l in
+    impersonate_lem1 l m0 p ictx frame;
+    assert interp (p `star` (loc l `star` on l0 frame) `star` mem_invariant ictx m1) m1;
+    let (| x, m2 |) = k (loc l `star` on l0 frame) m1 in
+    assert interp (post x `star` (loc l `star` on l0 frame) `star` mem_invariant ictx m2) m2;
+    let m3 = set_loc m2 l0 in
+    impersonate_lem2 l l0 m2 (post x) ictx frame;
+    (| x, m3 |)
 
 (* The pattern here is essential: an unpatterned [forall x y. on l (x ** y) == on l x ** on l y]
    makes Z3 infer the trigger [on l x], which loops. *)
@@ -719,7 +704,12 @@ let on_star_eq_pat (l: loc_id) (x y: state.pred)
 #push-options ""
 let impersonate_stt #a #pre #post (l: loc_id) (k: stt a pre post) : stt a (on l pre) (fun x -> on l (post x)) =
   on_emp l;
-  fun _ -> Sem.apply_hom (on l) (fun act -> impersonate_sem_act l act) (k ())
+  Sem.apply_hom_tot (on l) (impersonate_step l) (impersonate_step l) k
+
+let impersonate_stt_div #a #pre #post (l: loc_id) (k: stt_div a pre post)
+: stt_div a (on l pre) (fun x -> on l (post x)) =
+  on_emp l;
+  fun _ -> Sem.apply_hom_dv (on l) (impersonate_step l) (impersonate_step l) (k ())
 #pop-options
 
 let fork #p0 (l l': loc_id) (f0:stt unit (loc l' ** on l p0) (fun _ -> emp)) :
@@ -741,4 +731,25 @@ let fork #p0 (l l': loc_id) (f0:stt unit (loc l' ** on l p0) (fun _ -> emp)) :
     loc_on_eq l p0;
     sep_laws ();
     coerce_eq () f in
-  I.bind f (fun _ -> stt_of_action0 (ITA.drop #GhostSet.empty (loc l)))
+  I.bind f (fun _ -> stt_of_action (ITA.drop #GhostSet.empty (loc l)))
+
+let fork_div #p0 (l l': loc_id) (f0:stt_div unit (loc l' ** on l p0) (fun _ -> emp)) :
+    stt_div unit (loc l ** p0) (fun _ -> emp) =
+  let f0 = impersonate_stt_div l' f0 in
+  let f0: stt_div unit (on l' (loc l' ** on l p0)) (fun _ -> emp) =
+    on_emp l';
+    assert F.feq (F.on_domain unit fun x -> emp) (F.on_domain unit fun x -> on l' emp);
+    f0 in
+  let f0: stt_div unit (on l p0) (fun _ -> emp) =
+    on_star_eq l' (loc l') (on l p0);
+    on_loc_same_eq l';
+    sep_laws ();
+    on_on_eq l' l p0;
+    coerce_eq () f0 in
+  let f: stt_div unit (on l p0) (fun _ -> emp) = I.fork_div f0 in
+  let f: stt_div unit (on l p0 ** loc l) (fun _ -> loc l) = I.frame_div (loc l) f in
+  let f: stt_div unit (loc l ** p0) (fun _ -> loc l) =
+    loc_on_eq l p0;
+    sep_laws ();
+    coerce_eq () f in
+  I.bind_div f (fun _ -> stt_div_of_action (ITA.drop #GhostSet.empty (loc l)))

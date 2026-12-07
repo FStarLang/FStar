@@ -74,6 +74,12 @@ val deps : Type0
 val copy_deps (d:deps) : ML deps
 val empty_deps (cmd_line_files:list string): ML deps
 val cache_file_name: (string -> ML string)
+(* Run [f] with the include directories scanned at most once: within [f],
+   [build_inclusion_candidates_list] (and so every module map built) reuses its
+   last result while the include paths and current directory are unchanged. Use
+   only around code during which the include directories are not expected to
+   gain or lose source files. *)
+val with_include_scan_snapshot (f:unit -> ML 'a) : ML 'a
 val build_inclusion_candidates_list : unit -> ML (list (string & string))
 val is_valid_namespace (d:deps) (ns:lident) : ML bool
 val interface_of : deps -> module_name:string -> ML (option string)  //return value is the file name

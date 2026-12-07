@@ -92,17 +92,17 @@ atomic fn observe_opened (q:Q.set) (op:H.operation) (k:Q.key q)
   r
 }
 
-(** Perform the observation with one credit for each invariant opening. *)
+(** Perform the observation; the caller supplies one credit for each invariant opening. *)
 fn observe (q:Q.set) (op:H.operation) (k:Q.key q)
   (p:nat { p < k }) (c:nat { k <= c /\ c <= Q.capacity q + 1 /\ observation op k c })
   (inner:inames { not (mem_inv inner q.Q.name) }) credits phi
   preserves Q.is_set q ** N.held (N.at q.Q.cells p) c
   requires update q op k inner credits phi
+  requires later_credit credits
+  requires later_credit 1
   returns r:bool
   ensures phi r
 {
-  later_credit_buy credits;
-  later_credit_buy 1;
   unfold update;
   slprop_equivs ();
   D.with_update inner (add_inv emp_inames q.Q.name) credits
@@ -221,7 +221,9 @@ divergent fn change (q:Q.set) (insert:bool) (k:Q.key q)
     (Q.is_set q ** N.held (N.at q.Q.cells p) (new_predecessor insert k old) **
       N.held (N.at q.Q.cells k) (new_target insert c)) phi
     (fun _ -> change_opened q insert k p c old inner credits phi);
+  later_credit_buy 1;
   Q.unlock q k;
+  later_credit_buy 1;
   Q.unlock q p;
   r
 }
@@ -237,7 +239,10 @@ divergent fn add (q:Q.set) (k:Q.key q)
   let w = Q.locate q k;
   let p, c = w;
   if (c = k) {
+    later_credit_buy credits;
+    later_credit_buy 1;
     let r = observe q H.Add k p c inner credits phi;
+    later_credit_buy 1;
     Q.unlock q p;
     r
   } else {
@@ -258,7 +263,10 @@ divergent fn remove (q:Q.set) (k:Q.key q)
   if (c = k) {
     change q false k p c inner credits phi
   } else {
+    later_credit_buy credits;
+    later_credit_buy 1;
     let r = observe q H.Remove k p c inner credits phi;
+    later_credit_buy 1;
     Q.unlock q p;
     r
   }
@@ -274,7 +282,10 @@ divergent fn contains (q:Q.set) (k:Q.key q)
 {
   let w = Q.locate q k;
   let p, c = w;
+  later_credit_buy credits;
+  later_credit_buy 1;
   let r = observe q H.Contains k p c inner credits phi;
+  later_credit_buy 1;
   Q.unlock q p;
   r
 }

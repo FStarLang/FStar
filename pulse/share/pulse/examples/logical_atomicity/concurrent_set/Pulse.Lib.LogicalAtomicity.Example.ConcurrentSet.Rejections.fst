@@ -23,6 +23,7 @@ divergent fn advance_after_unlock (q:Q.set) (p:Q.node q)
   preserves Q.is_set q
   requires N.held (N.at q.Q.cells p) c
 {
+  later_credit_buy 1;
   Q.unlock q p;
   let _ = Q.advance q p c;
   ()

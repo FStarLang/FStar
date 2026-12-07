@@ -16,6 +16,7 @@ module G = Pulse.Lib.GhostReference
 fn premature_unmark (#cells:N.arena) (q:Q.big_atomic cells) ver (node:N.id cells)
   preserves Q.shared q
   requires V.published q ver node
+  requires later_credit 1
 {
   V.unmark q node
 }
@@ -24,6 +25,7 @@ fn premature_unmark (#cells:N.arena) (q:Q.big_atomic cells) ver (node:N.id cells
 fn write_without_lock (#cells:N.arena) (q:Q.big_atomic cells) ver (node:N.id cells)
   preserves Q.shared q
   requires V.published q ver node
+  requires later_credit 1
 {
   V.write_word q (ver + 1) node true (N.value cells node)
 }
@@ -37,6 +39,7 @@ ghost fn duplicate_writer (#cells:N.arena) (q:Q.big_atomic cells) ver node (cach
 fn completed_copy_may_unmark (#cells:N.arena) (q:Q.big_atomic cells) (node:N.id cells)
   preserves Q.shared q
   requires V.released q node
+  requires later_credit 1
 {
   V.unmark q node
 }

@@ -1,0 +1,3 @@
+* Error 168 at SurrogateEscape.fst(7,10-7,16):
+  - invalid escape \uD800: surrogate code points are not characters
+

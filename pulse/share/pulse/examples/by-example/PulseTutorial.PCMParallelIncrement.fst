@@ -9,7 +9,7 @@ module Tank = Pulse.Lib.Tank
 
 // For this example: we assume we have an atomic operation
 // to increment a ref nat
-// We could use a ref U32 and use Pulse.Lib.Primitives
+// We could use an atomic_ref U32 and Pulse.Lib.Atomic.fetch_add
 // but that adds needless noise, unrelated to the main point
 // of this example
 
@@ -260,6 +260,7 @@ opens [CI.iname_of i] //we used the invariant
   }
 }
 
+divergent
 fn par_atomic (#is #js #pf #pg #qf #qg:_)
       //  {| is_send pf, is_send pg, is_send qf, is_send qg |}
        (f: unit -> stt_atomic unit #Observable is pf (fun _ -> qf))
@@ -275,17 +276,18 @@ fn par_atomic (#is #js #pf #pg #qf #qg:_)
     fn _ { g () }
 }
 
+divergent
 fn par_atomic_l (#is #pf #pg #qf #qg:_)
       //  {| is_send pf, is_send pg, is_send qf, is_send qg |}
        (f: unit -> stt_atomic unit #Observable is pf (fun _ -> qf))
-       (g: unit -> stt unit pg (fun _ -> qg))
+       (g: unit -> stt_div unit pg (fun _ -> qg))
   requires pf
   requires pg
   ensures qf
   ensures qg
 {
   admit (); // is_send
-  par #pf #qf #pg #qg
+  par_div #pf #qf #pg #qg
     fn _ { f () }
     fn _ { g () }
 }
@@ -293,6 +295,7 @@ fn par_atomic_l (#is #pf #pg #qf #qg:_)
 // First, a simple variant to increment a reference in parallel in two threads,
 // the classic Owicki-Gries example
 
+divergent
 fn incr2 (r:ref nat)
 requires R.pts_to r 'i
 ensures  R.pts_to r ('i + 2)
@@ -368,6 +371,7 @@ opens [CI.iname_of ci]
 
 // Now, we can recursively spawn `n` threads to increment `r`
 
+divergent
 fn rec incr_n_aux
         (#capacity:erased nat)
         (#initial:erased nat)
@@ -413,6 +417,7 @@ decreases remaining
 
 /// Finally, the main `incr_n r n`
 
+divergent
 fn incr_n (r:ref nat) (n:nat)
 requires R.pts_to r 'i
 ensures  R.pts_to r ('i + n)

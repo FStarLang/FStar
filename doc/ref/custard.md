@@ -10071,6 +10071,31 @@ over-applies.
 `tests/custard/EtaVar.fst`, which emits
 `EtaVar_consume(uint32_t (*i)(uint32_t), uint32_t eta)` and runs.
 
+### 30.16a A root keeps its binders
+
+Issue #4932.  The rule above is right for a definition the program calls, and
+wrong for a root nothing in the program calls.  `let eta_d (g: U32.t -> U32.t)
+(u: U32.t) = g u`, named by `--custard_entry` or `--custard_entry_module`, was
+shortened to `eta_d g = g`, no call site asked for `u`, and the C function came
+out as `uint32_t (*EtaRoot_eta_d(uint32_t (*g)(uint32_t)))(uint32_t) { return
+g; }` on both C paths.  A root is a root because a caller outside the
+extracted program calls it, and that caller was written against the F\*
+signature.  A caller declaring that signature itself links, receives a
+pointer for an integer, and `g` is never called; one including the generated
+header is rejected for passing too many arguments.
+
+Expansion cannot repair this after the fact: once the binder is gone, the
+definition's arity is no longer known, and the arity of its result type is no
+substitute -- a root whose F\* type returns a function would gain a
+parameter.  So `eta_reduce_decls` skips a `Root` on the backends whose
+functions have a fixed arity: C, Cherry, KrmlC and KrmlRust.  OCaml and F\#
+still reduce it, since their functions are curried and the reduced form
+serves the same calls; leaving them alone also keeps the compiler's own
+extraction unchanged.
+
+`tests/custard/EtaRoot.fst`, which emits
+`EtaRoot_eta_d(uint32_t (*g)(uint32_t), uint32_t u)` calling `g(u)`.
+
 ### 30.17 A value that is small only because it is shared
 
 Round 34.  `CDDLTest.Test.bundle_signoutputargs` still fails, and the
@@ -23759,6 +23784,12 @@ OCaml's `Mutex`, and its C build passes karamel `-library
 Pulse.Lib.SpinLock` --- and the quicksort over Custard's output raced and
 reported its result unsorted.
 
+(Later, `Pulse.Lib.Primitives` was removed and the spin lock's model,
+now `Pulse.Lib.SpinLock-model.fst`, rewritten over `Pulse.Lib.Atomic`
+(§137), whose operations stay atomic once compiled.  The realization below
+is kept: a blocking mutex is a better runtime lock than a busy-waiting
+loop.)
+
 Custard already has the mechanism, and it is not a rewrite rule: §8.2's
 *realized module*.  A realization replaces the F\* module, values
 included, on the grounds that where there is a hand-written
@@ -24495,6 +24526,33 @@ typedef struct custard_closure { void (*code)(void); } custard_closure;
 `tests/custard/pulse/PulseClosure.fst` covers the arities, effects and
 captures above, plus a combinator that builds a closure from two others, on
 C, Cherry and OCaml.  `PulseClosureEscape.fst` pins the refusal.
+
+# 137 An external type an implementation defines
+
+A target-tagged implementation (doc/ref/targets.md) realizes the abstract
+types of its interface, and it cannot do so with an `assume val`: `M-c.fst`
+has to *define* what `M.fsti` declares (a second declaration of the same name
+is error 22).  So `[@@custard_extern]` now also makes an external type of a
+non-recursive type abbreviation, exactly as of an `assume val` of the same
+type: the definition is the model that the module's own bodies are checked
+against, and is not extracted.
+
+```fstar
+(* Pulse.Lib.Atomic-c.fst *)
+[@@custard_extern "_Atomic({0})"; custard_c_header "Pulse_Lib_Atomic_runtime.h"]
+let atomic_t t = t
+let atomic_ref t = R.ref (atomic_t t)          (* _Atomic(T) * *)
+
+(* Pulse.Lib.Atomic-ocaml.fst *)
+[@@custard_extern "Atomic.t"]
+let atomic_ref t = R.ref (atomic_t t)          (* (T) Atomic.t *)
+```
+
+Clients only see the interface, so nothing outside the module can have
+unfolded the abbreviation; inside it, the bodies that are extracted should
+annotate `atomic_t t` where inference could pick the equal `t`.  The check is
+`extern_type_kind` in `FStarC.Custard.Extract`; `pulse/test/AtomicTest.fst`
+and `AtomicRefTest.fst` cover both backends.
 
 | M | Deliverable | Notes |
 | --- | --- | --- |

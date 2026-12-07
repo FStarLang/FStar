@@ -74,6 +74,8 @@ fn new_sem_0 (p: slprop)
   Returns true on success.
 *)
 fn try_acquire_many (#p: slprop) (#f: perm) (s: sem p) (n: U32.t)
+  requires later_credit 1
+  requires later_credit 1
   preserves sem_alive s #f
   returns b: bool
   ensures (if b then permit s (U32.v n) ** replicate p (U32.v n) else emp)
@@ -83,6 +85,8 @@ fn try_acquire_many (#p: slprop) (#f: perm) (s: sem p) (n: U32.t)
   Returns true on success.
 *)
 fn try_acquire (#p: slprop) (#f: perm) (s: sem p)
+  requires later_credit 1
+  requires later_credit 1
   preserves sem_alive s #f
   returns b: bool
   ensures (if b then permit s 1 ** p else emp)
@@ -107,3 +111,4 @@ ghost fn gather (#p: slprop) (#p1 #p2: perm) (s: sem p)
 (** Free the semaphore. *)
 fn free (#p: slprop) (s: sem p)
   requires sem_alive s
+  requires later_credit 1

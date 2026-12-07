@@ -380,11 +380,11 @@ ghost fn empty_at_open (c:client) (s:Q.contents c.set.Q.cells)
 (** Open the actual client invariant after joining, and apply the theorem. *)
 fn certify_empty (c:client)
   preserves finished c
+  requires later_credit 1
 {
   unfold finished;
   unfold valid;
   unfold shared;
-  later_credit_buy 1;
   dup_inv c.name (T.payload (O.alpha c.set) (residual c.set c.produced c.removed));
   with_invariants_g unit emp_inames c.name
     (T.payload (O.alpha c.set) (residual c.set c.produced c.removed))
@@ -478,6 +478,7 @@ divergent fn run_in_pool (pool:Task.pool) (n:pos)
   rewrite consumer c.removed (P.prefix n n)
     as consumer c.removed (P.prefix (Q.capacity c.set) (Q.capacity c.set));
   fold finished c;
+  later_credit_buy 1;
   certify_empty c;
   let all_absent = check_empty_from c 1;
   (c, not all_new || double_remove || not all_absent)

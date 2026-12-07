@@ -110,6 +110,7 @@ instance send_shared (#cells:N.arena) q : is_send (shared #cells q) =
 
 fn create (cells:N.arena) (initial:N.id cells)
   requires N.ticket cells initial
+  requires later_credit 1
   returns q:big_atomic cells
   ensures shared q ** model q (N.value cells initial)
 {
@@ -138,7 +139,6 @@ fn create (cells:N.arena) (initial:N.id cells)
   fold body c;
   let name = new_invariant (body c);
   dup_inv name (body c);
-  later_credit_buy 1;
   with_invariants_g unit emp_inames name (body c) (P.uninitialized c.pending)
     (fun _ -> P.initialized c.pending name) fn _ {
     unfold body;
@@ -161,6 +161,7 @@ let snapshot (#cells:N.arena) (q:big_atomic cells) (s:history cells) =
 
 fn first_version (#cells:N.arena) (q:big_atomic cells)
   preserves shared q
+  requires later_credit 1
   returns ver:nat
   ensures exists* (s:history cells). snapshot q s ** pure (ver == s.H.version)
 {
@@ -186,6 +187,7 @@ fn first_version (#cells:N.arena) (q:big_atomic cells)
 fn read_word (#cells:N.arena) (q:big_atomic cells) (first:bool) (old:erased (history cells))
   preserves shared q
   requires snapshot q old
+  requires later_credit 1
   returns v:U32.t
   ensures exists* (s:history cells). snapshot q s **
     pure (H.advances old s /\ v == (if first then fst s.H.cache else snd s.H.cache))
@@ -215,6 +217,7 @@ fn read_word (#cells:N.arena) (q:big_atomic cells) (first:bool) (old:erased (his
 fn last_version (#cells:N.arena) (q:big_atomic cells) (old:erased (history cells))
   preserves shared q
   requires snapshot q old
+  requires later_credit 1
   returns ver:nat
   ensures exists* (s:history cells). snapshot q s ** pure (H.advances old s /\ ver == s.H.version)
 {

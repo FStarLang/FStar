@@ -23,6 +23,7 @@ inline_for_extraction
 let zero () = 0ul
 
 fn test_invariants_and_later ()
+  requires later_credit 1
 {
   let i = new_invariant emp;
   with_invariants unit emp_inames i emp emp (fun _ -> emp) fn _ {

@@ -230,7 +230,7 @@ ghost fn sendable_intro p {| is_send p |}
   ensures sendable p
 instance val is_send_sendable p : is_send (sendable p)
 
-inline_for_extraction noextract fn fork'
+inline_for_extraction noextract divergent fn fork'
   (pre:slprop) {| is_send pre |}
   (f: (unit -> stt_div unit pre (fun _ -> emp)))
   requires pre
