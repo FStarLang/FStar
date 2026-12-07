@@ -18985,6 +18985,38 @@ because the correction is the useful part --- a control chosen for being
 that says which control was wrong is worth more than one that just says the
 signal was.
 
+### 88.6.  Memoizing the unfolding, not just the rescan
+
+The scan already kept a set of the reducts it had rescanned, so the same
+application reached by two paths is rescanned once rather than exponentially
+often.  But that set is consulted *after* the normalization: every rescan
+walks all the subterms of the reduct again, and each type application among
+them is unfolded again only to find that its reduct has already been scanned.
+The rescan was saved; the normalization was not.
+
+EverParse's 3d output under `--api pulse` is where that showed.  Every
+`validate_*` definition is a deep stack of parser and validator type
+abbreviations, and no template sits at the bottom, so the scan finds nothing
+--- slowly.  On `Align.3d`, the nine definitions classified made 63,762
+normalizations of only 303 distinct terms, 75 seconds of a 98-second scan in
+a 100-second extraction.  Across the 31 modules of EverParse's 3d test
+corpus, the scan was about 95% of Custard's time, and Custard was 10 times
+slower than the krml extraction of the same validators on the F* 1 branch.
+
+So the *input* of the unfolding is memoized as well, under the same
+deeply-compressed key as the reducts, together with the fuel it was unfolded
+with.  An application already unfolded with at least as much fuel has had
+everything it reaches scanned, or is being scanned further up the same chain,
+and unfolding it again contributes nothing to the demand.  An application
+reached again with *more* fuel is unfolded again, so the memo never cuts a
+chain of abbreviations shorter than the fuel alone would.  The memo is per
+scan, as the set of reducts is: binders are opened separately for each
+definition, so the terms of two scans rarely coincide anyway.
+
+The demand is unchanged by construction, and the generated C of the 3d corpus
+is byte-identical; Custard's extraction of that corpus goes from 1,775
+seconds to 106 (`ELF`: 207 to 7.9; `Align`: 99 to 3.6).
+
 ## 89. The message does not say whose parameter it is
 
 §85, §86 and §88 each fixed a distinct cause of error 390, and after all
