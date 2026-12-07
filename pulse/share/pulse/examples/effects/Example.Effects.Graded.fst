@@ -155,16 +155,16 @@ divergent fn rec exchange_maybe_diverges (r:ref int) (loop:bool) (_:unit)
 // A terminating request tree does not imply a terminating interpretation.
 let divergent_implementation (r:ref int) (loop:bool)
   : stt_div int (R.pts_to r 0) (fun n -> exchange_post r n) =
-  E.run #unit #(exchange_ops r) #E.Terminating #E.MayDiverge
-    (fun _ arg -> exchange_maybe_diverges r loop arg)
-    (E.perform #unit #(exchange_ops r) #E.Terminating () ())
+  E.undiv (E.run #unit #(exchange_ops r) #E.Terminating #E.MayDiverge
+    (fun _ arg -> E.div (exchange_maybe_diverges r loop arg))
+    (E.perform #unit #(exchange_ops r) #E.Terminating () ()))
 
 let mixed_steps (r:ref int) (loop:bool)
   : E.tree E.empty_ops E.MayDiverge int (R.pts_to r 0) (exchange_post r) =
   E.bind
     (E.Return #E.empty #E.empty_ops #E.Terminating #unit #(fun _ -> R.pts_to r 0) ())
     (fun _ -> E.lift #E.empty #E.empty_ops #E.MayDiverge
-      (fun () -> exchange_maybe_diverges r loop ()))
+      (fun () -> E.div (exchange_maybe_diverges r loop ())))
 
 let divergent_handler (r:ref int) (loop:bool)
   : E.tree E.empty_ops E.MayDiverge int (R.pts_to r 0) (exchange_post r) =
@@ -173,7 +173,7 @@ let divergent_handler (r:ref int) (loop:bool)
     #(R.pts_to r 0) #(fun _ -> emp) #(exchange_post r)
     (X.throw ())
     (fun impossible -> match impossible with)
-    (fun _ -> E.lift (fun () -> exchange_maybe_diverges r loop ()))
+    (fun _ -> E.lift (fun () -> E.div (exchange_maybe_diverges r loop ())))
 
 divergent fn mixed_grade_execution (loop:bool)
   returns result:int & int

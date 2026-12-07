@@ -27,19 +27,22 @@ let bind #exn #a #b #p #q #s #r action next =
 
 let bind_div #exn #a #b #p #q #s #r action next =
   run_tree_div #exn #E.empty_ops #E.MayDiverge #r
-    (E.bind (of_outcome action) (fun x -> of_outcome (fun () -> next x)))
+    (E.bind (of_outcome (fun () -> E.div (action ())))
+      (fun x -> of_outcome (fun () -> E.div (next x))))
 
 let frame #exn #a #p #q #r f action =
   run_tree (X.frame f (of_outcome #E.empty #exn #E.empty_ops #r #E.Terminating action))
 
 let frame_div #exn #a #p #q #r f action =
-  run_tree_div (X.frame f (of_outcome #E.empty #exn #E.empty_ops #r #E.MayDiverge action))
+  run_tree_div (X.frame f (of_outcome #E.empty #exn #E.empty_ops #r #E.MayDiverge
+    (fun () -> E.div (action ()))))
 
 let lift #exn #a #p #q action =
   run_tree #exn #E.empty_ops #no_exceptions (E.lift action)
 
 let lift_div #exn #a #p #q action =
-  run_tree_div #exn #E.empty_ops #E.MayDiverge #no_exceptions (E.lift action)
+  run_tree_div #exn #E.empty_ops #E.MayDiverge #no_exceptions
+    (E.lift (fun () -> E.div (action ())))
 
 let consequence_tree (#exn #a:Type0) (g:E.grade) (#p #p':slprop)
   (#q #q':a -> slprop) (#r #r':exn -> slprop)
@@ -60,7 +63,8 @@ let consequence #exn #a #p #p' #q #q' #r #r' before normal exceptional action =
   run_tree (consequence_tree E.Terminating before normal exceptional action)
 
 let consequence_div #exn #a #p #p' #q #q' #r #r' before normal exceptional action =
-  run_tree_div (consequence_tree E.MayDiverge before normal exceptional action)
+  run_tree_div (consequence_tree E.MayDiverge before normal exceptional
+    (fun () -> E.div (action ())))
 
 let handle_tree (#exn #a #b:Type0) (g:E.grade) (#p:slprop)
   (#q:a -> slprop) (#r:exn -> slprop)
@@ -83,7 +87,11 @@ let handle #exn #a #b #p #q #r #s #outer matches action normal caught forward =
   run_tree (handle_tree E.Terminating matches action normal caught forward)
 
 let handle_div #exn #a #b #p #q #r #s #outer matches action normal caught forward =
-  run_tree_div (handle_tree E.MayDiverge matches action normal caught forward)
+  run_tree_div (handle_tree E.MayDiverge matches
+    (fun () -> E.div (action ()))
+    (fun x -> E.div (normal x))
+    (fun e -> E.div (caught e))
+    forward)
 
 fn with_local (#exn #a #t:Type0) (#p:slprop)
   (#q:a -> slprop) (#r:exn -> slprop) (init:t)
@@ -116,7 +124,7 @@ divergent fn with_local_div (#exn #a #t:Type0) (#p:slprop)
   ensures exit_post q r v
 {
   let mut local = init;
-  let v = run_tree_div #exn #E.empty_ops #E.MayDiverge (of_outcome (fun () -> body local));
+  let v = run_tree_div #exn #E.empty_ops #E.MayDiverge (of_outcome (fun () -> E.div (body local)));
   match v {
     Normal x -> { Normal x }
     Raised e -> { Raised e }

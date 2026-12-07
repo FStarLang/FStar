@@ -15,10 +15,22 @@ let join (g h:grade) : grade =
 let below (g h:grade) : bool =
   match g, h with MayDiverge, Terminating -> false | _ -> true
 
-let comp (g:grade) (a:Type0) (p:slprop) (q:a -> slprop) =
+// stt lives in Type u#4 but stt_div in Type0, so divergent computations are
+// raised into the universe of terminating ones. Use div/undiv to convert.
+let comp (g:grade) (a:Type0) (p:slprop) (q:a -> slprop) : Type u#4 =
   match g with
   | Terminating -> stt a p (fun x -> q x)
-  | MayDiverge -> stt_div a p (fun x -> q x)
+  | MayDiverge -> FStar.Universe.raise_t u#0 u#4 (stt_div a p (fun x -> q x))
+
+inline_for_extraction
+let div (#a:Type0) (#p:slprop) (#q:a -> slprop)
+  (action:stt_div a p (fun x -> q x)) : comp MayDiverge a p q =
+  FStar.Universe.raise_val action
+
+inline_for_extraction
+let undiv (#a:Type0) (#p:slprop) (#q:a -> slprop)
+  (action:comp MayDiverge a p q) : stt_div a p (fun x -> q x) =
+  FStar.Universe.downgrade_val action
 
 type empty =
 

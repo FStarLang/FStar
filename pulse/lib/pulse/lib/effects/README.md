@@ -86,8 +86,10 @@ cell originally introduced by framing.
 
 ## Grades and execution
 
-`Terminating` selects `stt`; `MayDiverge` selects `stt_div`. A grade is a
-conservative bound, not a scan of a runtime tree:
+`Terminating` selects `stt`; `MayDiverge` selects `stt_div`. Because `stt`
+lives in `Type u#4` and `stt_div` in `Type0`, `comp MayDiverge` raises the
+`stt_div` into `Type u#4`. `E.div` and `E.undiv` convert between them.
+A grade is a conservative bound, not a scan of a runtime tree:
 
 | Construction | Grade obligation |
 | --- | --- |

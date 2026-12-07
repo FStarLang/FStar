@@ -67,7 +67,7 @@ divergent fn lift_action (#a:Type0) (#p:slprop) (#q:a -> slprop)
 let frame_comp #a g #p #q f =
   match g returns (comp g a p q -> comp g a (p ** f) (fun x -> q x ** f)) with
   | Terminating -> fun action -> framed_action f (fun () -> action)
-  | MayDiverge -> fun action -> framed_action_div f (fun () -> action)
+  | MayDiverge -> fun action -> div (framed_action_div f (fun () -> undiv action))
 
 let lift_comp #a #g h #p #q =
   let up =
@@ -76,7 +76,7 @@ let lift_comp #a #g h #p #q =
     | Terminating -> (fun h ->
         match h returns (comp Terminating a p q -> comp h a p q) with
         | Terminating -> fun action -> action
-        | MayDiverge -> fun action -> lift_action (fun () -> action))
+        | MayDiverge -> fun action -> div (lift_action (fun () -> action)))
     | MayDiverge -> (fun h ->
         match h returns (comp MayDiverge a p q -> comp h a p q) with
         | MayDiverge -> fun action -> action)
@@ -179,12 +179,13 @@ let rec run_terminating #tag #ops #a #p #q impl c =
 let rec run_divergent #tag #ops #a #p #q impl c =
   match c with
   | Return x -> return_value_div x
-  | Step action k -> sequence_div action (fun x -> run_divergent impl (k x))
+  | Step action k ->
+      sequence_div (fun () -> undiv (action ())) (fun x -> run_divergent impl (k x))
   | Perform #_ #_ #_ #_ #_ #r op arg k ->
-      sequence_div (fun () -> framed_action_div r (fun () -> impl op arg))
+      sequence_div (fun () -> framed_action_div r (fun () -> undiv (impl op arg)))
         (fun y -> run_divergent impl (k y))
   | Abort op arg ->
-      sequence_div (fun () -> impl op arg)
+      sequence_div (fun () -> undiv (impl op arg))
         (fun y -> let impossible:empty = y in match impossible with)
 
 let run #tag #ops #g #h #a #p #q =
@@ -196,14 +197,14 @@ let run #tag #ops #g #h #a #p #q =
         (implementations ops h -> tree ops Terminating a p q ->
           comp (join Terminating h) a p q) with
       | Terminating -> fun impl c -> run_terminating impl c
-      | MayDiverge -> fun impl c -> run_divergent impl (weaken_grade MayDiverge c))
+      | MayDiverge -> fun impl c -> div (run_divergent impl (weaken_grade MayDiverge c)))
   | MayDiverge -> (fun h ->
       match h returns
         (implementations ops h -> tree ops MayDiverge a p q ->
           comp (join MayDiverge h) a p q) with
       | Terminating -> fun impl c ->
-          run_divergent (fun op arg -> lift_action (fun () -> impl op arg)) c
-      | MayDiverge -> fun impl c -> run_divergent impl c)
+          div (run_divergent (fun op arg -> div (lift_action (fun () -> impl op arg))) c)
+      | MayDiverge -> fun impl c -> div (run_divergent impl c))
   in dispatch h
 
 let run_closed #ops #a #p #q c =
