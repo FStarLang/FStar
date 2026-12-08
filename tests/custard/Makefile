@@ -3833,6 +3833,18 @@ $(CHERRY_DIR)/CherryUnboxedUpdate.chgrep: $(CHERRY_DIR)/CherryUnboxedUpdate.chc
 	$(Q)touch $@
 all: $(CHERRY_DIR)/CherryUnboxedUpdate.chgrep
 
+# Cherry: a forwarding wrapper is inlined without being asked; one that uses
+# a parameter twice is not.
+CUSTARD_TESTS += CherryWrapper
+$(CHERRY_DIR)/CherryWrapper.chgrep: $(CHERRY_DIR)/CherryWrapper.chc
+	$(Q)for f in lt sub_rev sub_rev_; do \
+	  ! grep -q "CherryWrapper_$$f(" $< \
+	    || { echo "ERROR: CherryWrapper's $$f was not inlined"; exit 1; }; done
+	$(Q)grep -q 'CherryWrapper_twice(' $< \
+	  || { echo "ERROR: CherryWrapper's twice was inlined"; exit 1; }
+	$(Q)touch $@
+all: $(CHERRY_DIR)/CherryWrapper.chgrep
+
 # Cherry: [@@cherry_boxed] boxes a non-recursive record, mutual bundle or
 # variant, and a call passing one is a guaranteed tail call.
 CUSTARD_TESTS += CherryBoxedAttr
@@ -3905,10 +3917,11 @@ $(CHERRY_DIR)/CherryProjInline.chgrep: $(CHERRY_DIR)/CherryProjInline.chc
 all: $(CHERRY_DIR)/CherryProjInline.chgrep
 
 # Cherry: a function used as a value keeps the arity eta-reduction took from
-# it, so a direct call is not a partial application.
+# it, so a direct call is not a partial application.  (Being a forwarding
+# wrapper, it is now inlined away; if it survives it has both parameters.)
 CHERRY_TESTS += CherryEtaValue
 $(CHERRY_DIR)/CherryEtaValue.chgrep: $(CHERRY_DIR)/CherryEtaValue.chc
-	$(Q)grep -q '^static cherry_int CherryEtaValue_cmp(cherry_string s1, cherry_string [a-z0-9_]*) {$$' $< \
+	$(Q)! grep -q '^static cherry_int CherryEtaValue_cmp(cherry_string [a-z0-9_]*) {$$' $< \
 	  || { echo "ERROR: CherryEtaValue_cmp lost a parameter"; exit 1; }
 	$(Q)touch $@
 all: $(CHERRY_DIR)/CherryEtaValue.chgrep
