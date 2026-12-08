@@ -3500,6 +3500,12 @@ and c_expr_doc (out:ref c_body) (ind:string) (e:expr) : ML c_expression =
                      ind ^ "}\n");
       c_postfix x
     end
+  (* Equality of two constructors without fields is known: inlining leaves
+     it behind ([flag_eq Lo Lo]), and clang warns about [LO == LO]. *)
+  | EOp ({ po_op = Eq }, [{ e = ECtor (m, []) }; { e = ECtor (n, []) }]) ->
+    c_postfix (if string_of_name m = string_of_name n then "true" else "false")
+  | EOp ({ po_op = Neq }, [{ e = ECtor (m, []) }; { e = ECtor (n, []) }]) ->
+    c_postfix (if string_of_name m = string_of_name n then "false" else "true")
   | EOp (o, [a; b]) when Some? (infix_op o) ->
     (* Section 61.1.  A shift is the exception, and it is the one binary
        operator whose operands genuinely do *not* share an IR type --
@@ -6137,9 +6143,9 @@ let record_parents (p:program) : ML unit =
 (* -------------------------------------------------------------------- *)
 
 (* The constructors, and [inc]/[dec]/[mark] for every non-plain type.  All
-   [static inline]: a unit uses some of them, and C warns about an unused
-   [static] function that is not [inline].  Split output is the exception
-   ([fn_out]). *)
+   [static inline CHERRY_UNUSED]: a unit uses some of them, and C warns about
+   an unused [static] function -- GCC only when it is not [inline], clang in
+   a [.c] file either way.  Split output is the exception ([fn_out]). *)
 let cherry_helpers (p:program) : ML (list string & list string & list (string & string)) =
   let protos : ref (list string) = mk_ref [] in
   let defs : ref (list string) = mk_ref [] in
@@ -6166,7 +6172,7 @@ let cherry_helpers (p:program) : ML (list string & list string & list (string & 
     | Some m when !split_out ->
       protos := rev_push !protos [proto ^ ";\n"];
       homed := (m, proto ^ " {\n" ^ body ^ "}\n") :: !homed
-    | _ -> fn ("static inline " ^ proto) body in
+    | _ -> fn ("static inline CHERRY_UNUSED " ^ proto) body in
   (* The statements performing [op] on the counted fields of one value. *)
   let on_fields (op:string) (ind:string) (fs:list (string & cty))
                 (sel:string -> ML string) : ML string =
@@ -6189,7 +6195,7 @@ let cherry_helpers (p:program) : ML (list string & list string & list (string & 
            if Cons? fs then begin
              let cell = cell_struct dt c in
              let params = fs |> List.mapi (fun i (_, t) -> decl_of t ("a" ^ string_of_int i)) in
-             fn ("static inline " ^ n ^ " " ^ cell_new dt c ^ "(" ^ String.concat ", " params ^ ")")
+             fn ("static inline CHERRY_UNUSED " ^ n ^ " " ^ cell_new dt c ^ "(" ^ String.concat ", " params ^ ")")
                 ("  " ^ cell ^ " *c = (" ^ cell ^ " *)cherry_alloc(sizeof(" ^ cell ^ "), " ^
                  c_tag c ^ ");\n" ^
                  String.concat "" (fs |> List.mapi (fun i (f, _) ->
@@ -6197,7 +6203,7 @@ let cherry_helpers (p:program) : ML (list string & list string & list (string & 
                  "  return (" ^ n ^ ")c;\n");
              (* Constructor [c] in the memory of a token from a cell of
                 [cap] bytes, if there is one and it fits (cherry.md). *)
-             fn ("static inline " ^ n ^ " cherry_reuse_" ^ n ^ "_" ^ arm_name c ^
+             fn ("static inline CHERRY_UNUSED " ^ n ^ " cherry_reuse_" ^ n ^ "_" ^ arm_name c ^
                  "(cherry_obj *w, size_t cap, " ^ String.concat ", " params ^ ")")
                 ("  " ^ cell ^ " *c;\n" ^
                  "  if (w != NULL && sizeof(" ^ cell ^ ") <= cap) {\n" ^
@@ -6225,7 +6231,7 @@ let cherry_helpers (p:program) : ML (list string & list string & list (string & 
                    on_fields "inc" "  " fs (fun f -> "c->" ^ c_var f) ^
                    "  " ^ rc_call "dec" (TApp (dt.dt_name, [])) "x" ^ ";\n" ^
                    "  return (" ^ n ^ ")c;\n");
-               fn ("static inline " ^ n ^ " " ^ cell_unshare dt c ^ "(" ^ n ^ " x)")
+               fn ("static inline CHERRY_UNUSED " ^ n ^ " " ^ cell_unshare dt c ^ "(" ^ n ^ " x)")
                   ("  return cherry_claim(x) ? x : " ^ copy ^ "(x);\n")
              end
            end);
@@ -6254,9 +6260,9 @@ let cherry_helpers (p:program) : ML (list string & list string & list (string & 
            "      default: break;\n    }\n" in
          let counted = cs |> List.existsb (fun (_, fs) -> has_counted fs) in
          if not counted then begin
-           fn ("static CHERRY_ALWAYS_INLINE void cherry_dec_" ^ n ^ "(" ^ n ^ " x)")
+           fn ("static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_" ^ n ^ "(" ^ n ^ " x)")
               "  cherry_dec_with(x, NULL);\n";
-           fn ("static inline void cherry_mark_" ^ n ^ "(" ^ n ^ " x, int m)")
+           fn ("static inline CHERRY_UNUSED void cherry_mark_" ^ n ^ "(" ^ n ^ " x, int m)")
               "  (void)cherry_mark_ref(x, m);\n"
          end else begin
            fn_out home ("void cherry_free_" ^ n ^ "(cherry_obj *x, int m)")
@@ -6267,7 +6273,7 @@ let cherry_helpers (p:program) : ML (list string & list string & list (string & 
               ("  for (;;) {\n    " ^ n ^ " next = CHERRY_SCALAR(0);\n" ^
                cases "mark" ^
                "    if (!cherry_mark_ref(next, m)) return;\n    x = next;\n  }\n");
-           fn ("static CHERRY_ALWAYS_INLINE void cherry_dec_" ^ n ^ "(" ^ n ^ " x)")
+           fn ("static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_" ^ n ^ "(" ^ n ^ " x)")
               ("  cherry_dec_with(x, cherry_free_" ^ n ^ ");\n");
            fn_out home ("void cherry_mark_" ^ n ^ "(" ^ n ^ " x, int m)")
               ("  if (cherry_mark_ref(x, m)) cherry_defer(x, cherry_markf_" ^ n ^ ", m);\n")
@@ -6296,7 +6302,7 @@ let cherry_helpers (p:program) : ML (list string & list string & list (string & 
            | TRecord fs | TVariant [(_, fs)] ->
              List.length (List.filter (fun (_, t) -> is_nonplain_ty t) fs) <= 1
            | _ -> false in
-         let inl = if single then "static CHERRY_ALWAYS_INLINE void " else "static inline void " in
+         let inl = if single then "static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void " else "static inline CHERRY_UNUSED void " in
          ["inc"; "dec"] |> List.iter (fun op ->
            fn (inl ^ "cherry_" ^ op ^ "_" ^ n ^ "(" ^ n ^ " x)") (body op));
          fn_out home ("void cherry_mark_" ^ n ^ "(" ^ n ^ " x, int m)")
@@ -6318,15 +6324,15 @@ let cherry_ref_helpers () : ML (list string & list string) =
       let counted = is_nonplain_ty t in
       let when_counted (c:string) : string = if counted then c else "" in
       let sigs = [
-        "static inline cherry_ref " ^ p ^ "_new(" ^ decl_of t "v" ^ ")";
-        "static inline " ^ decl_of t (p ^ "_get(cherry_ref r)");
-        "static inline void " ^ p ^ "_set(cherry_ref r, " ^ decl_of t "v" ^ ")";
-        "static inline void " ^ p ^ "_dec(cherry_ref r)";
-        "static inline void " ^ p ^ "_mark(cherry_ref r, int m)";
-        "static inline void " ^ p ^ "_free(cherry_obj *r, int m)";
-        "static inline void " ^ p ^ "_markf(cherry_obj *r, int m)";
-        "static CHERRY_ALWAYS_INLINE " ^ decl_of t (p ^ "_peek(cherry_ref r)");
-        "static CHERRY_ALWAYS_INLINE void " ^ p ^ "_unpeek(cherry_ref r, " ^ decl_of t "x" ^ ")" ] in
+        "static inline CHERRY_UNUSED cherry_ref " ^ p ^ "_new(" ^ decl_of t "v" ^ ")";
+        "static inline CHERRY_UNUSED " ^ decl_of t (p ^ "_get(cherry_ref r)");
+        "static inline CHERRY_UNUSED void " ^ p ^ "_set(cherry_ref r, " ^ decl_of t "v" ^ ")";
+        "static inline CHERRY_UNUSED void " ^ p ^ "_dec(cherry_ref r)";
+        "static inline CHERRY_UNUSED void " ^ p ^ "_mark(cherry_ref r, int m)";
+        "static inline CHERRY_UNUSED void " ^ p ^ "_free(cherry_obj *r, int m)";
+        "static inline CHERRY_UNUSED void " ^ p ^ "_markf(cherry_obj *r, int m)";
+        "static CHERRY_ALWAYS_INLINE CHERRY_UNUSED " ^ decl_of t (p ^ "_peek(cherry_ref r)");
+        "static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void " ^ p ^ "_unpeek(cherry_ref r, " ^ decl_of t "x" ^ ")" ] in
       let op (o:string) (x:string) : ML string =
         if counted then "  " ^ rc_fn o t ^ "(" ^ x ^ ");\n" else "" in
       let cell = "  " ^ s ^ " *c = (" ^ s ^ " *)r;\n" in
@@ -6385,7 +6391,7 @@ let cherry_exn_helpers (p:program) : ML (list string & list string) =
     let cn = c_name n in
     let st = exn_struct n in
     let params = fs |> List.map (fun (f, t) -> decl_of t f) in
-    let ctor_sig = "static inline cherry_exn " ^ exn_new n ^ "(" ^
+    let ctor_sig = "static inline CHERRY_UNUSED cherry_exn " ^ exn_new n ^ "(" ^
                    (if Nil? params then "void" else String.concat ", " params) ^ ")" in
     let on (op:string) : ML string =
       String.concat "" (fs |> List.collect (fun (f, t) ->
@@ -6439,8 +6445,8 @@ let cherry_any_helpers () : ML (list string & list string) =
        helper_static () ^ "void " ^ p ^ "_mark(uintptr_t v, int m);\n";
        unique_object ("const cherry_rtti " ^ p ^ "_rtti")
          ("{ \"" ^ ct ^ "\", " ^ p ^ "_inc, " ^ p ^ "_dec, " ^ p ^ "_mark }");
-       "static inline cherry_any " ^ p ^ "_mk(" ^ decl_of t "x" ^ ");\n";
-       "static inline " ^ decl_of t (p ^ "_get(cherry_any a)") ^ ";\n"] in
+       "static inline CHERRY_UNUSED cherry_any " ^ p ^ "_mk(" ^ decl_of t "x" ^ ");\n";
+       "static inline CHERRY_UNUSED " ^ decl_of t (p ^ "_get(cherry_any a)") ^ ";\n"] in
     (* A plain value in a box still has the box to free. *)
     let free_body =
       helper_static () ^ "void " ^ p ^ "_free(cherry_obj *o, int m) {\n  (void)m;\n" ^
@@ -6472,13 +6478,13 @@ let cherry_any_helpers () : ML (list string & list string) =
        (if np then "    if (cherry_mark_ref(o, m)) cherry_defer(o, " ^ p ^ "_markf, m);\n"
         else "    (void)cherry_mark_ref(o, m);\n") ^
        "  }\n}\n"] @
-      ["static inline cherry_any " ^ p ^ "_mk(" ^ decl_of t "x" ^ ") {\n" ^
+      ["static inline CHERRY_UNUSED cherry_any " ^ p ^ "_mk(" ^ decl_of t "x" ^ ") {\n" ^
        "  cherry_any a;\n  a.rtti = &" ^ p ^ "_rtti;\n" ^
        "  if " ^ small ^ " {\n    a.v = 0;\n    memcpy(&a.v, &x, sizeof x);\n" ^
        "  } else {\n" ^
        "    " ^ cell ^ " *c = (" ^ cell ^ " *)cherry_alloc(sizeof(" ^ cell ^ "), CHERRY_TAG_ANY);\n" ^
        "    c->v = x;\n    a.v = (uintptr_t)c;\n  }\n  return a;\n}\n";
-       "static inline " ^ decl_of t (p ^ "_get(cherry_any a)") ^ " {\n" ^
+       "static inline CHERRY_UNUSED " ^ decl_of t (p ^ "_get(cherry_any a)") ^ " {\n" ^
        "  if (__builtin_expect(a.rtti != &" ^ p ^ "_rtti, 0)) cherry_any_mismatch(a.rtti, \"" ^ ct ^ "\");\n" ^
        "  " ^ decl_of t "x" ^ ";\n" ^
        "  if " ^ small ^ " memcpy(&x, &a.v, sizeof x);\n" ^
@@ -6514,20 +6520,20 @@ let cherry_pbuf_helpers () : ML (list string & list string) =
       "  for (size_t j = 0; j < n; j++) b[j] = v;\n" ^
       "  for (size_t j = 1; j < n; j++) " ^ op "inc" "v" ^ "\n" in
     let drop = "  for (size_t j = 0; j < n; j++) " ^ op "dec" "b[j]" ^ "\n" in
-    fn ("static inline void " ^ p ^ "_init(" ^ b ^ ", " ^ decl_of t "v" ^ ", size_t n)") fill;
-    fn ("static inline " ^ decl_of (TBuf t) (p ^ "_alloc(" ^ decl_of t "v" ^ ", size_t n)"))
+    fn ("static inline CHERRY_UNUSED void " ^ p ^ "_init(" ^ b ^ ", " ^ decl_of t "v" ^ ", size_t n)") fill;
+    fn ("static inline CHERRY_UNUSED " ^ decl_of (TBuf t) (p ^ "_alloc(" ^ decl_of t "v" ^ ", size_t n)"))
        ("  " ^ b ^ " = (" ^ ty (TBuf t) ^ ")cherry_pbuf_new(n, sizeof(b[0]));\n" ^
         "  " ^ p ^ "_init(b, v, n);\n  return b;\n");
-    fn ("static inline " ^ decl_of t (p ^ "_read(" ^ b ^ ", size_t i)"))
+    fn ("static inline CHERRY_UNUSED " ^ decl_of t (p ^ "_read(" ^ b ^ ", size_t i)"))
        ("  " ^ decl_of t "x" ^ " = b[i];\n  " ^ op "inc" "x" ^ "\n  return x;\n");
-    fn ("static inline void " ^ p ^ "_write(" ^ b ^ ", size_t i, " ^ decl_of t "v" ^ ")")
+    fn ("static inline CHERRY_UNUSED void " ^ p ^ "_write(" ^ b ^ ", size_t i, " ^ decl_of t "v" ^ ")")
        (share ^ "  " ^ decl_of t "old" ^ " = b[i];\n  b[i] = v;\n  " ^ op "dec" "old" ^ "\n");
-    fn ("static inline void " ^ p ^ "_drop(" ^ b ^ ", size_t n)") drop;
-    fn ("static inline void " ^ p ^ "_free(" ^ b ^ ")")
+    fn ("static inline CHERRY_UNUSED void " ^ p ^ "_drop(" ^ b ^ ", size_t n)") drop;
+    fn ("static inline CHERRY_UNUSED void " ^ p ^ "_free(" ^ b ^ ")")
        ("  size_t n = cherry_pbuf_len((void *)b);\n" ^ drop ^ "  cherry_pbuf_release((void *)b);\n");
     (* The source range gains its references before the destination range
        loses its own, so that an overlap never frees what is copied. *)
-    fn ("static inline void " ^ p ^ "_blit(" ^ decl_of (TBuf t) "s" ^ ", " ^ b ^ ", size_t n)")
+    fn ("static inline CHERRY_UNUSED void " ^ p ^ "_blit(" ^ decl_of (TBuf t) "s" ^ ", " ^ b ^ ", size_t n)")
        ("  for (size_t j = 0; j < n; j++) " ^ op "inc" "s[j]" ^ "\n" ^
         "  for (size_t j = 0; j < n; j++) " ^ op "dec" "b[j]" ^ "\n" ^
         "  memmove(b, s, n * sizeof(b[0]));\n"));
@@ -6556,30 +6562,30 @@ let cherry_iarr_helpers () : ML (list string & list string) =
     let copy =
       "  for (size_t j = 0; j < n; j++) { d->data[j] = c->data[j]; " ^ op "inc" "d->data[j]" ^ " }\n" in
     protos := rev_push !protos [s ^ " { cherry_iarray_hdr h; " ^ decl_of t "data[]" ^ "; };\n"];
-    fn ("static inline cherry_iarray " ^ p ^ "_alloc(size_t n, size_t cap)")
+    fn ("static inline CHERRY_UNUSED cherry_iarray " ^ p ^ "_alloc(size_t n, size_t cap)")
        ("  if (cap > (SIZE_MAX - sizeof(" ^ s ^ ")) / sizeof(((" ^ s ^ " *)0)->data[0])) abort();\n" ^
         "  " ^ cell "c" ^ " = (" ^ s ^ " *)cherry_alloc(sizeof(" ^ s ^ ") + cap * sizeof(c->data[0]), CHERRY_TAG_IARRAY);\n" ^
         "  c->h.size = n;\n  c->h.cap = cap;\n  return (cherry_iarray)c;\n");
-    fn ("static inline void " ^ p ^ "_free(cherry_obj *a, int m)")
+    fn ("static inline CHERRY_UNUSED void " ^ p ^ "_free(cherry_obj *a, int m)")
        ("  (void)m;\n" ^
         (if counted then
            "  " ^ cell "c" ^ " = (" ^ s ^ " *)a;\n" ^
            "  for (size_t j = 0; j < c->h.size; j++) " ^ op "dec" "c->data[j]" ^ "\n"
          else "") ^
         "  free(a);\n");
-    fn ("static inline void " ^ p ^ "_markf(cherry_obj *a, int m)")
+    fn ("static inline CHERRY_UNUSED void " ^ p ^ "_markf(cherry_obj *a, int m)")
        ("  (void)a; (void)m;\n" ^
         (if counted then
            "  " ^ cell "c" ^ " = (" ^ s ^ " *)a;\n" ^
            "  for (size_t j = 0; j < c->h.size; j++) " ^ op "mark" "c->data[j]" ^ "\n"
          else ""));
-    fn ("static CHERRY_ALWAYS_INLINE void " ^ p ^ "_dec(cherry_iarray a)")
+    fn ("static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void " ^ p ^ "_dec(cherry_iarray a)")
        ("  if (cherry_dec_ref(a)) " ^
         (if counted then "cherry_defer(a, " ^ p ^ "_free, 0);\n" else "free(a);\n"));
-    fn ("static inline void " ^ p ^ "_mark(cherry_iarray a, int m)")
+    fn ("static inline CHERRY_UNUSED void " ^ p ^ "_mark(cherry_iarray a, int m)")
        (if counted then "  if (cherry_mark_ref(a, m)) cherry_defer(a, " ^ p ^ "_markf, m);\n"
         else "  (void)cherry_mark_ref(a, m);\n");
-    fn ("static CHERRY_ALWAYS_INLINE " ^ decl_of t (p ^ "_index(cherry_iarray a, cherry_int i)"))
+    fn ("static CHERRY_ALWAYS_INLINE CHERRY_UNUSED " ^ decl_of t (p ^ "_index(cherry_iarray a, cherry_int i)"))
        (bounds "index" ^
         "  " ^ decl_of t "x" ^ " = ((" ^ s ^ " *)a)->data[cherry_iarray_pos(i)];\n" ^
         (if counted then "  " ^ op "inc" "x" ^ "\n" else "") ^ "  return x;\n");
@@ -6602,14 +6608,14 @@ let cherry_iarr_helpers () : ML (list string & list string) =
       "      " ^ p ^ "_dec(a);\n      c = d;\n    }\n  }\n" in
     let share_v : string =
       if counted then "  if (sh) " ^ rc_fn "mark" t ^ "(v, CHERRY_SHARE);\n" else "" in
-    fn ("static inline cherry_iarray " ^ p ^ "_upd(cherry_iarray a, cherry_int i, " ^ decl_of t "v" ^ ")")
+    fn ("static inline CHERRY_UNUSED cherry_iarray " ^ p ^ "_upd(cherry_iarray a, cherry_int i, " ^ decl_of t "v" ^ ")")
        (bounds "upd" ^ unique_or_copy "n" ^ share_v ^
         "  size_t k = cherry_iarray_pos(i);\n" ^
         (if counted then "  " ^ decl_of t "old" ^ " = c->data[k];\n" else "") ^
         "  c->data[k] = v;\n" ^
         (if counted then "  " ^ op "dec" "old" ^ "\n" else "") ^
         "  return (cherry_iarray)c;\n");
-    fn ("static inline cherry_iarray " ^ p ^ "_push(cherry_iarray a, " ^ decl_of t "v" ^ ")")
+    fn ("static inline CHERRY_UNUSED cherry_iarray " ^ p ^ "_push(cherry_iarray a, " ^ decl_of t "v" ^ ")")
        (unique_or_copy "2 * n + 1" ^ share_v ^
         "  if (n == c->h.cap) {\n" ^
         "    size_t cap = 2 * n + 1;\n" ^
@@ -6632,7 +6638,7 @@ let cherry_iarr_helpers () : ML (list string & list string) =
            | Some (nc, _), Some (cc, [(hd, _); (tl, _)]) ->
              let l = ty lt in
              let cs = cell_struct d cc in
-             fn ("static inline cherry_iarray " ^ p ^ "_of_list(" ^ l ^ " l)")
+             fn ("static inline CHERRY_UNUSED cherry_iarray " ^ p ^ "_of_list(" ^ l ^ " l)")
                 ("  if (cherry_is_scalar(l)) return cherry_iarray_empty;\n" ^
                  "  size_t n = 0;\n" ^
                  "  for (" ^ l ^ " q = l; !cherry_is_scalar(q); q = ((" ^ cs ^ " *)q)->" ^ c_var tl ^ ") n++;\n" ^
@@ -6642,7 +6648,7 @@ let cherry_iarr_helpers () : ML (list string & list string) =
                  "    d->data[j] = ((" ^ cs ^ " *)q)->" ^ c_var hd ^ ";\n" ^
                  (if counted then "    " ^ op "inc" "d->data[j]" ^ "\n" else "") ^
                  "    j++;\n  }\n  return (cherry_iarray)d;\n");
-             fn ("static inline " ^ l ^ " " ^ p ^ "_to_list(cherry_iarray a)")
+             fn ("static inline CHERRY_UNUSED " ^ l ^ " " ^ p ^ "_to_list(cherry_iarray a)")
                 ("  " ^ cell "c" ^ " = (" ^ s ^ " *)a;\n" ^
                  "  " ^ l ^ " r = CHERRY_SCALAR(" ^ c_tag nc ^ ");\n" ^
                  "  for (size_t j = c->h.size; j-- > 0;) {\n" ^
@@ -6706,12 +6712,12 @@ let cherry_closure_helpers () : ML (list string & list string) =
       let drop, mark =
         if not counted then "NULL", "NULL" else begin
           ["dec"; "mark"] |> List.iter (fun op ->
-            fn ("static inline void " ^ s ^ "_" ^ op ^ "(cherry_obj *o" ^
+            fn ("static inline CHERRY_UNUSED void " ^ s ^ "_" ^ op ^ "(cherry_obj *o" ^
                 (if op = "mark" then ", int m" else "") ^ ")")
                ("  struct " ^ s ^ " *env = (struct " ^ s ^ " *)o;\n" ^ on op "env->" fields));
           s ^ "_dec", s ^ "_mark"
         end in
-      fn ("static inline cherry_fn " ^ s ^ "_new(cherry_code cherry_entry, uint32_t cherry_arity" ^
+      fn ("static inline CHERRY_UNUSED cherry_fn " ^ s ^ "_new(cherry_code cherry_entry, uint32_t cherry_arity" ^
           String.concat "" (fields |> List.map (fun (x, t) -> ", " ^ decl_of t x)) ^ ")")
          ("  struct " ^ s ^ " *env = (struct " ^ s ^ " *)cherry_alloc(sizeof(struct " ^ s ^
           "), CHERRY_TAG_CLOSURE);\n" ^
@@ -6736,7 +6742,7 @@ let cherry_closure_helpers () : ML (list string & list string) =
     protos := rev_push !protos [
       "#define " ^ ctor ^ "_static(v, ...) static struct " ^ s ^ " v = { { { 0, CHERRY_TAG_CLOSURE }, (cherry_code)" ^
       entry ^ ", " ^ drop ^ ", " ^ mark ^ ", " ^ arity ^ " }, __VA_ARGS__ }\n"];
-    fn ("static inline " ^ decl_of ret (entry ^ "(cherry_fn self" ^ params eparams ^ ")"))
+    fn ("static inline CHERRY_UNUSED " ^ decl_of ret (entry ^ "(cherry_fn self" ^ params eparams ^ ")"))
        ("  struct " ^ s ^ " *env = (struct " ^ s ^ " *)self;\n  (void)env;\n" ^ body);
     protos := rev_push !protos [
       (match fields with
@@ -6787,7 +6793,7 @@ let cherry_closure_helpers () : ML (list string & list string) =
         else if void then "  " ^ call ^ ";\n" ^ on "dec" "" borrowed_ps ^ "  return " ^ unit_value ^ ";\n"
         else "  " ^ decl_of ret "r" ^ " = " ^ call ^ ";\n" ^ on "dec" "" borrowed_ps ^ "  return r;\n" in
       if k = 0 then begin
-        fn ("static inline " ^ decl_of ret (entry ^ "(cherry_fn self" ^ params eparams ^ ")"))
+        fn ("static inline CHERRY_UNUSED " ^ decl_of ret (entry ^ "(cherry_fn self" ^ params eparams ^ ")"))
            ("  (void)self;\n" ^ ret_of call ret void);
         protos := rev_push !protos ["CHERRY_STATIC_CLOSURE(" ^ static_clo_name n ^ ", " ^ entry ^
                              ", " ^ arity ^ ");\n"]
@@ -6843,7 +6849,7 @@ let cherry_closure_helpers () : ML (list string & list string) =
           "    case " ^ string_of_int m ^ ": cherry_inc(f); return " ^ papc_name t k m ^ "(" ^
           String.concat ", " ("f" :: names given) ^ ");\n"
         end) in
-      fn ("static inline " ^ decl_of rk (apply_name t k ^ "(cherry_fn f" ^ params args ^ ")"))
+      fn ("static inline CHERRY_UNUSED " ^ decl_of rk (apply_name t k ^ "(cherry_fn f" ^ params args ^ ")"))
          ("  switch (CHERRY_CLOSURE(f)->arity) {\n" ^
           (if kn > 0 then "    case CHERRY_ARITY_UNITS:\n" else "") ^
           String.concat "" under ^ exact ^ units ^ String.concat "" over ^
