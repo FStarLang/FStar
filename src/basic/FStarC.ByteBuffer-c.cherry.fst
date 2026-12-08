@@ -27,16 +27,23 @@ module U32 = FStar.UInt32
 (* In ulib/c/cherry.c. *)
 [@@custard_extern "cherry_str_push_byte"]
 private assume val push_byte : ([@@@cherry_owned] s:string) -> U64.t -> string
-[@@custard_extern "cherry_u64_id"]
+[@@custard_extern "cherry_i64_to_u64"]
 private assume val u64 : I.t -> U64.t
-[@@custard_extern "cherry_u64_id"]
+[@@custard_extern "cherry_u64_to_i64"]
 private assume val small : U64.t -> I.t
+(* Declared with FStarC.String's types, since one C symbol has one prototype. *)
 [@@custard_extern "cherry_str_size64"]
-private assume val size64 : string -> U64.t
+private assume val str_size64 : string -> I.t
 [@@custard_extern "cherry_str_byte_at64"]
-private assume val byte_at64 : string -> U64.t -> U64.t
+private assume val str_byte_at64 : string -> I.t -> I.t
 [@@custard_extern "cherry_str_slice64"]
-private assume val slice64 : string -> U64.t -> U64.t -> string
+private assume val str_slice64 : string -> I.t -> I.t -> string
+inline_for_extraction private
+let size64 (s:string) : U64.t = u64 (str_size64 s)
+inline_for_extraction private
+let byte_at64 (s:string) (i:U64.t) : U64.t = u64 (str_byte_at64 s (small i))
+inline_for_extraction private
+let slice64 (s:string) (i j:U64.t) : string = str_slice64 s (small i) (small j)
 
 type writer = ref string
 

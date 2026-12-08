@@ -42,7 +42,7 @@ let debug (f:unit -> ML unit) : ML unit = if !dbg then f () else ()
  * Bumped whenever the format of checked files changes, see the container
  * format below and FStarC.Serialize.
  *)
-let cache_version_number = 103
+let cache_version_number = 104
 
 (*
  * Abbreviation for what we store in the checked files (stages as described below)

@@ -364,6 +364,7 @@ and ser_binder_qualifier (w:writer) (q:binder_qualifier) : ML unit =
   | Implicit b -> write_tag w 0uy; ser w b
   | Meta t -> write_tag w 1uy; ser_term w t
   | Equality -> write_tag w 2uy
+  | TcArg -> write_tag w 3uy
 
 and ser_positivity (w:writer) (q:positivity_qualifier) : ML unit =
   match q with
@@ -574,6 +575,7 @@ and deser_binder_qualifier (r:reader) : ML binder_qualifier =
   | 0uy -> Implicit (deser r)
   | 1uy -> Meta (deser_term r)
   | 2uy -> Equality
+  | 3uy -> TcArg
   | t -> bad_tag "binder_qualifier" t
 
 and deser_positivity (r:reader) : ML positivity_qualifier =

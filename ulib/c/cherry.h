@@ -527,6 +527,9 @@ cherry_string cherry_str_push_byte(cherry_string s, uint64_t b);
 /* The identity, converting between FStarC.SmallInt.t and FStar.UInt64.t,
    which are both a uint64_t. */
 uint64_t cherry_u64_id(uint64_t x);
+/* Conversions between FStarC.SmallInt.t (an int64_t) and FStar.UInt64.t. */
+static inline uint64_t cherry_i64_to_u64(int64_t x) { return (uint64_t)x; }
+static inline int64_t cherry_u64_to_i64(uint64_t x) { return (int64_t)x; }
 /* ASCII case mapping; other bytes are unchanged. */
 cherry_string cherry_str_lowercase_ascii(cherry_string s);
 cherry_string cherry_str_uppercase_ascii(cherry_string s);
