@@ -3035,6 +3035,26 @@ and template_index_scan (st:state) (ts:list term) : ML (list bv & list string) =
     let t = Visit.visit_term false (fun t -> t) t in
     if Hash.term_map_mem t !scanned then true
     else (scanned := Hash.term_map_add t () !scanned; false) in
+  (* Section 88.6.  The set above is consulted on the *reduct*, so it stops a
+     second rescan but not a second normalization: every rescan revisits all
+     the subterms of the reduct, and each type application among them is
+     unfolded again only to find its reduct already scanned.  On EverParse's
+     3d validators that was 63,762 normalizations of 303 distinct terms for
+     one module, and over 90% of its extraction time.
+
+     So the *input* of the unfolding is memoized too, under the same key,
+     with the fuel it was unfolded at: an application already unfolded with
+     at least as much fuel has had everything it can reach scanned, or is
+     being scanned further up, and doing it again contributes nothing.  With
+     less fuel it is unfolded again, so the memo never cuts a chain shorter
+     than the fuel alone would. *)
+  let unfolded : ref (Hash.term_map int) = mk_ref (Hash.term_map_empty #int) in
+  let already_unfolded (fuel:int) (t:term) : ML bool =
+    let t = Visit.visit_term false (fun t -> t) t in
+    match Hash.term_map_lookup t !unfolded with
+    | Some f -> if f >= fuel then true
+                else (unfolded := Hash.term_map_add t fuel !unfolded; false)
+    | None -> unfolded := Hash.term_map_add t fuel !unfolded; false in
   (* Section 88.  The scan is syntactic, and a type abbreviation is exactly
      what makes the syntax it is looking for absent.  [fragment] is an
      [inline_for_extraction] alias for an application of the template, so the
@@ -3091,7 +3111,8 @@ and template_index_scan (st:state) (ts:list term) : ML (list bv & list string) =
                   simply not reached, which leaves it exactly where it was
                   before section 88 rather than anywhere worse. *)
                if fuel > 0 && has_definition st l && FStarC.Syntax.CheckLN.is_ln t &&
-                  Mono.is_type_term (tcenv st) t
+                  Mono.is_type_term (tcenv st) t &&
+                  not (already_unfolded fuel t)
                then match norm_optional_open st
                             [TcEnv.AllowUnboundUniverses; TcEnv.EraseUniverses;
                              TcEnv.Beta; TcEnv.Iota;
