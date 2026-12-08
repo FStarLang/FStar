@@ -11,11 +11,16 @@ let check (b:bool) (n:int) (acc:int) : int = if b then acc else acc * 100 + n
 let main () : ML FStar.UInt32.t =
   let m5 = S.of_int (-5) in
   let p7 = S.of_int 7 in
+  (* Equal to [m5] and [p7] without being the same variable: the operators
+     are inlined, and a C compiler warns about comparing a variable with
+     itself. *)
+  let m5' = S.of_int (-5) in
+  let p7' = S.of_int 7 in
   let e = 0 in
   let e = check (S.show m5 = "-5" && S.show p7 = "7") 1 e in
   let e = check (S.to_int S.(m5 + p7) = 2) 2 e in
   let e = check (S.to_int S.(m5 - p7) = -12) 3 e in
-  let e = check S.(m5 < p7 && m5 <= m5 && p7 > m5 && p7 >= p7 && not (p7 < m5)) 4 e in
+  let e = check S.(m5 < p7 && m5 <= m5' && p7 > m5 && p7 >= p7' && not (p7 < m5)) 4 e in
   let e = check (S.max m5 p7 = p7 && S.min m5 p7 = m5) 5 e in
   let e = check (S.(zero - one) = S.minus_one) 6 e in
   let big = S.of_int 9223372036854775807 in

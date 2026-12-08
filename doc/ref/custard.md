@@ -20869,6 +20869,32 @@ now carries the same assertion.  `RecUpd`'s two are §104's own output, so
 they are named as entries instead --- an entry is the one declaration whose
 body survives having no call sites left.
 
+### 105.4 Forwarding wrappers (Cherry)
+
+Under Cherry a third shape is inlined unasked: a *forwarding wrapper*,
+whose body is a single call to a named function or a single primitive
+operation, every argument a constant or a parameter, each parameter used
+exactly once, with casts allowed around the call and its arguments ---
+`let ( < ) a b = I64.lt a b`, `let compare a b = cherry_str_compare a b`.
+The argument of §105.1 carries over: the call site becomes the inner call,
+no work is duplicated, and `inline_call` still evaluates every argument
+once and in order.  What makes it worth doing is the C build.  The program
+is compiled a module at a time, so a wrapper defined in another module is a
+real call that the C compiler cannot see through, and a chain of them
+(`FStar.String.compare` to `FStarC.String.compare` to the runtime) is
+several.  In the compiler itself `FStarC.SmallInt`'s comparisons alone were
+some thirty million calls per module checked.
+
+A wrapper has at least one parameter.  A top-level value whose body is a
+call, `let tbl = HashTable.create 50`, is evaluated once; inlined it would
+be evaluated at every use, which is a different program.
+
+An eta-short wrapper, `let cmp = string_compare`, has that shape only after
+`eta_expand`, so `inline` runs once more after it, before `dce`.
+`tests/custard/CherryWrapper.fst` checks the inlining, the eta-short case,
+a non-wrapper that uses its parameter twice, and the order in which
+impure arguments are evaluated.
+
 ## 106.  A rule one level down
 
 §93 gave Pulse's `array` a floor under normalization.  A monomorphization
