@@ -2,7 +2,7 @@ module Pulse.Lib.Effects.Rules
 #lang-pulse
 
 (* Two-exit proof rules derived through graded computation trees. Both exits
-   remain ordinary Pulse results in ordinary Pulse computation contracts.
+   remain ordinary Pulse results in the checker-facing computation contracts.
    Exception payloads are parameterized, so their identity is not tied to a
    particular closed datatype or to F*'s host-language exceptions. *)
 
@@ -12,8 +12,8 @@ module R = Pulse.Lib.Reference
 module E = Pulse.Lib.Effects.Core
 module X = Pulse.Lib.Effects.Exception
 
-// The two-exit result type and exit postcondition are shared standard-library
-// definitions.
+// The two-exit result convention is the checker's native exception ABI, so
+// raw library computations and native raises functions share one outcome type.
 include Pulse.Lib.Outcome
 
 let no_exceptions (#exn:Type0) (_:exn) : slprop = pure False
