@@ -133,6 +133,16 @@ let check_fndefn
 
   let maybe_add_impl t (se: RT.sigelt_for (fstar_env g) t) : Tac (RT.sigelt_for (fstar_env g) t) =
     let open Pulse.Extract.Main in begin
+    // Native Pulse exceptions are verified but cannot be extracted yet. Do not
+    // install an implementation (which would lose the exception semantics),
+    // and never fall back to the opaque verification body. Persist the refusal
+    // in the definition so extracting this checked file later is also safe.
+    if uses_native_exceptions body then
+      let chk, decl, blob = se in
+      let attr = Pulse.Extract.CompilerLib.mk_extraction_error_attr
+        "Extraction of Pulse native exceptions is not yet supported." in
+      chk, RU.add_attribute decl attr, blob
+    else
     if T.ext_enabled "pulse.noextract" then (
       T.print ">>>>>Skipping extraction\n";
       se

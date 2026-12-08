@@ -2,13 +2,15 @@
 
 This library has one semantic model: graded computation trees in
 `Pulse.Lib.Effects.Core`, with intrinsic support for returning and aborting
-operations. `Exception` adds exception layers and handlers. `Rules` derives
-two-exit (normal/exceptional) proof rules for ordinary Pulse computations
-through that same interpreter. No new logical effect rule is assumed.
+operations. `Exception` adds exception layers and handlers. `Rules` derives the
+two-exit contracts used by the native exception checker through that same
+interpreter. No new logical effect rule is assumed.
 
 Read `Core.fsti`, `Exception.fsti`, and then `Rules.fsti` and its implementation.
 The [examples](../../../../share/pulse/examples/effects/README.md) cover ordinary
-operations, exceptions, nested framing, grades, and rejected uses.
+operations, exceptions, nested framing, grades, and rejected uses. Clients of
+the checker's native exception syntax, which need only `Pulse.Lib.Outcome`, are
+in [`examples/native_exceptions`](../../../../share/pulse/examples/native_exceptions/README.md).
 Names below omit the `Pulse.Lib.Effects.` prefix.
 
 ## Modules
@@ -17,7 +19,7 @@ Names below omit the `Pulse.Lib.Effects.` prefix.
 | --- | --- |
 | [`Core`](Pulse.Lib.Effects.Core.fsti) ([implementation](Pulse.Lib.Effects.Core.fst)) | Operation protocols, graded trees, composition, framing, consequence, relabeling, and interpretation. |
 | [`Exception`](Pulse.Lib.Effects.Exception.fsti) ([implementation](Pulse.Lib.Effects.Exception.fst)) | An abortive exception layer, throwing, forwarding, and handling with ordinary resource-indexed clauses. |
-| [`Rules`](Pulse.Lib.Effects.Rules.fsti) ([implementation](Pulse.Lib.Effects.Rules.fst)) | Outcome/tree conversion and derived terminating/divergent two-exit rules. |
+| [`Rules`](Pulse.Lib.Effects.Rules.fsti) ([implementation](Pulse.Lib.Effects.Rules.fst)) | Outcome/tree conversion and derived terminating/divergent two-exit rules; preserves the native result-type convention. |
 
 The earlier policy-based representation has been removed; its development is
 available in git history. There is no parallel `Tree` module or compatibility
@@ -159,17 +161,39 @@ before interpretation, rather than independently proving similar contracts.
 `residual r matches e` means `r e ** pure (not (matches e))`. Selection tests
 payloads, never satisfiability of spatial assertions.
 
-## Two-exit results
+## Native checker boundary
 
-`outcome`, `exit_post`, and their constructors live in the standard library
-module `Pulse.Lib.Outcome`; `Rules` re-exports them with `include`. A two-exit
-computation is an ordinary Pulse computation returning `outcome` data: these
-libraries add no checker support, syntax, or extraction mechanism.
+The checker lowers `raises`, `raise`, and `try ... catch` to two-exit
+computations and lexical forward jumps. It does not construct trees at runtime.
+The tree derivation supplies the reference proof rules without changing this ABI.
 
-Ordinary frames are retained on both exits. Abortive exits require exact
-resource transfer: the destination contract must account for every
-nonduplicable resource. Exiting a local scope reclaims its locals; a handler
-still inside that scope retains access to them.
+Native contracts retain the transparent alias `native_outcome exn a`. The ABI
+(`outcome`, `native_outcome`, `exit_post`) lives in the standard library module
+`Pulse.Lib.Outcome`, so native clients do not depend on these libraries;
+`Rules` re-exports it with `include`.
+The checker recognizes that spelling and splits calls even outside exception
+scopes; ignoring a result must not swallow a possible exception. Raw
+`outcome` computations remain ordinary data, including inside native
+code. Extraction of native exceptions is not yet supported. Higher-order native contracts should use `fn ... raises ...`.
+Raw semantic callbacks need literal `stt`/`stt_div` types for Pulse readback;
+`Native.raw_raise` demonstrates an adapter.
+
+Ordinary calls retain their frame on both exits. Abortive jumps require exact
+resource transfer: the destination contract and crossed cleanup scopes must
+account for every nonduplicable resource. Exiting a local scope reclaims its
+locals; a handler still inside that scope retains access to them.
+
+`try` requires a protected-body `raises` contract. Optional `returns`/`ensures`
+annotations cover protected normal completion and catch results. Pattern facts
+mask handled payloads; an implicit fallback forwards unmatched ones. Nested
+forwarding requires compatible payload types, with no inserted embeddings,
+even for an unreachable fallback; a catch-all clause suppresses the fallback. The shared extensible `exn` type provides
+the conventional common payload type.
+
+Raising is stateful, not ghost or atomic. Clauses run outside their own catch
+and may re-raise. Cleanup may contain local catches and loop exits, but cannot
+raise, return, break, or jump outside its cleanup boundary and abandon a
+pending exit's ownership.
 
 ## Build, dependency ordering, and editor support
 
@@ -210,7 +234,8 @@ buffers after rebuilding dependencies or changing the configuration.
 The interpreter establishes its Hoare contract, and constructor types enforce
 abortive ownership. The bridge preserves arbitrary two-exit contracts; examples
 also fix exact exit values and heap states. There is not yet a full
-observational-equivalence theorem for arbitrary opaque callbacks.
+observational-equivalence theorem for arbitrary opaque callbacks or a
+simulation theorem for native lowering.
 
 The trees are well-founded descriptions, not owned first-class resumptions.
 Retaining/discarding resumptions, multi-shot handlers, dynamic instances, and
@@ -221,4 +246,5 @@ request-generation interface.
 The five-case tree executable is supported by Custard specialization, including
 literal branch choices at its entry point. `inline_for_extraction` and
 `monomorphize` annotations serve this compilation boundary, not the ownership
-proof. Arbitrary runtime-shaped existential `Step` trees remain separate work.
+proof. Arbitrary runtime-shaped existential `Step` trees and native exception
+extraction remain separate work.
