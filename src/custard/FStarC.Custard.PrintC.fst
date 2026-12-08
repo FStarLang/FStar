@@ -593,6 +593,11 @@ let exn_field (v:string) (n:name) (f:string) : ML string =
 (* The result type of the definition being printed, which leaving it with an
    exception pending returns a dummy of; [None] in a global's initializer. *)
 let cur_ret : ref (option cty) = mk_ref None
+(* Cherry: the C types of the parameters of the function being printed, as
+   its prototype spells them, which a tail call to a function whose
+   prototype spells the same is guaranteed under clang too ({!musttail_head});
+   [None] outside a function. *)
+let cur_params : ref (option (list string)) = mk_ref None
 
 (* A variant with a single constructor needs neither a tag nor a union: it is
    just a struct of that constructor's fields.  This is what keeps a pair from
@@ -860,6 +865,29 @@ let apply_name (t:cty) (k:int) : ML string =
   "cherry_apply_" ^ arrow_id t ^ "_" ^ string_of_int k
 let papc_name (t:cty) (k m:int) : ML string =
   "cherry_papc_" ^ arrow_id t ^ "_" ^ string_of_int k ^ "_" ^ string_of_int m
+
+(* Cherry: the apply helper ({!apply_name}) a closure [hd] applied to [args]
+   is called through -- its arrow type and how many of its domains the
+   arguments fill. *)
+let apply_target (hd:expr) (args:list expr) : ML (cty & int) =
+  let ht =
+    match hd.e with
+    | EQual (n, _) ->
+      (match HashTable.try_find !fn_globals (string_of_name n) with
+       | Some t -> t
+       | None -> hd.ty)
+    | _ -> hd.ty in
+  (* The arrow's domains these arguments fill: an argument for a unit
+      parameter may have been dropped already. *)
+  let rec consume (t:cty) (xs:list cty) : ML int =
+    match xs, arrow_view t with
+    | [], _ -> 0
+    | x :: rest, Some (d, b) ->
+      if TUnit? d && not (TUnit? x) then 1 + consume b xs
+      else if TUnit? x && not (TUnit? d) then consume t rest
+      else 1 + consume b rest
+    | x :: rest, None -> if TUnit? x then consume t rest else List.length xs in
+  ht, consume ht (List.map (fun (a:expr) -> a.ty) args)
 
 (* An application Cherry compiles as a closure operation rather than a C
    call: a definition given fewer arguments than it takes, or anything that
@@ -1285,8 +1313,11 @@ let ty (t:cty) : ML string = decl_of t ""
    prefix of every apply helper -- when the call can be a guaranteed tail call: a definition,
    given all its arguments, or a closure through its apply helper, whose C
    signature passes everything in registers and returns what the caller
-   returns.  [None] for anything else, which stays an ordinary call. *)
-let musttail_head (hd:expr) (args:list expr) (ret:cty) : ML (option string) =
+   returns.  [None] for anything else, which stays an ordinary call.  The
+   flag says whether the callee's prototype is the caller's, parameter for
+   parameter, which is what clang needs to guarantee the call as well as GCC
+   (cherry.md, "Tail calls"). *)
+let musttail_head (hd:expr) (args:list expr) (ret:cty) : ML (option (string & bool)) =
   if not !musttail_ok then None else
   let caller_ret = match !cur_ret with Some t -> decl_of t "" | None -> "" in
   let nonunit (ts:list cty) = List.filter (fun t -> not (TUnit? t)) ts in
@@ -1295,10 +1326,15 @@ let musttail_head (hd:expr) (args:list expr) (ret:cty) : ML (option string) =
      | EQual (n, _) when Some? (fn_sig n) -> None
      | _ ->
        if !void_ret || TUnit? ret || decl_of ret "" <> caller_ret then None
-       else if musttail_sig_ok (TArrow (TUnit, E_Pure, TUnit) ::
-                                nonunit (List.map (fun (a:expr) -> a.ty) args)) (Some ret)
-       then Some "cherry_apply_"
-       else None)
+       else
+         let tys = TArrow (TUnit, E_Pure, TUnit) :: nonunit (List.map (fun (a:expr) -> a.ty) args) in
+         if musttail_sig_ok tys (Some ret) then begin
+           (* The helper's prototype, as {!closures} prints it. *)
+           let ht, k = apply_target hd args in
+           let doms, rk = arrow_take k ht in
+           let proto = "cherry_fn" :: (nonunit doms |> List.map (fun t -> decl_of t "")) in
+           Some ("cherry_apply_", decl_of rk "" = caller_ret && !cur_params = Some proto)
+         end else None)
   else
     match hd.e with
     | EQual (n, _) ->
@@ -1308,14 +1344,15 @@ let musttail_head (hd:expr) (args:list expr) (ret:cty) : ML (option string) =
        | None -> None
        | Some (bs, fret) ->
          let tys = List.map (fun (b:binder) -> b.b_ty) bs in
-         let tys = match HashTable.try_find !keeps f with
-                   | Some flags -> filter_by flags tys
-                   | None -> nonunit tys in
+         let kept, tys = match HashTable.try_find !keeps f with
+                   | Some flags -> filter_by flags tys, filter_by flags tys
+                   | None -> tys, nonunit tys in
          let void = Some? (HashTable.try_find !void_fns f) in
          if void <> !void_ret then None
          else if not void && decl_of fret "" <> caller_ret then None
          else if musttail_sig_ok tys (if void then None else Some fret)
-         then Some (c_name n ^ "(")
+         then Some (c_name n ^ "(",
+                    !cur_params = Some (List.map (fun t -> decl_of t "") kept))
          else None)
     | _ -> None
 
@@ -3158,24 +3195,7 @@ and c_expr_doc (out:ref c_body) (ind:string) (e:expr) : ML c_expression =
        c_postfix (pap_name n k ^ "(" ^ String.concat ", " args ^ ")")
      | _ ->
        let f = c_expr out ind hd in
-       let ht =
-         match hd.e with
-         | EQual (n, _) ->
-           (match HashTable.try_find !fn_globals (string_of_name n) with
-            | Some t -> t
-            | None -> hd.ty)
-         | _ -> hd.ty in
-       (* The arrow's domains these arguments fill: an argument for a unit
-           parameter may have been dropped already. *)
-       let rec consume (t:cty) (xs:list cty) : ML int =
-         match xs, arrow_view t with
-         | [], _ -> 0
-         | x :: rest, Some (d, b) ->
-           if TUnit? d && not (TUnit? x) then 1 + consume b xs
-           else if TUnit? x && not (TUnit? d) then consume t rest
-           else 1 + consume b rest
-         | x :: rest, None -> if TUnit? x then consume t rest else List.length xs in
-       let k = consume ht (List.map (fun (a:expr) -> a.ty) eargs) in
+       let ht, k = apply_target hd eargs in
        clo_request (ReqApply (ht, k));
        c_postfix (apply_name ht k ^ "(" ^ String.concat ", " (f :: args) ^ ")"))
   | EApp (hd, args) ->
@@ -4243,7 +4263,8 @@ and emit (ind:string) (d:dest) (e:expr) : ML c_body =
     ind ^ "return " ^ trmc_result ^ ";\n")
 
   | EApp (hd, args) when D_Return? d && Some? (musttail_head hd args e.ty) ->
-    let head = Some?.v (musttail_head hd args e.ty) in
+    let head, exact = Some?.v (musttail_head hd args e.ty) in
+    let sfx = if exact then "" else "_ANYSIG" in
     let out = mk_ref empty_body in
     let s = c_rvalue out ind e.ty e in
     if !void_ret then begin
@@ -4256,10 +4277,10 @@ and emit (ind:string) (d:dest) (e:expr) : ML c_body =
         let call = String.substring last (String.length ind)
                      (String.length last - String.length ind - 1) in
         CText (String.concat "\n" (List.rev rest) ^ (if Nil? rest then "" else "\n") ^
-        ind ^ "CHERRY_TAILCALL_VOID(" ^ call ^ ");\n")
+        ind ^ "CHERRY_TAILCALL_VOID" ^ sfx ^ "(" ^ call ^ ");\n")
       | _ -> !out ++ finish ind d s
     end
-    else if starts_with s head then !out ++ CText (ind ^ "CHERRY_MUSTTAIL return " ^ s ^ ";\n")
+    else if starts_with s head then !out ++ CText (ind ^ "CHERRY_MUSTTAIL" ^ sfx ^ " return " ^ s ^ ";\n")
     else !out ++ finish ind d s
 
   | _ ->
@@ -5191,6 +5212,7 @@ let global_init (first:bool) (l:dlet) : ML c_body =
   current := string_of_name l.dl_name;
   void_ret := false;
   cur_ret := None;
+  cur_params := None;
   if first then (ctr := 0; reset_scope ()) else scope := [];
   emit "  " (D_Assign (c_name l.dl_name)) l.dl_body ++
   (* Under Cherry a global's value is made persistent once it is computed:
@@ -5211,6 +5233,7 @@ let let_decl (l:dlet) : ML string =
   ctr := 0;
   void_ret := TUnit? l.dl_ret;
   cur_ret := Some l.dl_ret;
+  cur_params := Some (kept_binders l |> List.map (fun (b:binder) -> decl_of b.b_ty ""));
   reset_scope ();
   kept_binders l |> List.iter (fun b -> let _ = bind_var b.b_name in ());
   (* Section 53.1.  A dropped parameter is a unit one, so a body that mentions
@@ -5302,6 +5325,7 @@ let tail_group_decl (g:tail_group) : ML string =
   ctr := 0;
   void_ret := TUnit? l0.dl_ret;
   cur_ret := Some l0.dl_ret;
+  cur_params := Some ["int"];
   reset_scope ();
   (* Each member's own scope, over the one set of declared names. *)
   let members = g.tg_members |> List.mapi (fun i (l:dlet) ->
@@ -5360,10 +5384,12 @@ let tail_member_decl (i:int) (g:tail_group) (l:dlet) : ML string =
   let stores = bs |> List.mapi (fun j x ->
     "  " ^ g.tg_args ^ ".m" ^ string_of_int i ^ ".a" ^ string_of_int j ^ " = " ^ x ^ ";\n") in
   let call = g.tg_fn ^ "(" ^ string_of_int i ^ ")" in
+  let sfx = if (kept_binders l |> List.map (fun (b:binder) -> decl_of b.b_ty "")) = ["int"]
+            then "" else "_ANYSIG" in
   signature l ^ " {\n" ^ String.concat "" stores ^
-  (if TUnit? l.dl_ret then "  CHERRY_TAILCALL_VOID(" ^ call ^ ");\n"
+  (if TUnit? l.dl_ret then "  CHERRY_TAILCALL_VOID" ^ sfx ^ "(" ^ call ^ ");\n"
    else if musttail_sig_ok [TInt (FStarC.Const.Signed, W32)] (Some l.dl_ret)
-   then "  CHERRY_MUSTTAIL return " ^ call ^ ";\n"
+   then "  CHERRY_MUSTTAIL" ^ sfx ^ " return " ^ call ^ ";\n"
    else "  return " ^ call ^ ";\n") ^ "}\n"
 
 (* An external is a symbol someone else defines.  When it comes with a header
@@ -6718,13 +6744,14 @@ let cherry_closure_helpers () : ML (list string & list string) =
        | _ -> "#define " ^ ctor ^ "(...) " ^ s ^ "_new((cherry_code)" ^ entry ^ ", " ^ arity ^
               ", __VA_ARGS__)\n")] in
   (* What marks a [return] of a call with arguments [ts] and result [ret] a
-     guaranteed tail call, when it can be one (cherry.md, "Tail calls"). *)
-  let mt (ts:list cty) (ret:cty) : ML string =
+     guaranteed tail call, when it can be one (cherry.md, "Tail calls"):
+     [exact] when the callee's prototype is the caller's. *)
+  let mt (exact:bool) (ts:list cty) (ret:cty) : ML string =
     if musttail_sig_ok (List.filter (fun t -> not (TUnit? t)) ts) (Some ret)
-    then "CHERRY_MUSTTAIL " else "" in
+    then (if exact then "CHERRY_MUSTTAIL " else "CHERRY_MUSTTAIL_ANYSIG ") else "" in
   let ret_of (call:string) (ts:list cty) (ret:cty) (void:bool) : ML string =
     if void then "  " ^ call ^ ";\n  return " ^ unit_value ^ ";\n"
-    else "  " ^ mt ts ret ^ "return " ^ call ^ ";\n" in
+    else "  " ^ mt false ts ret ^ "return " ^ call ^ ";\n" in
   let gen (r:clo_req) : ML unit =
     match r with
     | ReqPap (n, k, vty) ->
@@ -6803,12 +6830,12 @@ let cherry_closure_helpers () : ML (list string & list string) =
         "      return r;\n" ^
         "    }\n") in
       let fty = TArrow (TUnit, E_Pure, TUnit) in
-      let exact = "    case " ^ string_of_int kn ^ ": " ^ mt (fty :: List.map snd given) rk ^
+      let exact = "    case " ^ string_of_int kn ^ ": " ^ mt true (fty :: List.map snd given) rk ^
                   "return " ^ call_code rk "f" given ^ ";\n" in
       let units =
         if kn > 0 then ""
         else if Some? (arrow_view rk) then "    case CHERRY_ARITY_UNITS: cherry_inc(f); return f;\n"
-        else "    case CHERRY_ARITY_UNITS: " ^ mt [fty] rk ^ "return " ^ call_code rk "f" [] ^ ";\n" in
+        else "    case CHERRY_ARITY_UNITS: " ^ mt true [fty] rk ^ "return " ^ call_code rk "f" [] ^ ";\n" in
       (* A closure taking more: what it was given is captured. *)
       let over = range (kn + 1) (kn + nonunit_arrows rk) |> List.map (fun m ->
         if kn = 0 then "    case " ^ string_of_int m ^ ": cherry_inc(f); return f;\n" else begin
@@ -6833,7 +6860,7 @@ let cherry_closure_helpers () : ML (list string & list string) =
                                      names eparams) ^ ")" in
       closure (("f", t) :: fields) (string_of_int left) (papc_name t k m ^ "_entry") rm eparams
               (on "inc" "env->" fields ^ "  " ^
-               mt (t :: List.map snd fields @ List.map snd eparams) rm ^ "return " ^ call ^ ";\n")
+               mt false (t :: List.map snd fields @ List.map snd eparams) rm ^ "return " ^ call ^ ";\n")
               (papc_name t k m) in
   (* The queue is kept newest first; a batch at a time is still first in,
      first out, since what [gen] requests goes after the rest of its batch. *)
