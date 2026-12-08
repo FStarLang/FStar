@@ -670,6 +670,17 @@ let rec simpl (x:expr) : ML expr =
         | Some f -> { x with e = EConst (CFloat (f, fw)) }
         | None -> { x with e = ECast (e1, c) })
      | _ -> { x with e = ECast (e1, c) })
+  (* Equality of two constructors without fields is known.  F*'s normalizer
+     does not see it: Custard's own inliner leaves it behind ([flag_eq Lo
+     Lo], with [flag_eq] not [inline_for_extraction]), and clang warns
+     about [LO == LO]. *)
+  | EOp (o, [a; b]) when Eq? o.po_op || Neq? o.po_op ->
+    let a = simpl a in
+    let b = simpl b in
+    (match a.e, b.e with
+     | ECtor (m, []), ECtor (n, []) ->
+       { x with e = EConst (CBool ((string_of_name m = string_of_name n) = Eq? o.po_op)) }
+     | _ -> { x with e = EOp (o, [a; b]) })
   | _ -> map_children simpl x
 
 and simpl_branch (br:branch) : ML branch =

@@ -3500,12 +3500,6 @@ and c_expr_doc (out:ref c_body) (ind:string) (e:expr) : ML c_expression =
                      ind ^ "}\n");
       c_postfix x
     end
-  (* Equality of two constructors without fields is known: inlining leaves
-     it behind ([flag_eq Lo Lo]), and clang warns about [LO == LO]. *)
-  | EOp ({ po_op = Eq }, [{ e = ECtor (m, []) }; { e = ECtor (n, []) }]) ->
-    c_postfix (if string_of_name m = string_of_name n then "true" else "false")
-  | EOp ({ po_op = Neq }, [{ e = ECtor (m, []) }; { e = ECtor (n, []) }]) ->
-    c_postfix (if string_of_name m = string_of_name n then "false" else "true")
   | EOp (o, [a; b]) when Some? (infix_op o) ->
     (* Section 61.1.  A shift is the exception, and it is the one binary
        operator whose operands genuinely do *not* share an IR type --
