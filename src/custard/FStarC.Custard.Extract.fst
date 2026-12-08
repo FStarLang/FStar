@@ -379,6 +379,10 @@ type state = {
   (* lid -> whether it is marked [@@custard_compile_time]; see
      {!compile_time_demanded}, which asks at every application node. *)
   ct_marked: HashTable.t string bool;
+  (* lid -> whether unfolding it can ever expose an external template; see
+     {!template_reachable}, which the rule 4d scan asks before every
+     definition it is given. *)
+  tmpl_reach: HashTable.t string bool;
   (* Modules {!ensure_lid_available} has seen loaded.  A module is never
      unloaded, and asking the dependency graph is not cheap. *)
   loaded_mods: HashTable.t string unit;
@@ -504,6 +508,7 @@ let init (deps:Dep.deps) (env:TcEnv.env) : ML state =
   classes = HashTable.create 100;
   bflags = HashTable.create 100;
   ct_marked = HashTable.create 100;
+  tmpl_reach = HashTable.create 100;
   loaded_mods = HashTable.create 100;
   counts  = HashTable.create 100;
   suffixes = HashTable.create 100;
@@ -3124,8 +3129,12 @@ and template_index_scan (st:state) (ts:list term) : ML (list bv & list string) =
        | _ -> ());
       t) t in
     () in
-  ts |> List.iter (scan 10);
-  (!acc, List.rev !seen)
+  (* Section 88.7.  Nothing to find: do not walk (and unfold) at all. *)
+  if not (ts |> List.existsb (template_reachable_in st)) then ([], [])
+  else begin
+    ts |> List.iter (scan 10);
+    (!acc, List.rev !seen)
+  end
 
 (* The binders rule 4d classifies, and the terms it scans for them.  Split out
    of {!template_demanded} because error 390 (section 89) has to reproduce
@@ -3243,6 +3252,59 @@ and extern_template (st:state) (l:Ident.lident) : ML (option (list tmpl_piece)) 
                  if is_template ps then Some ps else None
      | None -> None)
   | _ -> None
+
+(* Section 88.7.  Whether the rule 4d scan can ever meet an external template
+   by starting from [l]: [l] is one, or [l] is a type-level name the scan would
+   unfold ([is_type_term] of an application is that of its head) whose
+   definition mentions such a name.  Every head the scan visits is a name of
+   the term it was given or of a definition it unfolded, so if no name of the
+   term reaches a template, the scan finds nothing, however long it looks.
+
+   Memoized for the whole run: the answer depends only on [l] and the
+   environment.  Type-level names do refer to each other in cycles, so the
+   search is a depth-first one in which a name already on the way is taken
+   not to reach a template.  That makes a negative answer provisional while
+   the search is still running, so negative answers are only recorded when
+   the root's answer is negative too --- every name the search visited is then
+   reachable from a root that reaches nothing.  A positive answer is never
+   provisional. *)
+and template_reachable (st:state) (l:Ident.lident) : ML bool =
+  let key = Ident.string_of_lid l in
+  match HashTable.try_find st.tmpl_reach key with
+  | Some b -> b
+  | None ->
+    let visited : HashTable.t string unit = HashTable.create 16 in
+    let b = template_reach_dfs st visited l in
+    (if not b then HashTable.iter visited (fun k () -> HashTable.add st.tmpl_reach k false));
+    b
+
+and template_reach_dfs (st:state) (visited:HashTable.t string unit) (l:Ident.lident)
+  : ML bool =
+  let key = Ident.string_of_lid l in
+  match HashTable.try_find st.tmpl_reach key with
+  | Some b -> b
+  | None ->
+    if HashTable.mem visited key then false else begin
+      HashTable.add visited key ();
+      ensure_lid_available st l;
+      let b =
+        Some? (extern_template st l) ||
+        (Mono.is_type_term (tcenv st) (S.fv_to_tm (S.lid_as_fv l None)) &&
+         (match TcEnv.lookup_qname (tcenv st) l with
+          | Some (Inr ({sigel = Sig_let {lbs=(_, lbs)}}, _), _) ->
+            lbs |> List.existsb (fun lb ->
+                     match lb.lbname with
+                     | Inr fv ->
+                       Ident.lid_equals (S.lid_of_fv fv) l &&
+                       for_any (template_reach_dfs st visited) (Free.fvars lb.lbdef)
+                     | Inl _ -> false)
+          | _ -> false)) in
+      (if b then HashTable.add st.tmpl_reach key true);
+      b
+    end
+
+and template_reachable_in (st:state) (t:term) : ML bool =
+  for_any (template_reachable st) (Free.fvars t)
 
 (* A template's *value* argument, reduced to the constant the target will see.
 

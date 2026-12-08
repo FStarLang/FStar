@@ -19017,6 +19017,47 @@ The demand is unchanged by construction, and the generated C of the 3d corpus
 is byte-identical; Custard's extraction of that corpus goes from 1,775
 seconds to 106 (`ELF`: 207 to 7.9; `Align`: 99 to 3.6).
 
+### 88.7.  Not scanning when there is nothing to find
+
+The memo of section 88.6 bounds the scan by the number of *distinct*
+applications it reaches, and that number is still large on a protocol of
+realistic size.  A 3d file with a two-level dispatch on a class and a code
+(75 parameterized cases, each with refined fields threading a length through
+`[:byte-size-single-element-array]` regions) is classified in 73 scans that
+make 16,237 normalizations, visit 18.6 million application nodes and
+deep-compress 1.9 million memo keys: 58 of the 61 seconds of Custard's
+extraction, against 28 seconds for the whole krml extraction of the same
+validators with F* 1 (EverParse issue 382).  And all of it to find, again,
+nothing: EverParse declares no external templates.
+
+Whether the scan can find anything does not depend on the term it is given,
+only on the names in it.  The scan reports an application whose head is an
+external template, and it only ever rewrites a term by unfolding a type-level
+head `l` with `UnfoldOnly [l]`, `Beta` and `Iota`, which introduces no name
+that is not in the term or in the definition of `l`.  So a name *reaches a
+template* if it is one, or if it is type-level (`is_type_term`, which for an
+application is that of its head) and its definition mentions a name that
+reaches a template; and if no free name of the scanned terms reaches a
+template, the scan returns no demand without walking at all.
+
+The answer depends only on the name, so it is memoized for the whole run
+(`tmpl_reach`).  Type-level names do refer to each other in cycles, so the
+search is a depth-first one in which a name already on the current search is
+taken not to reach a template.  That makes a negative answer provisional
+while the search is still running --- the name may reach a template through
+a cycle not yet closed --- so negative answers are recorded only when the
+root's answer is negative as well; a positive answer is never provisional and
+is recorded at once.  (Taking a name on the current search to reach a
+template instead is sound but useless: through the cycles of EverParse's
+parser combinators, that assumption leaked into the cached answer of nearly
+every name, and the scan ran anyway.)
+
+The test is conservative only in what it treats as reachable, so the demand
+is unchanged, and the generated C of the 3d corpus and of the issue 382
+reproducer is byte-identical.  On the reproducer, Custard's extraction goes
+from 62 seconds to 11.5 (normalizations: 16,485 to 248), against 28 for krml
+with F* 1, and the full 3d run from 92 seconds to 40, against 52 with F* 1.
+
 ## 89. The message does not say whose parameter it is
 
 §85, §86 and §88 each fixed a distinct cause of error 390, and after all
