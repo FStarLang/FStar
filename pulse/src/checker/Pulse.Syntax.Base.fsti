@@ -309,6 +309,35 @@ type st_term' =
       lbl: term; // either var or named
       arg: term;
     }
+  // Scoped cleanup: run [body], then always run [handler], which consumes
+  // [handler_pre], including when [body] exits early via return/break/continue.
+  //
+  // Surface syntax: a [defer] statement covers the rest of its block, e.g.
+  //
+  //   let bx = Box.alloc 0;
+  //   defer live bx { Box.free bx };   // handler_pre = live bx
+  //   if (b) { return };               // handler = Box.free bx
+  //   bx := 1;                         // body = everything after the defer
+  //
+  // desugars to Tm_Defer { handler_pre = live bx; handler = Box.free bx;
+  // body = (if (b) { return }; bx := 1) }. A bare [defer] with no
+  // following statement is rejected.
+  //
+  // Checking (Pulse.Checker.Defer) needs an annotated post-condition [post]:
+  //  - [body] is checked against [post ** handler_pre], in an env extended
+  //    with [BindingPost handler_pre]. A goto that leaves the body
+  //    (lookup_goto) must therefore also provide [handler_pre], so an early
+  //    exit cannot skip the cleanup obligation.
+  //  - [handler] is checked from [handler_pre] to [emp], returning unit,
+  //    under a [BindingCleanupBoundary]. Gotos from the handler to labels
+  //    outside it are rejected, since the handler does not own the
+  //    resources reserved for the pending exit. Loops inside the handler may
+  //    still use break/continue.
+  //  - The result has the body's computation kind (e.g. C_STDiv stays
+  //    C_STDiv), with precondition [pre] and postcondition [post].
+  //
+  // Extraction: once ElimGoto has turned gotos into flag writes, [body]
+  // finishes normally, and the node extracts as [let _ = body in handler].
   | Tm_Defer {
       handler_pre: slprop;
       handler: st_term;

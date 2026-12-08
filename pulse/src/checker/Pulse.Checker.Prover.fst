@@ -45,6 +45,33 @@ instance show_head_id : tac_showable head_id = {
 noeq type slprop_view =
   | Pure : term -> slprop_view
   | WithPure : term -> ppname -> body: term -> slprop_view // body is opened with ()
+  // The [is_unreachable] slprop (Tm_IsUnreachable): a context holding it can
+  // never be reached at runtime, so it entails any slprop. It is the
+  // postcondition of every goto (return/break/continue, Pulse.Checker.Goto),
+  // of [unreachable ()] and [admit], and of forward jump labels. A syntactic
+  // [pure False] in the context is also turned into it (see below).
+  //
+  // How the prover treats it:
+  //  - Ex falso in the context. If the context contains IsUnreachable, then
+  //    [elim_is_unreachable] (proving) and [elim_is_unreachable'] (eliminating)
+  //    discharge ALL remaining goals at once. They drop the rest of the
+  //    context, keep only [IsUnreachable], and elaborate with
+  //    [unreachable_elim], a ghost Tm_Unreachable step from [is_unreachable]
+  //    to the goals plus frame. Spatial goals such as [r |-> 1] are therefore
+  //    provable after a call to [unreachable ()].
+  //  - [pure False]. [elim_pure_step] does not just move [squash False] into
+  //    the environment; it also reintroduces IsUnreachable. That way, pure
+  //    obligations (via the F* hypothesis) and spatial goals (via the rule
+  //    above) can both be discharged. The test is syntactic, on the term
+  //    [False], so [pure (1 == 2)] gets no such treatment.
+  //  - Leftover resources. [check_remaining] does not report leftover
+  //    resources when IsUnreachable remains in the context, both at ordinary
+  //    postconditions and at exact goto transfers.
+  //  - As a goal, it is not proven specially: only a context that already
+  //    contains it can discharge it.
+  //
+  // Elsewhere, Pulse.JoinComp treats it as the unit of joins. When one branch
+  // of an [if]/[match] ends unreachable, the other branch's slprop is used.
   | IsUnreachable
   | Exists : u: universe -> b: binder -> body: term -> slprop_view
   | Atom : head: head_id -> duplicable: bool -> mkeys: option (list term) -> t: slprop -> slprop_view
