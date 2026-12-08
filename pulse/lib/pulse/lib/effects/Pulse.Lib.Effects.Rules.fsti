@@ -12,22 +12,9 @@ module R = Pulse.Lib.Reference
 module E = Pulse.Lib.Effects.Core
 module X = Pulse.Lib.Effects.Exception
 
-type outcome (exn a:Type0) =
-  | Normal : value:a -> outcome exn a
-  | Raised : payload:exn -> outcome exn a
-
-// Reserved checker ABI: native raises contracts retain this transparent alias
-// in their result type. Raw outcome computations remain ordinary library data.
-type native_outcome (exn a:Type0) = outcome exn a
-
-// The two exits transfer different resources. In particular, an impossible
-// exceptional exit is pure False, not emp.
-[@@pulse_unfold]
-let exit_post (#exn #a:Type0) (q:a -> slprop) (r:exn -> slprop)
-  (v:outcome exn a) : slprop =
-  match v with
-  | Normal x -> q x
-  | Raised e -> r e
+// The two-exit result convention is the checker's native exception ABI, so
+// raw library computations and native raises functions share one outcome type.
+include Pulse.Lib.Outcome
 
 let no_exceptions (#exn:Type0) (_:exn) : slprop = pure False
 

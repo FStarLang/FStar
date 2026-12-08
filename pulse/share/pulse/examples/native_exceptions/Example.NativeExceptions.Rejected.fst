@@ -1,4 +1,4 @@
-module Example.Effects.NativeRejected
+module Example.NativeExceptions.Rejected
 #lang-pulse
 
 (* Rejection tests for native exception checking. Each case is syntactically
@@ -7,9 +7,9 @@ module Example.Effects.NativeRejected
 open Pulse.Lib.Pervasives
 module R = Pulse.Lib.Reference
 module B = Pulse.Lib.Box
-module N = Example.Effects.Native
-module E = Pulse.Lib.Effects.Rules
-module L = Example.Effects.NativeBoundary
+module N = Example.NativeExceptions.Basic
+module O = Pulse.Lib.Outcome
+module L = Example.NativeExceptions.Boundary
 
 // Ignoring a call's result is not an exception handler. The checker must split
 // native calls even when the enclosing function has no raises annotation.
@@ -29,7 +29,7 @@ fn ignored_interface_exception ()
 }
 
 // Cleanup cannot use a surrounding loop's continuation or exit, even though
-// loops created inside cleanup are legal (NativeRuntime.cleanup_handles).
+// loops created inside cleanup are legal (Runtime.cleanup_handles).
 [@@expect_failure [228]]
 divergent fn cleanup_continue_escapes ()
   raises (fun (_:bool) -> emp)
@@ -306,8 +306,8 @@ fn large_payload ()
 // possible exception must be handled even though no Pulse fn type is written.
 [@@expect_failure [19]]
 fn native_via_fstar_arrow
-  (f: unit -> stt (E.native_outcome int unit) emp
-        (fun v -> E.exit_post (fun (_:unit) -> emp) (fun (_:int) -> emp) v))
+  (f: unit -> stt (O.native_outcome int unit) emp
+        (fun v -> O.exit_post (fun (_:unit) -> emp) (fun (_:int) -> emp) v))
 {
   f ()
 }

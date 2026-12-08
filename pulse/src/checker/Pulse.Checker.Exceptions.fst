@@ -36,8 +36,8 @@ module U = Pulse.Reflection.Util
    Host exceptions therefore never cross a function boundary, so the runtime
    cannot disagree with the logic when F* unfolds the native_outcome alias or
    instantiates a type variable at it. See doc/ref/pulse_exceptions.md. *)
-let rules_name s = ["Pulse"; "Lib"; "Effects"; "Rules"; s]
-let rules_term s = R.pack_ln (R.Tv_FVar (R.pack_fv (rules_name s)))
+let outcome_name s = ["Pulse"; "Lib"; "Outcome"; s]
+let outcome_term s = R.pack_ln (R.Tv_FVar (R.pack_fv (outcome_name s)))
 let explicit t = t, R.Q_Explicit
 let implicit t = t, R.Q_Implicit
 
@@ -45,9 +45,9 @@ let implicit t = t, R.Q_Implicit
 // the opt-in to automatic propagation. Normal/Raised are constructors of the
 // underlying outcome datatype, whose type parameters are implicit.
 let outcome_type exn a =
-  R.mk_app (rules_term "native_outcome") [explicit exn; explicit a]
+  R.mk_app (outcome_term "native_outcome") [explicit exn; explicit a]
 let constructor name exn a x =
-  R.mk_app (rules_term name) [implicit exn; implicit a; explicit x]
+  R.mk_app (outcome_term name) [implicit exn; implicit a; explicit x]
 let bv0 = tm_bvar { bv_index=0; bv_ppname=ppname_default }
 
 // Do not unfold aliases or test definitional equality here. Raw outcome values
@@ -57,7 +57,7 @@ let outcome_types (ty:term) : option (term & term) =
   let h, args = R.collect_app_ln ty in
   let is_outcome =
     match R.inspect_ln h with
-    | R.Tv_FVar fv | R.Tv_UInst fv _ -> R.inspect_fv fv = rules_name "native_outcome"
+    | R.Tv_FVar fv | R.Tv_UInst fv _ -> R.inspect_fv fv = outcome_name "native_outcome"
     | _ -> false
   in
   if is_outcome then
@@ -143,7 +143,7 @@ let posts (g:env) (ph:post_hint_opt g) (normal:comp_st) (exceptional:term) (rng:
   // into q before introducing the DIFFERENT index-0 binder for the outcome:
   //   fun v -> exit_post (fun x -> normal.post[x]) exceptional v.
   let q = U.mk_abs normal.ret_ty R.Q_Explicit normal.post in
-  let post = R.mk_app (rules_term "exit_post")
+  let post = R.mk_app (outcome_term "exit_post")
     [implicit exn; implicit normal.ret_ty; explicit q; explicit exceptional; explicit bv0] in
   let outer = intro_post_hint g eff (Some (outcome_type exn normal.ret_ty)) post in
   normal, outer, exn
@@ -190,7 +190,7 @@ let check_scope (g:env) (pre:term) (ph:post_hint_opt g) (name:ppname)
 // Match.check infers the constructor field's type. Each generated branch binds
 // one value at index 0: a normal result for Normal, a payload for Raised.
 let outcome_branch (ctor:string) (body:st_term) : branch =
-  { pat=Pat_Cons (as_fv (rules_name ctor)) [Pat_Var ppname_default.name (FStar.Sealed.seal tm_unknown), false];
+  { pat=Pat_Cons (as_fv (outcome_name ctor)) [Pat_Var ppname_default.name (FStar.Sealed.seal tm_unknown), false];
     e=body; norw=false }
 
 // Split an already checked call without executing it twice. Checker.ST passes

@@ -7,7 +7,9 @@ module T = FStar.Tactics.V2
 
 (* Native exceptions are checked by lowering to ordinary stateful computations:
 
-     stt[_div] (Rules.native_outcome exn a) pre (Rules.exit_post q r)
+     stt[_div] (Outcome.native_outcome exn a) pre (Outcome.exit_post q r)
+
+   where Outcome is Pulse.Lib.Outcome, the ABI module in the standard library.
 
    Normal x transfers q x; Raised e transfers r e. Inside a function, Raised
    exits are checked against lexical goto labels, including the cleanup

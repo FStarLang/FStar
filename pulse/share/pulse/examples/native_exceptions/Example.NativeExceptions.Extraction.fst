@@ -1,13 +1,13 @@
-module Example.Effects.NativeExtraction
+module Example.NativeExceptions.Extraction
 #lang-pulse
 
 open Pulse.Lib.Pervasives
-module E = Pulse.Lib.Effects.Rules
+module O = Pulse.Lib.Outcome
 
 // The callee is assumed, not a Pulse body discoverable by extraction. Its
 // native ABI must still rule out standalone C, even with no reachable raise.
-assume val native_normal : unit -> stt (E.native_outcome bool bool) emp
-  (fun v -> pure (v == E.Normal true))
+assume val native_normal : unit -> stt (O.native_outcome bool bool) emp
+  (fun v -> pure (v == O.Normal true))
 
 fn implicit_call ()
   returns x:bool
@@ -42,9 +42,9 @@ fn handled_bool (b:bool)
 // Raw outcomes and ordinary early returns are still supported. Keep this in
 // the same module as rejected entries to check demand-driven extraction.
 fn raw_outcome (b:bool)
-  returns x:E.outcome bool bool
-  ensures pure (x == (if b then E.Raised true else E.Normal true))
+  returns x:O.outcome bool bool
+  ensures pure (x == (if b then O.Raised true else O.Normal true))
 {
-  if (b) { return E.Raised true }
-  else { E.Normal true }
+  if (b) { return O.Raised true }
+  else { O.Normal true }
 }

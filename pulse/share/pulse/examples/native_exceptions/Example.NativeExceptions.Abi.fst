@@ -1,4 +1,4 @@
-module Example.Effects.NativeAbi
+module Example.NativeExceptions.Abi
 #lang-pulse
 
 (* Runtime regressions for the native calling convention. native_outcome is a
@@ -6,19 +6,19 @@ module Example.Effects.NativeAbi
    variable at it; the checker recognizes only its syntactic spelling. Every
    case below verifies, so each must also run as specified: native functions
    return ordinary outcome data, and host exceptions never leave the function
-   that raised them. NativeRuntime.test observes each result. *)
+   that raised them. Runtime.test observes each result. *)
 
 open Pulse.Lib.Pervasives
 module B = Pulse.Lib.Box
-module E = Pulse.Lib.Effects.Rules
+module O = Pulse.Lib.Outcome
 
 // An explicit native_outcome result without a raises clause is still split by
 // callers; its constructed Normal value must reach them as a value.
 fn constructed_normal ()
-  returns v:E.native_outcome bool int
-  ensures pure (v == E.Normal 5)
+  returns v:O.native_outcome bool int
+  ensures pure (v == O.Normal 5)
 {
-  E.Normal #bool #int 5
+  O.Normal #bool #int 5
 }
 
 fn split_constructed ()
@@ -30,10 +30,10 @@ fn split_constructed ()
 
 // Likewise a constructed Raised value propagates to a handler.
 fn constructed_raised ()
-  returns v:E.native_outcome int unit
-  ensures E.exit_post (fun (_:unit) -> pure False) (fun (e:int) -> pure (e == 4)) v
+  returns v:O.native_outcome int unit
+  ensures O.exit_post (fun (_:unit) -> pure False) (fun (e:int) -> pure (e == 4)) v
 {
-  E.Raised #int #unit 4
+  O.Raised #int #unit 4
 }
 
 fn catch_constructed ()
@@ -58,15 +58,15 @@ fn thrower ()
 }
 
 fn raw_consumer
-  (f: unit -> stt (E.outcome int int) emp
-         (fun v -> E.exit_post (fun (_:int) -> pure False) (fun (e:int) -> pure (e == 3)) v))
+  (f: unit -> stt (O.outcome int int) emp
+         (fun v -> O.exit_post (fun (_:int) -> pure False) (fun (e:int) -> pure (e == 3)) v))
   returns r:int
   ensures pure (r == 3)
 {
   let v = f ();
   match v {
-    E.Normal x -> { unreachable () }
-    E.Raised e -> { e }
+    O.Normal x -> { unreachable () }
+    O.Raised e -> { e }
   }
 }
 
@@ -79,15 +79,15 @@ fn native_as_raw ()
 
 // A raw outcome function used where a native callback is expected.
 fn raw_normal ()
-  returns v:E.outcome bool int
-  ensures E.exit_post (fun (x:int) -> pure (x == 5)) (fun (_:bool) -> pure False) v
+  returns v:O.outcome bool int
+  ensures O.exit_post (fun (x:int) -> pure (x == 5)) (fun (_:bool) -> pure False) v
 {
-  E.Normal #bool #int 5
+  O.Normal #bool #int 5
 }
 
 fn native_consumer
-  (f: unit -> stt (E.native_outcome bool int) emp
-         (fun v -> E.exit_post (fun (x:int) -> pure (x == 5)) (fun (_:bool) -> pure False) v))
+  (f: unit -> stt (O.native_outcome bool int) emp
+         (fun v -> O.exit_post (fun (x:int) -> pure (x == 5)) (fun (_:bool) -> pure False) v))
   returns r:int
   ensures pure (r == 5)
 {
@@ -132,7 +132,7 @@ fn polymorphic_intermediary ()
     ensures B.pts_to r 1
     raises (fun (_:int) -> B.pts_to r 1)
   {
-    apply #(E.native_outcome int unit) r thrower_emp
+    apply #(O.native_outcome int unit) r thrower_emp
   }
   catch { _ -> { () } };
   let v = B.(!r);
@@ -258,13 +258,13 @@ fn catch_raise_of_raise ()
 
 // A user alias of native_outcome is not the reserved spelling, so values of
 // this type are ordinary data for both the callee and its callers.
-type my_outcome = E.native_outcome int bool
+type my_outcome = O.native_outcome int bool
 
 fn aliased ()
   returns v:my_outcome
-  ensures pure (v == E.Raised 7)
+  ensures pure (v == O.Raised 7)
 {
-  E.Raised #int #bool 7
+  O.Raised #int #bool 7
 }
 
 fn match_aliased ()
@@ -273,8 +273,8 @@ fn match_aliased ()
 {
   let v = aliased ();
   match v {
-    E.Normal _ -> { unreachable () }
-    E.Raised e -> { e }
+    O.Normal _ -> { unreachable () }
+    O.Raised e -> { e }
   }
 }
 

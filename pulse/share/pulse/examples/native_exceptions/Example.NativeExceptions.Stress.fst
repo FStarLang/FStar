@@ -1,11 +1,11 @@
-module Example.Effects.NativeStress
+module Example.NativeExceptions.Stress
 #lang-pulse
 
 open Pulse.Lib.Pervasives
 module B = Pulse.Lib.Box
 module R = Pulse.Lib.Reference
 module U32 = FStar.UInt32
-module L = Example.Effects.NativeBoundary
+module L = Example.NativeExceptions.Boundary
 
 // The driver owns the observation log, outside the Pulse heap. No axiom or
 // discarded permission is needed: tests take an ordinary emp-to-emp callback.

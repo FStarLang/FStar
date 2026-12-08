@@ -1,4 +1,4 @@
-module Example.Effects.NativeNoExtract
+module Example.NativeExceptions.NoExtract
 #lang-pulse
 
 open Pulse.Lib.Pervasives

@@ -10,6 +10,7 @@ open Pulse.Main
 module R = Pulse.Lib.Reference
 module E = Pulse.Lib.Effects.Core
 module X = Pulse.Lib.Effects.Exception
+include Pulse.Lib.Outcome
 
 let run_tree #exn #ops #r #a #p #q c = E.run_closed (observe c)
 

@@ -25,13 +25,13 @@ static custard_unit note(cherry_fn self, uint32_t tag) {
 CHERRY_STATIC_CLOSURE(observer, note, 1);
 
 int main(void) {
-  bool ok = Example_Effects_NativeRuntime_test();
+  bool ok = Example_NativeExceptions_Runtime_test();
   if (CHERRY_EXN_PENDING()) cherry_exn_uncaught();
   if (!ok) {
     fputs("native Pulse exception regression\n", stderr);
     return 1;
   }
-  ok = Example_Effects_NativeRuntime_stress((cherry_fn)&observer);
+  ok = Example_NativeExceptions_Runtime_stress((cherry_fn)&observer);
   if (CHERRY_EXN_PENDING()) cherry_exn_uncaught();
   if (!ok || !trace_ok || observed != sizeof(prefix) / sizeof(prefix[0]) + 257 + 1 + 1000) {
     fprintf(stderr, "native Pulse stress/cleanup regression (%zu events)\n", observed);

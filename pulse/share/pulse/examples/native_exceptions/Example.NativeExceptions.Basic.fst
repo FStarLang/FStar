@@ -1,4 +1,4 @@
-module Example.Effects.Native
+module Example.NativeExceptions.Basic
 #lang-pulse
 
 (* Native exception scenarios. These use raises/raise/try/catch directly,
@@ -6,7 +6,7 @@ module Example.Effects.Native
 
 open Pulse.Lib.Pervasives
 module R = Pulse.Lib.Reference
-module E = Pulse.Lib.Effects.Rules
+module O = Pulse.Lib.Outcome
 module B = Pulse.Lib.Box
 
 // An abortive function has an impossible normal postcondition and transfers
@@ -274,13 +274,15 @@ fn known_normal ()
   x + 1
 }
 
-// Raw semantic outcomes are data, even inside a native exception scope. This
-// distinction lets the derived proof rules remain usable as ordinary libraries.
-// The literal stt type exposes the computation to Pulse's existing readback.
-let raw_raise (code:nat)
-  : stt (E.outcome nat int) emp
-      (fun v -> E.exit_post (fun _ -> emp) (fun _ -> emp) v)
-  = E.raise_ code
+// Raw outcomes are data, even inside a native exception scope. This
+// distinction lets the verified effect libraries, whose rules return raw
+// outcomes, remain usable as ordinary libraries from native code.
+fn raw_raise (code:nat)
+  returns v:O.outcome nat int
+  ensures O.exit_post (fun _ -> emp) (fun _ -> emp) v
+{
+  O.Raised #nat #int code
+}
 
 fn raw_outcome ()
   returns x:int
@@ -289,8 +291,8 @@ fn raw_outcome ()
 {
   let v = raw_raise 1;
   match v {
-    E.Normal _ -> { 9 }
-    E.Raised _ -> { 9 }
+    O.Normal _ -> { 9 }
+    O.Raised _ -> { 9 }
   }
 }
 

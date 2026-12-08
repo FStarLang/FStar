@@ -72,15 +72,15 @@ type parsed_annots = {
 let outcome_spec (r:rng) (name:ident) (ty post exceptional:A.term)
   : ML (ident & A.term & A.term) =
   let app f args = A.mkApp f (List.Tot.map (fun a -> a, A.Nothing) args) r in
-  let rules s = A.mk_term (A.Var (lid_of_path ["Pulse"; "Lib"; "Effects"; "Rules"; s] r)) r A.Expr in
+  let outcome s = A.mk_term (A.Var (lid_of_path ["Pulse"; "Lib"; "Outcome"; s] r)) r A.Expr in
   let p = A.mk_pattern (A.PatVar (name, None, [])) r in
   let p = A.mk_pattern (A.PatAscribed (p, (ty, None))) r in
   let q = A.mk_term (A.Abs ([p], post)) r A.Expr in
   let result = FStarC.Ident.gen' "outcome" r in
   let result_tm = A.mk_term (A.Var (lid_of_ids [result])) r A.Expr in
   result,
-  app (rules "native_outcome") [A.mk_term A.Wild r A.Expr; ty],
-  app (rules "exit_post") [q; exceptional; result_tm]
+  app (outcome "native_outcome") [A.mk_term A.Wild r A.Expr; ty],
+  app (outcome "exit_post") [q; exceptional; result_tm]
 
 type mut_or_ref =
   | MUT | REF
@@ -654,7 +654,7 @@ and scan_annot cbs (a : computation_annot) : ML unit =
   | Requires s -> scan_slprop cbs s
   | Ensures s -> scan_slprop cbs s
   | Raises s ->
-    cbs.scan_term (A.mk_term (A.Var (lid_of_path ["Pulse"; "Lib"; "Effects"; "Rules"; "native_outcome"] s.range)) s.range A.Expr);
+    cbs.scan_term (A.mk_term (A.Var (lid_of_path ["Pulse"; "Lib"; "Outcome"; "native_outcome"] s.range)) s.range A.Expr);
     cbs.scan_term s
   | Returns (i, t) -> cbs.scan_term t
   | Opens t -> cbs.scan_term t

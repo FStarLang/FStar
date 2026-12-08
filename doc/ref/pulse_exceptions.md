@@ -40,7 +40,8 @@ The following paths are relative to the repository root.
 | Stateful call integration | [`Pulse.Checker.ST.fst`](../../pulse/src/checker/Pulse.Checker.ST.fst): `check` |
 | Dispatch and payload evaluation | [`Pulse.Checker.fst`](../../pulse/src/checker/Pulse.Checker.fst): `maybe_elaborate_stateful_head`, `check` |
 | Lexical exits and cleanup obligations | [`Pulse.Typing.Env.fsti`](../../pulse/src/checker/Pulse.Typing.Env.fsti), [`Pulse.Checker.Goto.fst`](../../pulse/src/checker/Pulse.Checker.Goto.fst), [`Pulse.Checker.Defer.fst`](../../pulse/src/checker/Pulse.Checker.Defer.fst) |
-| Result-type convention and reference rules | [`Pulse.Lib.Effects.Rules.fsti`](../../pulse/lib/pulse/lib/effects/Pulse.Lib.Effects.Rules.fsti), [`Rules.fst`](../../pulse/lib/pulse/lib/effects/Pulse.Lib.Effects.Rules.fst) |
+| Result-type convention (checker ABI) | [`Pulse.Lib.Outcome.fst`](../../pulse/lib/pulse/lib/Pulse.Lib.Outcome.fst) |
+| Reference rules (verified library) | [`Pulse.Lib.Effects.Rules.fsti`](../../pulse/lib/pulse/lib/effects/Pulse.Lib.Effects.Rules.fsti), [`Rules.fst`](../../pulse/lib/pulse/lib/effects/Pulse.Lib.Effects.Rules.fst) |
 | Post-checking transformations | [`Pulse.ElimGoto.fst`](../../pulse/src/checker/Pulse.ElimGoto.fst), [`Pulse.Extract.Main.fst`](../../pulse/src/checker/Pulse.Extract.Main.fst) |
 | Runtime ABI | [`Pulse.Lib.NativeExceptions.fst`](../../pulse/lib/common/Pulse.Lib.NativeExceptions.fst), [`FStarC.Custard.Builtins.fst`](../../src/custard/FStarC.Custard.Builtins.fst): `pulse_rule` |
 
@@ -72,7 +73,10 @@ pipeline.
 
 ## 2. Two exits, one ordinary computation type
 
-`Pulse.Lib.Effects.Rules` defines:
+`Pulse.Lib.Outcome`, part of the standard Pulse library, defines the ABI shared
+by the checker, the syntax extension, and extraction. It depends on no effects
+library; `Pulse.Lib.Effects.Rules` re-exports it with `include`.
+
 
 ```fstar
 type outcome (exn a:Type0) =
@@ -100,8 +104,8 @@ fn f (arg:t)
 has the computation contract:
 
 ```text
-stt (Rules.native_outcome exn_ty a) p
-    (fun v -> Rules.exit_post q r v)
+stt (Outcome.native_outcome exn_ty a) p
+    (fun v -> Outcome.exit_post q r v)
 ```
 
 For `divergent fn`, replace `stt` with `stt_div`. Raising and divergence are
@@ -126,7 +130,7 @@ normal completion.
 Although `native_outcome` is a transparent alias, the checker intentionally
 distinguishes its syntactic head from raw `outcome`.
 `Exceptions.outcome_types` collects an application and recognizes precisely
-the fully qualified `Pulse.Lib.Effects.Rules.native_outcome` head, optionally
+the fully qualified `Pulse.Lib.Outcome.native_outcome` head, optionally
 universe-instantiated, with two arguments.
 
 This distinction controls call-site elaboration:
@@ -151,7 +155,7 @@ a` does not split its callback's result, yet runs exactly as verified: the
 callback returns its `Raised` value as data, `apply` continues, and its
 caller splits the value. An earlier design erased `native_outcome exn a` to
 `a` and let host exceptions unwind across calls; such programs then skipped
-code that the proof had executed. `Example.Effects.NativeAbi` keeps these
+code that the proof had executed. `Example.NativeExceptions.Abi` keeps these
 cases as runtime regressions.
 
 The library's `stt_exn` and `stt_exn_div` aliases use raw `outcome`, deliberately.
@@ -184,7 +188,7 @@ Both `comp_to_ast_term` and `desugar_computation_type` use this lowering.
 Dependency scanning must also know about generated references: the `Raises`
 case of `Sugar.scan_annot` scans a synthetic reference to `native_outcome`,
 as well as the user-written exceptional assertion. A file can therefore
-depend on `Rules` without explicitly naming it in its source.
+depend on `Pulse.Lib.Outcome` without explicitly naming it in its source.
 
 ### Function bodies and ordinary return
 
@@ -551,7 +555,7 @@ result with cleanup's unit value.
 
 ### Result and exception representations
 
-`Rules.native_outcome exn a` extracts as the ordinary `Rules.outcome exn a`
+`Outcome.native_outcome exn a` extracts as the ordinary `Outcome.outcome exn a`
 datatype: every native function, callback, and recursive call returns
 `Normal x` or `Raised e` as data, and callers run their checked outcome match.
 Host code can call a native entry point and inspect the result directly (see
@@ -644,22 +648,24 @@ instances, or inferred effect rows.
 ## 10. Regression scenarios and maintenance checklist
 
 The primary native suites are
-[`Example.Effects.Native.fst`](../../pulse/share/pulse/examples/effects/Example.Effects.Native.fst)
+[`Example.NativeExceptions.Basic.fst`](../../pulse/share/pulse/examples/native_exceptions/Example.NativeExceptions.Basic.fst)
 and
-[`Example.Effects.NativeRejected.fst`](../../pulse/share/pulse/examples/effects/Example.Effects.NativeRejected.fst).
-The [scenario guide](../../pulse/share/pulse/examples/effects/README.md)
+[`Example.NativeExceptions.Rejected.fst`](../../pulse/share/pulse/examples/native_exceptions/Example.NativeExceptions.Rejected.fst).
+The [scenario guide](../../pulse/share/pulse/examples/native_exceptions/README.md)
 describes their exact contracts.
-[`Example.Effects.NativeRuntime.fst`](../../pulse/share/pulse/examples/effects/Example.Effects.NativeRuntime.fst)
+[`Example.NativeExceptions.Runtime.fst`](../../pulse/share/pulse/examples/native_exceptions/Example.NativeExceptions.Runtime.fst)
 and its OCaml, F#, and Cherry drivers execute native exception regressions.
-This is separate from the five-case tree-interpreter runtime demonstration.
-`NativeStress` adds driver-observed LIFO cleanup on normal, raise, return,
+These clients depend only on `Pulse.Lib.Outcome`, not on the effects
+libraries; the five-case tree-interpreter runtime demonstration is in
+`pulse/share/pulse/examples/effects`.
+`Stress` adds driver-observed LIFO cleanup on normal, raise, return,
 break, and continue paths, 257-frame unwinding, and 1,000 repeated exceptions.
-`NativeBoundary.fsti`/`.fst` exercise a polymorphic native ABI and callbacks
+`Boundary.fsti`/`.fst` exercise a polymorphic native ABI and callbacks
 capturing managed payloads and owned state, including real separate Custard
 compilation for OCaml and Cherry. (Cherry cannot export a polymorphic
 function over a datatype instantiated at a type variable, so the Cherry split
 exports only the concrete instances; clients specialize `choose`.)
-`NativeAbi` covers result-type aliasing, raw/native callback confusion,
+`Abi` covers result-type aliasing, raw/native callback confusion,
 polymorphic intermediaries, owned payloads, and raises from hoisted
 expression positions, loop conditions, and nested catch clauses. The driver-private observer does not require
 discarding Pulse permissions or adding axioms.
@@ -674,8 +680,8 @@ discarding Pulse permissions or adding axioms.
 | Function boundaries and higher-order contracts | `invoke`, `locally_defined`, `countdown`; rejection: `captured_exception_exit` |
 | Outcome data is not automatically a control effect | `raw_raise`, `raw_outcome` |
 | Raising is not divergence or a ghost effect | `maybe_value`; rejections: `catch_is_not_termination`, `ghost_raise`, `atomic_raise`, `ghost_try`, `atomic_try`, `raise_in_invariant` |
-| Runtime agrees with the logic across aliasing and instantiation | `NativeAbi.split_constructed`, `catch_constructed`, `native_as_raw`, `raw_as_native`, `polymorphic_intermediary`; rejection: `native_via_fstar_arrow` |
-| Innermost destination and payload typing | `NativeAbi.nested_payload_types`; rejections: `innermost_destination_wins`, `payload_refinement`, `partial_literal_catch`, `large_payload` |
+| Runtime agrees with the logic across aliasing and instantiation | `Abi.split_constructed`, `catch_constructed`, `native_as_raw`, `raw_as_native`, `polymorphic_intermediary`; rejection: `native_via_fstar_arrow` |
+| Innermost destination and payload typing | `Abi.nested_payload_types`; rejections: `innermost_destination_wins`, `payload_refinement`, `partial_literal_catch`, `large_payload` |
 | Stateful payloads, loops, and ordinary return | `raise_read`, `loop_exit`, `skipped_write`, `early_return` |
 | Open exception identity and residual forwarding | `exn_nested`, `exn_reraised`, `exn_later_extension`; rejection: `exn_known_cases_are_not_exhaustive` |
 
@@ -684,20 +690,20 @@ intended proof/checking boundary, not merely fail later during extraction.
 The library's `Example.Effects.Rules`, `Graded`, and `Rejected` suites cover
 the derived rules and semantic ownership/grade constraints separately.
 
-After rebuilding the compiler/plugin, the example directory's `make verify`
-builds the effects library and verifies the examples without requesting
-runtime extraction. To force the native roots rather than reuse their
+After rebuilding the compiler/plugin, `make verify` in
+`pulse/share/pulse/examples/native_exceptions` verifies the native examples
+without requesting runtime extraction. To force the native roots rather than reuse their
 checked files, the existing rules support:
 
 ```sh
-make -C pulse/share/pulse/examples/effects \
+make -C pulse/share/pulse/examples/native_exceptions \
   SIL='--force --z3refresh' \
-  -W Example.Effects.Native.fst \
-  -W Example.Effects.NativeRejected.fst verify
+  -W Example.NativeExceptions.Basic.fst \
+  -W Example.NativeExceptions.Rejected.fst verify
 ```
 
 `make CHERRY_CC=gcc-15 native-ocaml native-fsharp native-cherry native-separate`
-in the effects directory runs the native executable checks; Cherry runs
+in that directory runs the native executable checks; Cherry runs
 distinct `-O0` and `-O2` binaries with address/undefined-behavior sanitizers,
 leak detection, and strict warnings. `make check-native-extraction` checks
 standalone-C refusal from source and checked files, with raw outcomes as a

@@ -2,15 +2,15 @@
 #load "Native_runtime.fs"
 
 // Native functions return ordinary outcome data at their boundary.
-match Native_runtime.example_Effects_NativeRuntime_early true,
-      Native_runtime.example_Effects_NativeRuntime_early false with
-| Native_runtime.Pulse_Lib_Effects_Rules_Normal x,
-  Native_runtime.Pulse_Lib_Effects_Rules_Raised e when x = 7I && e = 9I -> ()
+match Native_runtime.example_NativeExceptions_Runtime_early true,
+      Native_runtime.example_NativeExceptions_Runtime_early false with
+| Native_runtime.Pulse_Lib_Outcome_Normal x,
+  Native_runtime.Pulse_Lib_Outcome_Raised e when x = 7I && e = 9I -> ()
 | _ -> failwith "native Pulse outcome ABI regression"
-if not (Native_runtime.example_Effects_NativeRuntime_test ()) then
+if not (Native_runtime.example_NativeExceptions_Runtime_test ()) then
     failwith "native Pulse exception regression"
 let trace = ResizeArray<uint32>()
-if not (Native_runtime.example_Effects_NativeRuntime_stress trace.Add) then
+if not (Native_runtime.example_NativeExceptions_Runtime_stress trace.Add) then
     failwith "native Pulse exception stress regression"
 let expected =
     [100u; 2u; 1u; 101u; 2u; 1u; 102u; 2u; 1u; 200u; 3u; 5u; 4u; 5u; 201u; 8u; 7u; 300u]

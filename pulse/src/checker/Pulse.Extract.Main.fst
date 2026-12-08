@@ -561,8 +561,8 @@ let rec extract_dv native g (p:st_term) : T.Tac R.term =
       // The body already returns outcome data; additionally convert raises
       // targeting this scope into Raised. Lexical returns/breaks and foreign
       // host exceptions must unwind through this handler unchanged.
-      let outcome = runtime_app ["Pulse"; "Lib"; "Effects"; "Rules"; "outcome"] [] [exn_ty; result_ty] in
-      let raised = runtime_app ["Pulse"; "Lib"; "Effects"; "Rules"; "Raised"] [exn_ty; result_ty]
+      let outcome = runtime_app ["Pulse"; "Lib"; "Outcome"; "outcome"] [] [exn_ty; result_ty] in
+      let raised = runtime_app ["Pulse"; "Lib"; "Outcome"; "Raised"] [exn_ty; result_ty]
         [runtime_app ["FStar"; "Dyn"; "undyn"] [exn_ty] [runtime_bv0]] in
       let branches = [
         R.Pat_Cons (R.pack_fv ["Pulse"; "Lib"; "NativeExceptions"; "NativeException"]) None

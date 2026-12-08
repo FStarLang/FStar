@@ -8,7 +8,9 @@ interpreter. No new logical effect rule is assumed.
 
 Read `Core.fsti`, `Exception.fsti`, and then `Rules.fsti` and its implementation.
 The [examples](../../../../share/pulse/examples/effects/README.md) cover ordinary
-operations, exceptions, nested framing, grades, native syntax, and rejected uses.
+operations, exceptions, nested framing, grades, and rejected uses. Clients of
+the checker's native exception syntax, which need only `Pulse.Lib.Outcome`, are
+in [`examples/native_exceptions`](../../../../share/pulse/examples/native_exceptions/README.md).
 Names below omit the `Pulse.Lib.Effects.` prefix.
 
 ## Modules
@@ -165,12 +167,15 @@ The checker lowers `raises`, `raise`, and `try ... catch` to two-exit
 computations and lexical forward jumps. It does not construct trees at runtime.
 The tree derivation supplies the reference proof rules without changing this ABI.
 
-Native contracts retain the transparent alias `Rules.native_outcome exn a`.
+Native contracts retain the transparent alias `native_outcome exn a`. The ABI
+(`outcome`, `native_outcome`, `exit_post`) lives in the standard library module
+`Pulse.Lib.Outcome`, so native clients do not depend on these libraries;
+`Rules` re-exports it with `include`.
 The checker recognizes that spelling and splits calls even outside exception
 scopes; ignoring a result must not swallow a possible exception. Extracted
 native functions return this outcome as ordinary data; a host exception is
 used only from a raise to its enclosing scope within one function. Raw
-`Rules.outcome` computations remain ordinary data, including inside native
+`outcome` computations remain ordinary data, including inside native
 code. Higher-order native contracts should use `fn ... raises ...`.
 Raw semantic callbacks need literal `stt`/`stt_div` types for Pulse readback;
 `Native.raw_raise` demonstrates an adapter.

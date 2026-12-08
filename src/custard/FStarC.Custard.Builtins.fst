@@ -763,7 +763,7 @@ let pulse_rule (ns : list string) (id : string) : ML (option rule) =
   // boundary, so OCaml, F#, and Cherry extract the alias like any other type
   // abbreviation. Their bodies still use host exceptions internally, which
   // standalone C cannot express: refuse the reserved ABI there up front.
-  | ["Pulse"; "Lib"; "Effects"; "Rules"], "native_outcome"
+  | ["Pulse"; "Lib"; "Outcome"], "native_outcome"
       when not (Options.codegen () = Some Options.OCaml ||
                 Options.codegen () = Some Options.FSharp ||
                 Options.custard_cherry ()) ->

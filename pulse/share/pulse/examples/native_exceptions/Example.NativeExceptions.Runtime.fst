@@ -1,14 +1,14 @@
-module Example.Effects.NativeRuntime
+module Example.NativeExceptions.Runtime
 #lang-pulse
 
 open Pulse.Lib.Pervasives
 module B = Pulse.Lib.Box
 module R = Pulse.Lib.Reference
-module N = Example.Effects.Native
-module X = Example.Effects.NativeExtraction
-module E = Pulse.Lib.Effects.Rules
-module H = Example.Effects.NativeStress
-module A = Example.Effects.NativeAbi
+module N = Example.NativeExceptions.Basic
+module X = Example.NativeExceptions.Extraction
+module O = Pulse.Lib.Outcome
+module H = Example.NativeExceptions.Stress
+module A = Example.NativeExceptions.Abi
 
 fn early (b:bool)
   returns x:int
@@ -181,7 +181,7 @@ divergent fn test ()
   catch { value -> { value } };
   let q = return_payload "owned";
   let raw = X.raw_outcome true;
-  let r = (match raw with | E.Normal _ -> false | E.Raised value -> value);
+  let r = (match raw with | O.Normal _ -> false | O.Raised value -> value);
   let s = X.handled_bool true;
   let t = X.handled_bool false;
   let abi = A.test ();
