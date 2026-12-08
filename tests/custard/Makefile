@@ -3809,6 +3809,19 @@ $(CHERRY_DIR)/CherryClosureBorrow.chgrep: $(CHERRY_DIR)/CherryClosureBorrow.chc
 	$(Q)touch $@
 all: $(CHERRY_DIR)/CherryClosureBorrow.chgrep
 
+# Cherry: what a match on a peeked value binds, and a value read out of a
+# reference among it, are peeked at too, through an owned reference as well
+# as a borrowed one (cherry.md, "References").
+CUSTARD_TESTS += CherryPeekPath
+$(CHERRY_DIR)/CherryPeekPath.chgrep: $(CHERRY_DIR)/CherryPeekPath.chc
+	$(Q)for f in get get_in get_then_clear; do \
+	  test "$$(awk "/CherryPeekPath_$$f\\(.*\\{\$$/,/^}/" $< | grep -c '_peek(')" -ge 2 \
+	    || { echo "ERROR: CherryPeekPath's $$f does not peek twice"; exit 1; }; \
+	  ! awk "/CherryPeekPath_$$f\\(.*\\{\$$/,/^}/" $< | grep -q 'cherry_inc(arr)\|cherry_ref[0-9]*_get(' \
+	    || { echo "ERROR: CherryPeekPath's $$f counts a value it reads"; exit 1; }; done
+	$(Q)touch $@
+all: $(CHERRY_DIR)/CherryPeekPath.chgrep
+
 # Cherry: a match on a tuple of variables borrows them and counts neither
 # the tuple nor what its patterns bind (cherry.md, "Matching on a tuple").
 CUSTARD_TESTS += CherryTupleMatch
