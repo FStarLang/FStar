@@ -383,6 +383,8 @@ type st_term' =
   //
   // Extraction: once ElimGoto has turned gotos into flag writes, [body]
   // finishes normally, and the node extracts as [let _ = body in handler].
+  // In a function using native exceptions, [body] is also wrapped in a
+  // runtime try: an escaping exception runs [handler] and is re-raised.
   | Tm_Defer {
       result_ty: term; // unknown in source; filled by the checker
       handler_pre: slprop;

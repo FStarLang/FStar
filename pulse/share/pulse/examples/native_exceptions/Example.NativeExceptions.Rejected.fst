@@ -29,7 +29,7 @@ fn ignored_interface_exception ()
 }
 
 // Cleanup cannot use a surrounding loop's continuation or exit, even though
-// loops created inside cleanup are legal (Basic.cleanup_local_loop).
+// loops created inside cleanup are legal (Runtime.cleanup_handles).
 [@@expect_failure [228]]
 divergent fn cleanup_continue_escapes ()
   raises (fun (_:bool) -> emp)
