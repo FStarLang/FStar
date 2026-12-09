@@ -3783,7 +3783,7 @@ all: $(CHERRY_DIR)/LocalFunDup.chonce
 # tail-recursive definitions are one C function, which jumps between them;
 # the closure call is CHERRY_MUSTTAIL_ANYSIG.
 CUSTARD_TESTS += MutualTail
-CHERRY_RUN_MutualTail = ulimit -s 1024 &&
+CHERRY_RUN_MutualTail = ulimit -s 1024 && CHERRY_STACK_MB=1
 $(CHERRY_DIR)/MutualTail.chgrep: $(CHERRY_DIR)/MutualTail.chc
 	$(Q)for p in 'static cherry_int MutualTail_p[io]ng__tail\(int custard_entry\)' \
 	    'static void MutualTail_t[io]ck__tail\(int custard_entry\)' \
@@ -3861,7 +3861,7 @@ all: $(CHERRY_DIR)/CherryWrapper.chgrep
 # Cherry: [@@cherry_boxed] boxes a non-recursive record, mutual bundle or
 # variant, and a call passing one is a guaranteed tail call.
 CUSTARD_TESTS += CherryBoxedAttr
-CHERRY_RUN_CherryBoxedAttr = ulimit -s 1024 &&
+CHERRY_RUN_CherryBoxedAttr = ulimit -s 1024 && CHERRY_STACK_MB=1
 $(CHERRY_DIR)/CherryBoxedAttr.chgrep: $(CHERRY_DIR)/CherryBoxedAttr.chc
 	$(Q)for p in 'typedef cherry_obj *CherryBoxedAttr_outer;' \
 	    'typedef cherry_obj *CherryBoxedAttr_inner;' \
@@ -4053,19 +4053,24 @@ CHERRY_TESTS += CherryList CherryTree CherryOpt CherryInt CherryString CherryClo
 # A low budget so that a regression fails in seconds rather than a minute.
 FLAGS_CherryMonoLocalRec = --custard_norm_budget 1000000
 
-# Freeing, marking and comparing deep values with a 1 MB stack.
+# Deep non-tail recursion on the program's big stack, whatever the ulimit.
+CHERRY_TESTS += CherryBigStack
+CHERRY_RUN_CherryBigStack = ulimit -s 8192 &&
+
+# Freeing, marking and comparing deep values with a 1 MB stack.  The
+# program's own thread gets 1 MB too (CHERRY_STACK_MB, cherry.md).
 CHERRY_CFLAGS_CherryDeep = -O2
-CHERRY_RUN_CherryDeep = ulimit -s 1024 &&
+CHERRY_RUN_CherryDeep = ulimit -s 1024 && CHERRY_STACK_MB=1
 CHERRY_CFLAGS_CherryEq = -O2
-CHERRY_RUN_CherryEq = ulimit -s 1024 &&
+CHERRY_RUN_CherryEq = ulimit -s 1024 && CHERRY_STACK_MB=1
 CHERRY_CFLAGS_CherryIArray = -O2
-CHERRY_RUN_CherryIArray = ulimit -s 1024 &&
+CHERRY_RUN_CherryIArray = ulimit -s 1024 && CHERRY_STACK_MB=1
 CHERRY_CFLAGS_CherryExn = -O2
-CHERRY_RUN_CherryExn = ulimit -s 1024 &&
+CHERRY_RUN_CherryExn = ulimit -s 1024 && CHERRY_STACK_MB=1
 CHERRY_CFLAGS_CherryDyn = -O2
 # Tail recursion modulo constructors with a 1 MB stack, at -O0 so that the
 # C compiler cannot turn the recursion into a loop itself.
-CHERRY_RUN_CherryTRMC = ulimit -s 1024 &&
+CHERRY_RUN_CherryTRMC = ulimit -s 1024 && CHERRY_STACK_MB=1
 
 # Cherry: integer literals of 2^30 and more are static cells, never built
 # at run time.
@@ -4591,7 +4596,7 @@ $(FSTARCLIST_DIR)/CherryFStarCList.chran: fstarclist/CherryFStarCList.fst \
 	  -x c $(FSTARCLIST_ABS)/CherryFStarCList.c $(CHERRY_INC)/cherry.c \
 	  -o $(FSTARCLIST_ABS)/CherryFStarCList.chexe
 	$(call msg, "RUN-ASAN", CherryFStarCList)
-	$(Q)ulimit -s 1024 && ASAN_OPTIONS=detect_leaks=1 $(FSTARCLIST_ABS)/CherryFStarCList.chexe
+	$(Q)ulimit -s 1024 && CHERRY_STACK_MB=1 ASAN_OPTIONS=detect_leaks=1 $(FSTARCLIST_ABS)/CherryFStarCList.chexe
 	$(Q)touch $@
 
 all: $(FSTARCLIST_DIR)/CherryFStarCList.chran
@@ -4621,7 +4626,7 @@ $(FSTARCSTRING_DIR)/CherryFStarCString.chran: fstarcstring/CherryFStarCString.fs
 	  -x c $(FSTARCSTRING_ABS)/CherryFStarCString.c $(CHERRY_INC)/cherry.c \
 	  -o $(FSTARCSTRING_ABS)/CherryFStarCString.chexe
 	$(call msg, "RUN-ASAN", CherryFStarCString)
-	$(Q)ulimit -s 1024 && ASAN_OPTIONS=detect_leaks=1 $(FSTARCSTRING_ABS)/CherryFStarCString.chexe
+	$(Q)ulimit -s 1024 && CHERRY_STACK_MB=1 ASAN_OPTIONS=detect_leaks=1 $(FSTARCSTRING_ABS)/CherryFStarCString.chexe
 	$(Q)touch $@
 
 all: $(FSTARCSTRING_DIR)/CherryFStarCString.chran
@@ -4656,7 +4661,7 @@ $(FSTARCUTIL_DIR)/CherryFStarCUtil.chran: fstarcutil/CherryFStarCUtil.fst \
 	  -x c $(FSTARCUTIL_ABS)/CherryFStarCUtil.c $(CHERRY_INC)/cherry.c \
 	  -o $(FSTARCUTIL_ABS)/CherryFStarCUtil.chexe
 	$(call msg, "RUN-ASAN", CherryFStarCUtil)
-	$(Q)ulimit -s 1024 && ASAN_OPTIONS=detect_leaks=1 CHERRY_UTIL_TMP=$(FSTARCUTIL_ABS)/tmp \
+	$(Q)ulimit -s 1024 && CHERRY_STACK_MB=1 ASAN_OPTIONS=detect_leaks=1 CHERRY_UTIL_TMP=$(FSTARCUTIL_ABS)/tmp \
 	  $(FSTARCUTIL_ABS)/CherryFStarCUtil.chexe arg1
 	$(Q)touch $@
 
@@ -4689,7 +4694,7 @@ $(FSTARCBASIC_DIR)/CherryFStarCBasic.chran: fstarcbasic/CherryFStarCBasic.fst \
 	  -x c $(FSTARCBASIC_ABS)/CherryFStarCBasic.c $(CHERRY_INC)/cherry.c \
 	  -o $(FSTARCBASIC_ABS)/CherryFStarCBasic.chexe
 	$(call msg, "RUN-ASAN", CherryFStarCBasic)
-	$(Q)ulimit -s 1024 && ASAN_OPTIONS=detect_leaks=1 CHERRY_UTIL_TMP=$(FSTARCBASIC_ABS)/tmp \
+	$(Q)ulimit -s 1024 && CHERRY_STACK_MB=1 ASAN_OPTIONS=detect_leaks=1 CHERRY_UTIL_TMP=$(FSTARCBASIC_ABS)/tmp \
 	  $(FSTARCBASIC_ABS)/CherryFStarCBasic.chexe --flag -v 7 rest \
 	  > $(FSTARCBASIC_ABS)/stdout.txt 2> $(FSTARCBASIC_ABS)/stderr.txt \
 	  || { cat $(FSTARCBASIC_ABS)/stdout.txt $(FSTARCBASIC_ABS)/stderr.txt; exit 1; }
@@ -4724,7 +4729,7 @@ $(FSTARCJSON_DIR)/CherryFStarCJson.chran: fstarcjson/CherryFStarCJson.fst \
 	  -x c $(FSTARCJSON_ABS)/CherryFStarCJson.c $(CHERRY_INC)/cherry.c \
 	  -o $(FSTARCJSON_ABS)/CherryFStarCJson.chexe
 	$(call msg, "RUN-ASAN", CherryFStarCJson)
-	$(Q)ulimit -s 1024 && ASAN_OPTIONS=detect_leaks=1 $(FSTARCJSON_ABS)/CherryFStarCJson.chexe \
+	$(Q)ulimit -s 1024 && CHERRY_STACK_MB=1 ASAN_OPTIONS=detect_leaks=1 $(FSTARCJSON_ABS)/CherryFStarCJson.chexe \
 	  > $(FSTARCJSON_ABS)/stdout.txt
 	$(Q)diff -u fstarcjson/CherryFStarCJson.expected $(FSTARCJSON_ABS)/stdout.txt
 	$(Q)touch $@
@@ -4766,7 +4771,7 @@ $(FSTARCHT_DIR)/CherryFStarCHashTable.chran: fstarchashtable/CherryFStarCHashTab
 	  -x c $(FSTARCHT_ABS)/CherryFStarCHashTable.c $(CHERRY_INC)/cherry.c \
 	  -o $(FSTARCHT_ABS)/CherryFStarCHashTable.chexe
 	$(call msg, "RUN-ASAN", CherryFStarCHashTable)
-	$(Q)ulimit -s 1024 && ASAN_OPTIONS=detect_leaks=1 $(FSTARCHT_ABS)/CherryFStarCHashTable.chexe \
+	$(Q)ulimit -s 1024 && CHERRY_STACK_MB=1 ASAN_OPTIONS=detect_leaks=1 $(FSTARCHT_ABS)/CherryFStarCHashTable.chexe \
 	  > $(FSTARCHT_ABS)/stdout.txt
 	$(Q)diff -u fstarchashtable/CherryFStarCHashTable.expected $(FSTARCHT_ABS)/stdout.txt
 	$(Q)touch $@

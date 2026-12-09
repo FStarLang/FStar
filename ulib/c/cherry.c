@@ -17,6 +17,7 @@
 #include <fcntl.h>
 #include <limits.h>
 #include <poll.h>
+#include <pthread.h>
 #include <signal.h>
 #include <spawn.h>
 #include <sys/stat.h>
@@ -976,6 +977,42 @@ static int cherry_argc_;
 static char **cherry_argv_;
 
 void cherry_set_args(int argc, char **argv) { cherry_argc_ = argc; cherry_argv_ = argv; }
+
+/* The program runs on a thread of its own with a large stack: OCaml 5 lets
+   the main fiber's stack grow to 1 GiB, and the F* compiler recurses as
+   deep as the terms and lists it is given (a non-tail fold over a long list
+   of SMT assumptions overflows the usual 8 MiB).  The stack is reserved,
+   not committed: only the pages used cost memory.  CHERRY_STACK_MB
+   overrides the size; 0 runs the program on the main thread. */
+typedef struct { int (*body)(void); int r; } cherry_main_job;
+
+static void *cherry_main_run(void *arg) {
+  cherry_main_job *m = (cherry_main_job *)arg;
+  m->r = m->body();
+  /* The deferred-work stack is the thread's own, and goes with it. */
+  free(jobs);
+  jobs = NULL;
+  cap = 0;
+  return NULL;
+}
+
+int cherry_run_main(int argc, char **argv, int (*body)(void)) {
+  cherry_set_args(argc, argv);
+  size_t mb = sizeof(void *) >= 8 ? 1024 : 256;
+  const char *e = getenv("CHERRY_STACK_MB");
+  if (e != NULL && *e != '\0') mb = (size_t)strtoull(e, NULL, 10);
+  if (mb == 0) return body();
+  cherry_main_job m = { body, 0 };
+  pthread_attr_t at;
+  pthread_t t;
+  if (pthread_attr_init(&at) != 0) return body();
+  int ok = pthread_attr_setstacksize(&at, mb << 20) == 0 &&
+           pthread_create(&t, &at, cherry_main_run, &m) == 0;
+  pthread_attr_destroy(&at);
+  if (!ok) return body();
+  pthread_join(t, NULL);
+  return m.r;
+}
 
 cherry_int cherry_argc(void) { return cherry_int_of_i64(cherry_argc_); }
 
