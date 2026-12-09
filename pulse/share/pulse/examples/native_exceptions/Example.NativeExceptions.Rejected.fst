@@ -306,8 +306,28 @@ fn large_payload ()
 // possible exception must be handled even though no Pulse fn type is written.
 [@@expect_failure [19]]
 fn native_via_fstar_arrow
-  (f: unit -> stt (O.native_outcome int unit) emp
-        (fun v -> O.exit_post (fun (_:unit) -> emp) (fun (_:int) -> emp) v))
+  (f: unit -> O.stt_raises int unit emp (fun _ -> emp) (fun _ -> emp))
 {
   f ()
+}
+
+// ... and so does a type abbreviation for stt_raises.
+[@@expect_failure [19]]
+fn native_via_abbrev (f:N.thrower)
+{
+  f ()
+}
+
+fn may_raise ()
+  raises (fun (_:int) -> emp)
+{
+  raise 0
+}
+
+// Ignoring the result of a raising call does not swallow the exception.
+[@@expect_failure [19]]
+fn ignore_raising_result ()
+{
+  let _ = may_raise ();
+  ()
 }

@@ -546,3 +546,32 @@ ensures s |-> 2
     }
   }
 }
+
+// The unfolding of stt_raises is an ordinary outcome-valued computation: its
+// result is data, not split into two exits.
+fn raw_outcome_as_data
+  (f: unit -> stt (O.outcome int unit) emp
+        (fun v -> O.exit_post (fun (_:unit) -> emp) (fun (_:int) -> emp) v))
+  returns b:bool
+{
+  let v = f ();
+  match v {
+    O.Normal _ -> { true }
+    O.Raised _ -> { false }
+  }
+}
+
+// A type abbreviation for stt_raises still denotes a raising computation.
+let thrower = unit -> O.stt_raises int unit emp (fun _ -> emp) (fun _ -> emp)
+
+fn call_thrower (f:thrower)
+{
+  try
+    raises (fun (_:int) -> emp)
+  {
+    f ()
+  }
+  catch {
+    _ -> { () }
+  }
+}

@@ -112,13 +112,31 @@ type comp =
   | C_STDiv    : st_comp -> comp
   | C_STAtomic : inames:term -> obs:observability -> st_comp -> comp
   | C_STGhost  : inames:term -> st_comp -> comp
+  // Computations with two exits, written `fn ... raises r`. The st_comp
+  // describes the normal exit: its result type, precondition, and normal
+  // postcondition. A raise exits with a payload e:exn and transfers r e, where
+  // raises is a total exn -> slprop term. There are no ghost or atomic
+  // variants. exn is unknown in desugared syntax; the checker infers it from
+  // raises. Both elaborate to Pulse.Lib.Outcome.stt[_div]_raises, which unfold
+  // to stt[_div] (outcome exn res) pre (exit_post q raises): at runtime these
+  // functions return ordinary outcome data.
+  //
+  // These are NOT comp_st: binding, framing, joining, and proving never see
+  // them. They appear only in function types. The checker converts a call
+  // into an outcome-valued C_ST/C_STDiv followed by a match on the outcome
+  // (Pulse.Checker.Exceptions.unwrap), and checks a function body in an
+  // exception scope (Tm_ExceptionScope) whose raises are exact gotos. See
+  // Pulse.Typing.exn_comp_as_st for the conversion.
+  | C_ST_Exn    : exn:term -> raises:term -> st_comp -> comp
+  | C_STDiv_Exn : exn:term -> raises:term -> st_comp -> comp
 
 val range_of_st_comp (st:st_comp) : range
 val range_of_comp (c:comp) : range
 
 
-let stateful_comp (c:comp) = not (C_Tot? c)
+let stateful_comp (c:comp) = C_ST? c || C_STDiv? c || C_STAtomic? c || C_STGhost? c
 let comp_st = c:comp { stateful_comp c }
+let exn_comp (c:comp) = C_ST_Exn? c || C_STDiv_Exn? c
 
 noeq
 type pattern =
@@ -317,7 +335,8 @@ type st_term' =
       arg: term;
     }
   | Tm_ExceptionScope {
-      // The unwrapped result/post; the scope itself returns native_outcome.
+      // The unwrapped result/post; the scope itself returns an outcome.
+      // Created by the function checker for a body with an exception comp.
       normal: comp_st;
       // A total payload -> slprop expression, not a closed spatial assertion.
       exceptional: term;
@@ -421,7 +440,7 @@ type fn_decl = {
   id : R.ident;
   us : list R.univ_name;
   bs : list (option qualifier & binder & bv);
-  comp : comp_st; (* bs in scope *)
+  comp : (c:comp { stateful_comp c || exn_comp c }); (* bs in scope *)
 }
 
 noeq
@@ -487,7 +506,10 @@ let comp_res (c:comp) : term =
   | C_ST s
   | C_STDiv s
   | C_STAtomic _ _ s
-  | C_STGhost _ s -> s.res
+  | C_STGhost _ s
+  // The normal result. The outcome type is comp_res (exn_comp_as_st c).
+  | C_ST_Exn _ _ s
+  | C_STDiv_Exn _ _ s -> s.res
 
 let st_comp_of_comp (c:comp_st) : st_comp =
   match c with

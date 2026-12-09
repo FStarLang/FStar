@@ -67,20 +67,18 @@ type parsed_annots = {
   raises: option A.term
 }
 
-// Shared by declarations and higher-order computation types. The generated
-// result binder must not capture names in either user-written postcondition.
-let outcome_spec (r:rng) (name:ident) (ty post exceptional:A.term)
-  : ML (ident & A.term & A.term) =
-  let app f args = A.mkApp f (List.Tot.map (fun a -> a, A.Nothing) args) r in
-  let outcome s = A.mk_term (A.Var (lid_of_path ["Pulse"; "Lib"; "Outcome"; s] r)) r A.Expr in
-  let p = A.mk_pattern (A.PatVar (name, None, [])) r in
-  let p = A.mk_pattern (A.PatAscribed (p, (ty, None))) r in
-  let q = A.mk_term (A.Abs ([p], post)) r A.Expr in
-  let result = FStarC.Ident.gen' "outcome" r in
-  let result_tm = A.mk_term (A.Var (lid_of_ids [result])) r A.Expr in
-  result,
-  app (outcome "native_outcome") [A.mk_term A.Wild r A.Expr; ty],
-  app (outcome "exit_post") [q; exceptional; result_tm]
+// The F* type of a computation with a raises clause, shared by declarations
+// and higher-order computation types:
+//   Pulse.Lib.Outcome.stt[_div]_raises _ ty pre post exceptional
+// post abstracts the normal result. The checker reads these heads back as the
+// exception computation types C_ST_Exn and C_STDiv_Exn; F* infers the payload
+// type from exceptional.
+let raises_comp_type (r:rng) (div:bool) (ty pre post exceptional:A.term) : ML A.term =
+  let name = if div then "stt_div_raises" else "stt_raises" in
+  let head = A.mk_term (A.Var (lid_of_path ["Pulse"; "Lib"; "Outcome"; name] r)) r A.Expr in
+  A.mkApp head
+    (List.Tot.map (fun a -> a, A.Nothing) [A.mk_term A.Wild r A.Expr; ty; pre; post; exceptional])
+    r
 
 type mut_or_ref =
   | MUT | REF
@@ -654,7 +652,7 @@ and scan_annot cbs (a : computation_annot) : ML unit =
   | Requires s -> scan_slprop cbs s
   | Ensures s -> scan_slprop cbs s
   | Raises s ->
-    cbs.scan_term (A.mk_term (A.Var (lid_of_path ["Pulse"; "Lib"; "Outcome"; "native_outcome"] s.range)) s.range A.Expr);
+    cbs.scan_term (A.mk_term (A.Var (lid_of_path ["Pulse"; "Lib"; "Outcome"; "stt_raises"] s.range)) s.range A.Expr);
     cbs.scan_term s
   | Returns (i, t) -> cbs.scan_term t
   | Opens t -> cbs.scan_term t

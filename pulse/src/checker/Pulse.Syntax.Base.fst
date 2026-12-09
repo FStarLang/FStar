@@ -29,6 +29,8 @@ let range_of_comp (c:comp) =
   | C_STDiv st -> range_of_st_comp st
   | C_STAtomic _ _ st -> range_of_st_comp st
   | C_STGhost _ st -> range_of_st_comp st
+  | C_ST_Exn _ _ st
+  | C_STDiv_Exn _ _ st -> range_of_st_comp st
 
 let eq_univ (u1 u2:universe) : b:bool{b <==> u1 == u2} =
   let open FStar.Reflection.TermEq in
@@ -68,6 +70,11 @@ let eq_comp (c1 c2:comp)
       eq_st_comp s1 s2
     | C_STGhost i1 s1, C_STGhost i2 s2 ->
       eq_tm i1 i2 &&
+      eq_st_comp s1 s2
+    | C_ST_Exn e1 r1 s1, C_ST_Exn e2 r2 s2
+    | C_STDiv_Exn e1 r1 s1, C_STDiv_Exn e2 r2 s2 ->
+      eq_tm e1 e2 &&
+      eq_tm r1 r2 &&
       eq_st_comp s1 s2
     | _ -> false
 

@@ -3,7 +3,7 @@
 These examples use the Pulse checker's native exception support directly:
 `raises` clauses, `raise`, `try`/`catch`, and `defer`. They depend only on
 [`Pulse.Lib.Outcome`](../../../../lib/pulse/lib/Pulse.Lib.Outcome.fst)
-(`outcome`, `native_outcome`, `exit_post`), not on the verified effect
+(`outcome`, `exit_post`, `stt_raises`, `stt_div_raises`), not on the verified effect
 libraries in [`lib/pulse/lib/effects`](../../../../lib/pulse/lib/effects/README.md),
 whose clients are in [`../effects`](../effects/README.md). The design is
 documented in [`doc/ref/pulse_exceptions.md`](../../../../../doc/ref/pulse_exceptions.md).

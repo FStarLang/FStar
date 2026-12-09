@@ -156,6 +156,22 @@ let comp_to_string (c:comp)
               (term_to_string s.pre)
               (term_to_string s.post)
 
+    | C_ST_Exn exn r s ->
+      sprintf "stt_raises %s %s (requires\n%s) (ensures\n%s) (raises\n%s)"
+              (term_to_string exn)
+              (term_to_string s.res)
+              (term_to_string s.pre)
+              (term_to_string s.post)
+              (term_to_string r)
+
+    | C_STDiv_Exn exn r s ->
+      sprintf "stt_div_raises %s %s (requires\n%s) (ensures\n%s) (raises\n%s)"
+              (term_to_string exn)
+              (term_to_string s.res)
+              (term_to_string s.pre)
+              (term_to_string s.post)
+              (term_to_string r)
+
 let term_opt_to_string (t:option term)
   : T.Tac string
   = match t with
@@ -446,6 +462,8 @@ let tag_of_comp (c:comp) : T.Tac string =
     Printf.sprintf "%s %s" (observability_to_string obs) (term_to_string i)
   | C_STGhost _ _ ->
     "Ghost" 
+  | C_ST_Exn _ _ _ -> "ST raises"
+  | C_STDiv_Exn _ _ _ -> "STDiv raises"
 
 let print_head (t:term) =
   match t with

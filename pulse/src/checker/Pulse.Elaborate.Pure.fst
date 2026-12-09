@@ -96,6 +96,15 @@ let elab_comp (c:comp)
       let u, res, pre, post = elab_st_comp c in
       mk_stt_ghost_comp u res inames pre (mk_abs res R.Q_Explicit post)
 
+    // The result and payload types are in Type0, so st_comp.u is not used.
+    | C_ST_Exn exn r c ->
+      let _, res, pre, post = elab_st_comp c in
+      mk_stt_raises_comp false exn res pre (mk_abs res R.Q_Explicit post) r
+
+    | C_STDiv_Exn exn r c ->
+      let _, res, pre, post = elab_st_comp c in
+      mk_stt_raises_comp true exn res pre (mk_abs res R.Q_Explicit post) r
+
 let elab_stt_equiv (g:R.env) (c:comp{C_ST? c}) (pre:R.term) (post:R.term)
   (eq_pre:RT.equiv g (RTS.denote_term pre) (RTS.denote_term (comp_pre c)))
   (eq_post:RT.equiv g (RTS.denote_term post)

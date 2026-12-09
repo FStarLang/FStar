@@ -540,7 +540,9 @@ let rec is_stateful_arrow (g:env) (c:option comp) (args:list T.argv) (out:list T
     | Some (C_ST _)
     | Some (C_STDiv _)
     | Some (C_STGhost _ _)
-    | Some (C_STAtomic _ _ _) -> (
+    | Some (C_STAtomic _ _ _)
+    | Some (C_ST_Exn _ _ _)
+    | Some (C_STDiv_Exn _ _ _) -> (
       match args, out with
       | [], hd::tl -> Some (List.rev tl, hd)
       | _ -> None //leftover or not enough args

@@ -10,17 +10,19 @@ module RT = FStar.Reflection.Typing
 module T = FStar.Tactics.V2
 module U = Pulse.Reflection.Util
 
-(* Native syntax is an elaboration of two-exit contracts, not a new computation
-   effect or an invocation of the Effects tree interpreter:
+(* A function with a raises clause has an exception computation type,
+   C_ST_Exn or C_STDiv_Exn, elaborated as Pulse.Lib.Outcome.stt[_div]_raises.
+   That is not an invocation of the Effects tree interpreter: its definition
+   unfolds to an ordinary two-exit contract over outcome data,
 
-     raises r  ==>  stt[_div] (native_outcome exn a) pre (exit_post q r)
+     raises r  ==>  stt[_div] (outcome exn a) pre (exit_post q r)
      raise e   ==>  goto nearest_exception_label (Raised e)
 
    A scope checks ordinary completion against q, checks its Normal wrapper,
    and binds the destination for Raised exits. A try checks an outcome match
-   outside that destination. Calls returning native_outcome are split
-   similarly, even when their result is discarded or there is no enclosing
-   handler.
+   outside that destination. Calls to functions with an exception comp type
+   are split similarly (Checker.ST), even when their result is discarded or
+   there is no enclosing handler.
 
    Resource transfer is delegated to the existing checker: calls frame both
    outcomes, whereas Goto.check requires exact ownership for the destination
@@ -34,30 +36,28 @@ module U = Pulse.Reflection.Util
    a host exception (Tm_NativeRaise), and only the innermost Tm_NativeScope of
    the same function body catches it, converting it back into Raised data.
    Host exceptions therefore never cross a function boundary, so the runtime
-   cannot disagree with the logic when F* unfolds the native_outcome alias or
-   instantiates a type variable at it. See doc/ref/pulse_exceptions.md. *)
+   cannot disagree with the logic when F* unfolds stt_raises or instantiates a
+   type variable at it. See doc/ref/pulse_exceptions.md. *)
 let outcome_name s = ["Pulse"; "Lib"; "Outcome"; s]
 let outcome_term s = R.pack_ln (R.Tv_FVar (R.pack_fv (outcome_name s)))
 let explicit t = t, R.Q_Explicit
 let implicit t = t, R.Q_Implicit
 
-// Keep the native_outcome alias in type position: Checker.ST uses its head as
-// the opt-in to automatic propagation. Normal/Raised are constructors of the
-// underlying outcome datatype, whose type parameters are implicit.
-let outcome_type exn a =
-  R.mk_app (outcome_term "native_outcome") [explicit exn; explicit a]
+// Normal/Raised are constructors of outcome, whose type parameters are
+// implicit.
+let outcome_type exn a = U.mk_outcome exn a
 let constructor name exn a x =
   R.mk_app (outcome_term name) [implicit exn; implicit a; explicit x]
 let bv0 = tm_bvar { bv_index=0; bv_ppname=ppname_default }
 
-// Do not unfold aliases or test definitional equality here. Raw outcome values
-// are data in the effects library and must NOT trigger native control flow.
-// Readback may retain a universe instance on the head, hence both head forms.
-let outcome_types (ty:term) : option (term & term) =
+// Recover the payload and result types of an exception label, whose outcome
+// type this module built with outcome_type. Source types never reach here:
+// calls are split according to their comp type, not their result type.
+let label_types (ty:term) : option (term & term) =
   let h, args = R.collect_app_ln ty in
   let is_outcome =
     match R.inspect_ln h with
-    | R.Tv_FVar fv | R.Tv_UInst fv _ -> R.inspect_fv fv = outcome_name "native_outcome"
+    | R.Tv_FVar fv | R.Tv_UInst fv _ -> R.inspect_fv fv = U.outcome_lid
     | _ -> false
   in
   if is_outcome then
@@ -92,7 +92,7 @@ let check_raise (g:env) (pre:term) (ph:post_hint_opt g)
     // exit by raising into an outer scope.
     (match lookup_goto g x with
     | Some (_, c) ->
-      (match outcome_types (comp_res c) with
+      (match label_types (comp_res c) with
       | Some (exn, a) ->
         let arg = check_tot_term g arg exn in
         let t = mk_term (Tm_Goto {
@@ -143,8 +143,7 @@ let posts (g:env) (ph:post_hint_opt g) (normal:comp_st) (exceptional:term) (rng:
   // into q before introducing the DIFFERENT index-0 binder for the outcome:
   //   fun v -> exit_post (fun x -> normal.post[x]) exceptional v.
   let q = U.mk_abs normal.ret_ty R.Q_Explicit normal.post in
-  let post = R.mk_app (outcome_term "exit_post")
-    [implicit exn; implicit normal.ret_ty; explicit q; explicit exceptional; explicit bv0] in
+  let post = U.mk_exit_post exn normal.ret_ty q exceptional bv0 in
   let outer = intro_post_hint g eff (Some (outcome_type exn normal.ret_ty)) post in
   normal, outer, exn
 
@@ -228,7 +227,7 @@ let check_try (g:env) (pre:term) (ph:post_hint_opt g) (name:ppname)
   (normal:comp_st) (exceptional:term) (body handler:st_term) (rng:range) (check:check_t)
   : T.Tac (checker_result_t g pre ph) =
   let normal_post, outer, exn = posts g ph normal exceptional rng in
-  // NoHint is intentional: this intermediate result is native_outcome, whereas
+  // NoHint is intentional: this intermediate result is an outcome, whereas
   // ph describes the final a-valued try. check_scope closes its own label, so
   // the following match sees only outer exception destinations in g1.
   let r = check_scope g pre (PostHint outer) name normal exceptional body rng check in

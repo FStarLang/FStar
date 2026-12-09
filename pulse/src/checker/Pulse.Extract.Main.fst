@@ -38,24 +38,22 @@ module RU = Pulse.RuntimeUtils
 module ECL = Pulse.Extract.CompilerLib
 
 // Does p use native exceptions? Checked native nodes record raises and
-// scopes. The reserved result type also identifies automatically unwrapped
-// calls, including calls whose exceptional post is False. Ordinary outcome
-// data is not native. Pulse.Main refuses to extract such definitions.
+// scopes, which every function with a raises clause has. A caller that
+// cannot itself raise uses only ordinary outcome data: its unwrapped calls
+// are matches whose Raised branch was proved unreachable. Pulse.Main refuses
+// to extract definitions with native nodes.
 let rec uses_native_exceptions (p:st_term) : Tot bool =
-  let native ty = Some? (Pulse.Checker.Exceptions.outcome_types ty) in
   match p.term with
   | Tm_Raise _ | Tm_ExceptionScope _ | Tm_Try _ -> true
   | Tm_NativeRaise _ | Tm_NativeScope _ -> true
-  | Tm_ForwardJumpLabel { body; post } ->
-    native (comp_res post) || uses_native_exceptions body
-  | Tm_Return { expected_type } -> native expected_type
+  | Tm_Return _ -> false
+  | Tm_ForwardJumpLabel { body }
   | Tm_Abs { body }
   | Tm_TotBind { body }
   | Tm_WithLocal { body }
   | Tm_WithLocalArray { body }
   | Tm_PragmaWithOptions { body } -> uses_native_exceptions body
-  | Tm_Bind { binder; head; body } ->
-    native binder.binder_ty ||
+  | Tm_Bind { head; body } ->
     uses_native_exceptions head || uses_native_exceptions body
   | Tm_ST { args } -> uses_native_exceptions_list args
   | Tm_If { b; then_; else_ } ->
