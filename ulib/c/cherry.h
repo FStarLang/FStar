@@ -835,6 +835,8 @@ void cherry_chan_close(uint64_t h);
 void cherry_chan_close_fd(uint64_t h);
 void cherry_chan_flush(uint64_t h);
 void cherry_chan_output(uint64_t h, cherry_string s);
+void cherry_chan_output_async(uint64_t h, cherry_string s);
+void cherry_chan_output_join(uint64_t h);
 cherry_string cherry_chan_input_line(uint64_t h);
 bool cherry_chan_eof(uint64_t h);
 cherry_string cherry_chan_read(uint64_t h, uint64_t max);

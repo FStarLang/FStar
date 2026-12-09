@@ -75,6 +75,10 @@ private assume val chan_close_fd : U64.t -> ML unit
 private assume val chan_flush : U64.t -> ML unit
 [@@custard_extern "cherry_chan_output"]
 private assume val chan_output : U64.t -> string -> ML unit
+[@@custard_extern "cherry_chan_output_async"]
+private assume val chan_output_async : U64.t -> string -> ML unit
+[@@custard_extern "cherry_chan_output_join"]
+private assume val chan_output_join : U64.t -> ML unit
 [@@custard_extern "cherry_chan_input_line"]
 private assume val chan_input_line : U64.t -> ML string
 [@@custard_extern "cherry_chan_eof"]
@@ -505,17 +509,26 @@ let handle_stderr (p:proc) (h:string -> ML unit) : ML unit =
   let se = channel_read_all_nonblock p.errc in
   if se <> "" then h (trim se)
 
-(* Without threads, the input is written in full before [reader_fn] reads
-   the answer: a process that answers before it has read all of its input
-   can fill the pipe and deadlock us. *)
-private
-let process_read_async (outc:out_channel) (stdin:string) (reader_fn:(unit -> ML unit) -> ML unit) : ML unit =
-  output_string outc stdin;
-  flush outc;
-  reader_fn (fun () -> ())
-
+(* The input is written by a thread of the C runtime while [reader_fn]
+   reads the answer: a process that answers before it has read all of its
+   input (Z3 does) would otherwise fill the pipe and deadlock us.  A
+   process that is gone fails the write, which the answer reports better:
+   the error is only raised if the reader did not reach the end.  After an
+   interrupt, the writer is not waited for: killing the process
+   ([kill_process']) ends it. *)
 private
 type read_result = | EOF | SIGINT
+
+private
+let process_read_async (outc:out_channel) (stdin:string) (reader_fn:(unit -> ML unit) -> ML unit)
+  (result:unit -> ML (option read_result)) : ML unit =
+  chan_output_async outc stdin;
+  check ();
+  reader_fn (fun () -> ());
+  match result () with
+  | Some SIGINT -> ()
+  | Some EOF -> chan_output_join outc; clear ()
+  | None -> chan_output_join outc; check ()
 
 let ask_process p stdin exn_handler stderr_handler =
   let result : ref (option read_result) = mk_ref None in
@@ -537,7 +550,7 @@ let ask_process p stdin exn_handler stderr_handler =
   in
   try
     handle_stderr p stderr_handler;
-    process_read_async p.outc stdin reader_fn;
+    process_read_async p.outc stdin reader_fn (fun () -> !result);
     handle_stderr p stderr_handler;
     (match !result with
      | Some EOF -> kill_process' p; out := exn_handler () :: !out
