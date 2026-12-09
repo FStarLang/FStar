@@ -1465,6 +1465,18 @@ let rec eq_target (t:cty) : ML (option dtype) =
           | ps -> [text ("The dyn is reached by comparing " ^
                          String.concat ", then " ps ^ ".")])
        @ chain_msg ())
+  (* An exception is a pointer to a cell, and a raise allocates a fresh
+     one, so C's [==] would not tell two [Stop]s apart.  Match on the
+     constructor instead. *)
+  | TExn when Options.custard_cherry () ->
+    E.raise_error0 E.Error_CustardNoCRepresentation
+      ([text ("Custard: an equality test at exn, in " ^ !current ^ ".");
+        text "Cherry cannot compare two exceptions; match on the constructor instead."]
+       @ (match !eq_path with
+          | [] -> []
+          | ps -> [text ("The exn is reached by comparing " ^
+                         String.concat ", then " ps ^ ".")])
+       @ chain_msg ())
   | TApp (n, []) when None? (builtin_type n) ->
     (match find_type n with
      | Some d when List.existsb Extern? d.dt_flags -> None
