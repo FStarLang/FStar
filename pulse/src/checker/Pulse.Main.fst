@@ -137,6 +137,7 @@ let check_fndefn
     // install an implementation (which would lose the exception semantics),
     // and never fall back to the opaque verification body. Persist the refusal
     // in the definition so extracting this checked file later is also safe.
+    // Callers without native nodes of their own are refused by Custard.
     if uses_native_exceptions body then
       let chk, decl, blob = se in
       let attr = Pulse.Extract.CompilerLib.mk_extraction_error_attr

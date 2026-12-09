@@ -39,9 +39,10 @@ module ECL = Pulse.Extract.CompilerLib
 
 // Does p use native exceptions? Checked native nodes record raises and
 // scopes, which every function with a raises clause has. A caller that
-// cannot itself raise uses only ordinary outcome data: its unwrapped calls
-// are matches whose Raised branch was proved unreachable. Pulse.Main refuses
-// to extract definitions with native nodes.
+// cannot itself raise has none: its unwrapped calls are matches whose Raised
+// branch was proved unreachable. Pulse.Main refuses to extract definitions
+// with native nodes; Custard (FStarC.Custard.Effects) refuses the callers,
+// when it meets the raising function's type.
 let rec uses_native_exceptions (p:st_term) : Tot bool =
   match p.term with
   | Tm_Raise _ | Tm_ExceptionScope _ | Tm_Try _ -> true
