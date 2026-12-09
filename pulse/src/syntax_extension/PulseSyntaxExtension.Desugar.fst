@@ -131,6 +131,7 @@ let parse_annots (r:Range.range) (cs : list Sugar.computation_annot) : ML (err S
   let enss  = filter (fun (a, _) -> Ensures?  a) cs in
   let rets  = filter (fun (a, _) -> Returns?  a) cs in
   let opens = filter (fun (a, _) -> Opens?    a) cs in
+  let raises = filter (fun (a, _) -> Raises? a) cs in
 
   // let reqs  = choose (function (Sugar.Requires t, _) -> Some t | _ -> None) cs in
   // let enss  = choose (function (Sugar.Ensures  t, _) -> Some t | _ -> None) cs in
@@ -179,6 +180,12 @@ let parse_annots (r:Range.range) (cs : list Sugar.computation_annot) : ML (err S
       else
         check_order cs req ret ens
   in
+  let! raises =
+    match raises with
+    | [] -> return None
+    | [(Raises t, _)] -> return (Some t)
+    | _::(_,r)::_ -> fail "Multiple raises clauses are not allowed." r
+  in
   check_order cs false false false;!
   return {
     precondition = req;
@@ -186,7 +193,16 @@ let parse_annots (r:Range.range) (cs : list Sugar.computation_annot) : ML (err S
     return_name = return_name;
     return_type = return_type;
     opens = opens;
+    raises = raises;
   }
+
+let without_raises (c:Sugar.computation_type) =
+  { c with annots=List.Tot.filter (fun (a, _) -> not (Sugar.Raises? a)) c.annots }
+
+let check_raises_allowed (c:Sugar.computation_type) (a:Sugar.parsed_annots) : ML (err unit) =
+  if Some? a.Sugar.raises && c.tag <> Sugar.ST && c.tag <> Sugar.STDiv then
+    fail "raises is not allowed in ghost or atomic computations" c.range
+  else return ()
 
 let as_term (t:S.term)
   : term
@@ -199,7 +215,8 @@ let as_term (t:S.term)
 let comp_to_ast_term (c:Sugar.computation_type) : ML (err A.term) =
   let open Sugar in
   let open FStarC.Parser.AST in
-  let! annots = parse_annots c.range c.annots in
+  let! annots : Sugar.parsed_annots = parse_annots c.range c.annots in
+  check_raises_allowed c annots;!
   let return_ty = annots.return_type in
   let r = c.range in
   let head =
@@ -238,6 +255,10 @@ let comp_to_ast_term (c:Sugar.computation_type) : ML (err A.term) =
     let pat = mk_pattern (PatAscribed (pat, (return_ty, None))) r in
     mk_term (Abs ([pat], post)) r Expr
   in
+  match annots.raises with
+  | Some exceptional ->
+    return (Sugar.raises_comp_type r (c.tag = Sugar.STDiv) return_ty pre post exceptional)
+  | None ->
   let t = mk_term (App (head, pre, Nothing)) r Expr in
   let t = mk_term (App (t, post, Nothing)) r Expr in
   return t
@@ -362,6 +383,7 @@ let desugar_computation_type (env:env_t) (c:Sugar.computation_type)
   = //let! pres = map_err (desugar_slprop env) c.preconditions in
     //let pre = fold_right1 (fun a b -> tm_star a b c.range) pres in
     let! annots = parse_annots c.range c.annots in
+    check_raises_allowed c annots;!
     let! pre = desugar_slprop_annot env annots.Sugar.precondition c.literally in
 
     let! ret = desugar_term env annots.Sugar.return_type in
@@ -382,6 +404,18 @@ let desugar_computation_type (env:env_t) (c:Sugar.computation_type)
     let! post = desugar_slprop_annot env1 annots.Sugar.postcondition c.literally in
     let post = (PSN.close_term post bv.index) in
 
+    // The checker infers the payload type from raises.
+    let! raises = map_err_opt (desugar_term env) annots.Sugar.raises in
+    match raises with
+    | Some r ->
+      let unknown = PSP.pack_term_view PSP.Tm_Unknown (seal_rng c.range) in
+      let s = sw_mk_st_comp pre (sw_mk_binder annots.Sugar.return_name ret) post in
+      if Some? annots.Sugar.opens then
+        fail "STT computations are not indexed by invariants. Either remove the `opens` or make this function ghost/atomic."
+             (Some?.v annots.Sugar.opens).range
+      else if c.tag = Sugar.STDiv then return (C_STDiv_Exn unknown r s)
+      else return (C_ST_Exn unknown r s)
+    | None ->
     match c.tag with
     | Sugar.ST ->
       if Some? annots.Sugar.opens then
@@ -735,6 +769,39 @@ let rec desugar_stmt' (env:env_t) (s:Sugar.stmt)
       let arg = match arg with Some arg -> arg | None -> sugar_unit_const s.range in
       let! arg : S.term = tosyntax env arg in
       return (swr (PSBuild.tm_goto lbl arg) s.range)
+
+    | Raise { arg } ->
+      let! arg = desugar_term env arg in
+      return (swr (Tm_Raise { arg }) s.range)
+
+    | Try { contract; body; handlers } ->
+      let! a = parse_annots contract.range contract.annots in
+      let! exceptional =
+        match a.Sugar.raises with
+        | None -> fail "try requires an explicit raises contract for its protected body" s.range
+        | Some r -> desugar_term env r
+      in
+      if List.Tot.existsb (fun (a, _) -> Requires? a || Preserves? a || Opens? a) contract.annots then
+        fail "try supports returns, ensures, and raises annotations; its precondition is the current context" s.range
+      else return ();!
+      let! normal = desugar_computation_type env (without_raises contract) in
+      let! body = desugar_stmt env body in
+      let payload = Ident.gen' "caught" s.range in
+      let env', bv = push_bv env payload in
+      let payload_term = PSP.term_of_nvar (ppname_of_id payload, bv.index) in
+      let! handlers = handlers |> mapM (desugar_branch env') in
+      // Forward payloads no clause matches. Omit the forwarding clause after
+      // an irrefutable one: it is dead, yet would still be checked against
+      // the outer destination, whose payload type may differ.
+      let irrefutable (b:branch) = match b.pat with | Pat_Var _ _ -> true | _ -> false in
+      let fallback =
+        if L.existsb irrefutable handlers then []
+        else [mk_branch (pat_var "_" s.range) (swr (Tm_Raise {arg=payload_term}) s.range) false] in
+      let handler = swr (Tm_Match {
+        sc=swr (PSBuild.tm_return PSP.tm_unknown false payload_term) s.range;
+        returns_=None; brs=handlers@fallback }) s.range in
+      let handler = PSN.close_st_term handler bv.index in
+      return (swr (Tm_Try { normal; exceptional; body; handler }) s.range)
 
     | Defer { handler_pre; defer_handler } ->
       fail "defer must be followed by a body (use defer pre { handler }; body)" s.range

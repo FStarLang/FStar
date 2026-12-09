@@ -665,9 +665,9 @@ let elim_pure_step (g: env) (ctxt: slprop_view) :
     let x = ppname_default, fresh g in
     let ty = mk_squash p in
     let g' = push_binding g (snd x) (fst x) ty in
-    // An impossible context (e.g. a pure False exit protocol) must support BOTH
-    // kinds of ex-falso: the squash False binding discharges pure typing
-    // obligations, while IsUnreachable lets the spatial prover discharge
+    // Impossible normal/exceptional posts must support BOTH kinds of ex-falso:
+    // the squash False binding discharges pure typing obligations (including an
+    // unhandled raise), while IsUnreachable lets the spatial prover discharge
     // arbitrary ownership goals. Merely moving False into g' would leave the
     // resource matcher unable to establish a destination's pts_to assertions.
     // Conversely, keeping only the marker would lose the pure hypothesis.
