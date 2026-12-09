@@ -19058,6 +19058,15 @@ reproducer is byte-identical.  On the reproducer, Custard's extraction goes
 from 62 seconds to 11.5 (normalizations: 16,485 to 248), against 28 for krml
 with F* 1, and the full 3d run from 92 seconds to 40, against 52 with F* 1.
 
+`tests/custard/TemplateReach.fst` is the same situation without EverParse: a
+tower of ten type abbreviations, each refining the one below and mentioning
+three different applications of it, so that the scan of each definition
+reaches 3^10 distinct applications and its memo never fires.  Its extraction
+takes 16 seconds and 147,659 normalizations without the test above, and a
+third of a second and 39 normalizations with it, for the same C.  Being slow
+is not being wrong, so the suite asserts the count (`TemplateReach.normcount`,
+under `--profile_component FStarC.Custard`) rather than only the C.
+
 ## 89. The message does not say whose parameter it is
 
 §85, §86 and §88 each fixed a distinct cause of error 390, and after all
