@@ -249,15 +249,6 @@ let build_fn_type_term (bs:list binder) (comp:computation_type) (r:R.range) : ML
   let pre = star_join reqs in
   let post = star_join enss in
   let raises = filter_map (function Raises t -> Some t | _ -> None) annots in
-  let ret_name, ret_ty, post =
-    match raises with
-    | [] -> ret_name, ret_ty, post
-    | [exceptional] ->
-      if comp.tag <> ST && comp.tag <> STDiv then
-        syntax_error r "raises is not allowed in ghost or atomic computations";
-      S.outcome_spec r ret_name ret_ty post exceptional
-    | _ -> syntax_error r "Multiple raises clauses are not allowed"
-  in
   let post_pat = mk_pattern (PatVar (ret_name, None, [])) r in
   let post_lam = mk_term (Abs ([post_pat], post)) r Un in
   let stt_name =
@@ -267,6 +258,12 @@ let build_fn_type_term (bs:list binder) (comp:computation_type) (r:R.range) : ML
   in
   let stt_var = var stt_name in
   let stt_app =
+    match raises, comp.tag with
+    | _::_::_, _ -> syntax_error r "Multiple raises clauses are not allowed"
+    | [exceptional], ST -> S.raises_comp_type r false ret_ty pre post_lam exceptional
+    | [exceptional], STDiv -> S.raises_comp_type r true ret_ty pre post_lam exceptional
+    | [_], _ -> syntax_error r "raises is not allowed in ghost or atomic computations"
+    | [], _ ->
     match comp.tag with
     | ST | STDiv ->
       mkApp stt_var [(ret_ty, Nothing); (pre, Nothing); (post_lam, Nothing)] r

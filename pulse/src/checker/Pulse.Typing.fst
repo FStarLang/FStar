@@ -190,6 +190,26 @@ let elab_push_binding (g:env) (x:var { ~ (Set.mem x (dom g)) }) (t:typ)
 
 
 
+// The outcome-valued computation that C_ST_Exn and C_STDiv_Exn unfold to:
+//   stt[_div] (outcome exn a) pre (fun v -> exit_post (fun x -> post) raises v)
+// This is the definitional unfolding of the Pulse.Lib.Outcome combinators, so
+// both have the same elaboration up to delta.
+// Precondition: exn, raises, and s.res, s.pre have no loose bound variables,
+// and s.post only its result at index 0; for example, a comp read back from a
+// fully applied call type, or opened by the function checker. They move under
+// the outcome binder without shifting.
+let exn_comp_as_st (c:comp { exn_comp c }) : comp_st =
+  let as_st exn r (s:st_comp) =
+    let q = mk_abs s.res R.Q_Explicit s.post in
+    { u = u0;
+      res = mk_outcome exn s.res;
+      pre = s.pre;
+      post = mk_exit_post exn s.res q r (null_bvar 0) }
+  in
+  match c with
+  | C_ST_Exn exn r s -> C_ST (as_st exn r s)
+  | C_STDiv_Exn exn r s -> C_STDiv (as_st exn r s)
+
 let add_frame (s:comp_st) (frame:term)
   : comp_st
   = let add_frame_s (s:st_comp) : st_comp =

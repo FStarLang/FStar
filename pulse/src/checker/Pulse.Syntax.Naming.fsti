@@ -322,6 +322,9 @@ let freevars_comp (c:comp) : Tot (Set.set var) (decreases c) =
   | C_STGhost inames s
   | C_STAtomic inames _ s ->
     freevars inames ++ freevars_st_comp s
+  | C_ST_Exn exn r s
+  | C_STDiv_Exn exn r s ->
+    freevars exn ++ freevars r ++ freevars_st_comp s
 
 let freevars_opt (f: 'a -> Set.set var) (x:option 'a) : Set.set var =
   match x with
@@ -495,6 +498,11 @@ let ln_c' (c:comp) (i:int)
     | C_STGhost inames s
     | C_STAtomic inames _ s ->
       ln' inames i &&
+      ln_st_comp s i
+    | C_ST_Exn exn r s
+    | C_STDiv_Exn exn r s ->
+      ln' exn i &&
+      ln' r i &&
       ln_st_comp s i
 
 let ln_opt' (f: ('a -> int -> bool)) (t:option 'a) (i:int) : bool =
@@ -732,6 +740,12 @@ let subst_comp (c:comp) (ss:subst)
 
     | C_STGhost inames s ->
       C_STGhost (subst_term inames ss) (subst_st_comp s ss)
+
+    | C_ST_Exn exn r s ->
+      C_ST_Exn (subst_term exn ss) (subst_term r ss) (subst_st_comp s ss)
+
+    | C_STDiv_Exn exn r s ->
+      C_STDiv_Exn (subst_term exn ss) (subst_term r ss) (subst_st_comp s ss)
 
 let open_comp' (c:comp) (v:term) (i:index) : comp =
   subst_comp c [ RT.DT i v ]

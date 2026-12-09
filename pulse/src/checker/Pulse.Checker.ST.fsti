@@ -22,8 +22,9 @@ open Pulse.Syntax
 open Pulse.Typing
 open Pulse.Checker.Base
 
-// Besides checking an ordinary stateful call, split a native_outcome result
-// into normal continuation and lexical propagation. The callback checks that
+// Besides checking an ordinary stateful call, split a call to a function with
+// an exception comp type (C_ST_Exn/C_STDiv_Exn) into normal continuation and
+// lexical propagation. The callback checks that
 // generated control flow; post_hint applies to the unwrapped normal result.
 val check
   (g:env)

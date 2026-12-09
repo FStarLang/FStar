@@ -54,9 +54,18 @@ let check
       fquotes (pp t)
     ];
   let e, ty, eff = tc_term_elab g e in
-  match Pulse.Readback.readback_comp ty with
+  // A raising callee has an exception comp type. The call itself is the
+  // outcome-valued computation it unfolds to; unwrap below splits it.
+  let readback_call (ty:term) : option ((c:comp { not (exn_comp c) }) & option (term & term)) =
+    match Pulse.Readback.readback_comp ty with
+    | Some (C_ST_Exn exn r s) -> Some (exn_comp_as_st (C_ST_Exn exn r s), Some (exn, s.res))
+    | Some (C_STDiv_Exn exn r s) -> Some (exn_comp_as_st (C_STDiv_Exn exn r s), Some (exn, s.res))
+    | Some c -> Some (c, None)
+    | None -> None
+  in
+  match readback_call ty with
   | None -> fail g (Some range) (Printf.sprintf "readback of %s failed" (show ty))
-  | Some (C_Tot _) ->
+  | Some (C_Tot _, _) ->
     let h, a = T.collect_app_ln e in
     let (| _, _, th |) = Pulse.Checker.Pure.compute_term_type g h in
     let open Pulse.PP in
@@ -68,7 +77,7 @@ let check
        text "is a total term";
        text "Maybe it is not fully applied?"]
 
-  | Some c0 -> (
+  | Some (c0, _) -> (
     let allow_ambiguous = should_allow_ambiguous e in
     let (| g', ctxt', k |) = prove (RU.range_of_term e) g ctxt (comp_pre c0) allow_ambiguous in
 
@@ -86,8 +95,15 @@ let check
     // remove spurious beta-redexes
     let e = e |> RU.beta_lax (elab_env g) |> RU.deep_compress in
     let ty = ty |> RU.beta_lax (elab_env g) |> RU.deep_compress in
-    assume elab_comp c0 == ty;
-    let Some c = Pulse.Readback.readback_comp ty in
+    // As before, we trust that beta-reduction does not change the comp read
+    // back from ty, so c is c0. For a raising callee, c is the outcome-valued
+    // unfolding of ty, and elab_comp c is equal to ty only up to delta.
+    let (c, raises) : ((c:comp { not (exn_comp c) }) & option (term & term)) =
+      match readback_call ty with
+      | Some r -> r
+      | None -> fail g (Some range) (Printf.sprintf "readback of %s failed" (show ty)) in
+    assume (c == c0);
+    assume (elab_comp c == ty);
 
     let eff = core_check_term_at_type g' e ty in
     let t = { t with term = Tm_ST { t=e; args=[] }; effect_tag = Some (ctag_of_comp_st c) } in
@@ -109,14 +125,14 @@ let check
          | Some _ -> ())
     );
  // TODO: thread through prover
-      // The reserved alias is a call-site control-flow convention, not merely
-      // data equal to outcome. Split EVERY native call, even without a visible
-      // exception label and even when the source discards the result. Otherwise
-      // `let _ = f (); ...` could swallow an unhandled exceptional exit.
-      if Some? (Pulse.Checker.Exceptions.outcome_types (comp_res c)) then
-        let Some (exn, a) = Pulse.Checker.Exceptions.outcome_types (comp_res c) in
-        if not (C_ST? c || C_STDiv? c) then
-          fail g (Some range) "Exception-producing calls must have the stateful effect";
+      // The callee's exception comp type is a call-site control-flow
+      // convention, not merely data of type outcome. Split EVERY such call,
+      // even without a visible exception label and even when the source
+      // discards the result. Otherwise `let _ = f (); ...` could swallow an
+      // unhandled exceptional exit. A callee whose type is spelled as the
+      // unfolding, stt (outcome ..) .., returns outcome data like any other.
+      if Some? raises then
+        let Some (exn, a) = raises in
         // Frame before splitting so both Normal and Raised carry ctxt'. The
         // Raised branch must then transfer that frame to its destination or
         // crossed cleanup scopes; it cannot leave it in a dead continuation.
@@ -124,7 +140,7 @@ let check
         let framed : checker_result_t g ctxt NoHint =
           checker_result_for_st_typing (k NoHint (| t, c |)) res_ppname in
         // post_hint describes the unwrapped a-valued continuation, not the
-        // intermediate native_outcome. Apply it only after unwrap's match.
+        // intermediate outcome. Apply it only after unwrap's match.
         Pulse.Checker.Exceptions.unwrap post_hint res_ppname framed exn a (comp_post c) range check
       else if comp_post c `eq_tm` tm_is_unreachable then
         let framed = checker_result_for_st_typing (k _ (| t, add_frame c ctxt' |)) res_ppname in

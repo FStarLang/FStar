@@ -328,7 +328,9 @@ let whnf_lax (g:env) (t:T.term) : T.term =
 let hnf_lax (g:env) (t:T.term) : T.term =
   ml_tot (fun () ->
     co (FStarC.TypeChecker.Normalize.normalize
-          [TcEnv.Unascribe; TcEnv.Primops; TcEnv.HNF; TcEnv.UnfoldUntil S.delta_constant; TcEnv.Beta]
+          [TcEnv.Unascribe; TcEnv.Primops; TcEnv.HNF; TcEnv.UnfoldUntil S.delta_constant; TcEnv.Beta;
+           // Keep stt_raises/stt_div_raises: Pulse reads them back as exception comps.
+           TcEnv.DontUnfoldAttr [FStarC.Ident.lid_of_str "Pulse.Lib.Outcome.exn_comp_head"]]
           (co g) (co t)))
 
 let beta_lax (g:env) (t:T.term) : T.term =

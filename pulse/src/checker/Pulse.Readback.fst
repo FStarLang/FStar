@@ -133,6 +133,26 @@ let try_readback_st_comp (t:R.term)
             | _ -> None)
          | _ -> None    
     else None  
+  | Tv_FVar fv
+  | Tv_UInst fv [] ->
+    // A transparent definition, recognized by its head like the stt family.
+    // Types written as its unfolding are ordinary outcome-valued stt.
+    let fv_lid = inspect_fv fv in
+    if fv_lid = stt_raises_lid || fv_lid = stt_div_raises_lid
+    then match args with
+         | [exn; res; pre; post; raises] ->
+           (match inspect_ln (fst post) with
+            | Tv_Abs b body ->
+              let s = {u=RT.u_zero; res=fst res; pre=fst pre; post=body} in
+              let c =
+                if fv_lid = stt_raises_lid
+                then C_ST_Exn (fst exn) (fst raises) s
+                else C_STDiv_Exn (fst exn) (fst raises) s in
+              assume (elab_comp c == t);
+              Some (c <: c:Pulse.Syntax.Base.comp { elab_comp c == t })
+            | _ -> None)
+         | _ -> None
+    else None
   | _ -> None
 #pop-options
 

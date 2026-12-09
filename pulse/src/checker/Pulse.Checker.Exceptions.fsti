@@ -5,9 +5,11 @@ open Pulse.Typing
 open Pulse.Checker.Base
 module T = FStar.Tactics.V2
 
-(* Native exceptions are checked by lowering to ordinary stateful computations:
+(* Native exceptions are checked by lowering exception computation types,
+   C_ST_Exn and C_STDiv_Exn, to the ordinary stateful computations they unfold
+   to (Pulse.Typing.exn_comp_as_st):
 
-     stt[_div] (Outcome.native_outcome exn a) pre (Outcome.exit_post q r)
+     stt[_div] (Outcome.outcome exn a) pre (Outcome.exit_post q r)
 
    where Outcome is Pulse.Lib.Outcome, the ABI module in the standard library.
 
@@ -23,13 +25,6 @@ module T = FStar.Tactics.V2
    same rules as source terms. Passing it explicitly avoids a module dependency
    cycle through Pulse.Checker. Helpers for building outcomes and post hints
    are private to the implementation. *)
-
-// Recognize the reserved result-type spelling, not all types definitionally
-// equal to outcome. Some (exn, a) means a call must be split into two exits;
-// raw Rules.outcome remains ordinary data even inside an exception scope.
-// The input is the result type obtained by computation readback. This is a
-// syntactic recognizer, not a typechecking or normalization operation.
-val outcome_types (ty:term) : Tot (option (term & term))
 
 // Check a raise after the main checker has hoisted stateful payload evaluation.
 // The nearest exception label determines the payload type; its destination
@@ -49,7 +44,7 @@ val check_raise
 // Check a function's exception scope or a try's protected body. normal carries
 // the unwrapped result type/postcondition; exceptional is an exn -> slprop
 // expression. The actual entry context is pre. Check body with a fresh lexical
-// destination, then close its proof scope, yielding a native_outcome
+// destination, then close its proof scope, yielding an outcome-valued
 // computation. ph applies to that outcome, not to the body's normal result.
 // The result is a Tm_NativeScope around the checked body and its Normal
 // wrapper; raises targeting this scope become Raised at runtime.

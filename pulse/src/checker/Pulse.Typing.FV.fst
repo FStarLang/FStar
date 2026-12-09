@@ -65,6 +65,13 @@ let freevars_close_comp (c:comp)
       freevars_close_term' s.res x i;
       freevars_close_term' s.pre x i;      
       freevars_close_term' s.post x (i + 1)
+    | C_ST_Exn exn r s
+    | C_STDiv_Exn exn r s ->
+      freevars_close_term' exn x i;
+      freevars_close_term' r x i;
+      freevars_close_term' s.res x i;
+      freevars_close_term' s.pre x i;
+      freevars_close_term' s.post x (i + 1)
 
 let freevars_close_term_opt' (t:option term) (x:var) (i:index)
   : Lemma

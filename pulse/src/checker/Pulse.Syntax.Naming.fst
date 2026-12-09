@@ -74,6 +74,14 @@ let close_open_inverse_comp' (c:comp)
       close_open_inverse' s.pre x i;      
       close_open_inverse' s.post x (i + 1)
 
+    | C_ST_Exn exn r s
+    | C_STDiv_Exn exn r s ->
+      close_open_inverse' exn x i;
+      close_open_inverse' r x i;
+      close_open_inverse' s.res x i;
+      close_open_inverse' s.pre x i;
+      close_open_inverse' s.post x (i + 1)
+
 let close_open_inverse_opt' (t:option term)
                             (x:var { ~(x `Set.mem` freevars_term_opt t) })
                             (i:index)
@@ -314,6 +322,11 @@ let open_with_gt_ln_comp (c:comp) (i:int) (t:term) (j:nat)
   | C_STAtomic inames _ s ->
     open_with_gt_ln inames i t j;
     open_with_gt_ln_st s i t j
+  | C_ST_Exn exn r s
+  | C_STDiv_Exn exn r s ->
+    open_with_gt_ln exn i t j;
+    open_with_gt_ln r i t j;
+    open_with_gt_ln_st s i t j
 
 let close_with_non_freevar (e:term) (x:var) (i:nat)
   : Lemma
@@ -341,6 +354,11 @@ let close_comp_with_non_free_var (c:comp) (x:var) (i:nat)
   | C_STGhost inames s
   | C_STAtomic inames _ s ->
     close_with_non_freevar inames x i;
+    close_with_non_freevar_st s x i
+  | C_ST_Exn exn r s
+  | C_STDiv_Exn exn r s ->
+    close_with_non_freevar exn x i;
+    close_with_non_freevar r x i;
     close_with_non_freevar_st s x i
 
 let close_binders (bs:list binder) (xs:list var { L.length bs == L.length xs }) =

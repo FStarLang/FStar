@@ -167,13 +167,16 @@ The checker lowers `raises`, `raise`, and `try ... catch` to two-exit
 computations and lexical forward jumps. It does not construct trees at runtime.
 The tree derivation supplies the reference proof rules without changing this ABI.
 
-Native contracts retain the transparent alias `native_outcome exn a`. The ABI
-(`outcome`, `native_outcome`, `exit_post`) lives in the standard library module
-`Pulse.Lib.Outcome`, so native clients do not depend on these libraries;
-`Rules` re-exports it with `include`.
-The checker recognizes that spelling and splits calls even outside exception
-scopes; ignoring a result must not swallow a possible exception. Raw
-`outcome` computations remain ordinary data, including inside native
+Native contracts have their own computation types, `C_ST_Exn` and
+`C_STDiv_Exn`, which elaborate to `stt_raises exn a pre q r` and
+`stt_div_raises`. The ABI (`outcome`, `exit_post`, `stt_raises`,
+`stt_div_raises`) lives in the standard library module `Pulse.Lib.Outcome`,
+so native clients do not depend on these libraries; `Rules` re-exports it with
+`include`.
+The checker recognizes these computation types and splits calls even outside
+exception scopes; ignoring a result must not swallow a possible exception. Raw
+`outcome` computations, including the unfolding of `stt_raises`, remain
+ordinary data, including inside native
 code. Extraction of native exceptions is not yet supported. Higher-order native contracts should use `fn ... raises ...`.
 Raw semantic callbacks need literal `stt`/`stt_div` types for Pulse readback;
 `Native.raw_raise` demonstrates an adapter.

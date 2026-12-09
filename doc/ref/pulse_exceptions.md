@@ -28,10 +28,12 @@ The following paths are relative to the repository root.
 | Area | Entry points |
 | --- | --- |
 | Surface syntax and dependency scanning | [`PulseSyntaxExtension.Sugar.fst`](../../pulse/src/syntax_extension/PulseSyntaxExtension.Sugar.fst), [`Grammar.fst`](../../pulse/src/syntax_extension/PulseSyntaxExtension.Grammar.fst) |
-| Declaration, lambda, and statement lowering | [`PulseSyntaxExtension.Desugar.fst`](../../pulse/src/syntax_extension/PulseSyntaxExtension.Desugar.fst): `lower_raises`, `wrap_exception_body`, `desugar_stmt'` |
-| Checker AST | [`Pulse.Syntax.Base.fsti`](../../pulse/src/checker/Pulse.Syntax.Base.fsti): source `Tm_Raise`, `Tm_ExceptionScope`, `Tm_Try`; checked `Tm_NativeRaise`, `Tm_NativeScope` |
+| Declaration, lambda, and statement lowering | [`PulseSyntaxExtension.Desugar.fst`](../../pulse/src/syntax_extension/PulseSyntaxExtension.Desugar.fst): `check_raises_allowed`, `desugar_computation_type`, `desugar_stmt'` |
+| Checker AST | [`Pulse.Syntax.Base.fsti`](../../pulse/src/checker/Pulse.Syntax.Base.fsti): computation types `C_ST_Exn`, `C_STDiv_Exn`; source `Tm_Raise`, `Tm_ExceptionScope`, `Tm_Try`; checked `Tm_NativeRaise`, `Tm_NativeScope` |
 | Exception checking | [`Pulse.Checker.Exceptions.fst`](../../pulse/src/checker/Pulse.Checker.Exceptions.fst): `posts`, `check_scope`, `check_raise`, `unwrap`, `check_try` |
+| Function bodies | [`Pulse.Checker.Abs.fst`](../../pulse/src/checker/Pulse.Checker.Abs.fst): `preproc_ascription`, `check_abs_core` |
 | Stateful call integration | [`Pulse.Checker.ST.fst`](../../pulse/src/checker/Pulse.Checker.ST.fst): `check` |
+| Comp types to F* types and back | [`Pulse.Elaborate.Pure.fst`](../../pulse/src/checker/Pulse.Elaborate.Pure.fst): `elab_comp`; [`Pulse.Readback.fst`](../../pulse/src/checker/Pulse.Readback.fst): `readback_comp` |
 | Dispatch and payload evaluation | [`Pulse.Checker.fst`](../../pulse/src/checker/Pulse.Checker.fst): `maybe_elaborate_stateful_head`, `check` |
 | Lexical exits and cleanup obligations | [`Pulse.Typing.Env.fsti`](../../pulse/src/checker/Pulse.Typing.Env.fsti), [`Pulse.Checker.Goto.fst`](../../pulse/src/checker/Pulse.Checker.Goto.fst), [`Pulse.Checker.Defer.fst`](../../pulse/src/checker/Pulse.Checker.Defer.fst) |
 | Result-type convention (checker ABI) | [`Pulse.Lib.Outcome.fst`](../../pulse/lib/pulse/lib/Pulse.Lib.Outcome.fst) |
@@ -42,8 +44,8 @@ The pipeline is:
 
 ```text
 Pulse source
-  raises annotations  ------> ordinary stt/stt_div outcome contracts
-  raise/try/function bodies -> transient exception AST
+  raises annotations  ------> C_ST_Exn/C_STDiv_Exn comps (stt_raises types)
+  raise/try           ------> transient exception AST
                                   |
                             Pulse checker
                                   |
@@ -58,7 +60,7 @@ checked-native nodes retain runtime control structure only after validating
 the two-exit contracts. Non-native functions retain the existing extraction
 pipeline, including `ElimGoto`.
 
-## 2. Two exits, one ordinary computation type
+## 2. Two exits, two dedicated computation types
 
 `Pulse.Lib.Outcome`, part of the standard Pulse library, defines the ABI shared
 by the checker, the syntax extension, and extraction. It depends on no effects
@@ -70,7 +72,9 @@ type outcome (exn a:Type0) =
   | Normal : value:a -> outcome exn a
   | Raised : payload:exn -> outcome exn a
 
-type native_outcome (exn a:Type0) = outcome exn a
+let stt_raises (exn a:Type0) (pre:slprop) (q:a -> slprop) (r:exn -> slprop) =
+  stt (outcome exn a) pre (fun v -> exit_post q r v)
+let stt_div_raises ... (* the same, with stt_div *)
 ```
 
 `exit_post q r v` is `q x` when `v = Normal x` and `r e` when
@@ -88,14 +92,15 @@ fn f (arg:t)
 { body }
 ```
 
-has the computation contract:
+has the Pulse computation type `C_ST_Exn exn_ty r { pre=p; res=a; post=q }`,
+which elaborates to the F* type
 
 ```text
-stt (Outcome.native_outcome exn_ty a) p
-    (fun v -> Outcome.exit_post q r v)
+Outcome.stt_raises exn_ty a p q r
 ```
 
-For `divergent fn`, replace `stt` with `stt_div`. Raising and divergence are
+For `divergent fn`, the computation type is `C_STDiv_Exn` and the F* type is
+`stt_div_raises`. There are no atomic or ghost raising computation types. Raising and divergence are
 independent: a terminating function can raise, and catching an exception does
 not make a potentially divergent computation terminating.
 
@@ -112,39 +117,45 @@ resources. To exclude exceptional completion, use an impossible assertion such
 as `pure False`. Dually, `ensures pure False` describes a computation with no
 normal completion.
 
-### The `native_outcome` spelling is a compiler contract
+### Exception computation types are distinct from outcome data
 
-Although `native_outcome` is a transparent alias, the checker intentionally
-distinguishes its syntactic head from raw `outcome`.
-`Exceptions.outcome_types` collects an application and recognizes precisely
-the fully qualified `Pulse.Lib.Outcome.native_outcome` head, optionally
-universe-instantiated, with two arguments.
+`C_ST_Exn` and `C_STDiv_Exn` are not `comp_st`: bind, frame, join, and the
+prover never see them. They occur only in function types and function
+annotations. Their meaning is the unfolding
 
-This distinction controls call-site elaboration:
+```text
+exn_comp_as_st (C_ST_Exn exn r s)
+  = C_ST { s with res = outcome exn s.res;
+                  post = fun v -> exit_post exn s.res s.post r v }
+```
 
-| Call result type | Pulse behavior |
-| --- | --- |
-| `native_outcome exn a` | Automatically split normal and exceptional exits; expose `a` to the ordinary continuation. |
-| `outcome exn a` | Leave the result as ordinary data for explicit matching by library clients. |
+(`Pulse.Typing.exn_comp_as_st`; likewise `C_STDiv_Exn` to `C_STDiv`).
+`stt_raises` is a transparent definition, so F* considers both spellings of a
+function type equal; Pulse, however, distinguishes them when it reads a type
+back as a computation type:
 
-Recognition is neither a definitional-equality test nor a test of whether an
-exception scope is active. Preserving this spelling through type construction
-and readback is important; indiscriminately unfolding the alias or recognizing
-every raw `outcome` would change control-flow behavior. This is a checker
-convention, not a nominal distinction enforced by F*'s type system. Use raw
-`outcome` for explicitly constructed outcome data.
+| Callee F* type | Pulse computation type | Call behavior |
+| --- | --- | --- |
+| `stt_raises exn a p q r` | `C_ST_Exn` | Automatically split normal and exceptional exits; expose `a` to the ordinary continuation. |
+| `stt (outcome exn a) p (fun v -> exit_post q r v)` | `C_ST` | Leave the result as ordinary data for explicit matching. |
 
-The distinction matters only for checking. Both spellings denote the same
-datatype, so nothing breaks when F* unfolds the alias or a polymorphic
-function is instantiated at it. For instance, a generic
-`apply (f: fn () returns x:t ...)` instantiated at `t := native_outcome exn
-a` does not split its callback's result: the callback returns its `Raised`
-value as data, `apply` continues, and its caller splits the value.
+Recognition is syntactic, on the `stt_raises`/`stt_div_raises` head in
+`Readback`, not a definitional-equality test. Both heads carry the attribute
+`Pulse.Lib.Outcome.exn_comp_head`, which the checker's head normalization
+(`RuntimeUtils.hnf_lax`) does not unfold, so a type abbreviation for a raising
+function type is still recognized. Recognition is also not a test of whether an
+exception scope is active. A polymorphic function instantiated at an outcome
+type does not acquire an exception computation type. For instance, a generic
+`apply (f: fn () returns x:t ...)` instantiated at `t := outcome exn a` does
+not split its callback's result: the callback returns its `Raised` value as
+data, `apply` continues, and its caller can match the value. There is no
+effect polymorphism over raising: a function parameter with a raising type
+must be written `fn ... raises ...`.
 
-The library's `stt_exn` and `stt_exn_div` aliases use raw `outcome`, deliberately.
-For higher-order native callbacks, use `fn ... raises ...` types. Raw semantic
-callbacks can instead expose literal `stt`/`stt_div` types for Pulse readback;
-the `raw_raise` example supplies such an adapter.
+The library's `stt_exn` and `stt_exn_div` aliases use the unfolded `stt`
+form, deliberately, so that semantic clients handle outcomes as data. Raw
+semantic callbacks need literal `stt`/`stt_div` types for Pulse readback; the
+`raw_raise` example supplies such an adapter.
 
 ## 3. Parsing and desugaring
 
@@ -156,32 +167,30 @@ library operations with those names.
 
 ### Contracts
 
-`Sugar.outcome_spec` constructs the result type and `exit_post` application
-shared by declaration lowering and the grammar's higher-order computation
-types. It abstracts the user-written normal result binder into `q`, then
-generates a fresh outcome binder. The freshness prevents capture in either
-postcondition. The payload type is initially a wildcard, inferred from the
-exceptional postcondition.
+`Desugar.desugar_computation_type` turns a contract with a `raises` clause
+into `C_ST_Exn` (or `C_STDiv_Exn` for `divergent`). The payload type is
+initially unknown and is inferred from the exceptional postcondition when the
+checker elaborates the annotation (`Checker.Abs.preproc_ascription`).
+Duplicate `raises` clauses, ghost/atomic contracts, and `opens` on raising
+contracts are rejected (`check_raises_allowed`).
 
-`Desugar.lower_raises` replaces a native contract's result and postcondition
-with this representation, preserving its precondition and any `opens`
-annotation. Duplicate `raises` clauses and ghost/atomic contracts are rejected.
-Both `comp_to_ast_term` and `desugar_computation_type` use this lowering.
+Where a contract must become an F* type, as in the grammar's higher-order
+`fn` types and `comp_to_ast_term`, `Sugar.raises_comp_type` builds
+`stt_raises _ a pre q r` (or `stt_div_raises`).
 
 Dependency scanning must also know about generated references: the `Raises`
-case of `Sugar.scan_annot` scans a synthetic reference to `native_outcome`,
+case of `Sugar.scan_annot` scans a synthetic reference to `stt_raises`,
 as well as the user-written exceptional assertion. A file can therefore
 depend on `Pulse.Lib.Outcome` without explicitly naming it in its source.
 
 ### Function bodies and ordinary return
 
-For annotated functions and lambdas, desugaring retains the original normal
-contract separately from the outcome contract. `wrap_exception_body` wraps
-the body in:
+When `Checker.Abs` checks a function body annotated with an exception
+computation type, it wraps the body in:
 
 ```text
 Tm_ExceptionScope {
-  normal      = original computation contract, with raises removed;
+  normal      = the C_ST/C_STDiv contract, with raises removed;
   exceptional = payload -> slprop;
   body        = ...
 }
@@ -271,7 +280,7 @@ jump itself has postcondition `is_unreachable`. For an exception scope,
 The verification discipline is schematically:
 
 ```text
-forward_label L : native_outcome exn_ty a {
+forward_label L : outcome exn_ty a {
   x = check body against normal post, with exception destination L;
   Normal x
 }
@@ -315,8 +324,9 @@ or a silently discarded outcome.
 
 `Checker.ST.check` first performs ordinary call checking: it reads back the
 computation, proves its precondition, resolves arguments, and checks the
-application with F*. If the result has the `native_outcome` head, it requires
-`C_ST` or `C_STDiv`, adds the caller's remaining frame to the computation,
+application with F*. If the callee's computation type is `C_ST_Exn` or
+`C_STDiv_Exn`, it uses `exn_comp_as_st` to obtain the outcome-valued
+`C_ST`/`C_STDiv`, adds the caller's remaining frame to the computation,
 and invokes `Exceptions.unwrap`.
 
 For a call with postcondition `exit_post q r`, and a caller frame `F`, the
@@ -579,8 +589,8 @@ native exception code is refused for OCaml and C, from source and from checked
 files, including under `pulse.noextract`, with a raw-outcome function as a
 positive control.
 
-For changes to this implementation, preserve the `native_outcome` recognition
-boundary, unconditional splitting of native calls, exact ownership transfer
+For changes to this implementation, preserve the distinction between exception
+computation types and outcome data, unconditional splitting of native calls, exact ownership transfer
 at jumps, lexical cleanup/function boundaries, and the extraction refusal for
 native code. Check these invariants before attributing a failure to SMT:
 each determines which control paths and resources the proof actually sees.

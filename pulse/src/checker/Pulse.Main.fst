@@ -220,13 +220,19 @@ let check_fndecl
     fail g (Some d.range) "main: FnDecl does not have binders";
 
   let nm = fst (inspect_ident id) in
-  let stc = st_comp_of_comp comp in
+  (* For a raising function, the admitted body is checked inside the
+  exception scope, against the normal contract. *)
+  let stc, ctag : st_comp & ctag =
+    match comp with
+    | C_ST_Exn _ _ sc | C_STDiv_Exn _ _ sc -> sc, STT
+    | _ -> st_comp_of_comp comp, ctag_of_comp_st comp
+  in
 
   (* We make a dummy FnDefn setting the body to a Tm_Admit, and
   call the checker to elaborate its actual type. *)
   let body : st_term =
     mk_term (Tm_Admit {
-      ctag   = ctag_of_comp_st comp;
+      ctag   = ctag;
       u      = stc.u;
       typ    = stc.res;
       post   = None; // Some stc.post?
