@@ -3495,17 +3495,14 @@ FLAGS_TmplRun = --codegen C --custard_entry TmplRun.main
 EGREP_TmplRun += "It is reached while extracting"
 EGREP_TmplRun += "extracting TmplRun.helper"
 # Section 89.  And which declaration to change, which is not that one.  [n] is
-# [make]'s own parameter, not [helper]'s: rule 4d withheld the demand on the
-# external (section 85), so its codomain still mentions it and no caller's
-# specialization can substitute it.  Saying "the index is a runtime value" and
-# leaving the reader to work out whose was worth four failed reductions.
+# [make]'s own parameter, not [helper]'s: it is not [@@@monomorphize], so its
+# codomain still mentions it and no caller's specialization can substitute it.
+# Saying "the index is a runtime value" and leaving the reader to work out
+# whose was worth four failed reductions.
 EGREP_TmplRun += "which is a parameter of TmplRun.make"
 # Not the whole sentence: the message is wrapped, and a pinned string that
 # crosses a wrap point pins the wrapping rather than the wording.
-EGREP_TmplRun += "have that parameter demanded on its own declaration"
-# Section 91.  And what the scan saw, which is the most useful line in the
-# message and used to be withheld in exactly this branch.
-EGREP_TmplRun += "Rule 4d's scan of TmplRun.helper found: TmplRun.frag"
+EGREP_TmplRun += "on its own declaration"
 
 # Section 73.  A prettified alias of a unit-typed rule: both wrapper layers
 # collapse, and [evercddl_null_left]'s pattern went with them while its body
@@ -3591,9 +3588,9 @@ RSGREP_NullArg += "nil_right()"
 # Section 85.  A size index consumed as a non-type template argument has to be
 # a constant, and no rule was making it one -- so it stayed a runtime parameter
 # and error 390 fired on a definition whose every call site passes a literal.
-# Rule 4d demands it, from the definition's binder sorts and body and from an
-# [assume val]'s codomain, which has no body for rule 4c to read.  C++ because
-# the target spelling is a class template.
+# Section 138: the binder is marked [@@@monomorphize], on the definition and on
+# the [assume val] whose binder sorts mention it.  C++ because the target
+# spelling is a class template.
 CXX_TESTS += TmplMono
 FLAGS_TmplMono = --codegen C --custard_entry TmplMono.dispatch
 CGREP_TmplMono += "wm::frag<16> f = (wm::mk16(rows))"

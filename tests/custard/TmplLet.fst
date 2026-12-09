@@ -14,10 +14,10 @@ assume val frag (tm: nat) : Type0
    written per size on the target side; the index is here only so that the
    result can be ascribed. *)
 [@@custard_extern "wm::nmk16"; custard_c_header "TmplMono_stubs.h"]
-assume val mk (tm: nat) (seed: SZ.t) : FStar.All.ML (frag tm)
+assume val mk ([@@@FStar.Attributes.monomorphize] tm: nat) (seed: SZ.t) : FStar.All.ML (frag tm)
 
 [@@custard_extern "wm::nfill"; custard_c_header "TmplMono_stubs.h"]
-assume val fill (#tm: nat) (f: frag tm) (v: SZ.t) : FStar.All.ML unit
+assume val fill (#[@@@FStar.Attributes.monomorphize] tm: nat) (f: frag tm) (v: SZ.t) : FStar.All.ML unit
 
 let go (seed: SZ.t) : FStar.All.ML unit =
   let tm = 16sz in
