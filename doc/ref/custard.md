@@ -24724,6 +24724,12 @@ Three pieces remain:
     carry the annotation on the definition and on `fill`/`mk`.  `TmplRun`
     still reports 390 against `make`'s own parameter.
 
+`tests/custard/TemplateReach.fst`, from #4966, is a tower of ten type
+abbreviations with no template, in which every level mentions three distinct
+applications of the one below.  The old scan reached 3^10 distinct
+applications per definition, for 147,659 normalizations and 16 seconds.  It
+now takes 39 normalizations, and the suite asserts fewer than 1,000.
+
 | M | Deliverable | Notes |
 | --- | --- | --- |
 | M0 | `src/custard/` skeleton, `--codegen OCaml`, `--custard_entry`, IR types, IR pretty-printer | No extraction yet; `--custard_dump_ir` on an empty program |

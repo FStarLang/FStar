@@ -2585,6 +2585,25 @@ FLAGS_TemplateML = --codegen OCaml
 EGREP_TemplateML += "templates reached the OCaml backend"
 EGREP_TemplateML += "codegen C"
 
+# Section 138, with the program of #4966.  No template anywhere, and a tower
+# of type abbreviations reaching 3^10 distinct applications.  Rule 4d's scan
+# (section 88) used to unfold all of them for every definition: 147,659
+# normalizations and 16 seconds, for the same C.  Being slow is not being
+# wrong, so the count of normalizations is asserted as well as the C.
+C_TESTS += TemplateReach
+all: $(OUTPUT_DIR)/TemplateReach.normcount
+$(OUTPUT_DIR)/TemplateReach.normcount: $(CACHE_DIR)/TemplateReach.fst.checked $(FSTAR_EXE)
+	$(call msg, "NORMCOUNT", TemplateReach)
+	@mkdir -p $(OUTPUT_DIR)/normcount
+	$(Q)$(FSTAR) --codegen C \
+	  --profile_component FStarC.Custard \
+	  --custard_main TemplateReach.main TemplateReach.fst \
+	  -o $(OUTPUT_DIR)/normcount/TemplateReach.c > $@.out
+	$(Q)n=$$(sed -n 's/^.*\tnorm\t(\([0-9]*\) calls)$$/\1/p' $@.out); \
+	  test -n "$$n" || { echo "ERROR: no norm counter in $@.out"; exit 1; }; \
+	  test "$$n" -lt 1000 || { echo "ERROR: TemplateReach made $$n normalizations (expected < 1000): something scans the abbreviation tower again"; exit 1; }
+	$(Q)touch $@
+
 # Section 70.1.  A type abbreviation is a library's published C type surface,
 # and Custard unfolds abbreviations -- so nothing in the extracted code refers
 # to the name, and it is dead by construction.  --custard_entry_module now
