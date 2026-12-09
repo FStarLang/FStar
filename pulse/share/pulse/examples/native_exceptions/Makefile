@@ -61,6 +61,27 @@ check-native-extraction: $(CACHE_DIR)/Example.NativeExceptions.Basic.fst.checked
 
 all: check-native-extraction
 
+# Callers of raising functions extract as ordinary code, also to standalone C.
+# Custard must see a call to a raising function as impure: one whose outcome
+# is unused must not be dropped.
+# raiser_as_data reaches a native raiser, so it is OCaml only.
+C_CALLERS := calls_ext ignores_ext takes_raiser
+CALLERS := $(C_CALLERS) raiser_as_data
+.PHONY: check-callers-extraction
+check-callers-extraction: $(CACHE_DIR)/Example.NativeExceptions.Callers.fst.checked
+	$(FSTAR) --codegen OCaml $(foreach e,$(CALLERS),--custard_entry Example.NativeExceptions.Callers.$(e)) \
+	  $< -o $(OUTPUT_DIR)/Native_callers.ml
+	$(FSTAR) --codegen C --custard_monomorphize_types true \
+	  $(foreach e,$(C_CALLERS),--custard_entry Example.NativeExceptions.Callers.$(e)) \
+	  $< -o $(OUTPUT_DIR)/Native_callers.c
+	$(CC) -std=c11 -Wall -Wextra -Werror -I$(OUTPUT_DIR) \
+	  -I$(shell $(FSTAR_EXE) --locate_lib)/ulib/c \
+	  -c $(OUTPUT_DIR)/Native_callers.c -o $(OUTPUT_DIR)/Native_callers.o
+	set -eu; for f in Native_callers.ml Native_callers.c; do \
+	  sed -n '/ignores_ext/,$$p' $(OUTPUT_DIR)/$$f | grep -q 'ext_raiser'; \
+	done
+all: check-callers-extraction
+
 NATIVE_CHECKED := $(CACHE_DIR)/Example.NativeExceptions.Runtime.fst.checked
 NATIVE_BOUNDARY := $(CACHE_DIR)/Example.NativeExceptions.Boundary.fst.checked
 NATIVE_ENTRIES := --custard_entry Example.NativeExceptions.Runtime.test --custard_entry Example.NativeExceptions.Runtime.stress
