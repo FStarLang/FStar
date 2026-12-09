@@ -111,6 +111,10 @@ let boxed_types (p:program) : ML (list string) =
     | DType dt when (TVariant? dt.dt_body || TRecord? dt.dt_body) ->
       let k = string_of_name dt.dt_name in
       if has_flag dt.dt_flags CherryBoxed then (HashTable.add bx k true; [])
+      (* Section 13.8.  A linked unit's type is laid out the way the unit
+         decided, which {!record_conventions} wrote down as the flag; what
+         this program reaches from it is no evidence either way. *)
+      else if Some? (imported_unit d) then []
       else if field_types dt.dt_body |> List.existsb (reaches tbl k)
       then (HashTable.add bx k true; if single_cell dt.dt_body then [dt] else [])
       else []
@@ -355,7 +359,7 @@ let rec pat_binds (p:pat) (t:cty) : ML (list (string & cty)) =
      | Some fs ->
        List.zip (List.map snd fs) ps
        |> List.collect (fun (ft, q) -> pat_binds q ft)
-     | None -> unsupported ("the constructor " ^ string_of_name cn))
+     | None -> unsupported ("the constructor " ^ string_of_name cn ^ " (matched at " ^ FStarC.Class.Show.show t ^ ")"))
   | PRecord (tn, fps) ->
     (match HashTable.try_find !record_tbl (string_of_name tn) with
      | Some fs ->
@@ -2599,6 +2603,9 @@ let run (p:program) : ML program =
 let record_conventions (p:program) : ML program =
   p |> List.map (fun d ->
     match d with
+    | DType dt when HashTable.mem !boxed_tbl (string_of_name dt.dt_name) &&
+                    not (has_flag dt.dt_flags CherryBoxed) ->
+      DType { dt with dt_flags = CherryBoxed :: dt.dt_flags }
     | DLet l when Cons? l.dl_binders ->
       (match HashTable.try_find !param_owned (string_of_name l.dl_name) with
        | Some fl ->

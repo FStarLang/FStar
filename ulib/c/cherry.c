@@ -13,6 +13,7 @@
 #include <stdio.h>
 #include <time.h>
 #include <dirent.h>
+#include <dlfcn.h>
 #include <errno.h>
 #include <fcntl.h>
 #include <limits.h>
@@ -1382,6 +1383,42 @@ bool cherry_isatty(uint64_t h) {
 cherry_string cherry_uname(void) {
   struct utsname u;
   return str_of_c(uname(&u) == 0 ? u.sysname : "Unix");
+}
+
+/* A plugin is a shared object compiled from a Custard unit linked against
+   the executable's own (--custard_link), which must therefore export its
+   symbols (-rdynamic).  RTLD_GLOBAL, so that a plugin a later one links
+   against resolves too.  The unit is named after the file, and its
+   initializer -- [<unit>_init_globals], spelled as the C printer spells it
+   -- registers what the plugin provides.  A unit without one has no globals
+   and registers nothing. */
+cherry_string cherry_dynlink(cherry_string path) {
+  const char *p = cherry_str_data(path);
+  void *h = dlopen(p, RTLD_NOW | RTLD_GLOBAL);
+  if (h == NULL) {
+    const char *e = dlerror();
+    return str_of_c(e != NULL ? e : "dlopen failed");
+  }
+  const char *base = strrchr(p, '/');
+  base = base != NULL ? base + 1 : p;
+  const char *dot = strrchr(base, '.');
+  size_t n = dot != NULL ? (size_t)(dot - base) : strlen(base);
+  static const char suffix[] = "_init_globals";
+  char *sym = malloc(n + sizeof suffix + 1);
+  if (sym == NULL) return str_of_c("out of memory");
+  size_t j = 0;
+  if (n == 0 || (base[0] >= '0' && base[0] <= '9')) sym[j++] = 'x';
+  for (size_t i = 0; i < n; i++) {
+    char c = base[i];
+    bool ok = (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') ||
+              (c >= '0' && c <= '9') || c == '_';
+    sym[j++] = ok ? c : '_';
+  }
+  memcpy(sym + j, suffix, sizeof suffix);
+  void (*init)(void) = (void (*)(void))dlsym(h, sym);
+  free(sym);
+  if (init != NULL) init();
+  return str_of_c("");
 }
 
 /* The executable's resolved path; argv[0] where it cannot be found. */

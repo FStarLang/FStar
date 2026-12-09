@@ -310,12 +310,14 @@ let unit_entries (keys:list (string & string)) (homes:HashTable.t string string)
        would be a symbol the consumer cannot name. A static header instead
        defines its private helpers in the consumer's translation unit, so
        their keys are reusable without changing visibility or linkage.
-       Types are all kept, since
+       A split Cherry unit's definitions are not [static], so the consumer
+       can name them all and declares the ones its header does not (section
+       116.1).  Types are all kept, since
        the header carries the whole type language -- and because that is what
        keeps two headers from defining one [struct] twice (section 42.2). *)
     if Options.codegen_c ()
        && not (Options.custard_static_header ())
-       && (match d with DLet dl -> not (C.is_public dl) | _ -> false)
+       && (match d with DLet dl -> not (C.unit_linkable dl) | _ -> false)
     then [] else
     let d, ti =
       match d with
@@ -330,9 +332,10 @@ let unit_entries (keys:list (string & string)) (homes:HashTable.t string string)
        right to be surprised that the header it had just included already
        defined that [struct].
 
-       A monomorphized type's *name* is its identity: it is derived from the
-       polymorphic declaration and the type vector, by a rule both units run.
-       So a type with no request key is exported under its name, in a
+       A monomorphized type's *name* is its identity.  It is derived from the
+       polymorphic declaration and the type vector, but collision numbering
+       makes it depend on the rest of the run too, so the unit records the
+       names it chose ([ui_mono]) and a consumer reuses them.  So a type with no request key is exported under its name, in a
        namespace of its own so that it cannot be mistaken for one. *)
     let key_of (n:name) : ML (option string) =
       match key_of n, d with
@@ -352,6 +355,7 @@ let write_unit_iface (st:Extract.state) (homes:HashTable.t string string)
                      (targets:list (string & string))
                      (c_names:list (string & string))
                      (prog:program) (infos:list (name & type_info))
+                     (mono:list (string & name & list cty & name))
   : ML unit =
   match Options.custard_unit () with
   | None -> ()
@@ -401,6 +405,7 @@ let write_unit_iface (st:Extract.state) (homes:HashTable.t string string)
                  { x with dx_target = target; dx_flags = Unit.foreign_flags x.dx_flags } }]
            | None -> [])
         | _ -> []);
+      Unit.ui_mono = mono;
     } in
     if Options.custard_dump_cui () then
       Format.print_string (Unit.iface_to_string i);
@@ -500,9 +505,12 @@ let run_phases (deps:Dep.deps) (env:TcEnv.env) : ML unit =
   (* Section 5.0: one type declaration per instantiation.  Before the layout
      analysis, so that with no type variables left it may be precise per
      instantiation rather than uniform. *)
-  let prog = if Options.custard_monomorphize_types ()
-             then phase "monomorphize" (fun () -> Monomorphize.run prog)
-             else prog in
+  let prog, mono = if Options.custard_monomorphize_types ()
+             then phase "monomorphize" (fun () ->
+                    Monomorphize.run (Extract.link_mono_names st)
+                                     (Extract.link_decl_names st)
+                                     (List.map fst imports) prog)
+             else prog, [] in
   (* Section 116.  After the clones exist and before anything reads them. *)
   let prog = phase "adopt" (fun () -> Extract.adopt_type_clones st prog) in
   let imports = Extract.imports st in
@@ -677,10 +685,12 @@ let run_phases (deps:Dep.deps) (env:TcEnv.env) : ML unit =
     let targets = if backend = "C" && Some? (Options.custard_unit ())
                   then C.foreign_targets cu (List.map fst imports @ prog) else [] in
     let c_names =
-      if backend = "C" && Options.custard_static_header () && Some? (Options.custard_unit ())
-      then C.static_header_names cu (List.map fst imports @ prog)
+      if backend = "C" && Some? (Options.custard_unit ()) &&
+         (Options.custard_static_header () ||
+          (Options.custard_cherry () && Options.custard_split ()))
+      then C.unit_c_names cu (List.map fst imports @ prog)
       else [] in
-    write_unit_iface st homes hdr_file init targets c_names prog infos);
+    write_unit_iface st homes hdr_file init targets c_names prog infos mono);
   if Options.custard_dump_ir () then
     Format.print_string (program_to_string prog ^ "\n");
   if Options.custard_warn_any () then warn_any prog;

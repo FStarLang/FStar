@@ -55,12 +55,17 @@ val init_globals_name : unit_info -> program -> ML (option string)
     output preserves API visibility but gives all definitions internal linkage. *)
 val is_public : dlet -> ML bool
 
+(** Whether a consumer may link against a definition: a public one, or, in a
+    split Cherry unit, any definition that is not [static] (section 116.1). *)
+val unit_linkable : dlet -> ML bool
+
 (** Resolve foreign C targets using the same naming rules as the printer. *)
 val foreign_targets : unit_info -> program -> ML (list (string & string))
 
 (** Actual names of definitions emitted in a static header, for its CUI.
-    Uses the same naming pass as the printer, including private-name clashes. *)
-val static_header_names : unit_info -> program -> ML (list (string & string))
+    Uses the same naming pass as the printer, including private-name clashes.
+    In a split Cherry unit, the linkable definitions the naming pass renamed. *)
+val unit_c_names : unit_info -> program -> ML (list (string & string))
 
 (** The whole program as one self-contained C11 translation unit (section 6,
     M8): a header and a source, in that order, or a header and an empty source

@@ -5547,6 +5547,18 @@ let is_public (l:dlet) : ML bool =
   not (l.dl_flags |> List.existsb Entrypoint?) &&
   not (l.dl_flags |> List.existsb Private?)
 
+(* Section 13.8.  Split, a definition that is not [CInline] is not [static]
+   (see {!storage}), so a downstream unit can call it as well as another file
+   of this one can; it declares the prototype itself (see the [protos] of
+   {!print_program}), since this unit's header does not. *)
+let unit_linkable (l:dlet) : ML bool =
+  is_public l ||
+  (Options.custard_cherry () && Options.custard_split () &&
+   not (Options.custard_static_header ()) &&
+   not (List.existsb CInline? l.dl_flags) &&
+   not (List.existsb CMacro? l.dl_flags) &&
+   not (List.existsb Entrypoint? l.dl_flags))
+
 (* Cherry with [--custard_split]: the definitions are spread over several C
    files, so a definition that is not public is not [static] either -- another
    file may call it.  What has to exist once ([split_data]: the descriptors
@@ -5941,12 +5953,16 @@ let prepare_names (cu:unit_info) (p:program) : ML unit =
   rename_clashes (init_name cu) (header_names cu) p;
   build_macros p
 
-let static_header_names (cu:unit_info) (p:program) : ML (list (string & string)) =
+let unit_c_names (cu:unit_info) (p:program) : ML (list (string & string)) =
   reset_program_state ();
   prepare_names cu p;
+  let static_hdr = Options.custard_static_header () in
   p |> List.collect (fun d ->
     match d with
-    | DLet l when local d && not (has_flag l.dl_flags Inline) ->
+    | DLet l when local d && not (has_flag l.dl_flags Inline) &&
+                  (static_hdr ||
+                   (unit_linkable l &&
+                    emitted_name d <> escape_kw (sanitize (mangled_name l.dl_name)))) ->
       [(string_of_name l.dl_name, emitted_name d)]
     | _ -> [])
 
@@ -7381,8 +7397,16 @@ let print_program (base:string) (cu:unit_info) (p:program)
   (* A parameterless definition is a C variable.  Its *definition* stays in
      the source either way; the header declares it [extern], which is the one
      spelling that does not also define it in every unit that includes it. *)
+  (* Section 13.8.  What a split Cherry unit exports beyond its header. *)
+  let imported_proto (d:decl) : ML (list string) =
+    match d with
+    | DLet l when Options.custard_cherry () && not (is_public l) && not (is_macro l) &&
+                  not (has_flag l.dl_flags Inline) ->
+      if Nil? l.dl_binders then [guarded l (global_extern l)]
+      else [guarded l (proto_of l)]
+    | _ -> [] in
   let protos = FStarC.Custard.Prof.timed "c.protos" (fun () -> p |> List.collect (fun d ->
-    if not (local d) then [] else
+    if not (local d) then imported_proto d else
     match d with
     (* A public one is in the header, which this source includes; repeating it
        here would be a redefinition. *)
