@@ -11,7 +11,12 @@ documented in [`doc/ref/pulse_exceptions.md`](../../../../../doc/ref/pulse_excep
 Extraction of native exceptions is not yet supported. The checker marks every
 function that uses them with `FStar.ExtractAs.extraction_error`, so extraction
 fails with a diagnostic, on every backend and also from checked files, instead
-of producing code without the exception semantics.
+of producing code without the exception semantics. That marking only sees a
+function's own `raise`, `try` and exception scopes, so Custard also refuses any
+definition whose extraction meets a raising function type (`stt_raises`,
+`stt_div_raises`): a caller of a raising function, even one whose exceptional
+branch the checker proved unreachable, a raising callback parameter, or a
+raising function passed as data.
 
 ## File map
 
@@ -22,6 +27,7 @@ of producing code without the exception semantics.
 | [`Example.NativeExceptions.Stress.fst`](Example.NativeExceptions.Stress.fst) | Nested cleanup with loop/handler exits, deep and repeated unwinding, managed record/list payloads, capturing callbacks, and exception-name collisions. |
 | [`Example.NativeExceptions.Boundary.fsti`](Example.NativeExceptions.Boundary.fsti), [`.fst`](Example.NativeExceptions.Boundary.fst) | A separately checked native interface with a polymorphic raising function and a stateful native callback. |
 | [`Example.NativeExceptions.NoExtract.fst`](Example.NativeExceptions.NoExtract.fst) | The `pulse.noextract` debugging option does not bypass the extraction refusal. |
+| [`Example.NativeExceptions.Callers.fst`](Example.NativeExceptions.Callers.fst) | Callers of raising functions with no exception node of their own are refused too; ordinary code beside them extracts to OCaml and C. |
 | [`Makefile`](Makefile) | Verifies all modules and checks that extraction is refused. |
 
 ## Building

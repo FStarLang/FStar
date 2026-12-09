@@ -8,6 +8,10 @@ contracts. Extraction of native exceptions is not yet supported: the checker
 marks every function that uses them with `FStar.ExtractAs.extraction_error`,
 so extracting one fails with a diagnostic on every backend, including from a
 checked file, rather than producing code without the exception semantics.
+Custard also refuses every definition whose extraction meets a raising
+function type (`stt_raises`, `stt_div_raises`), such as a caller whose
+exceptional branch the checker proved unreachable and so has no native node of
+its own.
 
 For verification, a raising function is an ordinary `stt` or `stt_div`
 computation returning a tagged outcome. Its postcondition describes ownership
@@ -38,7 +42,7 @@ The following paths are relative to the repository root.
 | Lexical exits and cleanup obligations | [`Pulse.Typing.Env.fsti`](../../pulse/src/checker/Pulse.Typing.Env.fsti), [`Pulse.Checker.Goto.fst`](../../pulse/src/checker/Pulse.Checker.Goto.fst), [`Pulse.Checker.Defer.fst`](../../pulse/src/checker/Pulse.Checker.Defer.fst) |
 | Result-type convention (checker ABI) | [`Pulse.Lib.Outcome.fst`](../../pulse/lib/pulse/lib/Pulse.Lib.Outcome.fst) |
 | Reference rules (verified library) | [`Pulse.Lib.Effects.Rules.fsti`](../../pulse/lib/pulse/lib/effects/Pulse.Lib.Effects.Rules.fsti), [`Rules.fst`](../../pulse/lib/pulse/lib/effects/Pulse.Lib.Effects.Rules.fst) |
-| Extraction refusal | [`Pulse.Extract.Main.fst`](../../pulse/src/checker/Pulse.Extract.Main.fst): `uses_native_exceptions`; [`Pulse.Main.fst`](../../pulse/src/checker/Pulse.Main.fst): `check_fndefn`; [`FStarC.Parser.Const.ExtractAs.fst`](../../src/parser/FStarC.Parser.Const.ExtractAs.fst): `check_extraction_error` |
+| Extraction refusal | [`Pulse.Extract.Main.fst`](../../pulse/src/checker/Pulse.Extract.Main.fst): `uses_native_exceptions`; [`Pulse.Main.fst`](../../pulse/src/checker/Pulse.Main.fst): `check_fndefn`; [`FStarC.Parser.Const.ExtractAs.fst`](../../src/parser/FStarC.Parser.Const.ExtractAs.fst): `check_extraction_error`; [`FStarC.Custard.Effects.fst`](../../src/custard/FStarC.Custard.Effects.fst): `refuse_exn_comp` |
 
 The pipeline is:
 
@@ -586,8 +590,8 @@ make -C pulse/share/pulse/examples/native_exceptions \
 
 `make check-extraction-refused` in that directory checks that extraction of
 native exception code is refused for OCaml and C, from source and from checked
-files, including under `pulse.noextract`, with a raw-outcome function as a
-positive control.
+files, including under `pulse.noextract` and for callers of raising functions,
+with a raw-outcome function and an ordinary function as positive controls.
 
 For changes to this implementation, preserve the distinction between exception
 computation types and outcome data, unconditional splitting of native calls, exact ownership transfer
