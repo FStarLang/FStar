@@ -177,7 +177,8 @@ let bquote = ch "`"
 let semi = ch ";"
 let colon = ch ":"
 let comma = ch ","
-let space = ch " "
+(* A blank, as in the OCaml library: it is not written at the end of a line. *)
+let space = blank 1
 let dot = ch "."
 let sharp = ch "#"
 let slash = ch "/"
