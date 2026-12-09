@@ -174,10 +174,12 @@ Native contracts have their own computation types, `C_ST_Exn` and
 so native clients do not depend on these libraries; `Rules` re-exports it with
 `include`.
 The checker recognizes these computation types and splits calls even outside
-exception scopes; ignoring a result must not swallow a possible exception. Raw
-`outcome` computations, including the unfolding of `stt_raises`, remain
-ordinary data, including inside native
-code. Extraction of native exceptions is not yet supported. Higher-order native contracts should use `fn ... raises ...`.
+exception scopes; ignoring a result must not swallow a possible exception.
+Extracted native functions return this outcome as ordinary data; a host
+exception is used only from a raise to its enclosing scope within one
+function. Raw `outcome` computations, including the unfolding of
+`stt_raises`, remain ordinary data, including inside native
+code. Higher-order native contracts should use `fn ... raises ...`.
 Raw semantic callbacks need literal `stt`/`stt_div` types for Pulse readback;
 `Native.raw_raise` demonstrates an adapter.
 

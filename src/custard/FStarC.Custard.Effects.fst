@@ -70,40 +70,51 @@ let of_lid (env:TcEnv.env) (l:Ident.lident) : ML eff =
    constructors carrying [@@extract_as_impure_effect].  The attribute has to be
    looked up on the head of the *normalized* codomain, because [stt] is usually
    behind an abbreviation. *)
+
 (* Pulse.Lib.Outcome.stt_raises and stt_div_raises, the types of functions with
-   a raises clause, carry [@@exn_comp_head].  The Pulse checker verifies native
-   exceptions, but no extraction backend implements them yet, and these types
-   are not [extract_as_impure_effect]: left alone, a call to a raising function
-   would extract as a pure value -- one whose result is unused is dropped.  So
-   every definition whose extraction meets such a type -- a caller, a callback
-   parameter, a reference to a raising function -- is refused. *)
+   a raises clause, carry [@@exn_comp_head] rather than the marker: they are
+   abbreviations of [stt (outcome exn a) ..] that the Pulse checker keeps
+   folded.  A raising function returns its outcome as data, so a call to one is
+   an impure computation of that outcome type.  Unfold the head once, without
+   normalizing ([t] may mention bound universes of the enclosing signature),
+   so that such a call is not mistaken for a pure value -- and dropped when its
+   result is unused. *)
 let exn_comp_head_lid = Ident.lid_of_path ["Pulse"; "Lib"; "Outcome"; "exn_comp_head"] Range.dummyRange
 
-let refuse_exn_comp (env:TcEnv.env) (t:typ) (fv:fv) : ML unit =
-  if TcEnv.fv_has_attr env fv exn_comp_head_lid then
-    E.raise_error t.pos E.Fatal_ExtractionUnsupported
-      [text "Extraction of Pulse native exceptions is not yet supported."]
+let unfold_exn_comp (env:TcEnv.env) (fv:fv) (t:typ) : ML (option typ) =
+  if not (TcEnv.fv_has_attr env fv exn_comp_head_lid) then None else
+  match TcEnv.lookup_nonrec_definition [TcEnv.Unfold S.delta_constant] env fv.fv_name with
+  | Some ([], def) ->
+    let args = snd (U.head_and_args_full t) in
+    let bs, body, _ = U.abs_formals def in
+    let n = List.length bs in
+    if List.length args < n then None
+    else
+      let now, rest = List.splitAt n args in
+      Some (U.mk_app (SS.subst (U.subst_of_list bs now) body) rest)
+  | _ -> None
+
+let rec marked (env:TcEnv.env) (may_unfold:bool) (t:typ) : ML (option typ) =
+  let hd, _ = U.head_and_args_full t in
+  match (U.un_uinst (SS.compress hd)).n with
+  | Tm_fvar fv when TcEnv.fv_has_attr env fv PC.extract_as_impure_effect_lid -> Some t
+  | Tm_fvar fv when may_unfold ->
+    (match unfold_exn_comp env fv t with
+     | Some t' -> marked env false t'
+     | None -> None)
+  | _ -> None
 
 let head_is_impure_marker (env:TcEnv.env) (t:typ) : ML bool =
-  let hd, _ = U.head_and_args_full t in
-  match (U.un_uinst hd).n with
-  | Tm_fvar fv ->
-    refuse_exn_comp env t fv;
-    TcEnv.fv_has_attr env fv PC.extract_as_impure_effect_lid
-  | _ -> false
+  Some? (marked env true t)
 
 let impure_effect_result (env:TcEnv.env) (t:typ) : ML (option typ) =
-  let hd, args = U.head_and_args_full t in
-  (match (U.un_uinst hd).n with
-   | Tm_fvar fv -> refuse_exn_comp env t fv
-   | _ -> ());
-  match (U.un_uinst hd).n with
-  | Tm_fvar fv when TcEnv.fv_has_attr env fv PC.extract_as_impure_effect_lid ->
+  match marked env true t with
+  | Some t ->
     (* [stt a pre post]: the representation is [a], the indices are erased. *)
-    (match args with
+    (match snd (U.head_and_args_full t) with
      | (a, _) :: _ -> Some a
      | [] -> None)
-  | _ -> None
+  | None -> None
 
 let is_erasable (env:TcEnv.env) (c:comp) : ML bool =
   TcEnv.is_erasable_effect env (U.comp_effect_name c)

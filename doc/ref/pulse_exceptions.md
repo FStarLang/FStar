@@ -4,21 +4,23 @@
 
 Pulse's native exception support consists of `raises` contracts, `raise`
 statements, and `try ... catch` blocks. Checking uses ordinary F* stateful
-contracts. Extraction of native exceptions is not yet supported: the checker
-marks every function that uses them with `FStar.ExtractAs.extraction_error`,
-so extracting one fails with a diagnostic on every backend, including from a
-checked file, rather than producing code without the exception semantics.
-Custard also refuses every definition whose extraction meets a raising
-function type (`stt_raises`, `stt_div_raises`), such as a caller whose
-exceptional branch the checker proved unreachable and so has no native node of
-its own.
+contracts; execution uses Custard's native exception operations. OCaml and F#
+use host exceptions, and Cherry C uses its exception-aware runtime. Standalone
+C is rejected: it has no corresponding unwinding support.
 
-For verification, a raising function is an ordinary `stt` or `stt_div`
-computation returning a tagged outcome. Its postcondition describes ownership
-on either exit. Lexical forward-jump destinations enforce the existing
-obligations for scopes crossed by an exceptional exit. The checked terms keep
-the control structure (`Tm_NativeRaise`, `Tm_NativeScope`) that a future
-extraction can lower directly.
+The implementation has two central ideas:
+
+1. For verification, a raising function is an ordinary `stt` or `stt_div`
+   computation returning a tagged outcome. Its postcondition describes
+   ownership on either exit. Lexical forward-jump destinations enforce the
+   existing obligations for scopes crossed by an exceptional exit.
+2. For extraction, the checked terms are the runtime terms: native functions
+   return ordinary outcome data, and each call is followed by its checked
+   outcome match. Only the jump from a raise to its lexical exception scope
+   becomes a host exception (`ERaise`), caught by that scope's `ETry` in the
+   **same** function body. Host exceptions never cross a function boundary,
+   so the runtime cannot disagree with the logic about which code a raise
+   skips, whatever F* does to the result type.
 
 The checker does not construct or interpret effect trees. The graded effects
 library provides a reference model and derives corresponding two-exit rules;
@@ -42,7 +44,8 @@ The following paths are relative to the repository root.
 | Lexical exits and cleanup obligations | [`Pulse.Typing.Env.fsti`](../../pulse/src/checker/Pulse.Typing.Env.fsti), [`Pulse.Checker.Goto.fst`](../../pulse/src/checker/Pulse.Checker.Goto.fst), [`Pulse.Checker.Defer.fst`](../../pulse/src/checker/Pulse.Checker.Defer.fst) |
 | Result-type convention (checker ABI) | [`Pulse.Lib.Outcome.fst`](../../pulse/lib/pulse/lib/Pulse.Lib.Outcome.fst) |
 | Reference rules (verified library) | [`Pulse.Lib.Effects.Rules.fsti`](../../pulse/lib/pulse/lib/effects/Pulse.Lib.Effects.Rules.fsti), [`Rules.fst`](../../pulse/lib/pulse/lib/effects/Pulse.Lib.Effects.Rules.fst) |
-| Extraction refusal | [`Pulse.Extract.Main.fst`](../../pulse/src/checker/Pulse.Extract.Main.fst): `uses_native_exceptions`; [`Pulse.Main.fst`](../../pulse/src/checker/Pulse.Main.fst): `check_fndefn`; [`FStarC.Parser.Const.ExtractAs.fst`](../../src/parser/FStarC.Parser.Const.ExtractAs.fst): `check_extraction_error`; [`FStarC.Custard.Effects.fst`](../../src/custard/FStarC.Custard.Effects.fst): `refuse_exn_comp` |
+| Post-checking transformations | [`Pulse.ElimGoto.fst`](../../pulse/src/checker/Pulse.ElimGoto.fst), [`Pulse.Extract.Main.fst`](../../pulse/src/checker/Pulse.Extract.Main.fst) |
+| Runtime ABI | [`Pulse.Lib.NativeExceptions.fst`](../../pulse/lib/common/Pulse.Lib.NativeExceptions.fst), [`FStarC.Custard.Builtins.fst`](../../src/custard/FStarC.Custard.Builtins.fst): `pulse_rule` |
 
 The pipeline is:
 
@@ -56,13 +59,19 @@ Pulse source
                  checked native raise/scope/try
                  + ordinary local/defer/label constructs
                                   |
-             extraction_error attribute (no implementation)
+                    erasure and simplification
+                                  |
+              native runtime lowering (skip ElimGoto)
+                                  |
+                     Custard ERaise / ETry
+                                  |
+                    OCaml / F# / Cherry C
 ```
 
 Source exception AST nodes must disappear during checking. The separate
 checked-native nodes retain runtime control structure only after validating
-the two-exit contracts. Non-native functions retain the existing extraction
-pipeline, including `ElimGoto`.
+the two-exit contracts. Non-native functions retain the existing `ElimGoto`
+pipeline.
 
 ## 2. Two exits, two dedicated computation types
 
@@ -148,13 +157,19 @@ Recognition is syntactic, on the `stt_raises`/`stt_div_raises` head in
 `Pulse.Lib.Outcome.exn_comp_head`, which the checker's head normalization
 (`RuntimeUtils.hnf_lax`) does not unfold, so a type abbreviation for a raising
 function type is still recognized. Recognition is also not a test of whether an
-exception scope is active. A polymorphic function instantiated at an outcome
-type does not acquire an exception computation type. For instance, a generic
-`apply (f: fn () returns x:t ...)` instantiated at `t := outcome exn a` does
-not split its callback's result: the callback returns its `Raised` value as
-data, `apply` continues, and its caller can match the value. There is no
-effect polymorphism over raising: a function parameter with a raising type
-must be written `fn ... raises ...`.
+exception scope is active. There is no effect polymorphism over raising: a
+function parameter with a raising type must be written `fn ... raises ...`.
+
+The distinction matters only for checking. At runtime both spellings denote
+the same function type returning outcome data, so nothing breaks when F*
+unfolds `stt_raises` or a polymorphic function is instantiated at an outcome
+type. For instance, a generic `apply (f: fn () returns x:t ...)` instantiated
+at `t := outcome exn a` does not split its callback's result, yet runs exactly
+as verified: the callback returns its `Raised` value as data, `apply`
+continues, and its caller can match the value. An earlier design erased the
+outcome to `a` and let host exceptions unwind across calls; such programs then
+skipped code that the proof had executed. `Example.NativeExceptions.Abi` keeps
+these cases as runtime regressions.
 
 The library's `stt_exn` and `stt_exn_div` aliases use the unfolded `stt`
 form, deliberately, so that semantic clients handle outcomes as data. Raw
@@ -541,6 +556,111 @@ share the two-exit contracts and ownership discipline. They are not yet
 connected by a general simulation theorem for native lowering, nor is there
 a full observational-equivalence theorem for arbitrary opaque callbacks.
 
+## 9. Native extraction and current limits
+
+`Pulse.Extract.Main.extract_pulse_dv` detects checked native constructs
+**before** simplification. This includes fully handled exceptions, nested
+functions, and scopes whose exceptional postcondition is `False`. A function
+that only calls raising functions, with no scope or raise of its own, is
+ordinary code: each call is a match on outcome data whose `Raised` branch was
+proved unreachable. Such functions bypass `Pulse.ElimGoto`: the older conditionalized
+label lowering could lose early-return values or overwrite a non-unit defer
+result with cleanup's unit value.
+
+### Result and exception representations
+
+`Outcome.stt_raises exn a ...` extracts as a function returning the ordinary
+`Outcome.outcome exn a` datatype: every native function, callback, and
+recursive call returns `Normal x` or `Raised e` as data, and callers run their
+checked outcome match. Host code can call a native entry point and inspect
+the result directly (see the native drivers). Standalone C still rejects every
+function with a checked native construct, because those bodies use host
+exceptions internally; a caller that only matches outcome data, or an assumed
+raising function implemented in C, is ordinary C.
+
+`Tm_NativeRaise` boxes its checked payload with `FStar.Dyn.mkdyn` and raises
+`Pulse.Lib.NativeExceptions.NativeException`. `Tm_NativeScope` catches exactly
+this wrapper, unboxes at its checked payload type with `FStar.Dyn.undyn`, and
+returns `Raised payload`; other host exceptions pass through. Since a raise
+always targets the innermost scope of its own function, the unboxing type is
+the one used for boxing. A scope with no raise targeting it
+(`Extract.Main.raises_to_scope`) is extracted without a handler.
+
+The cost is one outcome allocation per native call (OCaml/F#), one host
+handler per raising function or try, and a raise per propagated exception
+(propagation is by match-and-reraise in each frame, not by unwinding through
+frames). A future fast path could call known native functions directly when
+the callee's ABI is statically known.
+This works for integers, booleans, and user-extensible `exn` values alike.
+Source catch patterns still operate on the original payload. Even a payload
+whose type is `exn` is wrapped; it cannot impersonate a compiler control exit.
+
+The reflection terms use `FStar.All.raise` and `try_with`, whose existing
+Custard rules produce `ERaise` and `ETry`. OCaml and F# print host-language
+exceptions. Cherry handles propagation, managed payload ownership, and
+exception-aware unwinding through its existing runtime. Standalone C rejects
+the native ABI and exception operations instead of silently changing their
+semantics.
+
+Separate compilation must preserve the identity of the runtime wrapper, not
+redeclare it in each OCaml module. `PrintOCaml.build_tables` qualifies imported
+`DExn` constructors just like imported variant constructors. Unsplit unit
+exports keep their fully mangled exception names: choosing a short name from
+the consumer's set of constructors would make the ABI depend on unrelated
+client declarations. The `.cui` format version rejects artifacts from before
+this naming convention. Cherry identifies exception and dynamic-type
+descriptors by name across separately compiled translation units.
+
+### Ordinary returns, breaks, and cleanup
+
+Native-containing functions still have lexical forward labels for ordinary
+returns and loop exits. Each label becomes a local callable that stores its
+result in a scoped `option a` reference and throws `ControlFlow key`. The
+label's enclosing handler catches only that module-qualified label key and
+reads the stored result. Initializing the slot to `None` avoids uninitialized
+managed values in Cherry. Each recursive activation catches its own exit;
+the checker forbids capturing labels across function boundaries.
+
+Cherry's reference-counting pass also tracks pending cleanup for Pulse stack
+buffers. Their pointers are borrowed, but their cells own managed values:
+dropping ordinary owned variables alone would leak the cells on an exception.
+`exn_exit` empties these buffers in innermost-first order before leaving the
+function. Initializer evaluation precedes registration of that cleanup.
+
+The control channel is distinct from `NativeException`: a source catch-all
+must not intercept `return`, `break`, or `continue`. Foreign host exceptions
+also pass through source catches unchanged.
+
+A checked `defer` carries its body's result type. Extraction preserves it as:
+
+```text
+let result =
+  try body
+  with pending -> cleanup; raise pending
+in cleanup; result
+```
+
+Thus cleanup runs on normal completion, a Pulse raise, or a lexical control
+exit, and never replaces the body's result. Normal cleanup is outside the
+protected expression so a cleanup failure cannot run the same cleanup twice.
+Nested local handlers in cleanup use the same native exception machinery.
+
+The eraser, simplifier, and extractor traverse checked-native nodes but
+reject residual source `Tm_Raise`, `Tm_ExceptionScope`, or `Tm_Try` as internal
+errors. `ElimGoto` rejects checked-native nodes as well: routing one through
+the non-native pipeline is a compiler error.
+
+`pulse.noextract` cannot bypass the native runtime lowering: for native
+definitions it records an `extraction_error` attribute. Custard also checks
+that attribute when loading checked files, rather than extracting the opaque
+verification body.
+
+Other current boundaries are deliberate: stateful computations only,
+`Type0` payloads/results, explicit protected-body exceptional contracts, no
+automatic payload embeddings, and no nonlocal exits from cleanup. This is
+abortive exception handling, not general resumable effects, dynamic effect
+instances, or inferred effect rows.
+
 ## 10. Regression scenarios and maintenance checklist
 
 The primary native suites are
@@ -549,12 +669,22 @@ and
 [`Example.NativeExceptions.Rejected.fst`](../../pulse/share/pulse/examples/native_exceptions/Example.NativeExceptions.Rejected.fst).
 The [scenario guide](../../pulse/share/pulse/examples/native_exceptions/README.md)
 describes their exact contracts.
+[`Example.NativeExceptions.Runtime.fst`](../../pulse/share/pulse/examples/native_exceptions/Example.NativeExceptions.Runtime.fst)
+and its OCaml, F#, and Cherry drivers execute native exception regressions.
 These clients depend only on `Pulse.Lib.Outcome`, not on the effects
-libraries.
-`Stress` verifies nested cleanup on normal, raise, return, break, and continue
-paths, deep unwinding, and repeated exceptions.
-`Boundary.fsti`/`.fst` exercise a separately checked polymorphic native
-interface and callbacks capturing managed payloads and owned state.
+libraries; the five-case tree-interpreter runtime demonstration is in
+`pulse/share/pulse/examples/effects`.
+`Stress` adds driver-observed LIFO cleanup on normal, raise, return,
+break, and continue paths, 257-frame unwinding, and 1,000 repeated exceptions.
+`Boundary.fsti`/`.fst` exercise a polymorphic native ABI and callbacks
+capturing managed payloads and owned state, including real separate Custard
+compilation for OCaml and Cherry. (Cherry cannot export a polymorphic
+function over a datatype instantiated at a type variable, so the Cherry split
+exports only the concrete instances; clients specialize `choose`.)
+`Abi` covers result-type aliasing, raw/native callback confusion,
+polymorphic intermediaries, owned payloads, and raises from hoisted
+expression positions, loop conditions, and nested catch clauses. The driver-private observer does not require
+discarding Pulse permissions or adding axioms.
 
 | Invariant | Representative definitions |
 | --- | --- |
@@ -566,8 +696,8 @@ interface and callbacks capturing managed payloads and owned state.
 | Function boundaries and higher-order contracts | `invoke`, `locally_defined`, `countdown`; rejection: `captured_exception_exit` |
 | Outcome data is not automatically a control effect | `raw_raise`, `raw_outcome` |
 | Raising is not divergence or a ghost effect | `maybe_value`; rejections: `catch_is_not_termination`, `ghost_raise`, `atomic_raise`, `ghost_try`, `atomic_try`, `raise_in_invariant` |
-| Native calls through F* arrow types | rejection: `native_via_fstar_arrow` |
-| Innermost destination and payload typing | rejections: `innermost_destination_wins`, `payload_refinement`, `partial_literal_catch`, `large_payload` |
+| Runtime agrees with the logic across aliasing and instantiation | `Abi.split_constructed`, `catch_constructed`, `native_as_raw`, `raw_as_native`, `polymorphic_intermediary`; rejection: `native_via_fstar_arrow` |
+| Innermost destination and payload typing | `Abi.nested_payload_types`; rejections: `innermost_destination_wins`, `payload_refinement`, `partial_literal_catch`, `large_payload` |
 | Stateful payloads, loops, and ordinary return | `raise_read`, `loop_exit`, `skipped_write`, `early_return` |
 | Open exception identity and residual forwarding | `exn_nested`, `exn_reraised`, `exn_later_extension`; rejection: `exn_known_cases_are_not_exhaustive` |
 
@@ -577,9 +707,9 @@ The library's `Example.Effects.Rules`, `Graded`, and `Rejected` suites cover
 the derived rules and semantic ownership/grade constraints separately.
 
 After rebuilding the compiler/plugin, `make verify` in
-`pulse/share/pulse/examples/native_exceptions` verifies the native examples.
-To force the native roots rather than reuse their checked files, the existing
-rules support:
+`pulse/share/pulse/examples/native_exceptions` verifies the native examples
+without requesting runtime extraction. To force the native roots rather than reuse their
+checked files, the existing rules support:
 
 ```sh
 make -C pulse/share/pulse/examples/native_exceptions \
@@ -588,13 +718,17 @@ make -C pulse/share/pulse/examples/native_exceptions \
   -W Example.NativeExceptions.Rejected.fst verify
 ```
 
-`make check-extraction-refused` in that directory checks that extraction of
-native exception code is refused for OCaml and C, from source and from checked
-files, including under `pulse.noextract` and for callers of raising functions,
-with a raw-outcome function and an ordinary function as positive controls.
+`make CHERRY_CC=gcc-15 native-ocaml native-fsharp native-cherry native-separate`
+in that directory runs the native executable checks; Cherry runs
+distinct `-O0` and `-O2` binaries with address/undefined-behavior sanitizers,
+leak detection, and strict warnings. `make check-native-extraction` checks
+standalone-C refusal from source and checked files, with raw outcomes as a
+positive control. It also checks that `pulse.noextract` cannot bypass the
+native lowering, from either source or a persisted checked file.
 
 For changes to this implementation, preserve the distinction between exception
-computation types and outcome data, unconditional splitting of native calls, exact ownership transfer
-at jumps, lexical cleanup/function boundaries, and the extraction refusal for
-native code. Check these invariants before attributing a failure to SMT:
+computation types and outcome data, unconditional splitting of native calls,
+exact ownership transfer at jumps, lexical cleanup/function boundaries, and
+above all the runtime invariant that host exceptions never leave the function
+that raised them. Check these invariants before attributing a failure to SMT:
 each determines which control paths and resources the proof actually sees.

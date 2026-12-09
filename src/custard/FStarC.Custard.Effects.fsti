@@ -38,9 +38,8 @@ module TcEnv = FStarC.TypeChecker.Env
 val of_lid : TcEnv.env -> Ident.lident -> ML eff
 
 (** True when the head of [t] is a type constructor carrying
-    [@@extract_as_impure_effect].  Raises [Fatal_ExtractionUnsupported] when
-    it is a Pulse raising function type ([Pulse.Lib.Outcome.exn_comp_head]),
-    which no backend implements yet; so does [impure_effect_result]. *)
+    [@@extract_as_impure_effect], or a Pulse raising function type
+    ([Pulse.Lib.Outcome.exn_comp_head]) whose one-step unfolding is. *)
 val head_is_impure_marker : TcEnv.env -> typ -> ML bool
 
 (** For [stt b p q], returns [Some b]: the representation of a marked type is

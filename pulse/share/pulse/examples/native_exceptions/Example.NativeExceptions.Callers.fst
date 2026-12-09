@@ -4,9 +4,9 @@ module Example.NativeExceptions.Callers
 (* Code that has no raise, try or exception scope of its own, but calls or
    mentions a raising function. When the callee's exceptional postcondition is
    pure False the checker discharges the exceptional branch as unreachable, so
-   the caller's body contains no native exception node; extraction must still
-   refuse it, since a raising function is not implemented by any backend yet.
-   See check-extraction-refused in the Makefile. *)
+   the caller's body contains no native exception node, and it extracts as
+   ordinary code over outcome data -- to standalone C too. A call whose outcome
+   is unused must still be made. See check-callers-extraction in the Makefile. *)
 
 open Pulse.Lib.Pervasives
 module O = Pulse.Lib.Outcome
@@ -59,7 +59,6 @@ fn raiser_as_data ()
   apply #(O.outcome bool bool) raiser
 }
 
-// Ordinary code in the same module still extracts, to OCaml and C.
 fn plain (b:bool)
   returns c:bool
 {

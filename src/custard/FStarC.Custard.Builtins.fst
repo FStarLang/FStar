@@ -759,6 +759,9 @@ let pulse_rule (ns : list string) (id : string) : ML (option rule) =
     | _ -> TAny in
   let c_only = Options.codegen () = Some Options.C in
   match ns, id with
+  | ["Pulse"; "Lib"; "Dv"], "goto_label" ->
+    Some (Rule_type (fun tys -> TArrow (elt_of tys, E_Impure, TUnit)))
+
   (* Types.  Every one of them is a pointer. *)
   | ["Pulse"; "Lib"; "Vec"], "vec"
   | ["Pulse"; "Lib"; "Array"; "Core"], "array"
