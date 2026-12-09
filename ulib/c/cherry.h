@@ -43,37 +43,54 @@ static inline uint32_t cherry_tag(const cherry_obj *o) {
    definitions that call each other are jumps; the rest, which include every
    tail call through a closure, are marked, and the code generator marks a
    call only when its arguments and result are passed in registers, which is
-   what GCC needs to honour the mark at every optimization level.  Clang
-   requires the caller's and callee's prototypes to match exactly, which
-   these calls rarely do, so only GCC 15 or later will do.  Define
-   CHERRY_ALLOW_UNGUARANTEED_TAILCALLS to build with another compiler anyway,
-   with the mark empty and the calls ordinary ones, or define CHERRY_MUSTTAIL
-   (and CHERRY_TAILCALL_VOID) to override the choice. */
-#ifndef CHERRY_MUSTTAIL
-#if defined(__GNUC__) && !defined(__clang__) && __GNUC__ >= 15 && \
-    (defined(__x86_64__) || defined(__aarch64__)) && !defined(_WIN32)
-#define CHERRY_MUSTTAIL __attribute__((musttail))
-/* A struct parameter is passed in registers but may have its address taken
-   by the sanitizers' instrumentation, which this warns about; it cannot be
-   what the generated code does, which never takes a parameter's address. */
-#pragma GCC diagnostic ignored "-Wmaybe-musttail-local-addr"
+   what GCC needs to honour the mark at every optimization level.
+
+   Clang honours the mark only on a call whose callee has the caller's
+   prototype, so the code generator marks the others differently:
+   CHERRY_MUSTTAIL and CHERRY_TAILCALL_VOID are guaranteed under GCC 15 or
+   later and clang, CHERRY_MUSTTAIL_ANYSIG and CHERRY_TAILCALL_VOID_ANYSIG
+   only under GCC, and are ordinary calls under clang, which still makes
+   most of them jumps when optimizing.  Define
+   CHERRY_ALLOW_UNGUARANTEED_TAILCALLS to build with another compiler
+   anyway, with every mark empty, or define the four macros to override the
+   choice. */
 /* A [void] function's tail call: [return] with an expression is what the
    attribute applies to, and in a [void] function ISO C only allows it as an
    extension, so the pedantic warning is silenced for just this statement. */
-#define CHERRY_TAILCALL_VOID(call) do { \
+#define CHERRY_TAILCALL_VOID_MARKED(call) do { \
     _Pragma("GCC diagnostic push") \
     _Pragma("GCC diagnostic ignored \"-Wpedantic\"") \
     __attribute__((musttail)) return call; \
     _Pragma("GCC diagnostic pop") \
   } while (0)
+#ifndef CHERRY_MUSTTAIL
+#if defined(__GNUC__) && !defined(__clang__) && __GNUC__ >= 15 && \
+    (defined(__x86_64__) || defined(__aarch64__)) && !defined(_WIN32)
+#define CHERRY_MUSTTAIL __attribute__((musttail))
+#define CHERRY_MUSTTAIL_ANYSIG __attribute__((musttail))
+#define CHERRY_TAILCALL_VOID(call) CHERRY_TAILCALL_VOID_MARKED(call)
+#define CHERRY_TAILCALL_VOID_ANYSIG(call) CHERRY_TAILCALL_VOID_MARKED(call)
+/* A struct parameter is passed in registers but may have its address taken
+   by the sanitizers' instrumentation, which this warns about; it cannot be
+   what the generated code does, which never takes a parameter's address. */
+#pragma GCC diagnostic ignored "-Wmaybe-musttail-local-addr"
+#elif defined(__clang__) && __clang_major__ >= 13
+#define CHERRY_MUSTTAIL __attribute__((musttail))
+#define CHERRY_TAILCALL_VOID(call) CHERRY_TAILCALL_VOID_MARKED(call)
 #elif defined(CHERRY_ALLOW_UNGUARANTEED_TAILCALLS)
 #define CHERRY_MUSTTAIL
 #else
-#error "Cherry needs GCC 15 or later on x86-64 or AArch64 for guaranteed tail calls (cherry.md, \"Tail calls\"); define CHERRY_ALLOW_UNGUARANTEED_TAILCALLS to build anyway"
+#error "Cherry needs GCC 15 or later on x86-64 or AArch64, or clang, for guaranteed tail calls (cherry.md, \"Tail calls\"); define CHERRY_ALLOW_UNGUARANTEED_TAILCALLS to build anyway"
 #endif
+#endif
+#ifndef CHERRY_MUSTTAIL_ANYSIG
+#define CHERRY_MUSTTAIL_ANYSIG
 #endif
 #ifndef CHERRY_TAILCALL_VOID
 #define CHERRY_TAILCALL_VOID(call) call
+#endif
+#ifndef CHERRY_TAILCALL_VOID_ANYSIG
+#define CHERRY_TAILCALL_VOID_ANYSIG(call) call
 #endif
 
 /* The argument buffer of a group of functions that tail-call each other

@@ -3781,7 +3781,7 @@ all: $(CHERRY_DIR)/LocalFunDup.chonce
 # signatures, in a function returning unit, and through a closure -- run in
 # constant stack, so a million iterations fit in a 1 MB stack.  Mutually
 # tail-recursive definitions are one C function, which jumps between them;
-# the closure call is CHERRY_MUSTTAIL.
+# the closure call is CHERRY_MUSTTAIL_ANYSIG.
 CUSTARD_TESTS += MutualTail
 CHERRY_RUN_MutualTail = ulimit -s 1024 &&
 $(CHERRY_DIR)/MutualTail.chgrep: $(CHERRY_DIR)/MutualTail.chc
@@ -3789,7 +3789,7 @@ $(CHERRY_DIR)/MutualTail.chgrep: $(CHERRY_DIR)/MutualTail.chc
 	    'static void MutualTail_t[io]ck__tail\(int custard_entry\)' \
 	    'goto custard_tail_[01];' \
 	    'static cherry_int MutualTail_walk(__fallback)?__tail\(int custard_entry\)' \
-	    'CHERRY_MUSTTAIL return cherry_apply_'; do \
+	    'CHERRY_MUSTTAIL(_ANYSIG)? return cherry_apply_'; do \
 	  grep -qE -- "$$p" $< \
 	    || { echo "ERROR: MutualTail's C output is missing $$p"; exit 1; }; done
 	$(Q)$(CHERRY_CC) -std=c11 -O2 -Wall -Wextra -Werror -Wno-free-nonheap-object \
@@ -3808,6 +3808,19 @@ $(CHERRY_DIR)/CherryClosureBorrow.chgrep: $(CHERRY_DIR)/CherryClosureBorrow.chc
 	  || { echo "ERROR: CherryClosureBorrow's same owns a parameter"; exit 1; }
 	$(Q)touch $@
 all: $(CHERRY_DIR)/CherryClosureBorrow.chgrep
+
+# Cherry: what a match on a peeked value binds, and a value read out of a
+# reference among it, are peeked at too, through an owned reference as well
+# as a borrowed one (cherry.md, "References").
+CUSTARD_TESTS += CherryPeekPath
+$(CHERRY_DIR)/CherryPeekPath.chgrep: $(CHERRY_DIR)/CherryPeekPath.chc
+	$(Q)for f in get get_in get_then_clear; do \
+	  test "$$(awk "/CherryPeekPath_$$f\\(.*\\{\$$/,/^}/" $< | grep -c '_peek(')" -ge 2 \
+	    || { echo "ERROR: CherryPeekPath's $$f does not peek twice"; exit 1; }; \
+	  ! awk "/CherryPeekPath_$$f\\(.*\\{\$$/,/^}/" $< | grep -q 'cherry_inc(arr)\|cherry_ref[0-9]*_get(' \
+	    || { echo "ERROR: CherryPeekPath's $$f counts a value it reads"; exit 1; }; done
+	$(Q)touch $@
+all: $(CHERRY_DIR)/CherryPeekPath.chgrep
 
 # Cherry: a match on a tuple of variables borrows them and counts neither
 # the tuple nor what its patterns bind (cherry.md, "Matching on a tuple").
@@ -3902,7 +3915,7 @@ $(CHERRY_DIR)/CherryAliasBorrow.chgrep: $(CHERRY_DIR)/CherryAliasBorrow.chc
 	  || { echo "ERROR: CherryAliasBorrow_first_len counts a borrowed field"; exit 1; }
 	$(Q)! sed -n '/^static .* CherryAliasBorrow_kids_count(.*{$$/,/^}/p' $< | grep -q 'cherry_inc' \
 	  || { echo "ERROR: CherryAliasBorrow_kids_count counts a field passed to a leaf"; exit 1; }
-	$(Q)sed -n '/^static .* CherryAliasBorrow_walk(.*{$$/,/^}/p' $< | grep -q 'CHERRY_MUSTTAIL return' \
+	$(Q)sed -n '/^static .* CherryAliasBorrow_walk(.*{$$/,/^}/p' $< | grep -q 'CHERRY_MUSTTAIL\(_ANYSIG\)\? return' \
 	  || { echo "ERROR: CherryAliasBorrow_walk lost its tail call"; exit 1; }
 	$(Q)touch $@
 all: $(CHERRY_DIR)/CherryAliasBorrow.chgrep
