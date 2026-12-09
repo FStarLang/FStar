@@ -978,12 +978,13 @@ static char **cherry_argv_;
 
 void cherry_set_args(int argc, char **argv) { cherry_argc_ = argc; cherry_argv_ = argv; }
 
-/* The program runs on a thread of its own with a large stack: OCaml 5 lets
-   the main fiber's stack grow to 1 GiB, and the F* compiler recurses as
-   deep as the terms and lists it is given (a non-tail fold over a long list
-   of SMT assumptions overflows the usual 8 MiB).  The stack is reserved,
-   not committed: only the pages used cost memory.  CHERRY_STACK_MB
-   overrides the size; 0 runs the program on the main thread. */
+/* With --custard_cherry_stack_mb, the program runs on a thread of its own
+   with a stack of [mb] MiB: OCaml 5 lets the main fiber's stack grow to
+   1 GiB, and the F* compiler recurses as deep as the terms and lists it is
+   given (a non-tail fold over a long list of SMT assumptions overflows the
+   usual 8 MiB).  The stack is reserved, not committed: only the pages used
+   cost memory.  CHERRY_STACK_MB overrides the size; 0 runs the program on
+   the main thread. */
 typedef struct { int (*body)(void); int r; } cherry_main_job;
 
 static void *cherry_main_run(void *arg) {
@@ -996,9 +997,8 @@ static void *cherry_main_run(void *arg) {
   return NULL;
 }
 
-int cherry_run_main(int argc, char **argv, int (*body)(void)) {
+int cherry_run_main(int argc, char **argv, int (*body)(void), size_t mb) {
   cherry_set_args(argc, argv);
-  size_t mb = sizeof(void *) >= 8 ? 1024 : 256;
   const char *e = getenv("CHERRY_STACK_MB");
   if (e != NULL && *e != '\0') mb = (size_t)strtoull(e, NULL, 10);
   if (mb == 0) return body();

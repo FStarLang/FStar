@@ -7466,16 +7466,19 @@ let print_program (base:string) (cu:unit_info) (p:program)
   (* Custard compiles standalone programs (section 4.4).  An entry point
      returning a machine integer is the process exit status, which is what a C
      [main] returns; anything else is run for its effect. *)
-  (* Cherry runs the program on a thread with a large stack, and keeps the
-     command line for [FStarC.Util.get_cmd_args] ([cherry_run_main]): the
-     body is a function of its own. *)
+  (* Cherry keeps the command line for [FStarC.Util.get_cmd_args].  With
+     --custard_cherry_stack_mb, it runs the program on a thread with a stack
+     of that size ([cherry_run_main]), so the body is a function of its own. *)
+  let stack_mb = if Options.custard_cherry () then Options.custard_cherry_stack_mb () else 0 in
   let main_head () : ML string =
-    if Options.custard_cherry ()
+    if stack_mb > 0
     then "static int cherry_main_body(void) {\n"
+    else if Options.custard_cherry ()
+    then "int main(int argc, char **argv) {\n  cherry_set_args(argc, argv);\n"
     else "int main(void) {\n" in
   let main_tail : string =
     "int main(int argc, char **argv) {\n" ^
-    "  return cherry_run_main(argc, argv, cherry_main_body);\n}\n" in
+    "  return cherry_run_main(argc, argv, cherry_main_body, " ^ show stack_mb ^ ");\n}\n" in
   let mains = p |> List.collect (fun d ->
     if not (local d) then [] else
     match d with
@@ -7514,7 +7517,7 @@ let print_program (base:string) (cu:unit_info) (p:program)
                 then "  if (cherry_exn_slot) cherry_exn_uncaught();\n" else "" in
       [main_head () ^ String.concat "" calls ^ chk ^ "  return 0;\n}\n"]
     | _ -> mains in
-  let mains = if Options.custard_cherry () then mains |> List.map (fun m -> m ^ main_tail) else mains in
+  let mains = if stack_mb > 0 then mains |> List.map (fun m -> m ^ main_tail) else mains in
 
   (* Section 107.  After every body has been rendered, which is when the set
      of types actually compared is complete. *)

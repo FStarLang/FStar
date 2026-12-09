@@ -218,6 +218,7 @@ let defaults = [
   ("custard_dump_layouts"                     , Bool false);
   ("custard_type_stats"                       , Bool false);
   ("custard_warn_any"                          , Bool false);
+  ("custard_cherry_stack_mb"                   , Int 0);
   ("custard_fuel"                              , Int 100000);
   ("custard_max_specializations"               , Int 10000);
   ("custard_norm_budget"                       , Int 10000000);
@@ -514,6 +515,7 @@ let get_custard_dump_specializations () = lookup_opt "custard_dump_specializatio
 let get_custard_dump_layouts ()          = lookup_opt "custard_dump_layouts"          as_bool
 let get_custard_type_stats ()            = lookup_opt "custard_type_stats"            as_bool
 let get_custard_warn_any ()             = lookup_opt "custard_warn_any"             as_bool
+let get_custard_cherry_stack_mb ()      = lookup_opt "custard_cherry_stack_mb"  as_int
 let get_custard_fuel            ()      = lookup_opt "custard_fuel"             as_int
 let get_custard_max_specializations () = lookup_opt "custard_max_specializations" as_int
 let get_custard_norm_budget     ()      = lookup_opt "custard_norm_budget"      as_int
@@ -1049,6 +1051,14 @@ representation: a type it had to leave as 'any', or a coercion it could not \
 eliminate. Because a Custard program is whole and monomorphic, these should be \
 rare, and each one is a place where the generated code is less checked than \
 the rest.");
+
+  ( noshort,
+    "custard_cherry_stack_mb",
+    IntStr "non-negative integer",
+    text "With --codegen Cherry, run the program on a thread with a stack of \
+this many MiB (default 0: on the process's main thread).  For programs that \
+recurse as deep as their data, as OCaml 5 programs may; the environment \
+variable CHERRY_STACK_MB overrides it at run time.");
 
   ( noshort,
     "custard_fuel",
@@ -2371,6 +2381,7 @@ let custard_dump_specializations () = get_custard_dump_specializations ()
 let custard_dump_layouts ()         = get_custard_dump_layouts ()
 let custard_type_stats ()           = get_custard_type_stats ()
 let custard_warn_any ()             = get_custard_warn_any ()
+let custard_cherry_stack_mb      () = get_custard_cherry_stack_mb ()
 let custard_fuel                 () = get_custard_fuel ()
 let custard_max_specializations  () = get_custard_max_specializations ()
 let custard_norm_budget          () = get_custard_norm_budget ()

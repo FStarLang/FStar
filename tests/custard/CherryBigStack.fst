@@ -2,8 +2,9 @@ module CherryBigStack
 module U32 = FStar.UInt32
 open FStar.All
 
-(* The program runs on a thread with a 1 GiB stack (cherry_run_main), as an
-   OCaml 5 program's main fiber may grow to: recursion that is not a tail
+(* With --custard_cherry_stack_mb 1024 (Makefile), the program runs on a
+   thread with a 1 GiB stack (cherry_run_main), as an OCaml 5 program's main
+   fiber may grow to: recursion that is not a tail
    call, a million frames deep, must not overflow the 8 MiB the test runs
    it under. *)
 let rec depth (n: nat) : ML int =

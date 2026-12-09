@@ -827,7 +827,7 @@ static inline void cherry_ref_unlock(cherry_ref r) {
 /* ------------------------------------------------------------------------
    The operating system, for FStarC.Util-c.cherry.fst (cherry.c). */
 void cherry_set_args(int argc, char **argv);
-int cherry_run_main(int argc, char **argv, int (*body)(void));
+int cherry_run_main(int argc, char **argv, int (*body)(void), size_t mb);
 cherry_int cherry_argc(void);
 cherry_string cherry_argv(cherry_int i);
 cherry_string cherry_io_error(void);
