@@ -17,6 +17,7 @@
 #include <fcntl.h>
 #include <limits.h>
 #include <poll.h>
+#include <pthread.h>
 #include <signal.h>
 #include <spawn.h>
 #include <sys/stat.h>
@@ -1014,8 +1015,10 @@ cherry_string cherry_io_error(void) {
 }
 
 /* Channels are indices into a table of [FILE *]s; 0, 1 and 2 are stdin,
-   stdout and stderr.  [eof] says whether the last line read hit the end. */
-typedef struct { FILE *f; bool eof; } chan;
+   stdout and stderr.  [eof] says whether the last line read hit the end;
+   [writing], whether a writer thread ([cherry_chan_output_async]) has yet
+   to be joined. */
+typedef struct { FILE *f; bool eof; bool writing; pthread_t writer; } chan;
 static chan *chans;
 static size_t nchans, chans_cap;
 
@@ -1031,13 +1034,13 @@ static void chans_init(void) {
 static uint64_t chan_add(FILE *f) {
   chans_init();
   for (size_t i = 3; i < nchans; i++)
-    if (chans[i].f == NULL) { chans[i].f = f; chans[i].eof = false; return i; }
+    if (chans[i].f == NULL) { chans[i].f = f; chans[i].eof = false; chans[i].writing = false; return i; }
   if (nchans == chans_cap) {
     chans_cap *= 2;
     chans = (chan *)realloc(chans, chans_cap * sizeof(chan));
     if (chans == NULL) abort();
   }
-  chans[nchans].f = f; chans[nchans].eof = false;
+  chans[nchans].f = f; chans[nchans].eof = false; chans[nchans].writing = false;
   return nchans++;
 }
 
@@ -1059,9 +1062,13 @@ uint64_t cherry_chan_open(cherry_string path, uint32_t mode) {
   return chan_add(f);
 }
 
+static bool chan_join(uint64_t h);
+static void chan_detach(uint64_t h);
+
 void cherry_chan_close(uint64_t h) {
   FILE *f = chan_get(h);
   if (f == NULL) return;
+  if (!chan_join(h)) io_fail("output");
   if (h < 3) { fflush(f); return; }
   chans[h].f = NULL;
   if (fclose(f) != 0) io_fail("close");
@@ -1072,6 +1079,7 @@ void cherry_chan_close(uint64_t h) {
 void cherry_chan_close_fd(uint64_t h) {
   FILE *f = chan_get(h);
   if (f == NULL || h < 3) return;
+  chan_detach(h);
   chans[h].f = NULL;
   close(fileno(f));
   fclose(f);
@@ -1087,6 +1095,75 @@ void cherry_chan_output(uint64_t h, cherry_string s) {
   if (f == NULL) return;
   size_t n = cherry_str_size(s);
   if (n != 0 && fwrite(cherry_str_data(s), 1, n, f) != n) io_fail("output");
+}
+
+/* Writing to a child process while reading its answer: without threads, a
+   child that answers before it has read all of its input fills the pipe
+   it answers on, and both block (FStarC.Util.ask_process).  The thread
+   writes a copy of the bytes to its own duplicate of the descriptor, so it
+   touches neither the Cherry heap nor the channel, and closes it when
+   done.  The result is the [errno] it failed with, or 0. */
+typedef struct { int fd; size_t len; char buf[]; } chan_job;
+
+static void *chan_writer_run(void *arg) {
+  chan_job *j = (chan_job *)arg;
+  size_t off = 0;
+  int err = 0;
+  while (off < j->len) {
+    ssize_t n = write(j->fd, j->buf + off, j->len - off);
+    if (n < 0) {
+      if (errno == EINTR) continue;
+      err = errno;
+      break;
+    }
+    off += (size_t)n;
+  }
+  close(j->fd);
+  free(j);
+  return (void *)(intptr_t)err;
+}
+
+/* Waits for [h]'s writer, if any: false, with [errno] set, if it failed. */
+static bool chan_join(uint64_t h) {
+  if (h >= nchans || !chans[h].writing) return true;
+  void *r;
+  chans[h].writing = false;
+  pthread_join(chans[h].writer, &r);
+  if (r != NULL) { errno = (int)(intptr_t)r; return false; }
+  return true;
+}
+
+/* Lets [h]'s writer, if any, finish on its own: once the process at the
+   other end is gone, its write fails. */
+static void chan_detach(uint64_t h) {
+  if (h >= nchans || !chans[h].writing) return;
+  chans[h].writing = false;
+  pthread_detach(chans[h].writer);
+}
+
+void cherry_chan_output_async(uint64_t h, cherry_string s) {
+  FILE *f = chan_get_or_fail(h);
+  if (f == NULL) return;
+  if (!chan_join(h) || fflush(f) != 0) { io_fail("output"); return; }
+  size_t n = cherry_str_size(s);
+  chan_job *j = (chan_job *)malloc(sizeof(chan_job) + n);
+  if (j == NULL) abort();
+  j->len = n;
+  memcpy(j->buf, cherry_str_data(s), n);
+  j->fd = dup(fileno(f));
+  if (j->fd < 0) { free(j); io_fail("dup"); return; }
+  if (pthread_create(&chans[h].writer, NULL, chan_writer_run, j) == 0) {
+    chans[h].writing = true;
+    return;
+  }
+  /* No thread: write it here, which is what we would do without one. */
+  void *r = chan_writer_run(j);
+  if (r != NULL) { errno = (int)(intptr_t)r; io_fail("output"); }
+}
+
+void cherry_chan_output_join(uint64_t h) {
+  chans_init();
+  if (!chan_join(h)) io_fail("output");
 }
 
 /* A line without its newline; at the end of input, "" and [eof] set. */
