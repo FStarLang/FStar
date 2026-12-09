@@ -18668,6 +18668,9 @@ same gate.
 
 ## 85. A template index is a monomorphization demand
 
+*Superseded by §138: rule 4d is removed, and a template index is `Mono` only
+when its binder carries `[@@@monomorphize]`.  §85.3's 376 exemption remains.*
+
 A template extern names a target type whose spelling has a hole in it ---
 `"wm::frag<{0}>"` --- and §69 established that a non-type argument filling
 such a hole has to reduce to a constant, because a template-id is a piece of
@@ -18933,6 +18936,9 @@ environment.  Suggesting a guard whose necessity your own test cannot show is
 a better contribution than the test.
 
 ## 88. The head the scan looks for is not in the term
+
+*Superseded by §138: the scan described here, and its memos (§88.6), are
+removed along with rule 4d.*
 
 Rule 4d (§85) finds a template application by recognising its head.  §86 fixed
 the case where the argument reduced to a value the recogniser could not see.
@@ -24670,6 +24676,59 @@ unfolded the abbreviation; inside it, the bodies that are extracted should
 annotate `atomic_t t` where inference could pick the equal `t`.  The check is
 `extern_type_kind` in `FStarC.Custard.Extract`; `pulse/test/AtomicTest.fst`
 and `AtomicRefTest.fst` cover both backends.
+
+# 138 A template index is annotated, not inferred
+
+Rule 4d (§85) inferred `[@@@monomorphize]` for a parameter that reaches a
+template-id, and §88 made it see through type abbreviations: for every
+definition, it unfolded each type-level application one step and rescanned
+the reduct, ten levels deep.  That cost was paid by every program, including
+those that declare no template at all.  On EverParse's 3d validators, which
+declare none, it was 58 of the 61 seconds of Custard's extraction of the
+reproducer in EverParse issue 382.  It also over-counted.  `Tm_app` takes one
+argument here, so `l a1 … an` is `n` nested nodes, and `is_type_term` of an
+application is that of its head.  Each prefix `l a1 … ai` was therefore a
+separate candidate: its own memo key, its own `UnfoldOnly [l]`
+normalization, and its own rescan of `l`'s body as a lambda.
+
+Template externs are a niche feature, and in practice their indices are
+concrete.  So the inference is gone, and the author writes the annotation:
+
+```fstar
+[@@custard_extern "wm::frag<{0}>"]
+assume val frag (tm: SZ.t) : Type0
+[@@custard_extern "wm::fill"]
+assume val fill (#[@@@monomorphize] tm: SZ.t) (f: frag tm) (v: SZ.t) : ML unit
+let g_gemm ([@@@monomorphize] tm: SZ.t) (f: frag tm) (rows: SZ.t) : ML unit =
+  fill f rows
+```
+
+Only the declarations that mention the template need it.  Rule 5 (§3.1)
+carries the demand to the callers, as for any other `Mono` binder.
+
+Three pieces remain:
+
+  * **The 376 exemption (§85.3).**  A `Mono` value binder of an external is
+    still exempt from error 376 when the external's own signature writes it
+    into a template-id.  `template_index_names` answers that with a syntactic
+    scan of that one signature.  It does not unfold, so an index hidden
+    behind an abbreviation *in an external's signature* gets 376.  §85.4's
+    guard is unchanged: an external left with no runtime parameter in front
+    of an impure codomain is refused rather than emitted as an object.
+  * **Error 390's diagnosis (§89, §91).**  It now reads the enclosing
+    declaration's classification instead of rerunning the scan.  A runtime
+    parameter of that declaration gets "mark the parameter
+    `[@@@monomorphize]`".  A `Mono` one points at the callers, as before.
+    The external's-own-parameter and inlined-away cases are unchanged.
+  * **The tests.**  `TmplMono`, `TmplMonoV`, `TmplMonoW` and `TmplLet*` now
+    carry the annotation on the definition and on `fill`/`mk`.  `TmplRun`
+    still reports 390 against `make`'s own parameter.
+
+`tests/custard/TemplateReach.fst`, from #4966, is a tower of ten type
+abbreviations with no template, in which every level mentions three distinct
+applications of the one below.  The old scan reached 3^10 distinct
+applications per definition, for 147,659 normalizations and 16 seconds.  It
+now takes 39 normalizations, and the suite asserts fewer than 1,000.
 
 | M | Deliverable | Notes |
 | --- | --- | --- |

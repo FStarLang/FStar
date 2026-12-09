@@ -2585,6 +2585,25 @@ FLAGS_TemplateML = --codegen OCaml
 EGREP_TemplateML += "templates reached the OCaml backend"
 EGREP_TemplateML += "codegen C"
 
+# Section 138, with the program of #4966.  No template anywhere, and a tower
+# of type abbreviations reaching 3^10 distinct applications.  Rule 4d's scan
+# (section 88) used to unfold all of them for every definition: 147,659
+# normalizations and 16 seconds, for the same C.  Being slow is not being
+# wrong, so the count of normalizations is asserted as well as the C.
+C_TESTS += TemplateReach
+all: $(OUTPUT_DIR)/TemplateReach.normcount
+$(OUTPUT_DIR)/TemplateReach.normcount: $(CACHE_DIR)/TemplateReach.fst.checked $(FSTAR_EXE)
+	$(call msg, "NORMCOUNT", TemplateReach)
+	@mkdir -p $(OUTPUT_DIR)/normcount
+	$(Q)$(FSTAR) --codegen C \
+	  --profile_component FStarC.Custard \
+	  --custard_main TemplateReach.main TemplateReach.fst \
+	  -o $(OUTPUT_DIR)/normcount/TemplateReach.c > $@.out
+	$(Q)n=$$(sed -n 's/^.*\tnorm\t(\([0-9]*\) calls)$$/\1/p' $@.out); \
+	  test -n "$$n" || { echo "ERROR: no norm counter in $@.out"; exit 1; }; \
+	  test "$$n" -lt 1000 || { echo "ERROR: TemplateReach made $$n normalizations (expected < 1000): something scans the abbreviation tower again"; exit 1; }
+	$(Q)touch $@
+
 # Section 70.1.  A type abbreviation is a library's published C type surface,
 # and Custard unfolds abbreviations -- so nothing in the extracted code refers
 # to the name, and it is dead by construction.  --custard_entry_module now
@@ -3495,17 +3514,14 @@ FLAGS_TmplRun = --codegen C --custard_entry TmplRun.main
 EGREP_TmplRun += "It is reached while extracting"
 EGREP_TmplRun += "extracting TmplRun.helper"
 # Section 89.  And which declaration to change, which is not that one.  [n] is
-# [make]'s own parameter, not [helper]'s: rule 4d withheld the demand on the
-# external (section 85), so its codomain still mentions it and no caller's
-# specialization can substitute it.  Saying "the index is a runtime value" and
-# leaving the reader to work out whose was worth four failed reductions.
+# [make]'s own parameter, not [helper]'s: it is not [@@@monomorphize], so its
+# codomain still mentions it and no caller's specialization can substitute it.
+# Saying "the index is a runtime value" and leaving the reader to work out
+# whose was worth four failed reductions.
 EGREP_TmplRun += "which is a parameter of TmplRun.make"
 # Not the whole sentence: the message is wrapped, and a pinned string that
 # crosses a wrap point pins the wrapping rather than the wording.
-EGREP_TmplRun += "have that parameter demanded on its own declaration"
-# Section 91.  And what the scan saw, which is the most useful line in the
-# message and used to be withheld in exactly this branch.
-EGREP_TmplRun += "Rule 4d's scan of TmplRun.helper found: TmplRun.frag"
+EGREP_TmplRun += "on its own declaration"
 
 # Section 73.  A prettified alias of a unit-typed rule: both wrapper layers
 # collapse, and [evercddl_null_left]'s pattern went with them while its body
@@ -3591,9 +3607,9 @@ RSGREP_NullArg += "nil_right()"
 # Section 85.  A size index consumed as a non-type template argument has to be
 # a constant, and no rule was making it one -- so it stayed a runtime parameter
 # and error 390 fired on a definition whose every call site passes a literal.
-# Rule 4d demands it, from the definition's binder sorts and body and from an
-# [assume val]'s codomain, which has no body for rule 4c to read.  C++ because
-# the target spelling is a class template.
+# Section 138: the binder is marked [@@@monomorphize], on the definition and on
+# the [assume val] whose binder sorts mention it.  C++ because the target
+# spelling is a class template.
 CXX_TESTS += TmplMono
 FLAGS_TmplMono = --codegen C --custard_entry TmplMono.dispatch
 CGREP_TmplMono += "wm::frag<16> f = (wm::mk16(rows))"

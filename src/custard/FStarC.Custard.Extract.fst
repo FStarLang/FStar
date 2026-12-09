@@ -404,9 +404,9 @@ type state = {
      is the *target* name, and a target name cannot be looked up: it has been
      mangled with a specialization key and, for a lifted local function, it
      names an enclosing definition rather than any declaration at all.  Error
-     390 needs the lid, because the only way to say why a parameter was not
-     demanded is to run rule 4d's scan again on the declaration it belongs
-     to.  [None] for a lifted local, where there is nothing to look up. *)
+     390 needs the lid, to say whether the parameter the index mentions is
+     [Mono] in the declaration it belongs to.  [None] for a lifted local,
+     where there is nothing to look up. *)
   cur_lid: ref (option Ident.lident);
   (* Section 91.  The same declarations as [chain], as lids rather than as
      printed keys.  Error 390's third case has to ask whether a name is a
@@ -2531,16 +2531,12 @@ and binder_classes (st:state) (l:Ident.lident) : ML (list bclass) =
                  abbreviation in the codomain; the lambda does not. *)
               Mono.classify_def (tcenv st) (se.sigattrs @ lb.lbattrs)
                                 lb.lbtyp (Some lb.lbdef)
-                                (compile_time_demanded st lb.lbdef @
-                                 template_demanded st lb.lbtyp (Some lb.lbdef))
+                                (compile_time_demanded st lb.lbdef)
             | None -> [])
-         (* Section 85.  An [assume val] has no body, so rule 4c has nothing
-            to say about it and this used to be plain [classify].  Rule 4d
-            does have something to say: an external function's codomain can
-            write its own parameter into a template-id. *)
+         (* An [assume val] has no body, so rule 4c has nothing to say about
+            it.  Section 85's rule 4d used to (section 138). *)
          | Sig_declare_typ {t} ->
-           Mono.classify_def (tcenv st) se.sigattrs t None
-                             (template_demanded st t None)
+           Mono.classify_def (tcenv st) se.sigattrs t None []
          | _ -> [])
       | None -> []
     in
@@ -2981,259 +2977,72 @@ and builtin_rules_at (st:state) (fuel:int) (t:term) : ML (list string) =
    its arguments are invisible to the target and are dropped, which is what an
    external type with a fixed C spelling wants and what every existing one
    relies on. *)
-(* Section 85's rule 4d: the binders that an external *template* needs to be
-   known, computed the same way and for the same reason as rule 4c.
+(* Section 138.  The names a declaration's *signature* writes into a
+   template-id: the free names of every argument, at a position the target
+   spelling mentions, of an application of an external template that occurs
+   syntactically in [ts].
 
-   A template's non-type argument is written into a template-id, so it has to
-   be a constant expression, and [template_arg] says so with error 390 when it
-   is not.  But nothing was making it one.  [@@@monomorphize] on the binder
-   would, and rule 4b ends that treadmill for a type-carrying binder; a size
-   index consumed by a template is the same situation and had no rule.
+   This used to be rule 4d (section 85), which made those names a
+   monomorphization demand on every definition, and which unfolded type
+   abbreviations to find applications hidden behind them (section 88).  That
+   scan ran on every definition of every program, and on EverParse --- which
+   declares no template at all --- it was most of the extraction time.  A
+   template index is now monomorphized only when the author says so, with
+   [@@@monomorphize] on the binder, and rule 5 carries that to the callers as
+   for any other [Mono] binder.
 
-   The demand is over-approximated in the two ways rule 4c is, and the
-   trade-off is the same -- a demand met by a binder that did not need it
-   costs a specialization, one that is missed costs the extraction:
-
-   - the free names of the argument are demanded, since they are exactly what
-     stops it from reducing.
-
-   Only the positions the target string *mentions* are demanded, though.  An
-   argument no placeholder names is not written into the template-id, so
-   nothing requires it to be a constant, and demanding it anyway trades error
-   390 for error 364 -- specializing on a runtime value is not a fix.
-
-   The scan covers the definition's binder sorts and its body, and the body
-   matters more than it looks: the application is very often nowhere in the
-   term the author wrote.  [let f = mk tm in ...] mentions [tm] under [mk],
-   not under [frag], and it is the *type* [frag tm] recorded on the let that
-   the extractor will later meet.  [Visit.visit_term] descends into [lbtyp]
-   and into binder sorts, which is what makes those visible here. *)
+   What remains is the one question that still needs the answer: whether a
+   [Mono] value binder of an *external* is exempt from error 376 because the
+   signature substitutes it into a template-id (section 85.3).  That is asked
+   of one signature, so the scan is syntactic: an application hidden behind an
+   abbreviation in an external's own signature is not seen, and the binder
+   gets 376. *)
 and template_index_names (st:state) (ts:list term) : ML (list bv) =
-  fst (template_index_scan st ts)
-
-(* Section 89.  The same scan, and additionally a description of every
-   template application it recognised.  Nothing in the classification wants
-   that; error 390 does.  When a template index is still a runtime value, the
-   only two explanations are that the scan never saw the application -- so no
-   demand was made -- or that it saw it, demanded the parameter, and the
-   value came in non-constant from the caller anyway.  Those call for
-   opposite fixes, and the reader cannot tell them apart from the outside.
-   Four reductions of a reported 390 failed to reproduce it precisely because
-   the report could not say which of the two it was. *)
-and template_index_scan (st:state) (ts:list term) : ML (list bv & list string) =
   let acc : ref (list bv) = mk_ref [] in
-  let seen : ref (list string) = mk_ref [] in
-  (* The fuel below bounds the *depth* of the unfold-and-rescan, not the
-     work: one abbreviation reached by two paths is unfolded and rescanned
-     twice, its own sub-abbreviations four times, and at fuel 10 that is an
-     exponential in disguise.  EverParse's ASN.1 interpreter -- whose types
-     are layered parser abbreviations several deep -- spent twenty-two
-     seconds per definition here and never finished a module.
-
-     The set is keyed by the term, which is the key the fuel comment rules
-     *in*: an abbreviation applied to different arguments is a different
-     term and is scanned again, while the same application reached twice is
-     scanned once.  Nothing is lost -- a second scan of an identical term
-     contributes exactly what the first one did -- and it is the entire
-     difference between exponential and linear.
-
-     The key is deeply compressed: term equality is syntactic, and the
-     normalizer leaves delayed substitutions behind that differ between two
-     results of the same reduction. *)
-  let scanned : ref (Hash.term_map unit) = mk_ref (Hash.term_map_empty #unit) in
-  let already (t:term) : ML bool =
-    let t = Visit.visit_term false (fun t -> t) t in
-    if Hash.term_map_mem t !scanned then true
-    else (scanned := Hash.term_map_add t () !scanned; false) in
-  (* Section 88.6.  The set above is consulted on the *reduct*, so it stops a
-     second rescan but not a second normalization: every rescan revisits all
-     the subterms of the reduct, and each type application among them is
-     unfolded again only to find its reduct already scanned.  On EverParse's
-     3d validators that was 63,762 normalizations of 303 distinct terms for
-     one module, and over 90% of its extraction time.
-
-     So the *input* of the unfolding is memoized too, under the same key,
-     with the fuel it was unfolded at: an application already unfolded with
-     at least as much fuel has had everything it can reach scanned, or is
-     being scanned further up, and doing it again contributes nothing.  With
-     less fuel it is unfolded again, so the memo never cuts a chain shorter
-     than the fuel alone would. *)
-  let unfolded : ref (Hash.term_map int) = mk_ref (Hash.term_map_empty #int) in
-  let already_unfolded (fuel:int) (t:term) : ML bool =
-    let t = Visit.visit_term false (fun t -> t) t in
-    match Hash.term_map_lookup t !unfolded with
-    | Some f -> if f >= fuel then true
-                else (unfolded := Hash.term_map_add t fuel !unfolded; false)
-    | None -> unfolded := Hash.term_map_add t fuel !unfolded; false in
-  (* Section 88.  The scan is syntactic, and a type abbreviation is exactly
-     what makes the syntax it is looking for absent.  [fragment] is an
-     [inline_for_extraction] alias for an application of the template, so the
-     term says [array (fragment et FragAcc tm tn tk FragLAcc)] and the head
-     this is trying to recognise never appears in it.  So an fvar that is not
-     itself a template is unfolded and rescanned.
-
-     Two things keep that from being expensive.  It is attempted only on a
-     subterm that is a *type*, so no value application is entered -- a
-     definition body is mostly value applications, and unfolding those would
-     be extraction all over again.  And [UnfoldOnly [l]] unfolds the one name
-     in hand rather than everything under it; a chain through a second
-     abbreviation reaches this case again for that name, which is what the
-     fuel is for.  Fuel rather than a visited-set because a type abbreviation
-     may be applied to different arguments at each level, so the name is not
-     a sound key. *)
-  let rec scan (fuel:int) (t:term) : ML unit =
+  ts |> List.iter (fun t ->
     let _ = Visit.visit_term false (fun t ->
       (match (SS.compress t).n with
        | Tm_app _ ->
          let hd, args = U.head_and_args_full t in
          (match (U.un_uinst (SS.compress hd)).n with
           | Tm_fvar fv ->
-            let l = S.lid_of_fv fv in
-            ensure_lid_available st l;
-            (match extern_template st l with
+            (match extern_template st (S.lid_of_fv fv) with
              | Some ps ->
-               (* Only the positions the target string actually mentions.  An
-                  argument the template does not name is not written into the
-                  template-id, so nothing requires it to be a constant, and
-                  demanding it anyway would specialize on a runtime value --
-                  which is error 364 rather than a fix. *)
                let mentioned (i:int) : ML bool =
                  ps |> List.existsb (fun p -> match p with
                                               | TP_arg j -> j = i
                                               | TP_lit _ -> false) in
                args |> List.iteri (fun i (a, _) ->
                  if mentioned i && not (Mono.is_type_term (tcenv st) a)
-                 then begin
-                   seen := (Ident.string_of_lid l ^ " argument " ^ show i ^
-                            " = " ^ show a) :: !seen;
-                   acc := FlatSet.elems (Free.names a) @ !acc
-                 end)
-             | None ->
-               (* [is_ln] first, and it is not a cheap habit but a
-                  correctness condition.  [Visit.visit_term] does not open
-                  binders --- its own source says [FIXME: push binder] --- so
-                  a subterm under a lambda in the body carries loose de
-                  Bruijn indices, and normalizing one fails outright with
-                  [Failed to find r, Env is []].  The terms this is given are
-                  opened at the top, so a binder sort and a codomain always
-                  qualify, which is where an abbreviated template index
-                  actually occurs; an occurrence under an inner binder is
-                  simply not reached, which leaves it exactly where it was
-                  before section 88 rather than anywhere worse. *)
-               if fuel > 0 && has_definition st l && FStarC.Syntax.CheckLN.is_ln t &&
-                  Mono.is_type_term (tcenv st) t &&
-                  not (already_unfolded fuel t)
-               then match norm_optional_open st
-                            [TcEnv.AllowUnboundUniverses; TcEnv.EraseUniverses;
-                             TcEnv.Beta; TcEnv.Iota;
-                             TcEnv.UnfoldOnly [l]] t with
-                    | Some t' -> if not (U.term_eq t' t) && not (already t')
-                                 then scan (fuel - 1) t'
-                    | None -> ())
+                 then acc := FlatSet.elems (Free.names a) @ !acc)
+             | None -> ())
           | _ -> ())
        | _ -> ());
       t) t in
-    () in
-  ts |> List.iter (scan 10);
-  (!acc, List.rev !seen)
+    ());
+  !acc
 
-(* The binders rule 4d classifies, and the terms it scans for them.  Split out
-   of {!template_demanded} because error 390 (section 89) has to reproduce
-   exactly this, on a declaration it is given by lid rather than by sigelt: a
-   report about what the scan saw is only worth reading if it is a report
-   about the same scan. *)
-and template_scan_terms (st:state) (t:typ) (def:option term)
-  : ML (binders & list term) =
-  let bs, second =
-    match def with
-    | Some d -> let bs, body, _ = U.abs_formals d in (bs, body)
-    | None ->
-      let bs, comp = Mono.arrow_formals_unfold (tcenv st) t in
-      (bs, U.comp_result comp) in
-  (bs, (bs |> List.map (fun (b:S.binder) -> b.binder_bv.sort)) @ [second])
-
-and template_demanded (st:state) (t:typ) (def:option term) : ML (list int) =
-  (* With a definition the binders are the lambda's, as rule 4c has them, and
-     the second thing to scan is the body.  Without one -- an [assume val],
-     which is how an external function arrives -- they are the arrow's, and
-     the second thing is the codomain.  It has to be the same spine the caller
-     will classify, or the positions this returns name the wrong binders.
-
-     The [assume val] case is not a corner: an external function that returns
-     a template writes its own parameter into the template-id, as in
-     [mk (tm: SZ.t) : ML (frag tm)].  There is no body to demand from, the
-     codomain is the only place [tm] occurs, and unless that parameter is
-     [Mono] the *declaration* cannot be extracted at all -- the caller's
-     specialization does not help, because the callee still has the index as a
-     runtime parameter of its own. *)
-  let bs, ts = template_scan_terms st t def in
-  let names = template_index_names st ts in
-  (* Positions, not names, for the reason rule 4c gives: the caller classifies
-     the binders of the arrow, which are opened separately from the lambda's
-     and so are different [bv]s for the same parameter. *)
-  let demanded =
-    bs |> List.mapi (fun i (b:S.binder) ->
-            if names |> List.existsb (fun v -> bv_eq v b.binder_bv)
-            then [i] else [])
-       |> List.flatten in
-  (* One case where the demand is withheld: an external whose *every* runtime
-     binder it would claim, in front of an impure codomain.  Such a
-     declaration has no parameter left, so it is emitted as an object rather
-     than a call -- [wm::frag<16> f = wm::mk;] -- which is the section 32.5
-     miscompilation, and [Mono.keep_thunk] cannot recover a thunk here because
-     a template index has to be substituted and so cannot also be retained.
-     That gap is the one [keep_thunk]'s comment already records.
-
-     Withholding the demand rather than declining the exemption later is what
-     keeps the *diagnosis* right.  With the demand withheld the index stays a
-     runtime parameter, [ty_of_typ] meets it, and error 390 says what is
-     actually wrong -- the argument does not reduce to a constant -- which is
-     both true and actionable.  Declining later would instead report 376, an
-     error about monomorphizing an external, on a program whose author never
-     asked for that. *)
-  match def with
-  | Some _ -> demanded
-  | None ->
-    let leaves_runtime_param =
-      bs |> List.mapi (fun i (b:S.binder) ->
-              not (List.mem i demanded) &&
-              not (Mono.is_erased_binder (tcenv st) b))
-         |> List.existsb (fun x -> x) in
-    let _, comp = Mono.arrow_formals_unfold (tcenv st) t in
-    if Cons? demanded && not leaves_runtime_param &&
-       not (U.is_pure_or_ghost_comp comp)
-    then [] else demanded
-
-(* Section 89.  Rule 4d, run again on a named declaration, for the report.
-   Returns the parameter names it would demand and the applications it saw.
-   [None] when there is no declaration to scan, which is the lifted-local case
-   and one more thing worth saying out loud rather than guessing at. *)
-and template_scan_report (st:state) (l:Ident.lident)
-  : ML (option (list string & list string & list string)) =
+(* Section 89, as revised by section 138.  The names of a declaration's
+   parameters, in the order {!binder_classes} classifies them, so that error
+   390 can say which of them is [Mono].  [None] when there is no declaration
+   to look at, which is the lifted-local case. *)
+and decl_param_names (st:state) (l:Ident.lident) : ML (option (list string)) =
+  let names (bs:binders) : ML (list string) =
+    bs |> List.map (fun (b:S.binder) -> Ident.string_of_id b.binder_bv.ppname) in
   match TcEnv.lookup_sigelt (tcenv st) l
         |> Option.map (fun se -> fixup_extract_as (fixup_normalize_for_extraction st se)) with
   | Some se ->
-    let tdef =
-      match se.sigel with
-      | Sig_let {lbs=(_, lbs)} ->
-        (match lbs |> List.tryFind (fun lb ->
-                 match lb.lbname with
-                 | Inr fv -> Ident.lid_equals (S.lid_of_fv fv) l
-                 | Inl _ -> false) with
-         | Some lb -> Some (lb.lbtyp, Some lb.lbdef)
-         | None -> None)
-      | Sig_declare_typ {t} -> Some (t, None)
-      | _ -> None in
-    (match tdef with
-     | None -> None
-     | Some (t, def) ->
-       let bs, ts = template_scan_terms st t def in
-       let names, apps = template_index_scan st ts in
-       let params = bs |> List.map (fun (b:S.binder) ->
-                             Ident.string_of_id b.binder_bv.ppname) in
-       Some (params,
-             names |> List.map (fun (v:bv) -> Ident.string_of_id v.ppname),
-             apps))
+    (match se.sigel with
+     | Sig_let {lbs=(_, lbs)} ->
+       (match lbs |> List.tryFind (fun lb ->
+                match lb.lbname with
+                | Inr fv -> Ident.lid_equals (S.lid_of_fv fv) l
+                | Inl _ -> false) with
+        | Some lb -> let bs, _, _ = U.abs_formals lb.lbdef in Some (names bs)
+        | None -> None)
+     | Sig_declare_typ {t} ->
+       Some (names (fst (Mono.arrow_formals_unfold (tcenv st) t)))
+     | _ -> None)
   | None -> None
 
 and extern_template (st:state) (l:Ident.lident) : ML (option (list tmpl_piece)) =
@@ -3343,8 +3152,9 @@ and const_of_arg (st:state) (t:term) : ML (option constant) =
    is positive, which is what makes the fourth case visible rather than
    silently absorbed into the third.
 
-   The scan is run a second time to say all this, which is affordable because
-   this is the error path and the program is about to stop. *)
+   Section 138: the enclosing declaration's parameter is now told apart by its
+   classification, since a template index is [Mono] only when the author
+   marks it so. *)
 and extern_binder_names (st:state) (l:Ident.lident) : ML (list string) =
   match TcEnv.lookup_sigelt (tcenv st) l with
   | Some ({ sigel = Sig_declare_typ {t} }) ->
@@ -3392,35 +3202,27 @@ and template_scan_diagnosis (st:state) (l:Ident.lident) (a:term)
     List.fold_left (fun acc x -> if List.mem x acc then acc else acc @ [x])
                    [] xs in
   let names = String.concat ", " (dedup free) in
-  (* Section 91.  What the scan saw is the most useful line in the message and
-     it does not depend on which case this is, so it is said in all of them.
-     It used to be withheld in exactly the case that turned out to be
-     misclassified, which cost the reporter a rebuild to recover it. *)
-  let scan_line (who:string) (apps:list string) : ML Pprint.document =
-    if Nil? apps
-    then text ("Rule 4d's scan of " ^ who ^ " found no application of an \
-                external template at all, so it had nothing to demand from.")
-    else text ("Rule 4d's scan of " ^ who ^ " found: " ^
-               String.concat "; " (dedup apps) ^ ".") in
   let provenance : list Pprint.document =
     freev |> List.map (fun (v:bv) ->
       text ("  " ^ Ident.string_of_id v.ppname ^ name_provenance st v)) in
   match !st.cur_lid with
   | None ->
     [text ("The index mentions " ^ names ^ ", and it is reached from a \
-           lifted local function, which rule 4d does not classify: only a \
-           top-level declaration's parameters can be demanded.")]
+           lifted local function, which has no declaration to mark: only a \
+           top-level declaration's parameters can be [@@@monomorphize].")]
   | Some cur ->
-    match template_scan_report st cur with
+    match decl_param_names st cur with
     | None -> []
-    | Some (params, demanded, apps) ->
+    | Some params ->
       (* Section 91.  Absence from the enclosing declaration's parameters is
-         not evidence that the *external* has the name.  It used to be read
-         that way, and a declaration with no parameters at all --- a nullary
-         root, which is how Kuiper's entry points are written --- then made
-         every 390 come out as the external's fault by construction.  So the
-         external's own binders are looked up and the membership is
-         positive. *)
+         not evidence that the *external* has the name, so the external's own
+         binders are looked up and the membership is positive. *)
+      let rec mono_in (n:string) (ps:list string) (cs:list bclass) : ML bool =
+        match ps, cs with
+        | p :: ps, c :: cs -> (p = n && Mono? c) || mono_in n ps cs
+        | _ -> false in
+      let cs = binder_classes st cur in
+      let is_mono (n:string) : ML bool = mono_in n params cs in
       let dl = compiled_decl st in
       let ext = match dl with
                 | Some d -> extern_binder_names st d
@@ -3430,15 +3232,14 @@ and template_scan_diagnosis (st:state) (l:Ident.lident) (a:term)
                                                  List.mem n ext) in
       let orphan = free |> List.filter (fun n -> not (List.mem n params) &&
                                                  not (List.mem n ext)) in
-      let missing = owned |> List.filter (fun n -> not (List.mem n demanded)) in
+      let missing = owned |> List.filter (fun n -> not (is_mono n)) in
       if Cons? orphan
       then
-        (* The fourth case, and the one no branch used to describe.  The name
-           belongs to neither declaration, which leaves only one place it can
-           have come from: a definition that was inlined into this one, whose
-           binder survived the inlining as a free variable here.  Rule 4d
-           cannot demand it, because demanding is a property of a
-           declaration's parameters and this is not one. *)
+        (* The name belongs to neither declaration, which leaves only one
+           place it can have come from: a definition that was inlined into
+           this one, whose binder survived the inlining as a free variable
+           here.  It is not a declaration's parameter, so no annotation can
+           reach it. *)
         [text ("The index mentions " ^ String.concat ", " (dedup orphan) ^
                ", which is a parameter of neither " ^
                Ident.string_of_lid cur ^ " nor " ^
@@ -3448,12 +3249,11 @@ and template_scan_diagnosis (st:state) (l:Ident.lident) (a:term)
                 | None -> "any other declaration: nothing else is being \
                            compiled here") ^ ".");
          text "So it came from a definition that was inlined into this one \
-               and whose binder outlived the inlining.  Rule 4d demands \
-               parameters of a declaration, and this is not one of either, \
-               so no demand it could have made would have reached it.";
+               and whose binder outlived the inlining.  Only a parameter of \
+               a declaration can be [@@@monomorphize], and this is not one \
+               of either.";
          text "What Custard knows about the name:"]
         @ provenance
-        @ [scan_line (Ident.string_of_lid cur) apps]
       else if Cons? inext
       then
         [text ("The index mentions " ^ String.concat ", " (dedup inext) ^
@@ -3464,26 +3264,21 @@ and template_scan_diagnosis (st:state) (l:Ident.lident) (a:term)
          text "So the index was never substituted, and the caller's \
                specialization cannot help: an external that writes its own \
                parameter into a template-id has to have that parameter \
-               demanded on its own declaration.";
-         scan_line (Ident.string_of_lid cur) apps]
+               marked [@@@monomorphize] on its own declaration."]
       else if Nil? missing
       then
-        [text ("The index mentions " ^ names ^ ", which rule 4d did demand \
-               as compile-time known in " ^ Ident.string_of_lid cur ^ ".");
-         scan_line (Ident.string_of_lid cur) apps;
+        [text ("The index mentions " ^ names ^ ", which is \
+               [@@@monomorphize] in " ^ Ident.string_of_lid cur ^ ".");
          text "So this declaration is monomorphic in it, and the value that \
                is not constant was supplied by a caller rather than left \
                behind here.  The request chain below is where to look."]
       else
         [text ("The index mentions " ^ String.concat ", " (dedup missing) ^
-               ", which rule 4d did not demand as compile-time known in " ^
+               ", which is a runtime parameter of " ^
                Ident.string_of_lid cur ^ ".");
-         scan_line (Ident.string_of_lid cur) apps;
-         text "Rule 4d demands a parameter when an application of the \
-               template is visible in that declaration's type or body.  A \
-               parameter it did not demand is one whose occurrence the scan \
-               did not recognise, which is a gap in Custard and not \
-               something the program can be rewritten around."]
+         text "Custard does not infer that a template index has to be known \
+               at extraction time: mark the parameter [@@@monomorphize], and \
+               its callers will be specialized on the value they pass."]
 
 and template_arg (st:state) (l:Ident.lident) (i:int) (a:term) : ML cty =
   if Mono.is_type_term (tcenv st) a then ty_of_typ st a
@@ -6107,9 +5902,8 @@ and external_ty (st:state) (l:Ident.lident) (margs:list (int & term))
        for the reason that rule already gives for a type argument: it is
        substituted into the *signature*, so nothing is discarded and the
        realization does learn what it was -- [wm::frag<16>] says 16.  Decided
-       by name rather than by position, because the positions of
-       {!template_demanded} are indexed against
-       [Mono.arrow_formals_unfold]'s spine and these against
+       by name rather than by position, because [cs] is indexed against
+       [Mono.arrow_formals_unfold]'s spine and the names are collected from
        [U.arrow_formals_comp]'s, and the two differ exactly when an
        abbreviation stands in the codomain (section 74). *)
     let tmpl_names = template_index_names st
@@ -7345,7 +7139,7 @@ let erased_definition (st:state) (ty:typ) : ML bool =
    A [Mono] binder is a different matter, and on every backend: it is
    substituted away, one copy per argument a caller supplies, and a root has
    no caller to supply one.  [TmplMono.g_gemm]'s [tm] is written into a C++
-   template-id (rule 4d), so only [dispatch]'s call can emit it; rooted on its
+   template-id ([@@@monomorphize]), so only [dispatch]'s call can emit it; rooted on its
    own it would reach error 390 with [tm] still a runtime parameter.  It used
    to escape only because its result is [unit] and [erased_definition] took it
    for a specification.  Types keep the treatment they had: their binders are
