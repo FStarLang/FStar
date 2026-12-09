@@ -320,12 +320,21 @@ let c_keyword_tbl : HashTable.t string unit =
 
 (* On the path of every name printed, so the common case -- no trailing
    underscore -- costs one byte comparison and one lookup. *)
+(* --custard_c_bool_type, --custard_c_true and --custard_c_false, when they
+   are not the C keywords: a local or field spelled like one of them would
+   shadow the type or the constant, so it is escaped like a keyword.  Set by
+   {!check_bool_options}, which runs before anything is printed. *)
+let bool_spellings : ref (list string) = mk_ref []
+
 let escape_kw (s:string) : ML string =
   let rec strip (t:string) : ML string =
     if BU.ends_with t "_"
     then strip (String.substring t 0 (String.length t - 1))
     else t in
-  if Some? (HashTable.try_find c_keyword_tbl (strip s)) then s ^ "_" else s
+  let k = strip s in
+  if Some? (HashTable.try_find c_keyword_tbl k) ||
+     List.existsb (fun b -> b = k) !bool_spellings
+  then s ^ "_" else s
 
 (* Section 32.4.  [--custard_c_no_prefix] renames a public definition to its
    unqualified identifier.  The map is keyed by {!string_of_name} and is
@@ -1005,10 +1014,20 @@ let mono_advice_for (n:option name) : ML (list string) =
 
 let mono_advice () : ML (list string) = mono_advice_for None
 
+(* The C spelling of [Prims.bool] and of its two constants: [bool], [true]
+   and [false] unless --custard_c_bool_type, --custard_c_true or
+   --custard_c_false say otherwise. *)
+let c_bool_type () : ML string = Options.custard_c_bool_type ()
+let c_bool_lit (b:bool) : ML string =
+  if b then Options.custard_c_true () else Options.custard_c_false ()
+
+let is_prims_bool (n:name) : bool =
+  None? n.spec && n.ns = ["Prims"] && n.id = "bool"
+
 let builtin_type (n:name) : ML (option string) =
   match (if Some? n.spec then "" else String.concat "." (n.ns @ [n.id])) with
   | "Prims.unit" -> Some "custard_unit"
-  | "Prims.bool" -> Some "bool"
+  | "Prims.bool" -> Some (c_bool_type ())
   | "Prims.string" ->
     Some (if Options.custard_cherry () then "cherry_string" else "const char *")
   | "Prims.int" when Options.custard_cherry () -> Some "cherry_int"
@@ -1198,7 +1217,7 @@ and base_ty (t:cty) : ML string =
      the argument is converted to it, so [16ULL] would be noise where the
      consumer wrote, and reads, [16]. *)
   | TConst (CInt (v, b, _)) -> c_int_lit_to_string v b
-  | TConst (CBool b) -> if b then "true" else "false"
+  | TConst (CBool b) -> c_bool_lit b
   | TConst c ->
     E.raise_error0 E.Error_CustardBadTemplateArg [
       text "Custard: this external type is applied to a constant that cannot \
@@ -1463,12 +1482,14 @@ let eq_fn_of (t:cty) : ML (option string) =
 
 let eq_proto (f:string) (d:dtype) : ML string =
   let n = c_name d.dt_name in
-  "static bool " ^ f ^ "(" ^ n ^ " a, " ^ n ^ " b);\n"
+  "static " ^ c_bool_type () ^ " " ^ f ^ "(" ^ n ^ " a, " ^ n ^ " b);\n"
 
 let eq_def (f:string) (d:dtype) : ML string =
   let n = c_name d.dt_name in
   let fn = string_of_name d.dt_name in
-  let hd = "static bool " ^ f ^ "(" ^ n ^ " a, " ^ n ^ " b) {\n" in
+  let hd = "static " ^ c_bool_type () ^ " " ^ f ^ "(" ^ n ^ " a, " ^ n ^ " b) {\n" in
+  let tt = c_bool_lit true in
+  let ff = c_bool_lit false in
   (* Section 44.2 again: [const char *] compares by contents.  [step] names
      the field for a rejection further down (issue 4715). *)
   let cmp (step:string) (a:string) (b:string) (t:cty) : ML string =
@@ -1483,11 +1504,11 @@ let eq_def (f:string) (d:dtype) : ML string =
     " of " ^ fn in
   let all (cn:option name) (pa:string) (pb:string) (fs : list (string & cty)) : ML string =
     match fs with
-    | [] -> "true"
+    | [] -> tt
     | _ -> String.concat " && " (fs |> List.map (fun (g, t) ->
              cmp (field cn g) (pa ^ "." ^ c_var g) (pb ^ "." ^ c_var g) t)) in
   (* Nothing to read: the parameters are named, so they have to be used. *)
-  let trivial = "  (void)a; (void)b;\n  return true;\n}\n" in
+  let trivial = "  (void)a; (void)b;\n  return " ^ tt ^ ";\n}\n" in
   let direct (cn:option name) (fs : list (string & cty)) : ML string =
     if Nil? fs then hd ^ trivial
     else hd ^ "  return " ^ all cn "a" "b" fs ^ ";\n}\n" in
@@ -1500,8 +1521,8 @@ let eq_def (f:string) (d:dtype) : ML string =
     let is_self (t:cty) : ML bool =
       match t with TApp (m, []) -> c_name m = n | _ -> false in
     hd ^ "  for (;;) {\n" ^
-    "    if (a == b) return true;\n" ^
-    "    if (cherry_is_scalar(a) || cherry_is_scalar(b) || a->tag != b->tag) return false;\n" ^
+    "    if (a == b) return " ^ tt ^ ";\n" ^
+    "    if (cherry_is_scalar(a) || cherry_is_scalar(b) || a->tag != b->tag) return " ^ ff ^ ";\n" ^
     "    switch (a->tag) {\n" ^
     String.concat "" (cs |> List.collect (fun (cn, fs) ->
       if Nil? fs then [] else
@@ -1514,21 +1535,21 @@ let eq_def (f:string) (d:dtype) : ML string =
        "        " ^ cell ^ " *x = (" ^ cell ^ " *)a, *y = (" ^ cell ^ " *)b;\n" ^
        (if Nil? others then ""
         else "        if (!(" ^ String.concat " && " (others |> List.map (fun (g, t) ->
-               cmp (field (Some cn) g) ("x->" ^ c_var g) ("y->" ^ c_var g) t)) ^ ")) return false;\n") ^
+               cmp (field (Some cn) g) ("x->" ^ c_var g) ("y->" ^ c_var g) t)) ^ ")) return " ^ ff ^ ";\n") ^
        (match next with
         | f :: _ -> "        a = x->" ^ c_var f ^ "; b = y->" ^ c_var f ^ ";\n        break;\n"
-        | [] -> "        return true;\n") ^
+        | [] -> "        return " ^ tt ^ ";\n") ^
        "      }\n"])) ^
-    "      default: return false;\n    }\n  }\n}\n"
+    "      default: return " ^ ff ^ ";\n    }\n  }\n}\n"
   | TRecord fs -> direct None fs
   | TVariant cs when single_ctor d ->
     let cn, fs = List.hd cs in direct (Some cn) fs
   | TVariant cs ->
-    hd ^ "  if (a.tag != b.tag) return false;\n" ^
+    hd ^ "  if (a.tag != b.tag) return " ^ ff ^ ";\n" ^
     "  switch (a.tag) {\n" ^
     String.concat "" (cs |> List.map (fun (cn, fs) ->
       "    case " ^ c_tag cn ^ ": return " ^
-      (if Nil? fs then "true"
+      (if Nil? fs then tt
        else if arm_flat fs
        then cmp (field (Some cn) (fst (List.hd fs)))
                 ("a.val." ^ arm_name cn) ("b.val." ^ arm_name cn)
@@ -1537,7 +1558,7 @@ let eq_def (f:string) (d:dtype) : ML string =
                 ("b.val." ^ arm_name cn) fs) ^ ";\n")) ^
     (* Every tag is a case, so this is unreachable -- and C still wants a
        [return] on the path that falls out of the switch. *)
-    "  }\n  return true;\n}\n"
+    "  }\n  return " ^ tt ^ ";\n}\n"
   | _ -> hd ^ trivial
 
 (* Drain the queue, which grows while it is drained: a generated comparison
@@ -1886,7 +1907,7 @@ let int_lit (v:int) : ML string =
 let constant (c:constant) : ML string =
   match c with
   | CUnit -> unit_value
-  | CBool b -> if b then "true" else "false"
+  | CBool b -> c_bool_lit b
   | CInt (v, b, Some sw) ->
     (* The cast pins the type: an unsuffixed literal is [int], which would make
        [x + 1] promote and then wrap at the wrong width.  The *suffix* is a
@@ -2310,9 +2331,9 @@ let rec zero_init (designated:bool) (fuel:int) (t:cty) : ML string =
   | TUnit | TInt _ | TFloat Float32 | TFloat Float64 -> "0"
   | TFloat fw -> "CUSTARD_" ^ (if Float16? fw then "F16" else "BF16") ^ "_INIT(0U)"
   | TBuf _ | TRef (_, _) | TArrow _ -> "NULL"
+  | TApp (n, []) when is_prims_bool n -> c_bool_lit false
   | TApp (n, []) when Some? (builtin_type n) ->
     (match builtin_type n with
-     | Some "bool" -> "false"
      | Some s when BU.ends_with s "*" -> "NULL"
      | _ -> "0")
   | TApp (n, []) ->
@@ -3324,7 +3345,7 @@ and c_expr_doc (out:ref c_body) (ind:string) (e:expr) : ML c_expression =
     c_postfix (proj (postfix_text (c_expr_doc out ind e1)) e1.ty f)
   | EDiscrim (e1, cn) ->
     (match find_ctor cn with
-     | Some (d, _) -> c_postfix (if single_ctor d then "true"
+     | Some (d, _) -> c_postfix (if single_ctor d then c_bool_lit true
                       else "(" ^ tag_of (postfix_text (c_expr_doc out ind e1)) d ^ " == " ^ c_tag cn ^ ")")
      | None -> reject ("the constructor " ^ string_of_name cn)
                  ["It belongs to no type declaration in the program."])
@@ -4020,7 +4041,7 @@ and emit (ind:string) (d:dest) (e:expr) : ML c_body =
     let out = mk_ref empty_body in
     let cs = c_expr out ind' c in
     CBlock ((if body_empty !out then ind ^ "while (" ^ unparen cs ^ ") {\n"
-             else ind ^ "while (true) {\n"),
+             else ind ^ "while (" ^ c_bool_lit true ^ ") {\n"),
             (if body_empty !out then empty_body else
              !out ++ CText (ind' ^ "if (" ^ negate cs ^ ") { break; }\n")) ++
             emit ind' D_Ignore body,
@@ -4352,7 +4373,7 @@ and emit_alloc (ind:string) (d:dest) (nm:option string)
   let scalar_elt =
     match elt_of with
     | TInt _ | TFloat _ | TBuf _ | TRef (_, _) -> true
-    | TApp (n, []) -> Some "bool" = builtin_type n
+    | TApp (n, []) -> is_prims_bool n
     | _ -> false in
   let const_len =
     match len.e with
@@ -5394,6 +5415,34 @@ let is_c_identifier (s:string) : ML bool =
      let n = FStar.Char.int_of_char c in
      (n >= 0x41 && n <= 0x5a) || (n >= 0x61 && n <= 0x7a) ||
      (n >= 0x30 && n <= 0x39) || n = 0x5f))
+
+let check_bool_options () : ML unit =
+  let ty = Options.custard_c_bool_type () in
+  let tt = Options.custard_c_true () in
+  let ff = Options.custard_c_false () in
+  let bad (opt:string) (v:string) (why:string) : ML unit =
+    E.raise_error0 E.Fatal_OptionsNotCompatible [
+      text ("--" ^ opt ^ " " ^ v ^ ": " ^ why) ] in
+  if not (is_c_identifier ty) then
+    bad "custard_c_bool_type" ty "the type must be spelled as a C identifier.";
+  let lit (opt:string) (v:string) (num:string) : ML unit =
+    if not (is_c_identifier v || v = num) then
+      bad opt v ("the constant must be spelled as a C identifier, or as " ^ num ^ ".") in
+  lit "custard_c_true" tt "1";
+  lit "custard_c_false" ff "0";
+  if tt = ff then
+    bad "custard_c_true" tt "true and false must be spelled differently.";
+  if ty = tt || ty = ff then
+    bad "custard_c_bool_type" ty "the type and a constant must be spelled differently.";
+  let customized = ty <> "bool" || tt <> "true" || ff <> "false" in
+  if customized && Options.codegen_name () <> "C" then
+    E.raise_error0 E.Fatal_OptionsNotCompatible [
+      text "--custard_c_bool_type, --custard_c_true and --custard_c_false \
+            require --codegen C.";
+      text "They are not implemented for Cherry or the other code generators." ];
+  bool_spellings :=
+    [ty; tt; ff] |> List.filter (fun s ->
+      is_c_identifier s && None? (HashTable.try_find c_keyword_tbl s))
 
 let extern_decl (x:dexternal) : ML (option string) =
   if Some? x.dx_header then None else
@@ -7117,7 +7166,7 @@ let print_program (base:string) (cu:unit_info) (p:program)
       (match ifdef_of_flags x.dx_flags with
        | Some c ->
          if not (match x.dx_ty with
-                 | TApp (n, []) -> Some "bool" = builtin_type n
+                 | TApp (n, []) -> is_prims_bool n
                  | _ -> false) then begin
            current := string_of_name x.dx_name;
            E.raise_error0 E.Error_CustardBadIfDef [
@@ -7228,7 +7277,9 @@ let print_program (base:string) (cu:unit_info) (p:program)
   if Options.custard_cherry () then FStarC.Custard.Prof.timed "c.tail_groups" (fun () -> build_tail_groups p);
 
   (* Only the standard library, and only the parts that are used unavoidably:
-     fixed-width integers, malloc/free/abort, memmove, and bool. *)
+     fixed-width integers, malloc/free/abort, memmove, and bool -- unless
+     --custard_c_bool_type spells booleans otherwise, and then the header
+     that defines that spelling is the program's business. *)
   let banner =
     if Options.custard_no_banner () then ""
     else "/* Generated by F* Custard extraction. Do not edit. */\n" in
@@ -7239,9 +7290,9 @@ let print_program (base:string) (cu:unit_info) (p:program)
      #define " ^ guard ^ "\n\
      \n\
      #include <stdint.h>\n\
-     #include <stdlib.h>\n\
-     #include <stdbool.h>\n\
-     #include <string.h>\n" in
+     #include <stdlib.h>\n" ^
+    (if c_bool_type () = "bool" then "#include <stdbool.h>\n" else "") ^
+    "#include <string.h>\n" in
 
   let includes =
     (* Section 42.2: the linked units' headers, first, since this unit's
@@ -7424,9 +7475,9 @@ let print_program (base:string) (cu:unit_info) (p:program)
   let init_guard =
     match cu.cu_name with
     | None   -> ""
-    | Some _ -> "  static bool custard_initialized = false;\n" ^
+    | Some _ -> "  static " ^ c_bool_type () ^ " custard_initialized = " ^ c_bool_lit false ^ ";\n" ^
                 "  if (custard_initialized) return;\n" ^
-                "  custard_initialized = true;\n" in
+                "  custard_initialized = " ^ c_bool_lit true ^ ";\n" in
   let init_fn = match inits with
                 | [] -> ""
                 | _ -> "void " ^ init_name ^ "(void) {\n" ^

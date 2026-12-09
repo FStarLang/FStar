@@ -18,6 +18,10 @@ module FStarC.Custard.PrintC
 open FStarC.Effect
 open FStarC.Custard.Syntax
 
+(** Validate --custard_c_bool_type, --custard_c_true and --custard_c_false,
+    and reserve their spellings so that no generated local or field shadows
+    them.  Runs before anything is printed. *)
+val check_bool_options : unit -> ML unit
 (** What separate compilation adds (section 42).  Empty in whole-program mode,
     which is [no_unit]. *)
 type unit_info = {

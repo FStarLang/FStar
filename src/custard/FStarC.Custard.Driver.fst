@@ -428,6 +428,7 @@ let run_phases (deps:Dep.deps) (env:TcEnv.env) : ML unit =
     E.raise_error0 E.Fatal_OptionsNotCompatible [
       text "--custard_line_comments requires --codegen C.";
       text "It is not implemented for Cherry or the other code generators." ];
+  C.check_bool_options ();
   if Options.custard_static_header () then begin
     if Options.codegen_name () <> "C" then
       E.raise_error0 E.Fatal_OptionsNotCompatible [
