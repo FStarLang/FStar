@@ -4094,6 +4094,14 @@ $(CHERRY_DIR)/CherryLiftMatch.chgrep: $(CHERRY_DIR)/CherryLiftMatch.chc
 	$(Q)touch $@
 all: $(CHERRY_DIR)/CherryLiftMatch.chgrep
 
+# Likewise an equality test at exn: under --lax, [e = Stop] compiled to a
+# pointer comparison that a fresh [Stop] never passed.
+REJECT_TESTS += CherryExnEq
+FLAGS_CherryExnEq  = --codegen Cherry
+CODE_CherryExnEq   = 368
+EGREP_CherryExnEq += "an equality test at exn, in CherryExnEq.main"
+EGREP_CherryExnEq += "field e of CherryExnEq.cell"
+
 # Issue 4715.  An equality test that reaches a dyn is refused, naming the
 # fields that lead to it, rather than emitting a C [==] on cherry_any.
 REJECT_TESTS += CherryDynEq
