@@ -494,6 +494,16 @@ let init (deps:Dep.deps) (env:TcEnv.env) : ML state =
   let envr = mk_ref env in
   Builtins.set_float_probe (float_probe_of_env envr);
   Builtins.set_deps deps;
+  let links = Unit.load_links (Options.custard_links ()) in
+  (* Section 13.8.  A specialization a linked unit named is a name this run
+     may not give a different specialization: [spec_suffix]'s numbering only
+     knows the run it is in, and the two would be one F* name, and one C
+     symbol, in the consumer. *)
+  let suffixes = HashTable.create 100 in
+  Unit.link_decl_names links |> List.iter (fun (n:name) ->
+    match n.spec with
+    | Some sp -> HashTable.add suffixes (string_of_name ({ n with spec = None }) ^ "__" ^ sp) true
+    | None -> ());
   {
   deps    = deps;
   env     = envr;
@@ -506,7 +516,7 @@ let init (deps:Dep.deps) (env:TcEnv.env) : ML state =
   ct_marked = HashTable.create 100;
   loaded_mods = HashTable.create 100;
   counts  = HashTable.create 100;
-  suffixes = HashTable.create 100;
+  suffixes = suffixes;
   fuel    = mk_ref (Options.custard_fuel ());
   chain   = mk_ref [];
   lifted  = HashTable.create 20;
@@ -518,7 +528,7 @@ let init (deps:Dep.deps) (env:TcEnv.env) : ML state =
   defbinders = HashTable.create 100;
   lettys  = HashTable.create 100;
   abbrevs = HashTable.create 100;
-  links   = Unit.load_links (Options.custard_links ());
+  links   = links;
   imports = mk_ref [];
   roots   = HashTable.create 20;
   nfe     = HashTable.create 20;
@@ -7789,3 +7799,8 @@ let adopt_type_clones (st:state) (prog:program) : ML program =
           | _ -> [d])
        | None -> [d])
     | _ -> [d])
+
+let link_mono_names (st:state) : ML (list (string & name & list cty & name)) =
+  Unit.link_mono_names st.links
+
+let link_decl_names (st:state) : ML (list name) = Unit.link_decl_names st.links

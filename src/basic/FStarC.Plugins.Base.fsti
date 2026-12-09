@@ -20,4 +20,7 @@ open FStarC.Effect
 
 exception DynlinkError of string
 
+(** The extension of a file [dynlink_loadfile] loads, with the dot. *)
+val plugin_extension : string
+
 val dynlink_loadfile : string -> ML unit

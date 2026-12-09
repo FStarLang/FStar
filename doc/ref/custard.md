@@ -6608,6 +6608,65 @@ In the unit linked against the unit that defines `color`, this extracts to
 The test is `CustardEmbA`/`CustardEmbB`/`CustardEmbTest` in
 `tests/custard/plugin`.
 
+### 13.8 Native plugins for a Cherry compiler
+
+A compiler built with `--codegen Cherry` loads a plugin as a shared object.
+The compiler is extracted as a split unit (`--custard_unit fstarc
+--custard_split`) and linked with `-rdynamic`, so that its symbols are
+visible to code it loads.  The plugin is extracted as a Cherry unit linked
+against that unit's `fstarc.cui`, with `--custard_monomorphize_types true`,
+and compiled with `-fPIC -shared` against `cherry.h` and the unit's header.
+It does not contain a copy of `cherry.c`.
+`FStarC.Plugins.Base.dynlink_loadfile` calls `cherry_dynlink` in
+`cherry.c`, which `dlopen`s the file with `RTLD_GLOBAL` and calls
+`<stem>_init_globals`, where `<stem>` is the file name without its
+extension, spelled as the C printer spells a unit name.  That initializer
+runs the plugin's registrations.  The plugin file extension is `.so`
+(`FStarC.Plugins.Base.plugin_extension`; `.cmxs` for the OCaml build), for
+`--load`, `--load_cmxs`, `--use_native_tactics` and autoloading alike.
+`--codegen Plugin` is not yet rewritten to this extraction under a Cherry
+compiler.
+
+A plugin's extraction and the compiler's are separate runs, so anything one
+run decides only from its own program can disagree with the other run.
+These are the decisions the consumer now takes from the unit instead:
+
+- *Monomorphized type names.*  `Monomorphize` numbers colliding clone names
+  in the order it creates them, so a consumer computing
+  `Prims.list@expr` itself may get `list@expr_1` where the unit has
+  `list@expr`.  A unit records every instantiation it made (`ui_mono`: key,
+  type, arguments, clone name).  A consumer's `Monomorphize.run` is seeded
+  with those records, reuses a recorded name for the same key, and maps a
+  recorded clone name back to the instantiation it stands for.
+- *Names already taken.*  The names of the unit's specializations, both its
+  entries and its foreign bindings, are reserved.  `Extract.spec_suffix`
+  does not hand them out again, and neither does `Monomorphize`.  Within one
+  run, `Monomorphize` now also reserves the specialization names already in
+  the program.  A specialization `Extract` made and a clone `Monomorphize`
+  made share one namespace (`FStarC.Effect.failwith@option_t` may be either),
+  and so they share one C symbol.
+- *Boxing.*  `Cherry.boxed_types` is a whole-program decision.  The unit
+  marks the types it boxed `CherryBoxed` (`Cherry.record_conventions`).  For
+  an imported type, a consumer goes by that flag alone.
+- *Imported constructors.*  An imported type is already monomorphic and laid
+  out.  `Monomorphize` reads the field types of a pattern on one of its
+  constructors from the imported declaration.  A single-constructor type
+  appears there as a record, and a tuple field there is already spread into
+  separate fields.
+- *Linkage.*  In a split Cherry unit, every definition that is not `CInline`
+  or a macro has external linkage.  `Driver.unit_entries` exports all of
+  them (`PrintC.unit_linkable`), not only the public ones, so a plugin calls
+  the compiler's definitions instead of extracting its own copies.  Their
+  prototypes are not in the unit's header, so the consumer declares the ones
+  it uses.
+
+To test, extract the compiler with `--custard_unit fstarc --custard_split`
+and build it with `-rdynamic`.  Then extract and compile the
+`tests/custard/plugin` plugin against that compiler's `fstarc.cui`.
+`CustardPluginTest` verifies with `--load_cmxs` of the `.so` and fails
+without it, and `CustardRuleTest`'s rule fires and its C runs.  CI does not
+run this yet.
+
 ## 14. Migrating an example: DICE
 
 `pulse/share/pulse/examples/dice` is a DICE Protection Environment: about

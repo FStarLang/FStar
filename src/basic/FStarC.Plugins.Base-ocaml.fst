@@ -20,6 +20,8 @@ open FStarC.Effect
 [@@custard_extern "(fun f -> try Dynlink.loadfile f; None with Dynlink.Error e -> Some (Dynlink.error_message e))"]
 private assume val loadfile : string -> ML (option string)
 
+let plugin_extension = ".cmxs"
+
 let dynlink_loadfile fname =
   match loadfile fname with
   | None -> ()

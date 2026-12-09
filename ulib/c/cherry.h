@@ -859,6 +859,8 @@ cherry_string cherry_readdir(cherry_string path);
 bool cherry_same_file(cherry_string a, cherry_string b);
 bool cherry_isatty(uint64_t h);
 cherry_string cherry_uname(void);
+/* Loads a plugin: the error message, or "" on success. */
+cherry_string cherry_dynlink(cherry_string path);
 cherry_string cherry_exec_name(void);
 bool cherry_has_env(cherry_string name);
 cherry_string cherry_getenv(cherry_string name);
