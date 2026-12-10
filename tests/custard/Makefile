@@ -4069,6 +4069,12 @@ CHERRY_TESTS += CherryList CherryTree CherryOpt CherryInt CherryString CherryClo
 # A low budget so that a regression fails in seconds rather than a minute.
 FLAGS_CherryMonoLocalRec = --custard_norm_budget 1000000
 
+# Deep non-tail recursion on the big stack of --custard_cherry_stack_mb,
+# whatever the ulimit.
+CHERRY_TESTS += CherryBigStack
+FLAGS_CherryBigStack = --custard_cherry_stack_mb 1024
+CHERRY_RUN_CherryBigStack = ulimit -s 8192 &&
+
 # Freeing, marking and comparing deep values with a 1 MB stack.
 CHERRY_CFLAGS_CherryDeep = -O2
 CHERRY_RUN_CherryDeep = ulimit -s 1024 &&
