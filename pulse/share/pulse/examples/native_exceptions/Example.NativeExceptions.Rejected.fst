@@ -41,6 +41,7 @@ divergent fn cleanup_continue_escapes ()
   }
 }
 
+// Likewise for break: it targets the loop outside the cleanup.
 [@@expect_failure [228]]
 divergent fn cleanup_break_escapes ()
   raises (fun (_:bool) -> emp)
@@ -318,13 +319,16 @@ fn native_via_abbrev (f:N.thrower)
   f ()
 }
 
+// Helper (accepted): a function defined in this module that may raise.
 fn may_raise ()
   raises (fun (_:int) -> emp)
 {
   raise 0
 }
 
-// Ignoring the result of a raising call does not swallow the exception.
+// Ignoring the result of a raising call does not swallow the exception, for
+// a callee checked in the same module (cf. ignored_exception, which calls
+// into Basic).
 [@@expect_failure [19]]
 fn ignore_raising_result ()
 {

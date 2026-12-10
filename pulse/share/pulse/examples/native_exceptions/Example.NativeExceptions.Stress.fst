@@ -7,12 +7,16 @@ module R = Pulse.Lib.Reference
 module U32 = FStar.UInt32
 module L = Example.NativeExceptions.Boundary
 
-// The driver owns the observation log, outside the Pulse heap. No axiom or
-// discarded permission is needed: tests take an ordinary emp-to-emp callback.
+(* Verified stress scenarios: cleanup crossed by every kind of exit, deep and
+   repeated unwinding, managed payloads, and raising callbacks passed across a
+   separately checked interface (Boundary). *)
+
+// An opaque emp-to-emp stateful callback marking points on each path. Calling
+// it from cleanup makes each defer handler do observable stateful work.
 let observer = tag:U32.t -> stt unit emp (fun _ -> emp)
 
-// Deliberately collides with the carrier's short name. A separately compiled
-// library's exception identity and spelling must not depend on client names.
+// A user exception whose name matches the runtime exception planned for the
+// native lowering. To the checker it is just another exn constructor.
 exception NativeException of string
 
 fn collision ()
@@ -23,6 +27,9 @@ fn collision ()
   raise (NativeException "collision")
 }
 
+// Two nested defers, each freeing a box, crossed by normal completion
+// (mode 0), early return (mode 1), and a raise (mode 2). Every exit must
+// discharge both cleanup obligations.
 fn nested (note:observer) (mode:nat)
   returns result:int
   ensures pure (mode < 2 /\ result == 7)
@@ -37,6 +44,9 @@ fn nested (note:observer) (mode:nat)
   else { raise 9 }
 }
 
+// continue and break inside a try inside a loop cross two defers, one freeing
+// a box. Loop exits from a protected body leave the try without reaching its
+// handler, and must still discharge the crossed cleanup.
 divergent fn loop_exits (note:observer)
   returns result:int
   ensures emp
@@ -65,6 +75,8 @@ divergent fn loop_exits (note:observer)
   !i
 }
 
+// A return from a try's protected body crosses an inner defer and the try
+// itself: it is a normal function exit, not caught by the handler.
 fn return_handled (note:observer)
   returns result:int
   ensures pure (result == 7)
@@ -81,8 +93,8 @@ fn return_handled (note:observer)
   catch { _ -> { 99 } }
 }
 
-// Non-tail recursion: every frame owns a box containing a managed string list.
-// The ascending trace on unwind distinguishes cleanup from call-entry order.
+// Non-tail recursion 257 frames deep; every frame owns a box containing a
+// managed string list, freed by defer as the raise propagates through it.
 divergent fn rec unwind (note:observer) (n:nat{n <= 256}) (seed:string)
   returns result:int
   ensures pure False
@@ -94,6 +106,10 @@ divergent fn rec unwind (note:observer) (n:nat{n <= 256}) (seed:string)
   if (n = 0) { raise 9 } else { unwind note (n - 1) seed }
 }
 
+// A local raising function captures a mutable local and is passed as a
+// callback to the separately checked Boundary.invoke. The local's ownership
+// returns through the raises contracts; an unrelated local is framed around
+// the call on both exits.
 fn captured (value:L.payload)
   returns ok:bool
   ensures emp
@@ -122,6 +138,9 @@ fn captured (value:L.payload)
    got.L.values = value.L.values)
 }
 
+// 1000 loop iterations, each raising a record payload through
+// Boundary.deliver, with per-iteration cleanup, and catching it; the loop
+// invariant is re-established after every catch.
 divergent fn repeated (note:observer) (value:L.payload)
   returns ok:bool
   ensures emp
@@ -150,8 +169,9 @@ divergent fn repeated (note:observer) (value:L.payload)
   !good
 }
 
-// Driver assertions check both this result and an independently specified
-// trace. Neither oracle is erased with the proof annotations.
+// Runs every scenario above, catching each expected exception. The boolean
+// result compares their outcomes with expected values; it is computed, not
+// specified.
 divergent fn test (note:observer)
   returns ok:bool
   ensures emp

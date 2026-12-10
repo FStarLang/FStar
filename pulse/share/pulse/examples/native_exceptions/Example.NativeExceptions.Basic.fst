@@ -19,6 +19,20 @@ divergent fn raise_code (code:nat)
   raise code
 }
 
+// A function that is semantically guaranteed to not raise
+// need not be marked as raising
+fn no_raise (b:bool)
+requires pure b
+ensures emp
+{
+  if b {
+    ()
+  }
+  else {
+    raise 1
+  }
+}
+
 // The call is automatically split into normal and exceptional continuations.
 // Only payload 1 is possible, so the implicit unmatched branch is unreachable.
 divergent fn catch_code ()
@@ -284,6 +298,8 @@ fn raw_raise (code:nat)
   O.Raised #nat #int code
 }
 
+// Calling raw_raise inside a raises function yields its outcome as a value to
+// match on; its Raised result does not propagate to this function's exit.
 fn raw_outcome ()
   returns x:int
   ensures pure (x == 9)
@@ -501,6 +517,9 @@ fn exn_later_extension (r:ref int)
   }
 }
 
+// A raise must transfer everything it owns to the destination. Here s |-> 1
+// is in the context at the raise but not in the try's raises contract, so it
+// would be stranded in the abandoned continuation; this is rejected.
 [@@expect_failure [228]] //frame capture
 //- Leftover resources: R.pts_to s 1
 //- Did you forget to free these resources?
@@ -525,6 +544,8 @@ ensures s |-> 2
   }
 }
 
+// The accepted counterpart: the raises contract carries s |-> 1 to the
+// handler, which then owns it. The write after the raise is unreachable.
 fn test_frame_capture_ok (r s:ref int)
 requires r |-> 0
 requires s |-> 1
@@ -564,6 +585,9 @@ fn raw_outcome_as_data
 // A type abbreviation for stt_raises still denotes a raising computation.
 let thrower = unit -> O.stt_raises int unit emp (fun _ -> emp) (fun _ -> emp)
 
+// A call through the abbreviation is split into two exits, so the try's
+// handler catches f's exception. Rejected.native_via_abbrev is the negative
+// counterpart, with no handler.
 fn call_thrower (f:thrower)
 {
   try
@@ -574,4 +598,44 @@ fn call_thrower (f:thrower)
   catch {
     _ -> { () }
   }
+}
+
+// A literal catch clause handles 1; the implicit forwarding branch sends the
+// other payload to the function's raises clause, knowing it is not 1. The
+// accepted counterpart of Rejected.partial_literal_catch.
+fn test_partial_catch_1 (b:bool)
+ensures emp
+raises (fun (x:int) -> pure (x == 2))
+{
+  try
+    raises (fun (x:int) -> pure (x == 1 \/ x == 2))
+  {
+    if b { raise 1 } else { raise 2 }
+  }
+  catch {
+    1 -> { () }
+  }
+}
+
+// The inner handler catches 1; the payload 2 is forwarded implicitly to the
+// lexically enclosing try, which catches it, so the function needs no raises
+// clause. Cf. exn_nested, where the inner try is in a called function.
+fn test_nested_partial_catch_2 (b:bool)
+ensures emp
+{
+  try
+   raises (fun (x:int) -> pure (x == 2))
+   {
+      try
+        raises (fun (x:int) -> pure (x == 1 \/ x == 2))
+      {
+        if b { raise 1 } else { raise 2 }
+      }
+      catch {
+        1 -> { () }
+      }
+   }
+   catch {
+    2 -> { () }
+   }
 }

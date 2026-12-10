@@ -14,6 +14,8 @@ module O = Pulse.Lib.Outcome
 assume val ext_raiser
   : unit -> O.stt_raises bool bool emp (fun x -> pure x) (fun _ -> pure False)
 
+// A direct call; the exceptional branch is unreachable, so this function has
+// no exception node of its own.
 fn calls_ext ()
   returns x:bool
   ensures pure x
@@ -28,6 +30,7 @@ fn ignores_ext ()
   ()
 }
 
+// A raising callback parameter, called without a handler.
 fn takes_raiser
   (f: unit -> O.stt_raises bool bool emp (fun x -> pure x) (fun _ -> pure False))
   returns x:bool
@@ -36,6 +39,7 @@ fn takes_raiser
   f ()
 }
 
+// A raising function (itself marked extraction_error), used as data below.
 fn raiser ()
   returns x:bool
   ensures pure x
@@ -44,6 +48,7 @@ fn raiser ()
   raise false
 }
 
+// An ordinary higher-order function, not specific to exceptions.
 fn apply (#t:Type0) (#post:t -> slprop) (f: fn (_:unit) returns x:t ensures post x)
   returns x:t
   ensures post x

@@ -37,7 +37,8 @@ The following paths are relative to the repository root.
 | Exception checking | [`Pulse.Checker.Exceptions.fst`](../../pulse/src/checker/Pulse.Checker.Exceptions.fst): `posts`, `check_scope`, `check_raise`, `unwrap`, `check_try` |
 | Function bodies | [`Pulse.Checker.Abs.fst`](../../pulse/src/checker/Pulse.Checker.Abs.fst): `preproc_ascription`, `check_abs_core` |
 | Stateful call integration | [`Pulse.Checker.ST.fst`](../../pulse/src/checker/Pulse.Checker.ST.fst): `check` |
-| Comp types to F* types and back | [`Pulse.Elaborate.Pure.fst`](../../pulse/src/checker/Pulse.Elaborate.Pure.fst): `elab_comp`; [`Pulse.Readback.fst`](../../pulse/src/checker/Pulse.Readback.fst): `readback_comp` |
+| Comp types to F* types and back | [`Pulse.Elaborate.Pure.fst`](../../pulse/src/checker/Pulse.Elaborate.Pure.fst): `elab_comp`; [`Pulse.Readback.fst`](../../pulse/src/checker/Pulse.Readback.fst): `readback_comp`; [`Pulse.Typing.fst`](../../pulse/src/checker/Pulse.Typing.fst): `exn_comp_as_st` |
+| Other consumers of exception comp types | [`Pulse.Main.fst`](../../pulse/src/checker/Pulse.Main.fst): `check_fndecl`; [`Pulse.Recursion.fst`](../../pulse/src/checker/Pulse.Recursion.fst): `add_knot`; [`Pulse.Checker.ImpureSpec.fst`](../../pulse/src/checker/Pulse.Checker.ImpureSpec.fst): `symb_eval_stateful_app`; [`Pulse.Checker.Base.fst`](../../pulse/src/checker/Pulse.Checker.Base.fst): `is_stateful_arrow` |
 | Dispatch and payload evaluation | [`Pulse.Checker.fst`](../../pulse/src/checker/Pulse.Checker.fst): `maybe_elaborate_stateful_head`, `check` |
 | Lexical exits and cleanup obligations | [`Pulse.Typing.Env.fsti`](../../pulse/src/checker/Pulse.Typing.Env.fsti), [`Pulse.Checker.Goto.fst`](../../pulse/src/checker/Pulse.Checker.Goto.fst), [`Pulse.Checker.Defer.fst`](../../pulse/src/checker/Pulse.Checker.Defer.fst) |
 | Result-type convention (checker ABI) | [`Pulse.Lib.Outcome.fst`](../../pulse/lib/pulse/lib/Pulse.Lib.Outcome.fst) |
@@ -57,12 +58,15 @@ Pulse source
                  + ordinary local/defer/label constructs
                                   |
              extraction_error attribute (no implementation)
+                                  |
+             Custard: refuses extraction_error definitions and
+             any definition meeting a stt_raises/stt_div_raises type
 ```
 
 Source exception AST nodes must disappear during checking. The separate
 checked-native nodes retain runtime control structure only after validating
 the two-exit contracts. Non-native functions retain the existing extraction
-pipeline, including `ElimGoto`.
+pipeline, including `ElimGoto`; see Section 9.
 
 ## 2. Two exits, two dedicated computation types
 
@@ -106,7 +110,15 @@ Outcome.stt_raises exn_ty a p q r
 For `divergent fn`, the computation type is `C_STDiv_Exn` and the F* type is
 `stt_div_raises`. There are no atomic or ghost raising computation types. Raising and divergence are
 independent: a terminating function can raise, and catching an exception does
-not make a potentially divergent computation terminating.
+not make a potentially divergent computation terminating. Accordingly,
+`Recursion.add_knot` treats `C_ST_Exn` like `C_ST` (a recursive raising `fn`
+needs a `decreases` clause) and `C_STDiv_Exn` like `C_STDiv`.
+
+A raising `fn` may also be declared in an interface. `Main.check_fndecl`
+elaborates its type by checking a dummy admitted body, which for an exception
+computation type is checked inside the exception scope against the normal
+contract. Raising functions cannot be called from impure specifications
+(`ImpureSpec.symb_eval_stateful_app` rejects them).
 
 An exceptional postcondition is an **ownership protocol indexed by the
 payload**, not merely an exception set. For example:
@@ -175,8 +187,10 @@ library operations with those names.
 into `C_ST_Exn` (or `C_STDiv_Exn` for `divergent`). The payload type is
 initially unknown and is inferred from the exceptional postcondition when the
 checker elaborates the annotation (`Checker.Abs.preproc_ascription`).
-Duplicate `raises` clauses, ghost/atomic contracts, and `opens` on raising
-contracts are rejected (`check_raises_allowed`).
+Duplicate `raises` clauses are rejected by `parse_annots` (and by the
+grammar's `build_fn_type_term` for higher-order `fn` types), `raises` on
+ghost/atomic contracts by `check_raises_allowed`, and `opens` on a raising
+contract by `desugar_computation_type`, as for any `stt` contract.
 
 Where a contract must become an F* type, as in the grammar's higher-order
 `fn` types and `comp_to_ast_term`, `Sugar.raises_comp_type` builds
@@ -246,6 +260,11 @@ Try blocks also work as binding initializers.
 `Tm_Raise` contains a payload term. `Tm_ExceptionScope` binds no variable in
 its source body: the checker creates its label later. `Tm_Try` binds one
 payload variable in `handler`, but not in `body`, `normal`, or `exceptional`.
+The checked nodes `Tm_NativeRaise { exn_ty; result_ty; arg }` and
+`Tm_NativeScope { exn_ty; result_ty; body }` bind nothing; the main checker
+rejects them as input (they are output only). `Tm_Defer` also gained a
+`result_ty` field, unknown in source, in which `Defer.check` records the
+body's result type.
 
 These conventions are reflected in
 [`Pulse.Syntax.Naming.fsti`](../../pulse/src/checker/Pulse.Syntax.Naming.fsti)
@@ -321,6 +340,20 @@ then closes the branch with `Tm_Unreachable`, a runtime abort. This supports imp
 fallback branches and provably nonraising calls outside exception scopes.
 A reachable unhandled raise is a verification failure, not a runtime escape
 or a silently discarded outcome.
+
+### Why checked native nodes
+
+`Tm_NativeRaise` and `Tm_NativeScope` carry no proof content: a raise is
+checked exactly as `goto L (Raised e)`, and a scope exactly as a forward-jump
+label whose body ends in `Normal x`. The checker could emit
+`Tm_Goto`/`Tm_ForwardJumpLabel` instead. Distinct nodes are kept for
+extraction. Currently they mark the definitions whose extraction is refused
+(Section 9), and keep exception control flow out of `ElimGoto`'s flag-based
+lowering. A follow-on native lowering is to compile `Tm_NativeRaise` to a
+host-language raise and `Tm_NativeScope` to a handler that converts a raise
+targeting it into `Raised` data. Raises never escape their function, because
+every raise targets a scope in the same body (`clear_goto`). Neither node binds
+the label variable: the innermost enclosing `Tm_NativeScope` is the target.
 
 ## 5. Calls, catches, and residual exceptions
 
@@ -541,6 +574,52 @@ share the two-exit contracts and ownership discipline. They are not yet
 connected by a general simulation theorem for native lowering, nor is there
 a full observational-equivalence theorem for arbitrary opaque callbacks.
 
+## 9. Extraction refusal
+
+No backend implements native exceptions yet. Extraction must therefore fail
+with a diagnostic rather than produce code that silently drops an exit. Two
+independent mechanisms enforce this.
+
+**Definitions with native nodes.** `Extract.Main.uses_native_exceptions`
+walks the checked body for `Tm_NativeRaise`/`Tm_NativeScope` (and, defensively,
+the source exception nodes). Every function with a `raises` clause has at
+least a `Tm_NativeScope`, and so does any function containing a `try`. For
+such a body, `Main.check_fndefn` (in `maybe_add_impl`) installs no
+`extract_as` implementation and instead adds the attribute
+
+```fstar
+[@@FStar.ExtractAs.extraction_error "Extraction of Pulse native exceptions is not yet supported."]
+```
+
+built by `Extract.CompilerLib.mk_extraction_error_attr`. This check precedes
+the `pulse.noextract` test, so that debugging option cannot bypass it. The
+attribute is part of the definition, so it survives in checked files. Custard's
+`fixup_extract_as` calls `ExtractAs.check_extraction_error` on every
+definition it extracts, from source or from cache, and raises
+`Fatal_ExtractionUnsupported` with the attribute's message.
+`FStar.ExtractAs.extraction_error` is a general ulib attribute; its message
+must be a string literal.
+
+**Callers without native nodes.** A function that calls a raising function
+whose exceptional branch is provably unreachable (e.g. `raises (fun _ ->
+pure False)`) needs no exception scope: its `Raised` branch is closed with
+`unreachable`, so `uses_native_exceptions` is false. Since `stt_raises` is not
+`extract_as_impure_effect`, Custard would treat such a call as pure and could
+drop it when its result is unused. So `Custard.Effects.refuse_exn_comp`, called
+from `head_is_impure_marker` and `impure_effect_result`, raises the same error
+whenever extraction meets a type whose head carries
+`Pulse.Lib.Outcome.exn_comp_head`. This covers callers, parameters with a
+raising `fn` type, and raising functions passed as data. A function whose type
+is spelled as the unfolding, `stt (outcome exn a) ...`, still extracts as
+ordinary outcome data.
+
+**Phase guards.** `ElimGoto.conditionalize`/`elim_gotos` and the extraction
+passes in `Extract.Main` (`simplify_st_term`, `erase_ghost_subterms`,
+`extract_dv`) fail with an internal error on any exception node. They should be
+unreachable given the refusal above; they prevent a future change from
+silently lowering native control flow through the flag-based goto
+elimination.
+
 ## 10. Regression scenarios and maintenance checklist
 
 The primary native suites are
@@ -555,21 +634,12 @@ libraries.
 paths, deep unwinding, and repeated exceptions.
 `Boundary.fsti`/`.fst` exercise a separately checked polymorphic native
 interface and callbacks capturing managed payloads and owned state.
+`NoExtract` and `Callers` exist for the extraction-refusal checks below.
 
-| Invariant | Representative definitions |
-| --- | --- |
-| Precise normal and exceptional facts; call splitting | `maybe_value`, `increment_result`, `known_normal`; rejection: `ignored_exception` |
-| Partial handling and outward re-raising | `partial`, `reraised`, `translate`; rejections: `unmatched`, `unhandled_reraise` |
-| Ownership survives an abort | `framed_call`; rejections: `lost_frame`, `reraise_abandons_resource`, `return_abandons_frame` |
-| Scope-sensitive local reclamation | `update_and_raise`, `handler_inside_scope`; rejection: `escaped_local_permission` |
-| Cleanup may handle locally but not escape | `deferred_free`, `cleanup_handles_locally`, `cleanup_local_loop`; rejections: `escaping_cleanup`, `cleanup_call_escapes`, `cleanup_return_abandons_exception` |
-| Function boundaries and higher-order contracts | `invoke`, `locally_defined`, `countdown`; rejection: `captured_exception_exit` |
-| Outcome data is not automatically a control effect | `raw_raise`, `raw_outcome` |
-| Raising is not divergence or a ghost effect | `maybe_value`; rejections: `catch_is_not_termination`, `ghost_raise`, `atomic_raise`, `ghost_try`, `atomic_try`, `raise_in_invariant` |
-| Native calls through F* arrow types | rejection: `native_via_fstar_arrow` |
-| Innermost destination and payload typing | rejections: `innermost_destination_wins`, `payload_refinement`, `partial_literal_catch`, `large_payload` |
-| Stateful payloads, loops, and ordinary return | `raise_read`, `loop_exit`, `skipped_write`, `early_return` |
-| Open exception identity and residual forwarding | `exn_nested`, `exn_reraised`, `exn_later_extension`; rejection: `exn_known_cases_are_not_exhaustive` |
+Each definition in these files is preceded by a comment stating the property
+it tests; accepted definitions are positive tests, and each `expect_failure`
+declaration in `Rejected` (and `Basic.test_frame_capture`) names the invariant
+whose violation it must be rejected for.
 
 The rejected suite uses `expect_failure`; its declarations must fail at the
 intended proof/checking boundary, not merely fail later during extraction.
