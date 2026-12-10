@@ -59,6 +59,8 @@ val print_uint32_dec_pad : FStar.UInt32.t -> ML unit
 val print_uint64_dec_pad : FStar.UInt64.t -> ML unit
 
 val print_any : 'a -> ML unit
+(* Lines read from input are decoded as UTF-8; an ill-formed sequence is
+   replaced by U+FFFD *)
 val input_line : unit -> ML string
 val input_int : unit -> ML int
 val input_float : unit -> ML FStar.Float64.float64
