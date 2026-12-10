@@ -48,8 +48,10 @@ noeq type slprop_view =
   // The [is_unreachable] slprop (Tm_IsUnreachable): a context holding it can
   // never be reached at runtime, so it entails any slprop. It is the
   // postcondition of every goto (return/break/continue, Pulse.Checker.Goto),
-  // of [unreachable ()] and [admit], and of forward jump labels. A syntactic
-  // [pure False] in the context is also turned into it (see below).
+  // of [unreachable ()] and [admit], and of forward jump labels. It is
+  // recognized by name only: although [is_unreachable] is defined as
+  // [pure False], a literal [pure False] is just an ordinary pure fact.
+  // Specifications describing impossible exits should use [is_unreachable].
   //
   // How the prover treats it:
   //  - Ex falso in the context. If the context contains IsUnreachable, then
@@ -59,11 +61,6 @@ noeq type slprop_view =
   //    [unreachable_elim], a ghost Tm_Unreachable step from [is_unreachable]
   //    to the goals plus frame. Spatial goals such as [r |-> 1] are therefore
   //    provable after a call to [unreachable ()].
-  //  - [pure False]. [elim_pure_step] does not just move [squash False] into
-  //    the environment; it also reintroduces IsUnreachable. That way, pure
-  //    obligations (via the F* hypothesis) and spatial goals (via the rule
-  //    above) can both be discharged. The test is syntactic, on the term
-  //    [False], so [pure (1 == 2)] gets no such treatment.
   //  - Leftover resources. [check_remaining] does not report leftover
   //    resources when IsUnreachable remains in the context, both at ordinary
   //    postconditions and at exact goto transfers.
@@ -665,27 +662,6 @@ let elim_pure_step (g: env) (ctxt: slprop_view) :
     let x = ppname_default, fresh g in
     let ty = mk_squash p in
     let g' = push_binding g (snd x) (fst x) ty in
-    // An impossible context (e.g. a pure False exit protocol) must support BOTH
-    // kinds of ex-falso: the squash False binding discharges pure typing
-    // obligations, while IsUnreachable lets the spatial prover discharge
-    // arbitrary ownership goals. Merely moving False into g' would leave the
-    // resource matcher unable to establish a destination's pts_to assertions.
-    // Conversely, keeping only the marker would lose the pure hypothesis.
-    //
-    // Preserve the marker by eliminating pure False into g' and reintroducing
-    // it under the same frame; elab_slprops identifies it with IsUnreachable.
-    // The test here is syntactic False, not a satisfiability test on a slprop.
-    if eq_tm p tm_l_false then
-      Some (| g', [IsUnreachable], [], [], fun g'' ->
-        let pv = check_prop_validity g' p in
-        (fun frame ->
-          let f = elab_slprops frame in
-          k_elab_equiv
-            (elab_slprops (frame @ [ctxt]))
-            (elab_slprops (frame @ [IsUnreachable]))
-            (k_elab_trans (elim_pure g f p x g') (intro_pure g' f p pv))),
-        cont_elab_refl _ _ _ <: T.Tac _ |)
-    else
     Some (| g', [], [], [], fun g'' ->
       (fun frame ->
 

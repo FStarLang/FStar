@@ -13,7 +13,7 @@ type outcome (exn a:Type0) =
   | Raised : payload:exn -> outcome exn a
 
 // The two exits transfer different resources. In particular, an impossible
-// exceptional exit is pure False, not emp.
+// exceptional exit is is_unreachable, not emp.
 [@@pulse_unfold]
 let exit_post (#exn #a:Type0) (q:a -> slprop) (r:exn -> slprop)
   (v:outcome exn a) : slprop =
