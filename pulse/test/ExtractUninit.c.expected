@@ -11,9 +11,7 @@ uint32_t ExtractUninit_uninit_array(void) {
   uint32_t arr[5];
   arr[1] = 2;
   arr[3] = 4;
-  uint32_t __anf1 = arr[1];
-  uint32_t __anf0 = arr[3];
-  return (__anf1 + __anf0);
+  return (arr[1] + arr[3]);
 }
 
 
