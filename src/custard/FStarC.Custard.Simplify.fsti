@@ -33,14 +33,6 @@ open FStarC.Custard.Syntax
     that pass drops arguments and so has to move effects. *)
 val anf : program -> ML program
 
-(** [mk_if x c a b] is [if c then a else b], reusing [x]'s type and range --
-    or, when both arms are [()], only the effect of [c].  [unit_match x sc brs]
-    is the same collapse for a [match]: [Some] of the scrutinee's effect when
-    every arm is [()] and every guard can be dropped.  The backends use them
-    on terms they rewrite after {!run}. *)
-val mk_if : expr -> expr -> expr -> expr -> ML expr
-val unit_match : expr -> expr -> list branch -> ML (option expr)
-
 (** Every name a declaration mentions, in its signature and in its body, as
     [string_of_name] keys.  This is what dead-code elimination walks, and what
     section 12.9's splitter walks to decide which file a declaration can go

@@ -552,6 +552,11 @@ let keeps_unused_named_lets () : ML bool =
   | "KrmlC" | "KrmlRust" -> true
   | _ -> false
 
+let gc_target () : ML bool =
+  match Options.codegen_name () with
+  | "OCaml" | "FSharp" -> true
+  | _ -> false
+
 let is_programmer_name (v:string) : ML bool =
   let b = base_name v in
   not (b = "" || b = "_" || (String.length b >= 4 && String.substring b 0 4 = "uu__"))
@@ -587,18 +592,99 @@ let mk_if (x:expr) (c:expr) (a:expr) (b:expr) : ML expr =
   if is_unit_const a && is_unit_const b then only_effect x c
   else { x with e = EIf (c, a, b) }
 
-let all_unit_branches (brs:list branch) : ML bool =
-  Cons? brs &&
-  brs |> List.for_all (fun (_, g, b) ->
-    is_unit_const b && (match g with None -> true | Some g -> is_droppable g))
+let unit_branch (br:branch) : ML bool =
+  let _, g, b = br in
+  is_unit_const b && (match g with None -> true | Some g -> is_droppable g)
 
-let unit_match (x:expr) (sc:expr) (brs:list branch) : ML (option expr) =
-  if all_unit_branches brs then Some (only_effect x sc) else None
+let all_unit_branches (brs:list branch) : ML bool =
+  Cons? brs && List.for_all unit_branch brs
+
+(* The arms at the end of a match that do nothing run for whatever values the
+   arms before them did not take, so one wildcard arm says the same.  Only a
+   run of two or more is merged: [| B -> ()] is clearer than [| _ -> ()].  A
+   backend that can leave a match without a default arm -- C's [if] chain --
+   drops the one that is left (see [PrintC.emit_match]). *)
+let merge_unit_tail (brs:list branch) : ML (list branch) =
+  let rec split (acc:list branch) (rbs:list branch) : ML (list branch & list branch) =
+    match rbs with
+    | br :: rest when unit_branch br -> split (br :: acc) rest
+    | _ -> (rbs, acc) in
+  let rrest, tail = split [] (List.rev brs) in
+  match tail with
+  | (_, _, b) :: _ :: _ -> List.rev rrest @ [(PWild, None, b)]
+  | _ -> brs
+
+(* Section 19.8.  A cell that is written and never read.  Pulse's loop measure
+   is one: [fn while] carries a decreasing value the checker needs and the
+   program does not, so it arrives as a [let mut] whose type has erased to
+   [custard_unit] and whose writes assign a constant.  Pulse's [goto]
+   elimination leaves another, a flag for a label nothing jumps back to.  C
+   says -Wunused-but-set-variable, Rust says unused_assignments, and both are
+   right.
+
+   [cell_dead] is the side condition, and it has to be stricter than "never
+   read".  Every occurrence of the name must be the cell operand of a write,
+   which rules out the two ways a cell can be used without being read: an
+   address taken and passed somewhere, and a read the surrounding term does
+   something else with.  The written values must be droppable as well, since
+   dropping the write drops them, and the index must be too.  A binder that
+   reuses the name makes the answer [false]: [drop_writes] does not track
+   scope, and a write to the inner variable is not ours to drop.
+
+   This used to be done while printing C, after this pass.  An arm whose only
+   effect was such a write then became [()] too late for [simpl] to remove
+   the conditional around it. *)
+let rec pat_binds (x:string) (p:pat) : ML bool =
+  match p with
+  | PVar v -> v = x
+  | PWild | PConst _ -> false
+  | PCtor (_, ps) | PTuple ps | POr ps -> List.existsb (pat_binds x) ps
+  | PRecord (_, fs) -> List.existsb (fun (_, p) -> pat_binds x p) fs
+
+let rec cell_dead (x:string) (e:expr) : ML bool =
+  match e.e with
+  | EVar y -> y <> x
+  | EOp ({ po_op = BufWrite }, [{ e = EVar y }; i; v]) when y = x ->
+    is_droppable i && is_droppable v && cell_dead x i && cell_dead x v
+  | ELet (y, _, a, b) -> cell_dead x a && y <> x && cell_dead x b
+  | EFun (bs, b) -> not (List.existsb (fun (b:binder) -> b.b_name = x) bs) && cell_dead x b
+  | EMatch (sc, brs) -> cell_dead x sc && List.for_all (cell_dead_branch x) brs
+  | ETry (a, brs) -> cell_dead x a && List.for_all (cell_dead_branch x) brs
+  | _ -> for_all_children (cell_dead x) e
+
+and cell_dead_branch (x:string) (br:branch) : ML bool =
+  let p, g, b = br in
+  not (pat_binds x p) &&
+  (match g with Some g -> cell_dead x g | None -> true) && cell_dead x b
+
+(* The writes [cell_dead] licensed, replaced by the unit they evaluate to. *)
+let rec drop_writes (x:string) (e:expr) : ML expr =
+  match e.e with
+  | EOp ({ po_op = BufWrite }, [{ e = EVar y }; _; _]) when y = x -> { e with e = EConst CUnit }
+  | _ -> map_children (drop_writes x) e
+
+let dead_cell (x:string) (e1:expr) (e2:expr) : ML bool =
+  match e1.e with
+  | EOp ({ po_op = BufCreate LStack }, [init; { e = EConst (CInt (1, _, _)) }]) ->
+    is_droppable init && cell_dead x e2
+  | _ -> false
+
+(* A garbage-collected target never frees an allocation, so one nothing uses
+   can be deleted like any other value -- provided computing its size and
+   fill can be. *)
+let droppable (e:expr) : ML bool =
+  is_droppable e ||
+  (gc_target () &&
+   (match e.e with
+    | EOp ({ po_op = BufCreate _ }, args) -> List.for_all is_droppable args
+    | _ -> false))
 
 let rec simpl (x:expr) : ML expr =
   match x.e with
   | ELet (v, ty, e1, e2) ->
     let e2 = simpl e2 in
+    (* After [e2] is simplified: deleting a read can leave a cell write-only. *)
+    if dead_cell v e1 e2 then simpl (drop_writes v e2) else
     let used = occurs v e2 in
     let keep = used || (keeps_unused_named_lets () && is_programmer_name v) in
     let e1 = simpl (if keep then e1 else discard_value e1) in
@@ -635,7 +721,7 @@ let rec simpl (x:expr) : ML expr =
        and its position.  Section 99: the question here is deletion and not
        motion, so the test is [is_droppable] and not [is_pure] -- a read whose
        value nothing wants goes, rather than becoming a [(void)] of itself. *)
-    else if is_droppable e1 then e2
+    else if droppable e1 then e2
     (* karamel keeps an unused binding the programmer named, as a variable
        marked unused, and turns one it may inline -- a [uu__] name -- into a
        discarded expression; an [ESeq] would lose the name and so the
@@ -650,7 +736,7 @@ let rec simpl (x:expr) : ML expr =
     float_lets x e1 (fun e1 ->
       (* Section 99.  The same question, and the same answer: a sequenced term
          is there for its effect, and a read has none worth a statement. *)
-      if is_droppable e1 then e2 else { x with e = ESeq (e1, e2) })
+      if droppable e1 then e2 else { x with e = ESeq (e1, e2) })
 
   | EMatch (s, brs) ->
     let s = simpl s in
@@ -661,7 +747,7 @@ let rec simpl (x:expr) : ML expr =
      | None ->
     match as_if brs with
      | Some (t, f) -> mk_if x s t f
-     | None -> { x with e = EMatch (s, brs) })
+     | None -> { x with e = EMatch (s, merge_unit_tail brs) })
   | EIf (c, a, b) -> mk_if x (simpl c) (simpl a) (simpl b)
   | ECtor (n, es) ->
     let r = { x with e = ECtor (n, es |> List.map simpl) } in
@@ -706,6 +792,10 @@ let rec simpl (x:expr) : ML expr =
      | ECtor (m, []), ECtor (n, []) ->
        { x with e = EConst (CBool ((string_of_name m = string_of_name n) = Eq? o.po_op)) }
      | _ -> { x with e = EOp (o, [a; b]) })
+  (* A garbage-collected target has nothing to free, so it prints a [free] as
+     [()]; deleting it here instead lets the [if] or [match] it was the only
+     effect of collapse as well. *)
+  | EOp ({ po_op = BufFree }, [b]) when gc_target () -> only_effect x (simpl b)
   | _ -> map_children simpl x
 
 and simpl_branch (br:branch) : ML branch =
