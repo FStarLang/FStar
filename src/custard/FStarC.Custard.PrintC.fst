@@ -3018,7 +3018,15 @@ let rec drop_writes (x:string) (e:expr) : ML expr =
     | EDiscrim (a, n) -> EDiscrim (go a, n)
     | ECast (a, t) -> ECast (go a, t)
     | ECoerce (a, t) -> ECoerce (go a, t) in
-  { e with e = e' }
+  (* Dropping a write can leave an arm that does nothing, which Simplify
+     would have removed had it seen it (section 19.8 runs after it). *)
+  match e' with
+  | EIf (a, b, c) -> Simplify.mk_if e a b c
+  | EMatch (sc, brs) ->
+    (match Simplify.unit_match e sc brs with
+     | Some r -> r
+     | None -> { e with e = e' })
+  | _ -> { e with e = e' }
 
 (* A [BufCreate] of exactly one cell: what Pulse emits for [let mut]. *)
 (* Section 94.  The number of cells past which a repeated non-zero fill is

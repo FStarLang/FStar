@@ -592,6 +592,9 @@ let all_unit_branches (brs:list branch) : ML bool =
   brs |> List.for_all (fun (_, g, b) ->
     is_unit_const b && (match g with None -> true | Some g -> is_droppable g))
 
+let unit_match (x:expr) (sc:expr) (brs:list branch) : ML (option expr) =
+  if all_unit_branches brs then Some (only_effect x sc) else None
+
 let rec simpl (x:expr) : ML expr =
   match x.e with
   | ELet (v, ty, e1, e2) ->
