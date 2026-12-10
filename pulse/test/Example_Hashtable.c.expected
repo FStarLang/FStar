@@ -128,13 +128,9 @@ static FStar_Pervasives_Native_tuple2__ht_t_uintsize_data_bool Pulse_Lib_HashTab
       Pulse_Lib_HashTable_Spec_cell__uintsize_data *vcontents = contents;
       Pulse_Lib_HashTable_Type_ht_t__uintsize_data ht1 = (Pulse_Lib_HashTable_Type_ht_t__uintsize_data){ .sz = ht.sz, .hashf = ht.hashf, .contents = vcontents };
       FStar_Pervasives_Native_tuple2__ht_t_uintsize_data_option_uintsize res = Pulse_Lib_HashTable_lookup__t_data(ht1, k);
-      Pulse_Lib_HashTable_Spec_cell__uintsize_data *_ct2;
-      Pulse_Lib_HashTable_Type_ht_t__uintsize_data scrut = res._1;
-      _ct2 = scrut.contents;
-      contents = _ct2;
-      FStar_Pervasives_Native_option__uintsize o = res._2;
-      if (o.tag == FSTAR_PERVASIVES_NATIVE_SOME__UINTSIZE) {
-        contents[o.val.Some] = (Pulse_Lib_HashTable_Spec_cell__uintsize_data){ .tag = PULSE_LIB_HASHTABLE_SPEC_ZOMBIE__UINTSIZE_DATA };
+      contents = res._1.contents;
+      if (res._2.tag == FSTAR_PERVASIVES_NATIVE_SOME__UINTSIZE) {
+        contents[res._2.val.Some] = (Pulse_Lib_HashTable_Spec_cell__uintsize_data){ .tag = PULSE_LIB_HASHTABLE_SPEC_ZOMBIE__UINTSIZE_DATA };
         idx = vidx;
         _break = true;
       }

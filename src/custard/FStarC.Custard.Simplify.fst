@@ -552,6 +552,12 @@ let keeps_unused_named_lets () : ML bool =
   | "KrmlC" | "KrmlRust" -> true
   | _ -> false
 
+(* Section 8.2's realizations are hand-written OCaml (and F#) declarations.
+   C prints every type from its IR declaration, so a realized type is a
+   struct like any other there.  Not Cherry: a match on a dying tuple moves
+   its fields out, where projections would borrow and count them. *)
+let projects_realized () : ML bool = Options.codegen_name () = "C"
+
 let gc_target () : ML bool =
   match Options.codegen_name () with
   | "OCaml" | "FSharp" -> true
@@ -2747,10 +2753,13 @@ let irrefutable (tbl:HashTable.t string ctor_info) (p:pat)
      [match] into an [EProj] here would name a label the realization does not
      have.  A realized type the source wrote as a record is not one of these:
      its realization is an OCaml record, [records] does convert it, and its
-     labels are exactly the source's. *)
+     labels are exactly the source's.  None of this applies on C, which has
+     no realizations: a realized tuple is a struct with fields [_1], [_2], and
+     its one-arm match is a projection like any other (see
+     [projects_realized]). *)
   | PCtor (cn, ps) ->
     (match single_ctor tbl cn with
-     | Some ci when not ci.ci_realized
+     | Some ci when not (ci.ci_realized && not (projects_realized ()))
                  && List.length ps = List.length ci.ci_fields && plain ps ->
        Some (cn, List.zip ci.ci_fields ps)
      | _ -> None)
