@@ -85,7 +85,7 @@ let load_native_tactics () =
     let ml_module_name m = String.concat "_" (List.map Ident.string_of_id (Ident.ids_of_lid m)) in
     let ml_file m = ml_module_name m ^ ".ml" in
     let cmxs_file m =
-        let cmxs = ml_module_name m ^ ".cmxs" in
+        let cmxs = ml_module_name m ^ FStarC.Plugins.Base.plugin_extension in
         match Find.find_file_odir cmxs with
         | Some f -> f
         | None ->
@@ -424,6 +424,10 @@ let go_normal () : ML unit =
         let filenames, dep_graph, fly_deps = 
           if FStarC.Parser.Dep.fly_deps_enabled()
           then (
+            (* Deciding what to check below may build the module map more
+               than once (for [fn] and for its interface's dependences); scan
+               the include directories only once for all of them. *)
+            FStarC.Parser.Dep.with_include_scan_snapshot fun () ->
             //we first check if fn is already has a valid .checked file
             //if so, we disable fly_deps and proceed; this will cause the
             //batch mode tc to load all the checked files. It is important

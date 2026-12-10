@@ -15,9 +15,13 @@ module HST = PulseCore.HoareStateMonad
 open PulseCore.IndirectionTheorySep
 open Pulse.Lib.Loc
 
+(* GHOST actions do not change the concrete state or the budget;
+   ATOMIC actions may change the concrete state, but preserve the budget;
+   BUY actions may additionally consume one unit of budget (used only to buy later credits) *)
 type action_kind =
 | GHOST
 | ATOMIC
+| BUY
 
 let _ACTION 
   (a:Type u#a)
@@ -28,11 +32,12 @@ let _ACTION
   (frame:slprop)
 = HST.st #full_mem a
     (requires fun m0 ->
-        budget m0 >= 0 /\ (ATOMIC? ak ==> budget m0 > 0) /\
+        budget m0 >= 0 /\ (~(GHOST? ak) ==> budget m0 > 0) /\
         inames_ok except m0 /\
         interp (expects `star` frame `star` mem_invariant except m0) m0)
     (ensures fun m0 x m1 ->
         budget m0 - budget m1 <= 1 /\
+        (~(BUY? ak) ==> budget m0 == budget m1) /\
         (GHOST? ak ==> is_ghost_action m0 m1 /\ budget m0 == budget m1) /\
         inames_ok except m1 /\
         interp (provides x `star` frame `star` mem_invariant except m1) m1 )
@@ -63,7 +68,7 @@ val implies_elim (e:inames) (p: slprop) (q:slprop { implies p q })
 : ghost_act unit e p (fun _ -> q)
 
 val buy (e:inames)
-: act unit e emp (fun _ -> later_credit 1)
+: _act_except unit BUY e emp (fun _ -> later_credit 1)
 
 val dup_inv (e:inames) (i:iref) (p:slprop)
 : ghost_act unit e 

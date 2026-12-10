@@ -26,7 +26,8 @@ let rec walk (o:outer) (k:int) : ML int =
 and step (o:outer) (k:int) (s:string) : ML int =
   walk { o with i = { o.i with name = s; a = o.i.a + 1 } } k
 
-let start (o:outer) (k:int) : ML int = walk o k
+(* Not a forwarding wrapper, which would be inlined into [main]. *)
+let start (o:outer) (k:int) : ML int = if k < 0 then 0 else walk o k
 
 let main () : ML unit =
   let o = { i = { a = 1; name = "" }; n = 0; f = (fun x -> x + 2);

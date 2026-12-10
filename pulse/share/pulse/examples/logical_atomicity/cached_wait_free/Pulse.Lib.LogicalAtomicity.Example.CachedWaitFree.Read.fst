@@ -87,11 +87,11 @@ fn backup (#cells:N.arena) (q:Q.big_atomic cells)
   (inner:inames { not (mem_inv inner q.Q.name) }) credits phi
   preserves Q.shared q
   requires update q inner credits phi ** Q.snapshot q old
+  requires later_credit credits
+  requires later_credit 1
   returns p:Q.pointer cells
   ensures post q old phi p
 {
-  later_credit_buy credits;
-  later_credit_buy 1;
   fold resources q old;
   unfold update;
   slprop_equivs ();
@@ -123,6 +123,10 @@ fn read_with (#cells:N.arena) (q:Q.big_atomic cells) pre (phi:Q.pointer cells ->
       (fun p -> Q.shared q ** phi p ** observed q old p)))
   preserves Q.shared q
   requires pre
+  requires later_credit 1
+  requires later_credit 1
+  requires later_credit 1
+  requires later_credit 1
   returns r:(H.value & (Q.pointer cells & nat))
   ensures phi (fst (snd r)) ** sampled q (snd (snd r)) (fst (snd r)) (fst r) **
     pure (fst r == N.value cells (Q.node_of (fst (snd r))))
@@ -154,6 +158,7 @@ fn read_with (#cells:N.arena) (q:Q.big_atomic cells) pre (phi:Q.pointer cells ->
     v
   } else {
     drop_ (Q.snapshot q seen);
+    drop_ (later_credit 1);
     N.value cells (Q.node_of p)
   };
   fold sampled q ver p v;
@@ -164,12 +169,20 @@ fn read' (#cells:N.arena) (q:Q.big_atomic cells)
   (inner:inames { not (mem_inv inner q.Q.name) }) credits phi
   preserves Q.shared q
   requires update q inner credits phi
+  requires later_credit credits
+  requires later_credit 1
+  requires later_credit 1
+  requires later_credit 1
+  requires later_credit 1
+  requires later_credit 1
   returns r:(H.value & (Q.pointer cells & nat))
   ensures phi (fst r) ** sampled q (snd (snd r)) (fst (snd r)) (fst r)
 {
   fn get_backup (old:erased (Q.history cells))
     preserves Q.shared q
     requires Q.snapshot q old ** update q inner credits phi
+    requires later_credit credits
+    requires later_credit 1
     returns p:Q.pointer cells
     ensures phi (N.value cells (Q.node_of p)) ** observed q old p
   {
@@ -178,7 +191,7 @@ fn read' (#cells:N.arena) (q:Q.big_atomic cells)
     p
   };
   slprop_equivs ();
-  let r = read_with q (update q inner credits phi)
+  let r = read_with q (update q inner credits phi ** later_credit credits ** later_credit 1)
     (fun p -> phi (N.value cells (Q.node_of p))) (fun old -> get_backup old);
   rewrite phi (N.value cells (Q.node_of (fst (snd r)))) as phi (fst r);
   r
@@ -188,6 +201,12 @@ fn read (#cells:N.arena) (q:Q.big_atomic cells)
   (inner:inames { not (mem_inv inner q.Q.name) }) credits phi
   preserves Q.shared q
   requires update q inner credits phi
+  requires later_credit credits
+  requires later_credit 1
+  requires later_credit 1
+  requires later_credit 1
+  requires later_credit 1
+  requires later_credit 1
   returns v:H.value
   ensures phi v
 {

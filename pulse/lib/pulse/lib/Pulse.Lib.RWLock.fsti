@@ -107,6 +107,7 @@ fn acquire_writer (#pred : perm -> slprop) {| fractional pred |} (#perm_lock:per
 /// Release writer access
 /// Returns full permission to the lock
 fn release_writer (#pred : perm -> slprop) {| fractional pred |} (#perm_lock:perm) (l : rwlock pred)
+  requires later_credit 1
   preserves is_rwlock l #perm_lock
   requires writer_token l
   requires pred 1.0R
@@ -114,7 +115,9 @@ fn release_writer (#pred : perm -> slprop) {| fractional pred |} (#perm_lock:per
 /// Try to free the lock when it is not acquired
 /// Returns pred 1.0R on success, otherwise returns the lock back
 fn try_free (#pred : perm -> slprop) {| fractional pred |} (l : rwlock pred)
+  requires later_credit 1
   requires is_rwlock l #1.0R
+  requires later_credit 1
   returns b:bool
   ensures cond b (pred 1.0R) (is_rwlock l #1.0R)
 

@@ -73,6 +73,7 @@ fn lock (#a:Type0) (#v:a -> slprop) (#p:perm) (m:mutex a)
   ensures (exists* x. pts_to r x ** v x)
 
 fn unlock (#a:Type0) (#v:a -> slprop) (#p:perm) (m:mutex a) (mg:mutex_guard a)
+  requires later_credit 1
   preserves mutex_live m #p v
   requires mg `belongs_to` m
   requires (exists* x. pts_to mg x ** v x)

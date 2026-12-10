@@ -5,7 +5,7 @@ module FStar.Char
 module U32 = FStar.UInt32
 
 type char : eqtype =
-  | Char : code:U32.t{U32.v code < 0xd7ff \/ (U32.v code >= 0xe000 /\ U32.v code <= 0x10ffff)} -> char
+  | Char : code:U32.t{U32.v code <= 0xd7ff \/ (U32.v code >= 0xe000 /\ U32.v code <= 0x10ffff)} -> char
 
 let u32_of_char c = Char?.code c
 let char_of_u32 c = Char c

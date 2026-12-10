@@ -156,9 +156,10 @@ fn ghost_split_pledge (#is:inames) (#f:slprop) (v1:slprop) (v2:slprop) {| is_sen
   ensures pledge (add_inv is i) f v2
   ensures pure (not (mem_inv is i))
 
-// This is not ghost as it buys the later credits.
+// The caller supplies the two later credits needed to split the pledge.
 fn split_pledge (#is:inames) (#f:slprop) (v1:slprop) (v2:slprop) {| is_send v1, is_send v2 |}
   requires pledge is f (v1 ** v2)
+  requires later_credit 2
   returns i : iname
   ensures pledge (add_inv is i) f v1
   ensures pledge (add_inv is i) f v2

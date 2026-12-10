@@ -29,7 +29,7 @@ module E   = FStarC.Errors
 module O   = FStarC.Options
 module HashTable = FStarC.HashTable
 
-let current_version = 34
+let current_version = 35
 
 (* The IR is plain first-order data -- no references, no closures, no
    hashconsing -- so the same mechanism that stores checked files stores a
@@ -54,7 +54,13 @@ let layout_options () : ML (list (string & string)) =
     (* Section 119.  With it, [FStar.UInt128.t] is [unsigned __int128]; without
        it, the record of two [UInt64.t]s the F* implementation defines.  Two
        units that disagree would link and be wrong. *)
-    "custard_int128",             string_of_bool (O.custard_int128 ()) ]
+    "custard_int128",             string_of_bool (O.custard_int128 ());
+    (* The C spelling of [Prims.bool] and its constants.  [bool] and [BOOL]
+       differ in size, and even [bool] and [BOOLEAN] make two prototypes of
+       one function conflict, so two units that disagree cannot be linked. *)
+    "custard_c_bool_type",        O.custard_c_bool_type ();
+    "custard_c_true",             O.custard_c_true ();
+    "custard_c_false",            O.custard_c_false () ]
 
 let type_key (n:name) : ML string = "<type>" ^ string_of_name n
 
@@ -238,10 +244,11 @@ type links = {
   lk_tbl:   HashTable.t string (string & entry);
   lk_foreign: HashTable.t string (string & foreign_binding);
   lk_units: list unit_ref;   (* in --custard_link order *)
+  lk_mono:  list (string & name & list cty & name);
 }
 
 let empty_links : links =
-  { lk_tbl = HashTable.create 1; lk_foreign = HashTable.create 1; lk_units = [] }
+  { lk_tbl = HashTable.create 1; lk_foreign = HashTable.create 1; lk_units = []; lk_mono = [] }
 
 let load_links (fns:list string) : ML links =
   let tbl : HashTable.t string (string & entry) = HashTable.create 1000 in
@@ -255,8 +262,8 @@ let load_links (fns:list string) : ML links =
     i.ui_entries |> List.iter (fun e ->
       match HashTable.try_find tbl e.ue_key with
       (* Section 116.  Two units that both monomorphized [duo] at [uint32]
-         agree by construction -- the name is computed from the declaration
-         and the type vector, and the layouts were settled under the same
+         agree by construction -- a consumer takes the names its linked units
+         chose (see [ui_mono]), and the layouts were settled under the same
          [layout_options], which {!read_iface} has already checked.  So a
          second copy is not a conflict; the first one wins and the second
          unit's header defines the same [struct] under the same name, which
@@ -301,10 +308,11 @@ let load_links (fns:list string) : ML links =
       ur_header = i.ui_header.uh_header;
       ur_init   = i.ui_header.uh_init;
       ur_no_prefix = i.ui_header.uh_no_prefix;
-      ur_c_names = i.ui_header.uh_c_names }) in
+      ur_c_names = i.ui_header.uh_c_names }, i.ui_mono) in
   if O.custard_dump_cui () && fns <> [] then
     BU.print1 "Custard: linked %s specializations.\n" (show (List.length (HashTable.keys tbl)));
-  { lk_tbl = tbl; lk_foreign = foreign; lk_units = units }
+  { lk_tbl = tbl; lk_foreign = foreign; lk_units = List.map fst units;
+    lk_mono = List.collect snd units }
 
 let lookup (l:links) (k:string) : ML (option (string & entry)) =
   HashTable.try_find l.lk_tbl k
@@ -333,6 +341,12 @@ let link_inits (l:links) : ML (list string) =
 
 let link_no_prefix (l:links) : ML (list string) =
   l.lk_units |> List.collect (fun u -> u.ur_no_prefix)
+
+let link_decl_names (l:links) : ML (list name) =
+  HashTable.fold l.lk_foreign (fun _ (_, b) acc -> b.uf_decl.dx_name :: acc)
+    (HashTable.fold l.lk_tbl (fun _ (_, e) acc -> name_of_decl e.ue_decl :: acc) [])
+
+let link_mono_names (l:links) : ML (list (string & name & list cty & name)) = l.lk_mono
 
 let link_c_names (l:links) : ML (list (string & list (string & string))) =
   l.lk_units |> List.map (fun u -> (u.ur_name, u.ur_c_names))

@@ -670,6 +670,17 @@ let rec simpl (x:expr) : ML expr =
         | Some f -> { x with e = EConst (CFloat (f, fw)) }
         | None -> { x with e = ECast (e1, c) })
      | _ -> { x with e = ECast (e1, c) })
+  (* Equality of two constructors without fields is known.  F*'s normalizer
+     does not see it: Custard's own inliner leaves it behind ([flag_eq Lo
+     Lo], with [flag_eq] not [inline_for_extraction]), and clang warns
+     about [LO == LO]. *)
+  | EOp (o, [a; b]) when Eq? o.po_op || Neq? o.po_op ->
+    let a = simpl a in
+    let b = simpl b in
+    (match a.e, b.e with
+     | ECtor (m, []), ECtor (n, []) ->
+       { x with e = EConst (CBool ((string_of_name m = string_of_name n) = Eq? o.po_op)) }
+     | _ -> { x with e = EOp (o, [a; b]) })
   | _ -> map_children simpl x
 
 and simpl_branch (br:branch) : ML branch =
@@ -1231,7 +1242,12 @@ let rec inline_expr (tbl : HashTable.t string (list string & list binder & expr)
    karamel backends a definition keeps its [unit] binders (Mono's rule 1),
    and a [fn f (_:unit) : t = (x:_) ...] forwarding to [g x] would otherwise
    be reduced to [f () = g] and expanded back under [g]'s binder names rather
-   than its own -- the same function, renamed. *)
+   than its own -- the same function, renamed.
+
+   Under Cherry the other arguments must be atoms.  Reducing
+   [mk_Tm_delayed lr pos = mk (Tm_delayed ..) pos] would leave a definition
+   that builds a partial application of [mk], allocated and then applied at
+   every call, and that [eta_expand] does not undo, since its body computes. *)
 
 let rec split_last (es:list 'a) : ML (option (list 'a & 'a)) =
   match es with
@@ -1250,7 +1266,9 @@ let rec eta_reduce (bs:list binder) (body:expr) (ret:cty) (ef:eff)
      | Some (args', { e = EVar v }) when v = b.b_name
                                       && is_pure f.eff
                                       && not (occurs v f)
-                                      && not (args' |> List.existsb (occurs v)) ->
+                                      && not (args' |> List.existsb (occurs v))
+                                      && not (Options.custard_cherry ()
+                                              && not (List.for_all is_atomic args')) ->
        let ret' = TArrow (b.b_ty, ef, ret) in
        let body' = match args' with
                    | [] -> { f with ty = ret' }
@@ -1663,9 +1681,33 @@ let eta_rename_decls (prog:program) : ML program =
     if fuel <= 0 || anon p' = anon p then p' else go (fuel - 1) p' in
   go (List.length prog) prog
 
+(* Section 30.16a (#4932).  A [Root]'s binders are its interface on a backend
+   whose functions have a fixed arity.  [--custard_entry] and
+   [--custard_entry_module] make a definition a root because something outside
+   the extracted program calls it, and that caller was written against the
+   F* signature: [eta_d g u] with two arguments.  Eta-reducing
+   [let eta_d g u = g u] to [let eta_d g = g] is sound as a function, but in C
+   it changes the prototype to one that takes [g] and returns it, and nothing
+   puts [u] back: [eta_expand_decl] reads the demand of a body headed by a
+   parameter off the program's own call sites (section 30.16), and a root has
+   none.  The caller links, gets a pointer for an integer, and [g] is never
+   called.
+
+   So a root keeps its binders on C, Cherry, KrmlC and KrmlRust.  OCaml and
+   F# are left as they were: their functions are curried, a caller applying
+   [eta_d g u] is served by [eta_d g] returning [g], and their output -- the
+   compiler's own extraction among it -- does not change.  Only the reduction
+   is skipped; a root whose body is an under-applied call is still expanded
+   by [eta_expand_decl] as before. *)
+let fixed_arity_backend () : ML bool =
+  Options.codegen_c () || List.mem (Options.codegen_name ()) ["KrmlC"; "KrmlRust"]
+
 let eta_reduce_decls (prog:program) : ML program =
+  let keep_binders (l:dlet) : ML bool =
+    fixed_arity_backend () && List.existsb Root? l.dl_flags in
   prog |> List.map (fun d ->
     match d with
+    | DLet l when keep_binders l -> d
     | DLet l ->
       let bs, body, ret, ef = eta_reduce l.dl_binders l.dl_body l.dl_ret l.dl_eff in
       DLet { l with dl_binders = bs; dl_body = body; dl_ret = ret; dl_eff = ef }
@@ -1827,7 +1869,42 @@ let is_projector (dl:dlet) : ML bool =
    | [b], EProj (e, _, _) -> proj_of b.b_name e
    | _ -> false)
 
-let inlined_unasked (dl:dlet) : ML bool = is_identity dl || is_projector dl
+(* Under Cherry, a forwarding wrapper is inlined as well: a definition whose
+   body is a single call to a named function or a single primitive operation,
+   every argument of which is a constant or one of the parameters, each
+   parameter used exactly once, [let ( < ) a b = I64.lt a b] or [let compare
+   a b = cherry_str_compare a b].  Casts, which cost nothing, may surround
+   the call and its arguments.  As with the identity there is nothing to
+   trade: the call site becomes the inner call, no work is duplicated, and
+   every argument is still evaluated once, in order, by [inline_call].  It
+   matters because the C is compiled a module at a time, so a wrapper defined
+   in another module is a real call that the C compiler cannot see through,
+   and a chain of them is several. *)
+let is_wrapper (dl:dlet) : ML bool =
+  let is_param (v:string) : ML bool = dl.dl_binders |> List.existsb (fun (b:binder) -> b.b_name = v) in
+  let rec arg (a:expr) : ML bool =
+    match a.e with
+    | EConst _ -> true
+    | EVar v -> is_param v
+    | ECast (a, _) | ECoerce (a, _) -> arg a
+    | _ -> false in
+  let rec fwd (e:expr) : ML bool =
+    match e.e with
+    | EApp ({e = EQual (n, _)}, args) ->
+      string_of_name n <> string_of_name dl.dl_name && List.for_all arg args
+    | EOp (_, args) -> List.for_all arg args
+    | ECast (e, _) | ECoerce (e, _) -> fwd e
+    | _ -> false in
+  Options.custard_cherry () &&
+  arrow_arity dl.dl_ret = 0 &&
+  not (dl.dl_flags |> List.existsb Rec?) &&
+  (* A top-level value, [let tbl = HashTable.create 50], is evaluated once;
+     inlined, it would be evaluated at every use. *)
+  Cons? dl.dl_binders &&
+  fwd dl.dl_body &&
+  dl.dl_binders |> List.for_all (fun (b:binder) -> occurrences b.b_name dl.dl_body = 1)
+
+let inlined_unasked (dl:dlet) : ML bool = is_identity dl || is_projector dl || is_wrapper dl
 
 let inline_decls (prog:program) : ML program =
   let tbl : HashTable.t string (list string & list binder & expr) = HashTable.create 50 in
@@ -4452,6 +4529,15 @@ let run (imports:list decl) (vd:verdicts) (prog:program) : ML program =
      which reads the final call graph. *)
   let prog = pass "eta_expand" eta_expand_decls prog in
   let prog = pass "eta_rename" eta_rename_decls prog in
+  (* A forwarding wrapper that was eta-short until now, [let cmp =
+     string_compare] or [let compare s1 = cherry_str_compare s1], is one only
+     after [eta_expand]. *)
+  let prog =
+    if prog |> List.existsb (fun d -> match d with
+                                      | DLet dl -> is_wrapper dl
+                                      | _ -> false)
+    then pass "inline_wrappers" inline_decls prog
+    else prog in
   (* Before [dce], which reads the final call graph and would otherwise drop
      every lifted function as unreachable, and before [scc], which orders
      them. *)

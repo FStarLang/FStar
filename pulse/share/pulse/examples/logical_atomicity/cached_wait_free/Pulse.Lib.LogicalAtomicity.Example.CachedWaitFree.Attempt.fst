@@ -205,10 +205,10 @@ fn exchange (#cells:N.arena) (q:Q.big_atomic cells)
   ver (p:Q.pointer cells) second
   preserves Q.shared q
   requires resources q r node ver p second
+  requires later_credit 1
   returns ok:bool
   ensures post q r node ver p second ok
 {
-  later_credit_buy 1;
   slprop_equivs ();
   Q.with_body q (resources q r node ver p second) (post q r node ver p second)
     (fun _ -> exchange_core q node r ver p second)

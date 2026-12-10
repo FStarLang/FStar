@@ -144,6 +144,7 @@ divergent fn advance (q:set) (p:node q)
   next_valid q p c d;
   fold N.held (N.at q.cells p) c;
   fold N.held (N.at q.cells c) d;
+  later_credit_buy 1;
   N.release q.cells p;
   fold is_set q;
   d
@@ -178,6 +179,7 @@ divergent fn locate (q:set) (k:key q)
 fn unlock (q:set) (p:node q) (#c:erased nat)
   preserves is_set q
   requires N.held (N.at q.cells p) c
+  requires later_credit 1
 {
   unfold is_set;
   N.release q.cells p;

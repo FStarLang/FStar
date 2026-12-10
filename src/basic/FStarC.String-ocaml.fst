@@ -121,7 +121,7 @@ let uppercase _ = admit ()
 [@@custard_extern "BatString.escaped"]
 let escaped _ = admit ()
 
-[@@custard_extern "(fun c -> BatString.of_char (Char.chr c))"]
+[@@custard_extern "(fun c -> BatUTF8.init 1 (fun _ -> BatUChar.chr c))"]
 let string_of_char _ = admit ()
 
 [@@custard_extern "(fun s i j -> BatUTF8.init (Z.to_int j) (fun k -> BatUTF8.get s (k + Z.to_int i)))"]

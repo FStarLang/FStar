@@ -82,17 +82,17 @@ let slprop_equiv_exists
   Sep.exists_ext p q;
   return_slprop_equiv (op_exists_Star p) (op_exists_Star q) ()
 
-(* The type of general-purpose computations *)
-let lower (t:Type u#a) : Type0 = unit -> Dv t
-let stt (a:Type u#a) 
+(* The type of total computations: a grade-false (well-founded) action tree.
+   It is not lowered to Type0, since its semantics does not rely on divergence. *)
+let stt ([@@@strictly_positive] a:Type u#a) 
         (pre:slprop)
-        (post:a -> slprop)
-: Type0
-= lower (Sem.m u#4 u#a u#100 #state a pre (F.on_dom a post))
+        ([@@@strictly_positive] post:a -> slprop)
+: Type u#(max 4 a)
+= Sem.m u#4 u#a #state false a pre (F.on_dom a post)
 
 let return (#a:Type u#a) (x:a) (p:a -> slprop)
 : stt a (p x) p
-= fun _ -> Sem.ret x (F.on_dom a p)
+= Sem.ret x (F.on_dom a p)
 
 let bind
     (#a:Type u#a) (#b:Type u#b)
@@ -100,7 +100,7 @@ let bind
     (e1:stt a pre1 post1)
     (e2:(x:a -> stt b (post1 x) post2))
 : stt b pre1 post2
-= fun _ -> Sem.mbind (e1()) (fun x -> e2 x ())
+= Sem.bind_tot e1 e2
 
 let frame
   (#a:Type u#a)
@@ -108,7 +108,7 @@ let frame
   (frame:slprop)
   (e:stt a pre post)
 : stt a (pre `star` frame) (fun x -> post x `star` frame)
-= fun _ -> Sem.frame frame (e())
+= Sem.frame_tot frame e
 
 let conv (#a:Type u#a)
          (pre1:slprop)
@@ -121,7 +121,7 @@ let conv (#a:Type u#a)
 = slprop_equiv_elim pre1 pre2;
   introduce forall (x:a). post1 x == post2 x
   with slprop_equiv_elim (post1 x) (post2 x);
-  Sem.conv u#4 u#a u#100 #state a #pre1 #(F.on_dom _ post1) (F.on_dom _ post2);
+  Sem.conv u#4 u#a #state false a #pre1 #(F.on_dom _ post1) (F.on_dom _ post2);
   ()
 
 let sub (#a:Type u#a)
@@ -135,8 +135,68 @@ let sub (#a:Type u#a)
 : stt a pre2 post2
 = coerce_eq (conv pre1 pre2 post1 post2 pf1 pf2) e
 
-let fork f0 = fun _ -> Sem.fork (f0 ())
+(* The type of possibly divergent computations: a grade-true action tree,
+   lowered to Type0 by thunking it in Dv *)
+let lower (t:Type u#a) : Type0 = unit -> Dv t
+let stt_div ([@@@strictly_positive] a:Type u#a) 
+        (pre:slprop)
+        ([@@@strictly_positive] post:a -> slprop)
+: Type0
+= lower (Sem.m u#4 u#a #state true a pre (F.on_dom a post))
 
-let hide_div #a #pre #post (f:unit -> Dv (stt a pre post))
-: stt a pre post
+let return_div (#a:Type u#a) (x:a) (p:a -> slprop)
+: stt_div a (p x) p
+= fun _ -> Sem.ret x (F.on_dom a p)
+
+let bind_div
+    (#a:Type u#a) (#b:Type u#b)
+    (#pre1:slprop) (#post1:a -> slprop) (#post2:b -> slprop)
+    (e1:stt_div a pre1 post1)
+    (e2:(x:a -> stt_div b (post1 x) post2))
+: stt_div b pre1 post2
+= fun _ -> Sem.bind_dv (e1()) (fun x -> e2 x ())
+
+let frame_div
+  (#a:Type u#a)
+  (#pre:slprop) (#post:a -> slprop)
+  (frame:slprop)
+  (e:stt_div a pre post)
+: stt_div a (pre `star` frame) (fun x -> post x `star` frame)
+= fun _ -> Sem.frame_dv frame (e())
+
+let conv_div (#a:Type u#a)
+         (pre1:slprop)
+         (pre2:slprop)
+         (post1:a -> slprop)
+         (post2:a -> slprop)
+         (pf1:squash (slprop_equiv pre1 pre2))
+         (pf2:squash (slprop_post_equiv post1 post2))
+: Lemma (stt_div a pre1 post1 == stt_div a pre2 post2)
+= slprop_equiv_elim pre1 pre2;
+  introduce forall (x:a). post1 x == post2 x
+  with slprop_equiv_elim (post1 x) (post2 x);
+  Sem.conv u#4 u#a #state true a #pre1 #(F.on_dom _ post1) (F.on_dom _ post2);
+  ()
+
+let sub_div (#a:Type u#a)
+        (#pre1:slprop)
+        (pre2:slprop)
+        (#post1:a -> slprop)
+        (post2:a -> slprop)
+        (pf1:squash (slprop_equiv pre1 pre2))
+        (pf2:squash (slprop_post_equiv post1 post2))
+        (e:stt_div a pre1 post1)
+: stt_div a pre2 post2
+= coerce_eq (conv_div pre1 pre2 post1 post2 pf1 pf2) e
+
+let lift_div #a #pre #post (e:stt a pre post)
+: stt_div a pre post
+= fun _ -> Sem.lift e
+
+let fork f0 = Sem.fork_tot f0
+
+let fork_div f0 = fun _ -> Sem.fork_div (f0 ())
+
+let hide_div #a #pre #post (f:unit -> Dv (stt_div a pre post))
+: stt_div a pre post
 = fun _ -> f () ()

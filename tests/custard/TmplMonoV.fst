@@ -17,12 +17,12 @@ module SZ = FStar.SizeT
 assume val frag (tm: nat) : Type0
 
 [@@custard_extern "wm::fill"; custard_c_header "TmplMono_stubs.h"]
-assume val fill (#tm: nat) (f: frag tm) (v: SZ.t) : FStar.All.ML unit
+assume val fill (#[@@@FStar.Attributes.monomorphize] tm: nat) (f: frag tm) (v: SZ.t) : FStar.All.ML unit
 
 [@@custard_extern "wm::mk16"; custard_c_header "TmplMono_stubs.h"]
 assume val mk16 (seed: SZ.t) : FStar.All.ML (frag 16)
 
-let g_gemm (tm: SZ.t) (f: frag (SZ.v tm)) (rows: SZ.t) : FStar.All.ML unit =
+let g_gemm ([@@@FStar.Attributes.monomorphize] tm: SZ.t) (f: frag (SZ.v tm)) (rows: SZ.t) : FStar.All.ML unit =
   fill f rows
 
 let dispatch (rows: SZ.t) : FStar.All.ML unit =

@@ -110,6 +110,7 @@ fn gather_alive
   requires pool_alive #(e /. 2.0R) p
   ensures pool_alive #e p
 
+divergent
 fn setup_pool
   (n: pos)
   returns p : pool

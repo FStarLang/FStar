@@ -138,6 +138,7 @@ fn setup (_:unit)
    requires pts_to done 'v_done
    requires pts_to res 'v_res
    requires pts_to claimed 'v_claimed
+   requires later_credit 1
    returns i:iname
    ensures pts_to done #0.5R false **
            pledge (add_inv emp_inames i) (pts_to done #0.5R true) goal
@@ -156,7 +157,6 @@ fn setup (_:unit)
   fold inv_p;
   
   let i = new_invariant inv_p;
-  later_credit_buy 1;
   intro (pledge (add_inv emp_inames i) (pts_to done #0.5R true) goal)
       #(inv i inv_p ** pts_to claimed #0.5R false ** later_credit 1)
   fn _ {
@@ -172,6 +172,7 @@ let pretend_atomic pre post (k: unit -> stt unit pre (fun _ -> post)) =
 fn worker (i : iname) (_:unit)
    preserves inv i inv_p
    requires pts_to done #0.5R false
+   requires later_credit 1
    ensures pts_to done #0.5R true
 {
   with_invariants unit emp_inames i inv_p (pts_to done #0.5R false) (fun _ -> pts_to done #0.5R true) fn _ {

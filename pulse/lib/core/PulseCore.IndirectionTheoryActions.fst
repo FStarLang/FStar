@@ -299,7 +299,7 @@ let implies_elim e p q
     (), s0
 
 let buy (e:inames)
-: act unit e emp (fun _ -> later_credit 1)
+: _act_except unit BUY e emp (fun _ -> later_credit 1)
 = fun frame m0 -> (
     let m1 = buy1_mem m0 in
     interp_later_credit 1 m1;

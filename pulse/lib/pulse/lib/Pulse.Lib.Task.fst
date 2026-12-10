@@ -593,6 +593,7 @@ fn spawn (p:pool)
 
   fold (lock_inv p.runnable p.g_runnable);
 
+  later_credit_buy 1;
   release p.lk;
   fold (pool_alive #pf p);
   
@@ -667,6 +668,7 @@ fn try_await
       intro_state_pred t.pre t.post t.h Ready;
       elim_trade _ _; // undo extract_state_pred
       fold (lock_inv p.runnable p.g_runnable);
+      later_credit_buy 1;
       release p.lk;
       fold (pool_alive #f p);
       fold (handle_spotted p post h);
@@ -680,6 +682,7 @@ fn try_await
       intro_state_pred_Running t.pre t.post t.h;
       elim_trade _ _; // undo extract_state_pred
       fold (lock_inv p.runnable p.g_runnable);
+      later_credit_buy 1;
       release p.lk;
       fold (pool_alive #f p);
       fold (handle_spotted p post h);
@@ -702,6 +705,7 @@ fn try_await
       intro_state_pred t.pre t.post t.h Claimed;
       elim_trade _ _; // undo extract_state_pred
       fold (lock_inv p.runnable p.g_runnable);
+      later_credit_buy 1;
       release p.lk;
       fold (pool_alive #f p);
       drop_ (task_spotted p t);
@@ -1146,6 +1150,7 @@ fn grab_work (p:pool) #f
   unfold (pool_alive #f p);
   acquire p.lk;
   let res = grab_work' p;
+  later_credit_buy 1;
   release p.lk;
   fold (pool_alive #f p);
   res
@@ -1213,6 +1218,7 @@ fn put_back_result (p:pool) #f (t : task_t)
   elim_trade _ _;
 
   fold (lock_inv p.runnable p.g_runnable);
+  later_credit_buy 1;
   release p.lk;
   drop_ (task_spotted p t);
   fold (pool_alive #f p);
@@ -1361,6 +1367,7 @@ fn try_await_pool
 
     fold (ite true q (pledge is (pool_done p) q));
     fold (lock_inv p.runnable p.g_runnable);
+    later_credit_buy 1;
     release p.lk;
     fold (pool_alive #f p);
 
@@ -1371,6 +1378,7 @@ fn try_await_pool
     rewrite (ite false (all_tasks_done runnable) emp)
          as emp;
     fold (lock_inv p.runnable p.g_runnable);
+    later_credit_buy 1;
     release p.lk;
     fold (pool_alive #f p);
 
@@ -1428,6 +1436,7 @@ fn rec teardown_pool
   } else {
     (* Spin *)
     fold (lock_inv p.runnable p.g_runnable);
+    later_credit_buy 1;
     release p.lk;
     fold (pool_alive p);
     teardown_pool p;
@@ -1470,6 +1479,7 @@ fn worker_thread (#f:perm) (p : pool)
   drop_ (pool_alive #f p)
 }
 
+divergent
 fn spawn_worker
   (p:pool)
   (#f:perm)
@@ -1478,6 +1488,7 @@ fn spawn_worker
   fork' (pool_alive #f p) (fun () -> worker_thread #f p)
 }
 
+divergent
 fn rec spawn_workers
   (p:pool) (#f:perm)
   (n:pos)
@@ -1493,6 +1504,7 @@ fn rec spawn_workers
   }
 }
 
+divergent
 fn setup_pool
   (n : pos)
   returns p : pool

@@ -25,7 +25,7 @@ is provided. See README.md in the foundation directory for scope/references.
 *)
 
 open Pulse.Lib.Pervasives
-module B = Pulse.Lib.Box
+module AT = Pulse.Lib.Atomic
 module G = Pulse.Lib.GhostReference
 module MR = Pulse.Lib.MonotonicGhostRef
 module U32 = FStar.UInt32
@@ -113,8 +113,8 @@ atomic fn link_opened (#cells:N.arena) (q:Q.queue cells) (p:U32.t -> slprop)
       let next:erased (Q.history cells) = hide (H.append s n);
       rewrite N.rest cells s.H.nodes old.H.tail
         as N.rest cells s.H.nodes (S.length s.H.nodes - 1);
-      rewrite B.pts_to (N.at cells tail).N.next n
-        as B.pts_to (N.at cells (S.index s.H.nodes (S.length s.H.nodes - 1))).N.next n;
+      rewrite AT.box_pts_to (N.at cells tail).N.next n
+        as AT.box_pts_to (N.at cells (S.index s.H.nodes (S.length s.H.nodes - 1))).N.next n;
       N.append_link cells s.H.nodes n;
       rewrite N.links cells (S.append s.H.nodes (S.create 1 n)) as N.links cells next.H.nodes;
       MR.update q.Q.core.Q.history next;
@@ -145,8 +145,8 @@ atomic fn link_opened (#cells:N.arena) (q:Q.queue cells) (p:U32.t -> slprop)
       true
     } else {
       elim_cond_false _ _ _;
-      rewrite B.pts_to (N.at cells tail).N.next (N.successor cells s.H.nodes old.H.tail)
-        as B.pts_to (N.at cells (S.index s.H.nodes old.H.tail)).N.next
+      rewrite AT.box_pts_to (N.at cells tail).N.next (N.successor cells s.H.nodes old.H.tail)
+        as AT.box_pts_to (N.at cells (S.index s.H.nodes old.H.tail)).N.next
           (N.successor cells s.H.nodes old.H.tail);
       N.restore cells s.H.nodes old.H.tail;
       fold Q.model q xs;
@@ -168,7 +168,7 @@ atomic fn link_opened (#cells:N.arena) (q:Q.queue cells) (p:U32.t -> slprop)
   ok
 }
 
-(** Fund both openings and combine them through Actions.with_update.
+(** Spend caller-supplied credits for both openings, combined through Actions.with_update.
 The client-open mask must exclude q.name; otherwise the implementation
 invariant could be opened twice. Failure still spends this attempt's credits. *)
 fn try_link (#cells:N.arena) (q:Q.queue cells) (p:U32.t -> slprop)
@@ -177,11 +177,11 @@ fn try_link (#cells:N.arena) (q:Q.queue cells) (p:U32.t -> slprop)
   preserves Q.is_queue q p
   requires update q n inner credits phi ** N.ticket cells n ** p (N.value cells n) **
     Q.observed q false tail
+  requires later_credit credits
+  requires later_credit 1
   returns ok:bool
   ensures attempt_post q p tail n inner credits phi ok
 {
-  later_credit_buy credits;
-  later_credit_buy 1;
   fold resources q p tail n;
   unfold update;
   slprop_equivs ();
@@ -202,14 +202,19 @@ divergent fn rec enqueue (#cells:N.arena) (q:Q.queue cells) (p:U32.t -> slprop)
   requires update q n inner credits phi ** N.ticket cells n ** p (N.value cells n)
   ensures phi ()
 {
+  later_credit_buy 1;
   let tail = Q.read_pointer q p false;
+  later_credit_buy 1;
   let next = Q.read_successor q p tail;
   if (next = N.null) {
     rewrite (if next == N.null then Q.observed q false tail else Q.edge q tail next)
       as Q.observed q false tail;
+    later_credit_buy credits;
+    later_credit_buy 1;
     let ok = try_link q p tail n inner credits phi;
     unfold attempt_post;
     if ok {
+      later_credit_buy 1;
       let _ = Q.help_tail q p tail n;
     } else {
       enqueue q p n inner credits phi;
@@ -217,6 +222,7 @@ divergent fn rec enqueue (#cells:N.arena) (q:Q.queue cells) (p:U32.t -> slprop)
   } else {
     rewrite (if next == N.null then Q.observed q false tail else Q.edge q tail next)
       as Q.edge q tail next;
+    later_credit_buy 1;
     let _ = Q.help_tail q p tail next;
     enqueue q p n inner credits phi;
   }

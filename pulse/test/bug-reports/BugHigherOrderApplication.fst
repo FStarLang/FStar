@@ -152,7 +152,7 @@ returns _:bool
 
 
 
-fn ret (#a:Type0) (x:a)
+fn ret u#a (#a:Type u#a) (x:a)
 returns y:a
 ensures pure (x == y)
 {

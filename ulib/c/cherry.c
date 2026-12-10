@@ -13,10 +13,12 @@
 #include <stdio.h>
 #include <time.h>
 #include <dirent.h>
+#include <dlfcn.h>
 #include <errno.h>
 #include <fcntl.h>
 #include <limits.h>
 #include <poll.h>
+#include <pthread.h>
 #include <signal.h>
 #include <spawn.h>
 #include <sys/stat.h>
@@ -72,18 +74,7 @@ void cherry_exit(cherry_int n) {
   exit((int)cherry_int_to_i64(n));
 }
 
-/* The rest of [cherry_dec_with]: a persistent cell stays, a shared one is
-   counted atomically, and the last reference frees the cell.  A closure
-   without counted fields has no [drop] to defer to. */
-CHERRY_NOINLINE void cherry_dec_last(cherry_obj *o, int32_t rc, cherry_work_fn f) {
-  if (rc == 0) return;
-  if (rc < 0 && __atomic_add_fetch(&o->rc, 1, __ATOMIC_ACQ_REL) != 0) return;
-  if (f == cherry_free_closure && CHERRY_CLOSURE(o)->drop == NULL) f = NULL;
-  if (f != NULL) cherry_defer(o, f, 0);
-  else free(o);
-}
-
-void cherry_defer(cherry_obj *o, cherry_work_fn f, int mode) {
+static CHERRY_ALWAYS_INLINE void defer(cherry_obj *o, cherry_work_fn f, int mode) {
   if (CHERRY_LIKELY(depth < CHERRY_DEFER_DEPTH)) {
     depth++;
     f(o, mode);
@@ -103,6 +94,21 @@ void cherry_defer(cherry_obj *o, cherry_work_fn f, int mode) {
     if (jobs == NULL) abort();
   }
   jobs[njobs++] = (job){ o, f, mode };
+}
+
+/* The rest of [cherry_dec_with]: a persistent cell stays, a shared one is
+   counted atomically, and the last reference frees the cell.  A closure
+   without counted fields has no [drop] to defer to. */
+CHERRY_NOINLINE void cherry_dec_last(cherry_obj *o, int32_t rc, cherry_work_fn f) {
+  if (rc == 0) return;
+  if (rc < 0 && __atomic_add_fetch(&o->rc, 1, __ATOMIC_ACQ_REL) != 0) return;
+  if (f == cherry_free_closure && CHERRY_CLOSURE(o)->drop == NULL) f = NULL;
+  if (f != NULL) defer(o, f, 0);
+  else free(o);
+}
+
+void cherry_defer(cherry_obj *o, cherry_work_fn f, int mode) {
+  defer(o, f, mode);
 }
 
 /* The persistent ML references, and the visit function that marks each
@@ -973,6 +979,42 @@ static char **cherry_argv_;
 
 void cherry_set_args(int argc, char **argv) { cherry_argc_ = argc; cherry_argv_ = argv; }
 
+/* With --custard_cherry_stack_mb, the program runs on a thread of its own
+   with a stack of [mb] MiB: OCaml 5 lets the main fiber's stack grow to
+   1 GiB, and the F* compiler recurses as deep as the terms and lists it is
+   given (a non-tail fold over a long list of SMT assumptions overflows the
+   usual 8 MiB).  The stack is reserved, not committed: only the pages used
+   cost memory.  CHERRY_STACK_MB overrides the size; 0 runs the program on
+   the main thread. */
+typedef struct { int (*body)(void); int r; } cherry_main_job;
+
+static void *cherry_main_run(void *arg) {
+  cherry_main_job *m = (cherry_main_job *)arg;
+  m->r = m->body();
+  /* The deferred-work stack is the thread's own, and goes with it. */
+  free(jobs);
+  jobs = NULL;
+  cap = 0;
+  return NULL;
+}
+
+int cherry_run_main(int argc, char **argv, int (*body)(void), size_t mb) {
+  cherry_set_args(argc, argv);
+  const char *e = getenv("CHERRY_STACK_MB");
+  if (e != NULL && *e != '\0') mb = (size_t)strtoull(e, NULL, 10);
+  if (mb == 0) return body();
+  cherry_main_job m = { body, 0 };
+  pthread_attr_t at;
+  pthread_t t;
+  if (pthread_attr_init(&at) != 0) return body();
+  int ok = pthread_attr_setstacksize(&at, mb << 20) == 0 &&
+           pthread_create(&t, &at, cherry_main_run, &m) == 0;
+  pthread_attr_destroy(&at);
+  if (!ok) return body();
+  pthread_join(t, NULL);
+  return m.r;
+}
+
 cherry_int cherry_argc(void) { return cherry_int_of_i64(cherry_argc_); }
 
 static cherry_string str_of_c(const char *p) { return cherry_str_of_bytes(p, strlen(p)); }
@@ -1010,8 +1052,10 @@ cherry_string cherry_io_error(void) {
 }
 
 /* Channels are indices into a table of [FILE *]s; 0, 1 and 2 are stdin,
-   stdout and stderr.  [eof] says whether the last line read hit the end. */
-typedef struct { FILE *f; bool eof; } chan;
+   stdout and stderr.  [eof] says whether the last line read hit the end;
+   [writing], whether a writer thread ([cherry_chan_output_async]) has yet
+   to be joined. */
+typedef struct { FILE *f; bool eof; bool writing; pthread_t writer; } chan;
 static chan *chans;
 static size_t nchans, chans_cap;
 
@@ -1027,13 +1071,13 @@ static void chans_init(void) {
 static uint64_t chan_add(FILE *f) {
   chans_init();
   for (size_t i = 3; i < nchans; i++)
-    if (chans[i].f == NULL) { chans[i].f = f; chans[i].eof = false; return i; }
+    if (chans[i].f == NULL) { chans[i].f = f; chans[i].eof = false; chans[i].writing = false; return i; }
   if (nchans == chans_cap) {
     chans_cap *= 2;
     chans = (chan *)realloc(chans, chans_cap * sizeof(chan));
     if (chans == NULL) abort();
   }
-  chans[nchans].f = f; chans[nchans].eof = false;
+  chans[nchans].f = f; chans[nchans].eof = false; chans[nchans].writing = false;
   return nchans++;
 }
 
@@ -1055,9 +1099,13 @@ uint64_t cherry_chan_open(cherry_string path, uint32_t mode) {
   return chan_add(f);
 }
 
+static bool chan_join(uint64_t h);
+static void chan_detach(uint64_t h);
+
 void cherry_chan_close(uint64_t h) {
   FILE *f = chan_get(h);
   if (f == NULL) return;
+  if (!chan_join(h)) io_fail("output");
   if (h < 3) { fflush(f); return; }
   chans[h].f = NULL;
   if (fclose(f) != 0) io_fail("close");
@@ -1068,6 +1116,7 @@ void cherry_chan_close(uint64_t h) {
 void cherry_chan_close_fd(uint64_t h) {
   FILE *f = chan_get(h);
   if (f == NULL || h < 3) return;
+  chan_detach(h);
   chans[h].f = NULL;
   close(fileno(f));
   fclose(f);
@@ -1083,6 +1132,75 @@ void cherry_chan_output(uint64_t h, cherry_string s) {
   if (f == NULL) return;
   size_t n = cherry_str_size(s);
   if (n != 0 && fwrite(cherry_str_data(s), 1, n, f) != n) io_fail("output");
+}
+
+/* Writing to a child process while reading its answer: without threads, a
+   child that answers before it has read all of its input fills the pipe
+   it answers on, and both block (FStarC.Util.ask_process).  The thread
+   writes a copy of the bytes to its own duplicate of the descriptor, so it
+   touches neither the Cherry heap nor the channel, and closes it when
+   done.  The result is the [errno] it failed with, or 0. */
+typedef struct { int fd; size_t len; char buf[]; } chan_job;
+
+static void *chan_writer_run(void *arg) {
+  chan_job *j = (chan_job *)arg;
+  size_t off = 0;
+  int err = 0;
+  while (off < j->len) {
+    ssize_t n = write(j->fd, j->buf + off, j->len - off);
+    if (n < 0) {
+      if (errno == EINTR) continue;
+      err = errno;
+      break;
+    }
+    off += (size_t)n;
+  }
+  close(j->fd);
+  free(j);
+  return (void *)(intptr_t)err;
+}
+
+/* Waits for [h]'s writer, if any: false, with [errno] set, if it failed. */
+static bool chan_join(uint64_t h) {
+  if (h >= nchans || !chans[h].writing) return true;
+  void *r;
+  chans[h].writing = false;
+  pthread_join(chans[h].writer, &r);
+  if (r != NULL) { errno = (int)(intptr_t)r; return false; }
+  return true;
+}
+
+/* Lets [h]'s writer, if any, finish on its own: once the process at the
+   other end is gone, its write fails. */
+static void chan_detach(uint64_t h) {
+  if (h >= nchans || !chans[h].writing) return;
+  chans[h].writing = false;
+  pthread_detach(chans[h].writer);
+}
+
+void cherry_chan_output_async(uint64_t h, cherry_string s) {
+  FILE *f = chan_get_or_fail(h);
+  if (f == NULL) return;
+  if (!chan_join(h) || fflush(f) != 0) { io_fail("output"); return; }
+  size_t n = cherry_str_size(s);
+  chan_job *j = (chan_job *)malloc(sizeof(chan_job) + n);
+  if (j == NULL) abort();
+  j->len = n;
+  memcpy(j->buf, cherry_str_data(s), n);
+  j->fd = dup(fileno(f));
+  if (j->fd < 0) { free(j); io_fail("dup"); return; }
+  if (pthread_create(&chans[h].writer, NULL, chan_writer_run, j) == 0) {
+    chans[h].writing = true;
+    return;
+  }
+  /* No thread: write it here, which is what we would do without one. */
+  void *r = chan_writer_run(j);
+  if (r != NULL) { errno = (int)(intptr_t)r; io_fail("output"); }
+}
+
+void cherry_chan_output_join(uint64_t h) {
+  chans_init();
+  if (!chan_join(h)) io_fail("output");
 }
 
 /* A line without its newline; at the end of input, "" and [eof] set. */
@@ -1301,6 +1419,42 @@ bool cherry_isatty(uint64_t h) {
 cherry_string cherry_uname(void) {
   struct utsname u;
   return str_of_c(uname(&u) == 0 ? u.sysname : "Unix");
+}
+
+/* A plugin is a shared object compiled from a Custard unit linked against
+   the executable's own (--custard_link), which must therefore export its
+   symbols (-rdynamic).  RTLD_GLOBAL, so that a plugin a later one links
+   against resolves too.  The unit is named after the file, and its
+   initializer -- [<unit>_init_globals], spelled as the C printer spells it
+   -- registers what the plugin provides.  A unit without one has no globals
+   and registers nothing. */
+cherry_string cherry_dynlink(cherry_string path) {
+  const char *p = cherry_str_data(path);
+  void *h = dlopen(p, RTLD_NOW | RTLD_GLOBAL);
+  if (h == NULL) {
+    const char *e = dlerror();
+    return str_of_c(e != NULL ? e : "dlopen failed");
+  }
+  const char *base = strrchr(p, '/');
+  base = base != NULL ? base + 1 : p;
+  const char *dot = strrchr(base, '.');
+  size_t n = dot != NULL ? (size_t)(dot - base) : strlen(base);
+  static const char suffix[] = "_init_globals";
+  char *sym = malloc(n + sizeof suffix + 1);
+  if (sym == NULL) return str_of_c("out of memory");
+  size_t j = 0;
+  if (n == 0 || (base[0] >= '0' && base[0] <= '9')) sym[j++] = 'x';
+  for (size_t i = 0; i < n; i++) {
+    char c = base[i];
+    bool ok = (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') ||
+              (c >= '0' && c <= '9') || c == '_';
+    sym[j++] = ok ? c : '_';
+  }
+  memcpy(sym + j, suffix, sizeof suffix);
+  void (*init)(void) = (void (*)(void))dlsym(h, sym);
+  free(sym);
+  if (init != NULL) init();
+  return str_of_c("");
 }
 
 /* The executable's resolved path; argv[0] where it cannot be found. */

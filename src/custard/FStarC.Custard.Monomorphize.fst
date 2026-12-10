@@ -138,6 +138,12 @@ type state = {
   (* Suffixes already handed out, so that a hint collision falls back to a
      number rather than silently merging two different instantiations. *)
   taken:  HashTable.t string bool;
+  (* Section 13.8.  Linked units' names for their instantiations. *)
+  seeds:  HashTable.t string name;
+  (* A linked clone's name -> the instantiation it stands for. *)
+  seed_owner: HashTable.t string (name & list cty);
+  (* Instantiation key -> its declaration and arguments, for [run]'s result. *)
+  insts:  HashTable.t string (name & list cty);
   clones: ref (list dtype);
   (* Instantiations whose body has not been built yet.  Building one can
      demand others, hence a worklist rather than recursion. *)
@@ -266,24 +272,37 @@ let cur_decl : ref (option name) = mk_ref None
    once their layouts are known. *)
 let tvar_clones : ref (list (name & name & list cty & option name)) = mk_ref []
 
-let request (st:state) (n:name) (args:list cty) : ML name =
-  let key = key_of n args in
-  match HashTable.try_find st.names key with
+let taken_key (n:name) (spec:string) : ML string =
+  string_of_name ({ n with spec = None }) ^ "__" ^ spec
+
+(* Section 13.8.  Collision numbering makes a name depend on everything else
+   the run instantiated, so a unit that a linked unit already named an
+   instantiation for must take that name rather than recompute one. *)
+let fresh_name (st:state) (key:string) (n:name) (args:list cty) : ML name =
+  match HashTable.try_find st.seeds key with
   | Some nm -> nm
   | None ->
     let hint = String.concat "_" (args |> List.map (hint_of_cty hint_depth)) in
     let base = clip ((match n.spec with Some s -> s ^ "_" | None -> "") ^ hint) in
     let rec pick (i:int) : ML string =
       let cand = if i = 0 then base else base ^ "_" ^ show i in
-      let k = string_of_name ({ n with spec = None }) ^ "__" ^ cand in
+      let k = taken_key n cand in
       if Some? (HashTable.try_find st.taken k) then pick (i + 1)
       else (HashTable.add st.taken k true; cand) in
-    let nm = { n with spec = Some (pick 0) } in
+    { n with spec = Some (pick 0) }
+
+let request (st:state) (n:name) (args:list cty) : ML name =
+  let key = key_of n args in
+  match HashTable.try_find st.names key with
+  | Some nm -> nm
+  | None ->
+    let nm = fresh_name st key n args in
     if Options.custard_cherry () && List.existsb has_tvar args then
       tvar_clones := (nm, n, args, !cur_decl) :: !tvar_clones;
     (* Register before building the body: a recursive type -- [list], whose
        [Cons] mentions [list a] -- must find this name rather than loop. *)
     HashTable.add st.names key nm;
+    HashTable.add st.insts key (n, args);
     st.todo := (n, nm, args) :: !st.todo;
     nm
 
@@ -296,6 +315,12 @@ let request (st:state) (n:name) (args:list cty) : ML name =
 let rec unfold_cty (st:state) (fuel:int) (c:cty) : ML cty =
   if fuel <= 0 then c
   else match c with
+  (* Section 13.8.  A linked unit's clone, named in an imported signature:
+     read as the instantiation it stands for, so that it is renamed and
+     matched like the same type written out. *)
+  | TApp (n, []) when Some? (HashTable.try_find st.seed_owner (string_of_name n)) ->
+    let p, a = Some?.v (HashTable.try_find st.seed_owner (string_of_name n)) in
+    unfold_cty st (fuel - 1) (TApp (p, a))
   | TApp (n, args) ->
     (match HashTable.try_find st.types (string_of_name n) with
      (* Section 115.  Not a *realized* abbreviation.  [FStar.Dyn.dyn] is a
@@ -410,15 +435,9 @@ let request_extern (st:state) (n:name) (args:list cty) : ML name =
   match HashTable.try_find st.ext_names key with
   | Some nm -> nm
   | None ->
-    let hint = String.concat "_" (args |> List.map (hint_of_cty hint_depth)) in
-    let base = clip ((match n.spec with Some s -> s ^ "_" | None -> "") ^ hint) in
-    let rec pick (i:int) : ML string =
-      let cand = if i = 0 then base else base ^ "_" ^ show i in
-      let k = string_of_name ({ n with spec = None }) ^ "__" ^ cand in
-      if Some? (HashTable.try_find st.taken k) then pick (i + 1)
-      else (HashTable.add st.taken k true; cand) in
-    let nm = { n with spec = Some (pick 0) } in
+    let nm = fresh_name st key n args in
     HashTable.add st.ext_names key nm;
+    HashTable.add st.insts key (n, args);
     (match HashTable.try_find st.exts (string_of_name n) with
      | None -> ()
      | Some d ->
@@ -442,6 +461,9 @@ let ctor_fields (st:state) (owner:name) (args:list cty) (cn:name) : ML (list cty
      | Some (_, fs) -> fs |> List.map (fun (_, c) ->
                          subst_cty sub (match c with TInline c -> c | c -> c))
      | None -> [])
+  (* An imported single-constructor type is already laid out as a record. *)
+  | Some ({ dt_body = TRecord fs; dt_params = [] }) ->
+    fs |> List.map (fun (_, c) -> match c with TInline c -> c | c -> c)
   | _ -> []
 
 (* The same, for a record: the types its fields are matched at, by name. *)
@@ -515,6 +537,16 @@ let rec mono_pat (st:state) (t:cty) (p:pat) : ML (pat & env) =
                            && FStarC.Util.starts_with n.id "tuple"
                            && List.length ps > 1
                            && List.length ts = List.length ps -> ts
+      (* The converse, for an imported declaration (section 116): its tuple
+         field was spread out upstream, and the pattern still has one. *)
+      | _ :: _ :: _ ->
+        (match ps with
+         | [PTuple qs] when List.length qs = List.length fields -> [TTuple fields]
+         | [PCtor (tc, qs)] when tc.ns = ["FStar"; "Pervasives"; "Native"]
+                              && FStarC.Util.starts_with tc.id "Mktuple"
+                              && List.length qs = List.length fields ->
+           [TApp ({ tc with id = "tuple" ^ show (List.length fields); spec = None }, fields)]
+         | _ -> fields)
       | _ -> fields in
     let cn' =
       match resolve_owner st t with
@@ -660,12 +692,15 @@ let rec drain (st:state) : ML unit =
 (* Entry point                                                          *)
 (* -------------------------------------------------------------------- *)
 
-let run (prog:program) : ML program =
+let run (seeds:list (string & name & list cty & name)) (reserved:list name) (imported:list decl) (prog:program) : ML (program & list (string & name & list cty & name)) =
   let st = { types  = HashTable.create 100;
              ctor_owner = HashTable.create 100;
              frozen = HashTable.create 10;
              names  = HashTable.create 100;
              taken  = HashTable.create 100;
+             seeds  = HashTable.create 100;
+             seed_owner = HashTable.create 100;
+             insts  = HashTable.create 100;
              clones = mk_ref [];
              todo   = mk_ref [];
              exts       = HashTable.create 20;
@@ -674,6 +709,34 @@ let run (prog:program) : ML program =
              ext_clones = mk_ref [] } in
   exn_fields := HashTable.create 20;
   tvar_clones := [];
+  (* Section 13.8.  Already monomorphic, so they are never cloned; a local
+     pattern on one of their constructors still needs its field types. *)
+  imported |> List.iter (fun d ->
+    match d with
+    | DType t when None? (HashTable.try_find st.types (string_of_name t.dt_name)) ->
+      HashTable.add st.types (string_of_name t.dt_name) t;
+      (match t.dt_body with
+       | TVariant cs -> cs |> List.iter (fun (c, _) -> HashTable.add st.ctor_owner (string_of_name c) t)
+       | _ -> ())
+    | _ -> ());
+  (* A specialization [Extract] or a linked unit already named shares the
+     clone's namespace -- [failwith@option_t] may be either -- and so the
+     clone's C symbol. *)
+  let reserve (n:name) : ML unit =
+    match n.spec with
+    | Some sp -> HashTable.add st.taken (taken_key n sp) true
+    | None -> () in
+  reserved |> List.iter reserve;
+  imported |> List.iter (fun d -> reserve (name_of_decl d));
+  prog |> List.iter (fun d -> reserve (name_of_decl d));
+  seeds |> List.iter (fun (k, n, args, nm) ->
+    if None? (HashTable.try_find st.seeds k) then begin
+      HashTable.add st.seeds k nm;
+      HashTable.add st.seed_owner (string_of_name nm) (n, args);
+      match nm.spec with
+      | Some sp -> HashTable.add st.taken (taken_key nm sp) true
+      | None -> ()
+    end);
   prog |> List.iter (fun d ->
     match d with
     | DExn x -> HashTable.add !exn_fields (string_of_name x.de_name) x.de_args
@@ -807,8 +870,14 @@ let run (prog:program) : ML program =
             "If this is a rule, put the argument's type on the EQual node it \
              builds.  Otherwise give the declaration a monomorphic type."])
     | d -> [d]) in
+  let inst (k:string) (nm:name) (acc:list (string & name & list cty & name)) : ML (list (string & name & list cty & name)) =
+    match HashTable.try_find st.insts k with
+    | Some (n, args) -> (k, n, args, nm) :: acc
+    | None -> acc in
+  let named = HashTable.fold st.names inst (HashTable.fold st.ext_names inst []) in
   rest @ (List.rev !st.ext_clones |> List.map (fun d -> DExternal d))
-       @ (List.rev !st.clones |> List.map (fun d -> DType d))
+       @ (List.rev !st.clones |> List.map (fun d -> DType d)),
+  named
 
 (* Section 5.0.2.  On Cherry a type variable is [any], so a clone at one --
    [list@'a], whose [hd] is boxed -- has a different layout from the clone a

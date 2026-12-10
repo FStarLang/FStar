@@ -160,6 +160,7 @@ fn next ()
   fold handle_has_state global_locked_state.h st;
 
   fold (lock_inv global_locked_state.h global_locked_state.ph);
+  later_credit_buy 1;
   release global_locked_state.lk;
 }
 
@@ -199,6 +200,7 @@ fn close ()
   fold handle_has_state global_locked_state.h st;
 
   fold (lock_inv global_locked_state.h global_locked_state.ph);
+  later_credit_buy 1;
   release global_locked_state.lk;
 }
 

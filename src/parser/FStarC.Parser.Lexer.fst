@@ -695,7 +695,12 @@ type rule =
 let tok (k:token_kind) (txt:string) (sp ep:R.pos) (n:t) : token =
   { kind = k; text = txt; sp = sp; ep = ep; extra = NoExtra; ncom = to_int n }
 
-(* The character denoted by the (escaped) character at [i] *)
+let lex_error (#a:Type) (st:lstate) (code:Codes.error_code) (msg:string) (p1 p2:R.pos) : ML a =
+  raise (LexFail (code, msg, mk_range st p1 p2))
+
+(* The character denoted by the (escaped) character at [i].  A [\u] escape
+   for a surrogate is rejected: it is not a character, and has no UTF-8
+   encoding. *)
 let unescape (st:lstate) (i:t) : ML t =
   if byte st i <> ch '\\' then get st i
   else
@@ -710,7 +715,12 @@ let unescape (st:lstate) (i:t) : ML t =
     else if c = ch 'u' || c = ch 'x' then
       let n = if c = ch 'u' then of_int 4 else of_int 2 in
       let k = i + of_int 2 in
-      of_int (U.int_of_string ("0x" ^ lexeme st k (k + n)))
+      let v = of_int (U.int_of_string ("0x" ^ lexeme st k (k + n))) in
+      if v >= of_int 0xD800 && v <= of_int 0xDFFF then
+        lex_error st Codes.Fatal_SyntaxError
+          ("invalid escape \\" ^ lexeme st (i + one) (k + n) ^ ": surrogate code points are not characters")
+          (pos_of st i) (pos_of st (k + n))
+      else v
     else get st (i + one)
 
 let string_of_cp (c:t) : ML string = S.string_of_list [U.char_of_int (to_int c)]
@@ -722,9 +732,6 @@ let clean_number (s:string) : ML string =
   let rec left (i:t) : ML t = if i < n && strip i then left (i + one) else i in
   let rec right (j:t) : ML t = if j > zero && strip (j - one) then right (j - one) else j in
   S.byte_substring s (left zero) (right n)
-
-let lex_error (#a:Type) (st:lstate) (code:Codes.error_code) (msg:string) (p1 p2:R.pos) : ML a =
-  raise (LexFail (code, msg, mk_range st p1 p2))
 
 (* The end of the run of characters starting at [i] that are not EOF and
    do not satisfy [stop] *)
@@ -1207,11 +1214,49 @@ let rec next_token (st:lstate) : ML token =
   | REof -> tok EOF "" sp sp !st.ncomments
   | RAny -> lex_error st Codes.Fatal_SyntaxError "unexpected char" sp sp
 
+(* The offset of the first byte of [s] that does not start a well-formed
+   UTF-8 sequence (an overlong encoding, a surrogate, a code point above
+   U+10FFFF, or a truncated sequence), or -1 if [s] is valid UTF-8. *)
+let first_invalid_utf8 (s:string) : ML t =
+  let n = S.byte_length s in
+  let in_range (i:t) (lo hi:int) : bool =
+    let b = S.byte_at s i in b >= of_int lo && b <= of_int hi in
+  let cont (i:t) : bool = in_range i 0x80 0xBF in
+  let rec go (i:t) : ML t =
+    if i >= n then minus_one
+    else
+      let b = S.byte_at s i in
+      let w =
+        if b < of_int 0x80 then one
+        else if b < of_int 0xC2 then zero
+        else if b < of_int 0xE0 then (if cont (i + one) then of_int 2 else zero)
+        else if b < of_int 0xF0 then
+          let ok1 =
+            if b = of_int 0xE0 then in_range (i + one) 0xA0 0xBF
+            else if b = of_int 0xED then in_range (i + one) 0x80 0x9F
+            else cont (i + one) in
+          if ok1 && cont (i + of_int 2) then of_int 3 else zero
+        else if b < of_int 0xF5 then
+          let ok1 =
+            if b = of_int 0xF0 then in_range (i + one) 0x90 0xBF
+            else if b = of_int 0xF4 then in_range (i + one) 0x80 0x8F
+            else cont (i + one) in
+          if ok1 && cont (i + of_int 2) && cont (i + of_int 3) then of_int 4 else zero
+        else zero
+      in
+      if w = zero then i else go (i + w)
+  in
+  go zero
+
 (* Lex an entire input.  Returns the tokens (ending with EOF or ERROR) and
-   the comments, most recent first (as FStarC.Parser.AST.Util.flush_comments). *)
+   the comments, most recent first (as FStarC.Parser.AST.Util.flush_comments).
+   Input that is not valid UTF-8 is lexed up to the first invalid byte, where
+   lexing stops with an error. *)
 let lex_all (fname:string) (contents:string) (line col:int)
   : ML (list token & list (string & R.range))
-= let st = {
+= let bad = first_invalid_utf8 contents in
+  let contents = if bad < zero then contents else S.byte_substring contents zero bad in
+  let st = {
     buf = contents;
     len = S.byte_length contents;
     fname = Find.source_file_name fname;
@@ -1230,6 +1275,16 @@ let lex_all (fname:string) (contents:string) (line col:int)
       with LexFail (code, msg, r) ->
         let p = cur_pos st in
         { tok ERROR msg p p !st.ncomments with extra = LexError (code, msg, r) }
+    in
+    (* Reaching the end of the valid prefix, whether at a token boundary
+       or within a token, is reaching the invalid byte. *)
+    let t =
+      if bad >= zero && (t.kind = EOF || t.kind = ERROR) && !st.cur >= st.len then
+        let p = cur_pos st in
+        let msg = "invalid UTF-8 in source: F* source files must be UTF-8 encoded" in
+        { tok ERROR msg p p !st.ncomments
+          with extra = LexError (Codes.Fatal_InvalidUTF8Encoding, msg, mk_range st p p) }
+      else t
     in
     if t.kind = EOF || t.kind = ERROR then List.rev (t :: acc)
     else go (t :: acc)

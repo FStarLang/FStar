@@ -126,6 +126,7 @@ ensures
   let d1 = !d.db_ref;
   let result = q d1;
   fold db_exactly;
+  later_credit_buy 1;
   L.release d.db_lock;
   result
 }
@@ -163,6 +164,7 @@ ensures
     MR.update d.db_ghost (snd tx d1);
     fold db_exactly;
     take_snapshot d;
+    later_credit_buy 1;
     L.release d.db_lock;
     true
   }
@@ -170,6 +172,7 @@ ensures
   {
     fold db_exactly;
     take_snapshot d;
+    later_credit_buy 1;
     L.release d.db_lock;
     false
   }

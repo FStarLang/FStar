@@ -447,6 +447,7 @@ fn open_session ()
     snd ret as sid_opt;
   mg := Some s;
 
+  later_credit_buy 1;
   M.unlock (snd r) mg;
   drop_mutex_live (snd r) _;
 
@@ -592,6 +593,7 @@ fn replace_session
             fold (dpe_inv trace_ref (Some s));
             mg := Some s;
             
+            later_credit_buy 1;
             M.unlock (snd r) mg;
             drop_mutex_live (snd r) (dpe_inv trace_ref);
 

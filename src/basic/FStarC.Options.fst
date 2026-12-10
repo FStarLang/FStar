@@ -100,6 +100,14 @@ let history1 =
 
 let fstar_options : ref optionstate = mk_ref (PSMap.empty ())
 
+(* Bumped on every write to [fstar_options], so that [cached] getters can
+   tell whether their value is still current. *)
+let fstar_options_gen : ref int = mk_ref 0
+
+let set_fstar_options (o : optionstate) : ML unit =
+  fstar_options := o;
+  fstar_options_gen := !fstar_options_gen + 1
+
 let snapshot_all () : ML history1 =
   (Debug.snapshot (), Ext.save (), !Stats.enabled, !fstar_options)
 
@@ -108,7 +116,7 @@ let restore_all (h : history1) : ML unit =
   Debug.restore dbg;
   Ext.restore ext;
   Stats.enabled := stats;
-  fstar_options := opts
+  set_fstar_options opts
 
 
 let history : ref (list (list history1)) =
@@ -163,7 +171,7 @@ let pop () = // already signal-atomic
       failwith "aaa!!!"
 
 let set o =
-  fstar_options := o
+  set_fstar_options o
 
 let depth () =
   let lev::_ = !history in
@@ -179,8 +187,8 @@ let set_option k v =
        | Some (String "error") ->
          //It's already set to error; ignore any attempt to change it
          ()
-       | _ -> fstar_options := psmap_add map k v
-  else fstar_options := psmap_add map k v
+       | _ -> set_fstar_options (psmap_add map k v)
+  else set_fstar_options (psmap_add map k v)
 
 let set_option' (k,v) =  set_option k v
 let set_admit_smt_queries (b:bool) = set_option "admit_smt_queries" (Bool b)
@@ -200,7 +208,12 @@ let defaults = [
   ("custard_static_header"                     , Bool false);
   ("custard_hoist_locals"                      , Bool false);
   ("custard_init_locals"                       , String "no");
+  ("custard_early_return"                      , String "no");
   ("custard_line_comments"                     , Bool false);
+  ("custard_no_banner"                         , Bool false);
+  ("custard_c_bool_type"                       , String "bool");
+  ("custard_c_true"                            , String "true");
+  ("custard_c_false"                           , String "false");
   ("custard_main"                              , Unset);
   ("target"                                    , Unset);
   ("custard_dump_ir"                           , Bool false);
@@ -208,6 +221,7 @@ let defaults = [
   ("custard_dump_layouts"                     , Bool false);
   ("custard_type_stats"                       , Bool false);
   ("custard_warn_any"                          , Bool false);
+  ("custard_cherry_stack_mb"                   , Int 0);
   ("custard_fuel"                              , Int 100000);
   ("custard_max_specializations"               , Int 10000);
   ("custard_norm_budget"                       , Int 10000000);
@@ -339,7 +353,7 @@ let defaults = [
 let init () =
   Debug.disable_all ();
   Ext.reset ();
-  fstar_options := psmap_empty ();
+  set_fstar_options (psmap_empty ());
   defaults |> List.iter set_option'                          //initialize it with the default values
 
 let clear () =
@@ -457,6 +471,25 @@ let set_verification_options o =
 let lookup_opt s (c: option_val -> ML 'a) : ML 'a =
   c (get_option s)
 
+(* [lookup_opt], remembering the result until the options next change.  For
+   options read on hot paths (e.g. by every [Profiling.profile] call), where
+   the string-keyed map lookup is otherwise a measurable cost. *)
+let cached (cache : ref (option (int & 'a))) s (c: option_val -> ML 'a) : ML 'a =
+  let gen = !fstar_options_gen in
+  match !cache with
+  | Some (g, v) when g = gen -> v
+  | _ ->
+    let v = lookup_opt s c in
+    cache := Some (gen, v);
+    v
+
+let defensive_cache : ref (option (int & string)) = mk_ref None
+let normalize_pure_terms_for_extraction_cache : ref (option (int & bool)) = mk_ref None
+let profile_cache : ref (option (int & option (list string))) = mk_ref None
+let profile_component_cache : ref (option (int & option (list string))) = mk_ref None
+let timing_cache : ref (option (int & bool)) = mk_ref None
+let trace_error_cache : ref (option (int & bool)) = mk_ref None
+
 let get_abort_on                ()      = lookup_opt "abort_on"                 as_int
 let get_admit_smt_queries       ()      = lookup_opt "admit_smt_queries"        as_bool
 let get_admit_except            ()      = lookup_opt "admit_except"             (as_option as_string)
@@ -476,7 +509,12 @@ let get_custard_c_no_prefix     ()      = lookup_opt "custard_c_no_prefix"      
 let get_custard_static_header   ()      = lookup_opt "custard_static_header"    as_bool
 let get_custard_hoist_locals    ()      = lookup_opt "custard_hoist_locals"     as_bool
 let get_custard_init_locals     ()      = lookup_opt "custard_init_locals"      as_string
+let get_custard_early_return    ()      = lookup_opt "custard_early_return"     as_string
 let get_custard_line_comments   ()      = lookup_opt "custard_line_comments"    as_bool
+let get_custard_no_banner       ()      = lookup_opt "custard_no_banner"        as_bool
+let get_custard_c_bool_type     ()      = lookup_opt "custard_c_bool_type"      as_string
+let get_custard_c_true          ()      = lookup_opt "custard_c_true"           as_string
+let get_custard_c_false         ()      = lookup_opt "custard_c_false"          as_string
 let get_custard_main            ()      = lookup_opt "custard_main"             (as_option as_string)
 let get_target                  ()      = lookup_opt "target"                   (as_option as_string)
 let get_custard_dump_ir         ()      = lookup_opt "custard_dump_ir"          as_bool
@@ -484,6 +522,7 @@ let get_custard_dump_specializations () = lookup_opt "custard_dump_specializatio
 let get_custard_dump_layouts ()          = lookup_opt "custard_dump_layouts"          as_bool
 let get_custard_type_stats ()            = lookup_opt "custard_type_stats"            as_bool
 let get_custard_warn_any ()             = lookup_opt "custard_warn_any"             as_bool
+let get_custard_cherry_stack_mb ()      = lookup_opt "custard_cherry_stack_mb"  as_int
 let get_custard_fuel            ()      = lookup_opt "custard_fuel"             as_int
 let get_custard_max_specializations () = lookup_opt "custard_max_specializations" as_int
 let get_custard_norm_budget     ()      = lookup_opt "custard_norm_budget"      as_int
@@ -497,7 +536,7 @@ let get_custard_extern_type     ()      = lookup_opt "custard_extern_type"     (
 let get_custard_krml_model      ()      = lookup_opt "custard_krml_model"      (as_list as_string)
 let get_custard_no_unfold       ()      = lookup_opt "custard_no_unfold"       (as_list as_string)
 let get_custard_dump_cui        ()      = lookup_opt "custard_dump_cui"        as_bool
-let get_defensive               ()      = lookup_opt "defensive"                as_string
+let get_defensive               ()      = cached defensive_cache "defensive" as_string
 let get_dep                     ()      = lookup_opt "dep"                      (as_option as_string)
 let get_dump_ast                ()      = lookup_opt "dump_ast"                 as_bool
 let get_dump_module             ()      = lookup_opt "dump_module"              (as_list as_string)
@@ -528,7 +567,7 @@ let get_no_prelude              ()      = lookup_opt "no_prelude"               
 let get_no_plugins              ()      = lookup_opt "no_plugins"               as_bool
 let get_no_smt                  ()      = lookup_opt "no_smt"                   as_bool
 let get_normalize_pure_terms_for_extraction
-                                ()      = lookup_opt "normalize_pure_terms_for_extraction" as_bool
+                                ()      = cached normalize_pure_terms_for_extraction_cache "normalize_pure_terms_for_extraction" as_bool
 let get_output_to               ()      = lookup_opt "output_to"                (as_option as_string)
 let get_output_deps_to          ()      = lookup_opt "output_deps_to"           (as_option as_string)
 let get_output_ext              ()      = lookup_opt "output_ext"               (as_option as_string)
@@ -574,8 +613,8 @@ let get_tactic_trace            ()      = lookup_opt "tactic_trace"             
 let get_tactic_trace_d          ()      = lookup_opt "tactic_trace_d"           as_int
 let get_tactics_nbe             ()      = lookup_opt "__tactics_nbe"            as_bool
 let get_tcnorm                  ()      = lookup_opt "tcnorm"                   as_bool
-let get_timing                  ()      = lookup_opt "timing"                   as_bool
-let get_trace_error             ()      = lookup_opt "trace_error"              as_bool
+let get_timing                  ()      = cached timing_cache "timing" as_bool
+let get_trace_error             ()      = cached trace_error_cache "trace_error" as_bool
 let get_unthrottle_inductives   ()      = lookup_opt "unthrottle_inductives"    as_bool
 let get_unsafe_tactic_exec      ()      = lookup_opt "unsafe_tactic_exec"       as_bool
 let get_use_eq_at_higher_order  ()      = lookup_opt "use_eq_at_higher_order"   as_bool
@@ -597,9 +636,9 @@ let get_warn_error              ()      = lookup_opt "warn_error"               
 let get_use_nbe                 ()      = lookup_opt "use_nbe"                  as_bool
 let get_trivial_pre_for_unannotated_effectful_fns
                                 ()      = lookup_opt "trivial_pre_for_unannotated_effectful_fns"    as_bool
-let get_profile                 ()      = lookup_opt "profile"                  (as_option (as_list as_string))
+let get_profile                 ()      = cached profile_cache "profile" (as_option (as_list as_string))
 let get_profile_group_by_decl   ()      = lookup_opt "profile_group_by_decl"    as_bool
-let get_profile_component       ()      = lookup_opt "profile_component"        (as_option (as_list as_string))
+let get_profile_component       ()      = cached profile_component_cache "profile_component" (as_option (as_list as_string))
 
 // See comment in the interface file
 let _version = mk_ref ""
@@ -914,6 +953,21 @@ at its execution point. A variable-length array can be initialized only in \
 c23 mode. Not implemented for Cherry or other code generators.");
 
   ( noshort,
+    "custard_early_return",
+    EnumStr ["no"; "return"; "goto"],
+    text "With --codegen C, choose how a function returns from a conditional \
+in tail position. no: every branch ends with its own return. return: when \
+the then-branch returns, the else-branch follows the if instead of being \
+nested in an else, as krml's -fnoreturn-else does; a void function returns \
+explicitly from the then-branch. goto: as return, and in a function with an \
+early return, every return assigns a result variable and jumps to one exit \
+label at the end of the function, as krml's -goto_for_early_return does. In \
+goto mode, a variable-length array, or a declaration with an initializer, \
+at the top level of a function after its first early return is an error, \
+since the jump would skip it; --custard_hoist_locals moves declarations out \
+of the way. Not implemented for Cherry or other code generators.");
+
+  ( noshort,
     "custard_line_comments",
     Const (Bool true),
     text "With --codegen C, write the comments that stand as statements in a \
@@ -923,6 +977,42 @@ Comments around an expression and comments on top-level declarations stay \
 block comments. A comment with a line ending in a backslash stays a block \
 comment, since a line comment would continue onto the next line. Not \
 implemented for Cherry or other code generators.");
+
+  ( noshort,
+    "custard_no_banner",
+    Const (Bool true),
+    text "Omit the \"Generated by F* Custard extraction. Do not edit.\" \
+comment from the top of every file that Custard generates. Applies to every \
+Custard code generator.");
+
+  ( noshort,
+    "custard_c_bool_type",
+    SimpleStr "C type name",
+    text "With --codegen C, spell the C type of F* booleans (Prims.bool) as \
+the given C identifier instead of bool, for instance BOOLEAN, BOOL or int, \
+everywhere: locals, parameters, results, fields and array elements. Unless \
+it is bool, the generated files do not include <stdbool.h>, and a header the \
+program includes (an extern or linked unit's header) must define the type, \
+before any generated declaration, along with the --custard_c_true and \
+--custard_c_false spellings. The type must be an integer type: generated \
+code only stores 0 or 1 in it, and foreign code must do the same, since \
+comparing two booleans compares their values. Two units must agree on all \
+three spellings to be linked. Not implemented for Cherry or other code \
+generators.");
+
+  ( noshort,
+    "custard_c_true",
+    SimpleStr "C identifier or integer",
+    text "With --codegen C, spell the F* constant true as the given C \
+identifier or integer literal instead of true, for instance TRUE or 1. It \
+must have the value 1. See --custard_c_bool_type.");
+
+  ( noshort,
+    "custard_c_false",
+    SimpleStr "C identifier or integer",
+    text "With --codegen C, spell the F* constant false as the given C \
+identifier or integer literal instead of false, for instance FALSE or 0. It \
+must have the value 0. See --custard_c_bool_type.");
 
   ( noshort,
     "custard_static_header",
@@ -998,6 +1088,14 @@ representation: a type it had to leave as 'any', or a coercion it could not \
 eliminate. Because a Custard program is whole and monomorphic, these should be \
 rare, and each one is a place where the generated code is less checked than \
 the rest.");
+
+  ( noshort,
+    "custard_cherry_stack_mb",
+    IntStr "non-negative integer",
+    text "With --codegen Cherry, run the program on a thread with a stack of \
+this many MiB (default 0: on the process's main thread).  For programs that \
+recurse as deep as their data, as OCaml 5 programs may; the environment \
+variable CHERRY_STACK_MB overrides it at run time.");
 
   ( noshort,
     "custard_fuel",
@@ -2321,13 +2419,19 @@ let custard_c_no_prefix          () = get_custard_c_no_prefix ()
 let custard_static_header        () = get_custard_static_header ()
 let custard_hoist_locals         () = get_custard_hoist_locals ()
 let custard_init_locals          () = get_custard_init_locals ()
+let custard_early_return         () = get_custard_early_return ()
 let custard_line_comments        () = get_custard_line_comments ()
+let custard_no_banner            () = get_custard_no_banner ()
+let custard_c_bool_type          () = get_custard_c_bool_type ()
+let custard_c_true               () = get_custard_c_true ()
+let custard_c_false              () = get_custard_c_false ()
 let custard_main                 () = get_custard_main ()
 let custard_dump_ir              () = get_custard_dump_ir ()
 let custard_dump_specializations () = get_custard_dump_specializations ()
 let custard_dump_layouts ()         = get_custard_dump_layouts ()
 let custard_type_stats ()           = get_custard_type_stats ()
 let custard_warn_any ()             = get_custard_warn_any ()
+let custard_cherry_stack_mb      () = get_custard_cherry_stack_mb ()
 let custard_fuel                 () = get_custard_fuel ()
 let custard_max_specializations  () = get_custard_max_specializations ()
 let custard_norm_budget          () = get_custard_norm_budget ()

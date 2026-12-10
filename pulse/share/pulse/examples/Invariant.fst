@@ -105,6 +105,7 @@ fn package (r:ref int)
 
 
 fn test2 ()
+requires later_credit 1
 {
   let r = Box.alloc #int 0;
   let i = new_invariant (exists* v. Box.pts_to r v);
@@ -118,6 +119,7 @@ fn test2 ()
 
 [@@expect_failure [228]]
 fn test3 ()
+requires later_credit 1
 {
   let r = Box.alloc 0;
   let i = new_invariant (exists* v. pts_to r v);
@@ -197,6 +199,7 @@ fn t3 ()
 (* Works, no need to declare opens as its an effectful fn *)
 
 fn t2 ()
+  requires later_credit 1
   returns _:int
 {
   let j = new_invariant emp;

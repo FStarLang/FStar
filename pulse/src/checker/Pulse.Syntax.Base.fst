@@ -29,6 +29,8 @@ let range_of_comp (c:comp) =
   | C_STDiv st -> range_of_st_comp st
   | C_STAtomic _ _ st -> range_of_st_comp st
   | C_STGhost _ st -> range_of_st_comp st
+  | C_ST_Exn _ _ st
+  | C_STDiv_Exn _ _ st -> range_of_st_comp st
 
 let eq_univ (u1 u2:universe) : b:bool{b <==> u1 == u2} =
   let open FStar.Reflection.TermEq in
@@ -68,6 +70,11 @@ let eq_comp (c1 c2:comp)
       eq_st_comp s1 s2
     | C_STGhost i1 s1, C_STGhost i2 s2 ->
       eq_tm i1 i2 &&
+      eq_st_comp s1 s2
+    | C_ST_Exn e1 r1 s1, C_ST_Exn e2 r2 s2
+    | C_STDiv_Exn e1 r1 s1, C_STDiv_Exn e2 r2 s2 ->
+      eq_tm e1 e2 &&
+      eq_tm r1 r2 &&
       eq_st_comp s1 s2
     | _ -> false
 
@@ -307,9 +314,29 @@ let rec eq_st_term (t1 t2:st_term)
       Tm_Goto { lbl=l2; arg=a2 } ->
       eq_tm l1 l2 && eq_tm a1 a2
 
-    | Tm_Defer { handler_pre=p1; handler=h1; body=b1 },
-      Tm_Defer { handler_pre=p2; handler=h2; body=b2 } ->
-      eq_tm p1 p2 && eq_st_term h1 h2 && eq_st_term b1 b2
+    // Compare the pre-checking contracts as well as code: changing a raises
+    // protocol changes the ownership obligation even when the body is identical.
+    // Try handlers already use the same locally nameless payload binder.
+    | Tm_Raise { arg=a1 }, Tm_Raise { arg=a2 } ->
+      eq_tm a1 a2
+    | Tm_NativeRaise { exn_ty=e1; result_ty=r1; arg=a1 },
+      Tm_NativeRaise { exn_ty=e2; result_ty=r2; arg=a2 } ->
+      eq_tm e1 e2 && eq_tm r1 r2 && eq_tm a1 a2
+    | Tm_NativeScope { exn_ty=e1; result_ty=r1; body=b1 },
+      Tm_NativeScope { exn_ty=e2; result_ty=r2; body=b2 } ->
+      eq_tm e1 e2 && eq_tm r1 r2 && eq_st_term b1 b2
+
+    | Tm_ExceptionScope { normal=n1; exceptional=r1; body=b1 },
+      Tm_ExceptionScope { normal=n2; exceptional=r2; body=b2 } ->
+      eq_comp n1 n2 && eq_tm r1 r2 && eq_st_term b1 b2
+
+    | Tm_Try { normal=n1; exceptional=r1; body=b1; handler=h1 },
+      Tm_Try { normal=n2; exceptional=r2; body=b2; handler=h2 } ->
+      eq_comp n1 n2 && eq_tm r1 r2 && eq_st_term b1 b2 && eq_st_term h1 h2
+
+    | Tm_Defer { result_ty=r1; handler_pre=p1; handler=h1; body=b1 },
+      Tm_Defer { result_ty=r2; handler_pre=p2; handler=h2; body=b2 } ->
+      eq_tm r1 r2 && eq_tm p1 p2 && eq_st_term h1 h2 && eq_st_term b1 b2
       
     | _ -> false
 

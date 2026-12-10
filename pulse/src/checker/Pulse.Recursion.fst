@@ -212,7 +212,8 @@ let add_knot (g : env) (rng : range)
           text "'ghost' and 'atomic' recursive functions require a 'decreases' clause"]
       | Some meas ->
         add_decreases_refinement meas)
-    | Some (C_ST _) ->
+    | Some (C_ST _)
+    | Some (C_ST_Exn _ _ _) ->
       (match meas with
       | Some meas -> add_decreases_refinement meas
       | None ->
@@ -221,7 +222,8 @@ let add_knot (g : env) (rng : range)
         fail_doc g (Some d.range) [
           text "recursive functions require a 'decreases' clause to prove termination;";
           text "use 'divergent fn' for a possibly non-terminating recursive function."])
-    | Some (C_STDiv _) ->
+    | Some (C_STDiv _)
+    | Some (C_STDiv_Exn _ _ _) ->
       (match meas with
       | Some meas -> add_decreases_refinement meas
       | None -> r_bs)
