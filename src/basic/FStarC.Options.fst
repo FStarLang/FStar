@@ -639,11 +639,14 @@ let get_profile_group_by_decl   ()      = lookup_opt "profile_group_by_decl"    
 let get_profile_component       ()      = cached profile_component_cache "profile_component" (as_option (as_list as_string))
 
 // See comment in the interface file
-let _version = mk_ref ""
-let _platform = mk_ref ""
-let _compiler = mk_ref ""
-let _date = mk_ref " not set"
-let _commit = mk_ref ""
+let _version = mk_ref (FStarC.Platform.Base.build_info "version")
+let _platform = mk_ref (FStarC.Platform.Base.build_info "platform")
+let _compiler = mk_ref (FStarC.Platform.Base.build_info "compiler")
+let _date =
+  mk_ref (match FStarC.Platform.Base.build_info "date" with
+          | "" -> " not set"
+          | d -> d)
+let _commit = mk_ref (FStarC.Platform.Base.build_info "commit")
 
 let display_version () =
   Format.print_string (Format.fmt6 "F* %s\nplatform=%s\nsystem=%s\ncompiler=%s\ndate=%s\ncommit=%s\n"
@@ -1958,6 +1961,11 @@ and reads");
     WithSideEffect ((fun _ -> Format.print_error "--ocamlopt_plugin must be the first argument, see fstar.exe --help for details\n"; exit 1),
                      (Const (Bool true))),
     text "A helper. This runs 'ocamlopt' in the environment set up by --ocamlenv, for building an F* plugin.");
+  ( noshort,
+    "cc_plugin",
+    WithSideEffect ((fun _ -> Format.print_error "--cc_plugin must be the first argument, see fstar.exe --help for details\n"; exit 1),
+                     (Const (Bool true))),
+    text "A helper. This runs the C compiler ($FSTAR_CC, or the one this compiler was built with) with the flags and include paths for building an F* plugin for a Cherry-built compiler from --codegen Plugin's C output.");
   ]
 
 let specs (warn_unsafe:bool) : ML (list (FStarC.Getopt.opt & Pprint.document)) =
@@ -2129,7 +2137,8 @@ let rec parse_filename_arg specs enable_filenames arg : ML parse_cmdline_res =
 so we can reset back to it. *)
 let parsed_args_state : ref (option history1) = mk_ref None
 
-(* Section 13.6.  [--codegen Plugin] is an OCaml extraction set up as a plugin.
+(* Section 13.6.  [--codegen Plugin] is an OCaml extraction set up as a plugin
+   (a Cherry one under a Cherry compiler, section 13.8).
 
    A plugin is OCaml that is dynlinked into this very compiler, so it has to
    agree with the compiler's own extraction about every name and every data
@@ -2176,7 +2185,9 @@ let desugar_plugin_codegen () : ML unit =
       |> Target.split_target |> fst
     in
     let mods = !file_list_ |> List.map module_name_of_file in
-    set_option' ("codegen", String "OCaml");
+    (* The plugin's code is the compiler's own kind: OCaml for a .cmxs, or
+       Cherry C for a shared object (section 13.8). *)
+    set_option' ("codegen", String FStarC.Plugins.Base.plugin_codegen);
     if None? (get_custard_unit ()) then
       (match mods with
        | m :: _ -> set_option' ("custard_unit", String (Util.replace_chars m '.' "_"))

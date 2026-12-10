@@ -1430,7 +1430,17 @@ cherry_string cherry_uname(void) {
    and registers nothing. */
 cherry_string cherry_dynlink(cherry_string path) {
   const char *p = cherry_str_data(path);
-  void *h = dlopen(p, RTLD_NOW | RTLD_GLOBAL);
+  /* A name without a slash is a file here, as for OCaml's Dynlink, and not
+     one for dlopen to search the library path for. */
+  char *rel = NULL;
+  if (strchr(p, '/') == NULL) {
+    rel = malloc(strlen(p) + 3);
+    if (rel == NULL) return str_of_c("out of memory");
+    strcpy(rel, "./");
+    strcat(rel, p);
+  }
+  void *h = dlopen(rel != NULL ? rel : p, RTLD_NOW | RTLD_GLOBAL);
+  free(rel);
   if (h == NULL) {
     const char *e = dlerror();
     return str_of_c(e != NULL ? e : "dlopen failed");
@@ -1454,6 +1464,15 @@ cherry_string cherry_dynlink(cherry_string path) {
   void (*init)(void) = (void (*)(void))dlsym(h, sym);
   free(sym);
   if (init != NULL) init();
+  return str_of_c("");
+}
+
+cherry_string cherry_build_info(cherry_string key) {
+  const char *k = cherry_str_data(key);
+  if (cherry_build_info_table != NULL)
+    for (size_t i = 0; cherry_build_info_table[i] != NULL; i += 2)
+      if (strcmp(cherry_build_info_table[i], k) == 0)
+        return str_of_c(cherry_build_info_table[i + 1]);
   return str_of_c("");
 }
 

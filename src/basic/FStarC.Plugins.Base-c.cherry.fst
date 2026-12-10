@@ -29,6 +29,10 @@ private assume val c_dynlink : string -> ML string
 
 let plugin_extension = ".so"
 
+let plugin_codegen = "Cherry"
+
+let plugin_source_extension = ".c"
+
 let dynlink_loadfile fname =
   let err = c_dynlink fname in
   if err <> "" then raise (DynlinkError err)

@@ -22,6 +22,18 @@ include FStarC.Plugins.Base
 val load_plugin          : string -> ML unit
 val load_plugins         : list string -> ML unit
 val load_plugins_dir     : string -> ML unit
+
+(* The C compiler and its arguments that compile a Cherry plugin, followed
+   by [args] (the sources, [-o] and the like): position-independent and
+   shared, against cherry.h and the compiler's own unit header
+   (doc/ref/custard.md, section 13.8).  The compiler is $FSTAR_CC, or the one
+   this compiler was built with. *)
+val cc_plugin_command    : list string -> ML (string & list string)
+
+(* [fstar.exe --cc_plugin args]: runs [cc_plugin_command args] and exits
+   with its status. *)
+val exec_cc_plugin       : list string -> ML unit
+
 val compile_modules      : string -> list string -> ML unit
 
 (* Tries to load a plugin named like the extension. Returns true

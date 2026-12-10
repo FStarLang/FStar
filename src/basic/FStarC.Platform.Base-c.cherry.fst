@@ -27,3 +27,9 @@ let system = Unix
 private assume val c_uname : unit -> ML string
 
 let kernel () = c_uname ()
+
+(* In ulib/c/cherry.c, from the table the link defines (mk/cherry-exe.mk). *)
+[@@custard_extern "cherry_build_info"]
+private assume val c_build_info : string -> ML string
+
+let build_info k = c_build_info k

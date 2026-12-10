@@ -83,7 +83,7 @@ let load_native_tactics () =
     let modules_to_load = Options.load() |> List.map Ident.lid_of_str in
     let cmxs_to_load = Options.load_cmxs () |> List.map Ident.lid_of_str in
     let ml_module_name m = String.concat "_" (List.map Ident.string_of_id (Ident.ids_of_lid m)) in
-    let ml_file m = ml_module_name m ^ ".ml" in
+    let ml_file m = ml_module_name m ^ FStarC.Plugins.Base.plugin_source_extension in
     let cmxs_file m =
         let cmxs = ml_module_name m ^ FStarC.Plugins.Base.plugin_extension in
         match Find.find_file_odir cmxs with
@@ -521,6 +521,9 @@ let go () : ML unit =
 
   | _ :: "--ocamlopt_plugin" :: rest ->
     OCaml.exec_ocamlopt_plugin rest
+
+  | _ :: "--cc_plugin" :: rest ->
+    Plugins.exec_cc_plugin rest
 
   | _ -> go_normal ()
 

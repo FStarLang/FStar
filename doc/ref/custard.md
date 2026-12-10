@@ -6663,14 +6663,35 @@ against that unit's `fstarc.cui`, with `--custard_monomorphize_types true`,
 and compiled with `-fPIC -shared` against `cherry.h` and the unit's header.
 It does not contain a copy of `cherry.c`.
 `FStarC.Plugins.Base.dynlink_loadfile` calls `cherry_dynlink` in
-`cherry.c`, which `dlopen`s the file with `RTLD_GLOBAL` and calls
+`cherry.c`, which `dlopen`s the file with `RTLD_GLOBAL` (a name without a
+slash is a file in the current directory, as for OCaml's `Dynlink`, not a
+library for `dlopen` to search for) and calls
 `<stem>_init_globals`, where `<stem>` is the file name without its
 extension, spelled as the C printer spells a unit name.  That initializer
 runs the plugin's registrations.  The plugin file extension is `.so`
 (`FStarC.Plugins.Base.plugin_extension`; `.cmxs` for the OCaml build), for
 `--load`, `--load_cmxs`, `--use_native_tactics` and autoloading alike.
-`--codegen Plugin` is not yet rewritten to this extraction under a Cherry
-compiler.
+
+`--codegen Plugin` stands for this extraction under a Cherry compiler:
+`Options.desugar_plugin_codegen` takes the codegen from
+`FStarC.Plugins.Base.plugin_codegen` (`OCaml` or `Cherry`), and the
+extraction writes `.c` (`plugin_source_extension`) where the OCaml one
+writes `.ml`.  `fstar.exe --cc_plugin ARGS` compiles that file: it runs the
+C compiler with `-std=c11 -O2 -fPIC -shared -w` and the include paths for
+`cherry.h` and the compiler's unit header, followed by `ARGS`.  The C
+compiler is `$FSTAR_CC`, or else the one the build recorded
+(`Platform.Base.build_info "cc"`), or else `cc`.  It is the counterpart of
+`--ocamlopt_plugin`, and, like it, must be the first argument.  `--load M`
+compiles `M.c` into `M.so` itself when the `.so` is missing, as it compiles
+`M.ml` into `M.cmxs`.
+
+`Platform.Base.build_info` reads a table of key/value strings
+(`cherry_build_info_table`, a weak symbol in `cherry.h`) that the link of the
+compiler may define; `Options` takes the version, platform, compiler, date
+and commit that `--version` prints from it.  It is empty for the OCaml build,
+which sets those from a generated module.  `mk/plugin.mk` asks `--version`
+which kind of compiler `$(FSTAR_EXE)` is, and sets `PLUGIN_SRC`,
+`PLUGIN_LIB` and `PLUGIN_COMPILE` for a makefile that builds a plugin.
 
 A plugin's extraction and the compiler's are separate runs, so anything one
 run decides only from its own program can disagree with the other run.
