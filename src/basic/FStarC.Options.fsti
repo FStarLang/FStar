@@ -142,6 +142,8 @@ val set_verification_options    : optionstate -> ML unit
 // HACK ALERT! This is to ensure we have no dependency from Options to Version,
 // otherwise, since Version is regenerated all the time, this invalidates the
 // whole build tree. A classy technique I learned from the OCaml compiler.
+// A Cherry build has no such module: these start out as what the link
+// recorded (FStarC.Platform.Base.build_info).
 val _version: ref string
 
 val _platform: ref string

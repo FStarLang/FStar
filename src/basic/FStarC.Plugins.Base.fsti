@@ -23,4 +23,13 @@ exception DynlinkError of string
 (** The extension of a file [dynlink_loadfile] loads, with the dot. *)
 val plugin_extension : string
 
+(** The --codegen a plugin for this compiler is extracted with, which
+    --codegen Plugin stands for: "OCaml", or "Cherry" for a compiler built
+    with Cherry (doc/ref/custard.md, section 13.8). *)
+val plugin_codegen : string
+
+(** The extension of the file that extraction writes and that is compiled
+    into a plugin, with the dot. *)
+val plugin_source_extension : string
+
 val dynlink_loadfile : string -> ML unit

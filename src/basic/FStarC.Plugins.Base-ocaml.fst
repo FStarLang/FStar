@@ -22,6 +22,10 @@ private assume val loadfile : string -> ML (option string)
 
 let plugin_extension = ".cmxs"
 
+let plugin_codegen = "OCaml"
+
+let plugin_source_extension = ".ml"
+
 let dynlink_loadfile fname =
   match loadfile fname with
   | None -> ()

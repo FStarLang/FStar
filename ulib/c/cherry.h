@@ -863,6 +863,12 @@ cherry_string cherry_uname(void);
 /* Loads a plugin: the error message, or "" on success. */
 cherry_string cherry_dynlink(cherry_string path);
 cherry_string cherry_exec_name(void);
+/* What the build recorded about the executable, as pairs of a key and its
+   value ending in a NULL key: defined by the link (the F* compiler's records
+   its version and the C compiler that built it), if at all.
+   [cherry_build_info] looks a key up, and is "" for one not recorded. */
+extern const char *const cherry_build_info_table[] __attribute__((weak));
+cherry_string cherry_build_info(cherry_string key);
 bool cherry_has_env(cherry_string name);
 cherry_string cherry_getenv(cherry_string name);
 void cherry_setenv(cherry_string name, cherry_string value);
