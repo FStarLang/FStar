@@ -3874,6 +3874,18 @@ $(CHERRY_DIR)/CherryClosureBorrow.chgrep: $(CHERRY_DIR)/CherryClosureBorrow.chc
 	$(Q)touch $@
 all: $(CHERRY_DIR)/CherryClosureBorrow.chgrep
 
+# Cherry: [(fst p).a] on a borrowed tuple counts only the field it reads
+# (Simplify's [depat] turns the tuple match into a projection).
+CUSTARD_TESTS += CherryProjTuple
+FLAGS_CherryProjTuple = --custard_entry CherryProjTuple.first_a --warn_error -377
+$(CHERRY_DIR)/CherryProjTuple.chgrep: $(CHERRY_DIR)/CherryProjTuple.chc
+	$(Q)awk "/CherryProjTuple_first_a\\(.*\\{\$$/,/^}/" $< | grep -q . \
+	  || { echo "ERROR: CherryProjTuple's C output has no first_a"; exit 1; }
+	$(Q)! awk "/CherryProjTuple_first_a\\(.*\\{\$$/,/^}/" $< | grep -q 'cherry_inc_CherryProjTuple_r\|cherry_dec' \
+	  || { echo "ERROR: CherryProjTuple's first_a copies the record"; exit 1; }
+	$(Q)touch $@
+all: $(CHERRY_DIR)/CherryProjTuple.chgrep
+
 # Cherry: what a match on a peeked value binds, and a value read out of a
 # reference among it, are peeked at too, through an owned reference as well
 # as a borrowed one (cherry.md, "References").
