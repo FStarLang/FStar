@@ -89,6 +89,13 @@ let elab_ln_comp (c:comp) (i:int)
     elab_ln st.res i;
     elab_ln st.pre i;
     elab_ln st.post (i + 1)
+  | C_ST_Exn exn r st
+  | C_STDiv_Exn exn r st ->
+    elab_ln exn i;
+    elab_ln r i;
+    elab_ln st.res i;
+    elab_ln st.pre i;
+    elab_ln st.post (i + 1)
 
 let elab_freevars_eq (e:term)
   : Lemma (Set.equal (freevars e) (freevars e)) = ()
@@ -109,6 +116,13 @@ let elab_freevars_comp_eq (c:comp)
   | C_STGhost inames st
   | C_STAtomic inames _ st ->
     elab_freevars_eq inames;
+    elab_freevars_eq st.res;
+    elab_freevars_eq st.pre;
+    elab_freevars_eq st.post
+  | C_ST_Exn exn r st
+  | C_STDiv_Exn exn r st ->
+    elab_freevars_eq exn;
+    elab_freevars_eq r;
     elab_freevars_eq st.res;
     elab_freevars_eq st.pre;
     elab_freevars_eq st.post

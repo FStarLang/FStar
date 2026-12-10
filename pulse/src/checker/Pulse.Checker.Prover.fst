@@ -60,12 +60,15 @@ noeq type slprop_view =
   //    context, keep only [IsUnreachable], and elaborate with
   //    [unreachable_elim], a ghost Tm_Unreachable step from [is_unreachable]
   //    to the goals plus frame. Spatial goals such as [r |-> 1] are therefore
-  //    provable after a call to [unreachable ()].
+  //    provable after a call to [unreachable ()]. This happens before any
+  //    other elimination, and [elim_is_unreachable_hyp] then adds
+  //    [squash False] to the environment, so pure obligations (e.g., an
+  //    unhandled raise) are discharged as well.
   //  - Leftover resources. [check_remaining] does not report leftover
   //    resources when IsUnreachable remains in the context, both at ordinary
   //    postconditions and at exact goto transfers.
-  //  - As a goal, it is not proven specially: only a context that already
-  //    contains it can discharge it.
+  //  - As a goal, [prove_is_unreachable_as_false] proves it as [pure False]
+  //    from the pure facts, e.g., after a [while (true)] loop.
   //
   // Elsewhere, Pulse.JoinComp treats it as the unit of joins. When one branch
   // of an [if]/[match] ends unreachable, the other branch's slprop is used.
@@ -518,6 +521,16 @@ let unpack_and_norm_goal (g: penv) (ctxt: list slprop_view) (goal: slprop_view) 
       <: T.Tac _ |))
   | _ -> None
 
+// is_unreachable is defined as pure False. Absent IsUnreachable in the context
+// (handled by elim_is_unreachable), prove it as the pure goal False.
+let prove_is_unreachable_as_false (g: env) (ctxt: list slprop_view) (goal: slprop_view) :
+    T.Tac (option (prover_result g ctxt [goal])) =
+  match goal with
+  | IsUnreachable -> Some (| g, ctxt, [Pure tm_l_false], [], fun g' ->
+      cont_elab_refl _ _ _, cont_elab_refl _ _ _
+      <: T.Tac _ |)
+  | _ -> None
+
 let prover_result_samegoals g ctxt goals =
   r:prover_result g ctxt goals { let (| _, _, goals', _, _ |) = r in goals' == goals }
 
@@ -609,8 +622,6 @@ let remove_dups (g: env) (ctxt goals: list slprop_view) :
 let elim_is_unreachable (g: env) (ctxt goals: list slprop_view) :
     T.Tac (option (prover_result g ctxt goals)) =
   if not (List.existsb IsUnreachable? ctxt) then None else
-  // TODO: maybe add `_: squash False` to the environment?
-
   Some (| g, [IsUnreachable], [], [IsUnreachable], (fun g'' -> cont_elab_refl _ _ _, unreachable_elim _ _ <: T.Tac _)|)
 
 let elim_is_unreachable' (g: env) (ctxt goals: list slprop_view) :
@@ -619,7 +630,7 @@ let elim_is_unreachable' (g: env) (ctxt goals: list slprop_view) :
   | [IsUnreachable] -> None
   | _ ->
     if not (List.existsb IsUnreachable? ctxt) then None else
-    // TODO: maybe add `_: squash False` to the environment?
+    // Collapse the context; elim_is_unreachable_hyp then adds squash False.
     Some (| g, [IsUnreachable], goals, [IsUnreachable], (fun g'' ->
 
 
@@ -669,6 +680,32 @@ let elim_pure_step (g: env) (ctxt: slprop_view) :
       k_elab_equiv (elab_slprops (frame @ [ctxt])) (elab_slprops (frame @ [] @ [])) (elim_pure g (elab_slprops frame) p x g')),
       cont_elab_refl _ _ _
       <: T.Tac _ |)
+  | _ -> None
+
+let has_false_hyp (g: env) : T.Tac bool =
+  let ff = mk_squash tm_l_false in
+  Cons? (T.filter (function BindingVar { ty } -> eq_tm ty ff | _ -> false) (bindings g))
+
+// Once the context has been collapsed to IsUnreachable (elim_is_unreachable'),
+// also record squash False in the environment, so that pure obligations (e.g.,
+// an unhandled raise) are dischargeable too. is_unreachable is defined as
+// pure False, so we eliminate it as such and reintroduce it under the same frame.
+let elim_is_unreachable_hyp (g: env) (ctxt goals: list slprop_view) :
+    T.Tac (option (prover_result_samegoals g ctxt goals)) =
+  match ctxt with
+  | [IsUnreachable] ->
+    if has_false_hyp g then None else
+    let x = ppname_default, fresh g in
+    let g' = push_binding g (snd x) (fst x) (mk_squash tm_l_false) in
+    Some (| g', [IsUnreachable], goals, [], fun g'' ->
+      let pv = check_prop_validity g' tm_l_false in
+      (fun frame ->
+        let f = elab_slprops frame in
+        k_elab_equiv
+          (elab_slprops (frame @ [IsUnreachable]))
+          (elab_slprops (frame @ [] @ [IsUnreachable]))
+          (k_elab_trans (elim_pure g f tm_l_false x g') (intro_pure g' f tm_l_false pv))),
+      cont_elab_refl _ _ _ <: T.Tac _ |)
   | _ -> None
 
 let elim_with_pure (g: env) (frame: slprop) (p: term) (x: nvar { ~(Set.mem (snd x) (dom g)) }) (v: term)
@@ -1377,10 +1414,12 @@ let elim_step (pg: penv) (ctxt goals: list slprop_view) :
   first_some [
     (fun _ -> remove_dups' g ctxt goals);
     (fun _ -> elim_first' g ctxt goals (unpack_and_norm_ctxt pg));
+    // An unreachable context subsumes everything else: stop eliminating early.
+    (fun _ -> elim_is_unreachable' g ctxt goals);
+    (fun _ -> elim_is_unreachable_hyp g ctxt goals);
     (fun _ -> elim_first' g ctxt goals (elim_pure_step g));
     (fun _ -> elim_first' g ctxt goals (elim_with_pure_step g));
     (fun _ -> elim_first' g ctxt goals (elim_exists_step g));
-    (fun _ -> elim_is_unreachable' g ctxt goals);
     (fun _ -> elim_first' g ctxt goals (eager_elim_lemma_step pg));
   ]
 
@@ -1396,6 +1435,7 @@ let prove_step (pg: penv) (ctxt goals: list slprop_view)
     (fun _ -> prove_first g ctxt goals (prove_with_pure g ctxt true));
     (fun _ -> prove_first g ctxt goals (prove_exists g ctxt));
     (fun _ -> prove_first g ctxt goals (unpack_and_norm_goal pg ctxt));
+    (fun _ -> prove_first g ctxt goals (prove_is_unreachable_as_false g ctxt));
     (fun _ -> prove_first g ctxt goals (prove_atom_unamb g ctxt));
     (fun _ -> prove_first g ctxt goals (prove_atom g ctxt pg.penv_allow_amb));
     (fun _ -> prove_first g ctxt goals (prove_pure g ctxt false));

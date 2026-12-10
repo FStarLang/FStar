@@ -37,6 +37,50 @@ module RU = Pulse.RuntimeUtils
 //
 module ECL = Pulse.Extract.CompilerLib
 
+// Does p use native exceptions? Checked native nodes record raises and
+// scopes, which every function with a raises clause has. A caller that
+// cannot itself raise has none: its unwrapped calls are matches whose Raised
+// branch was proved unreachable. Pulse.Main refuses to extract definitions
+// with native nodes; Custard (FStarC.Custard.Effects) refuses the callers,
+// when it meets the raising function's type.
+let rec uses_native_exceptions (p:st_term) : Tot bool =
+  match p.term with
+  | Tm_Raise _ | Tm_ExceptionScope _ | Tm_Try _ -> true
+  | Tm_NativeRaise _ | Tm_NativeScope _ -> true
+  | Tm_Return _ -> false
+  | Tm_ForwardJumpLabel { body }
+  | Tm_Abs { body }
+  | Tm_TotBind { body }
+  | Tm_WithLocal { body }
+  | Tm_WithLocalArray { body }
+  | Tm_PragmaWithOptions { body } -> uses_native_exceptions body
+  | Tm_Bind { head; body } ->
+    uses_native_exceptions head || uses_native_exceptions body
+  | Tm_ST { args } -> uses_native_exceptions_list args
+  | Tm_If { b; then_; else_ } ->
+    uses_native_exceptions b ||
+    uses_native_exceptions then_ || uses_native_exceptions else_
+  | Tm_Match { sc; brs } ->
+    uses_native_exceptions sc ||
+    uses_native_exceptions_branches brs
+  | Tm_While { condition; body } ->
+    uses_native_exceptions condition || uses_native_exceptions body
+  | Tm_Defer { handler; body } ->
+    uses_native_exceptions handler || uses_native_exceptions body
+  | Tm_ProofHintWithBinders { t } -> uses_native_exceptions t
+  | Tm_IntroPure _ | Tm_ElimExists _ | Tm_IntroExists _
+  | Tm_Rewrite _ | Tm_Admit _ | Tm_Unreachable _ | Tm_Goto _ -> false
+
+and uses_native_exceptions_list (ps:list st_term) : Tot bool =
+  match ps with
+  | [] -> false
+  | p::ps -> uses_native_exceptions p || uses_native_exceptions_list ps
+
+and uses_native_exceptions_branches (bs:list branch) : Tot bool =
+  match bs with
+  | [] -> false
+  | b::bs -> uses_native_exceptions b.e || uses_native_exceptions_branches bs
+
 let name = ppname & nat
 
 let debug (g:env) (f: unit -> T.Tac string)
@@ -162,6 +206,11 @@ let rec simplify_st_term (g:env) (e:st_term) : T.Tac st_term =
   let with_open b e = with_open g b e simplify_st_term in
 
   match e.term with
+  // Native exceptions are not yet extractable; Pulse.Main marks definitions
+  // that use them with extraction_error instead of extracting them.
+  | Tm_Raise _ | Tm_ExceptionScope _ | Tm_Try _
+  | Tm_NativeRaise _ | Tm_NativeScope _ ->
+    T.fail "Internal error: extraction of native exceptions is not supported"
   | Tm_Return _
   | Tm_IntroPure _
   | Tm_ElimExists _
@@ -172,8 +221,8 @@ let rec simplify_st_term (g:env) (e:st_term) : T.Tac st_term =
   | Tm_Goto _
   | Tm_ProofHintWithBinders _ -> e
 
-  | Tm_Defer { handler_pre; handler; body } ->
-    ret (Tm_Defer { handler_pre; handler = simplify_st_term g handler; body = simplify_st_term g body })
+  | Tm_Defer { result_ty; handler_pre; handler; body } ->
+    ret (Tm_Defer { result_ty; handler_pre; handler = simplify_st_term g handler; body = simplify_st_term g body })
 
   | Tm_Abs { b; q; ascription; body } ->
     ret (Tm_Abs { b; q; ascription; body = with_open b body })
@@ -267,6 +316,9 @@ let rec erase_ghost_subterms (g:env) (p:st_term) : T.Tac st_term =
   then unit_tm
   else begin
     match p.term with
+    | Tm_Raise _ | Tm_ExceptionScope _ | Tm_Try _
+    | Tm_NativeRaise _ | Tm_NativeScope _ ->
+      T.fail "Internal error: extraction of native exceptions is not supported"
     | Tm_IntroPure _
     | Tm_ElimExists _
     | Tm_IntroExists _ 
@@ -339,8 +391,8 @@ let rec erase_ghost_subterms (g:env) (p:st_term) : T.Tac st_term =
 
     | Tm_Goto _ -> p
 
-    | Tm_Defer { handler_pre; handler; body } ->
-      ret (Tm_Defer { handler_pre; handler = erase_ghost_subterms g handler; body = erase_ghost_subterms g body })
+    | Tm_Defer { result_ty; handler_pre; handler; body } ->
+      ret (Tm_Defer { result_ty; handler_pre; handler = erase_ghost_subterms g handler; body = erase_ghost_subterms g body })
       
   end
 
@@ -431,6 +483,9 @@ let rec extract_dv g (p:st_term) : T.Tac R.term =
   if is_erasable p then ECL.mk_return ECL.unit_tm
   else begin
     match p.term with
+    | Tm_Raise _ | Tm_ExceptionScope _ | Tm_Try _
+    | Tm_NativeRaise _ | Tm_NativeScope _ ->
+      T.fail "Internal error: extraction of native exceptions is not supported"
     | Tm_IntroPure _
     | Tm_ElimExists _
     | Tm_IntroExists _ 
