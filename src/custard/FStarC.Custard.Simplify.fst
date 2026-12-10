@@ -572,6 +572,26 @@ let rec discard_value (e:expr) : ML expr =
   | _ when is_droppable e -> unit_expr
   | _ -> e
 
+(* An [if] or a [match] all of whose arms are [()] chooses between identical
+   values, so only the condition's or scrutinee's effect is left -- and none
+   at all when it can be dropped.  An erased ghost call leaves exactly this
+   behind.  A guard is pure in F*, but one Custard cannot drop is kept by
+   leaving the match alone. *)
+let is_unit_const (e:expr) : bool = match e.e with EConst CUnit -> true | _ -> false
+
+let only_effect (x:expr) (c:expr) : ML expr =
+  if is_droppable c then { x with e = EConst CUnit }
+  else { x with e = ESeq (c, { x with e = EConst CUnit }) }
+
+let mk_if (x:expr) (c:expr) (a:expr) (b:expr) : ML expr =
+  if is_unit_const a && is_unit_const b then only_effect x c
+  else { x with e = EIf (c, a, b) }
+
+let all_unit_branches (brs:list branch) : ML bool =
+  Cons? brs &&
+  brs |> List.for_all (fun (_, g, b) ->
+    is_unit_const b && (match g with None -> true | Some g -> is_droppable g))
+
 let rec simpl (x:expr) : ML expr =
   match x.e with
   | ELet (v, ty, e1, e2) ->
@@ -632,12 +652,14 @@ let rec simpl (x:expr) : ML expr =
   | EMatch (s, brs) ->
     let s = simpl s in
     let brs = brs |> List.map simpl_branch in
+    if all_unit_branches brs then only_effect x s else
     (match rebuild_id s brs with
      | Some r -> r
      | None ->
     match as_if brs with
-     | Some (t, f) -> { x with e = EIf (s, t, f) }
+     | Some (t, f) -> mk_if x s t f
      | None -> { x with e = EMatch (s, brs) })
+  | EIf (c, a, b) -> mk_if x (simpl c) (simpl a) (simpl b)
   | ECtor (n, es) ->
     let r = { x with e = ECtor (n, es |> List.map simpl) } in
     (match rebuild_proj_id r with Some s -> s | None -> r)

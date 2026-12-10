@@ -4024,9 +4024,7 @@ and emit (ind:string) (d:dest) (e:expr) : ML c_body =
        from: the [if] is printed as usual, with its condition negated. *)
     if body_empty tt then
       let ft = emit ind' d f in
-      !out ++
-      (if body_empty ft then empty_body
-       else CText (ind ^ "if (" ^ negate cs ^ ")") ++ brace ind ft)
+      !out ++ CText (ind ^ "if (" ^ negate cs ^ ")") ++ brace ind ft
     else begin
       let ft = emit ind d f in
       early_flat := true;
@@ -4043,15 +4041,10 @@ and emit (ind:string) (d:dest) (e:expr) : ML c_body =
     (* An empty arm is not worth a pair of braces.  When it is the [then] arm,
        negating the condition is what removes it -- which happens whenever a
        branch's only job is to fall through, as an [if] with no [else] in the
-       source does.  When it is *both*, the test is not worth emitting either:
-       [c_expr] has already hoisted whatever evaluating the condition does
-       into [out], so what is left of it is pure and discarding it changes
-       nothing.  Pulse's [return] compiles to a flag and a test of that flag
-       around the rest of the block, so a [return] in the last position leaves
-       exactly this behind. *)
+       source does.  Simplify has already removed an [if] both of whose arms
+       are [()]. *)
     !out ++
-    (if body_empty tt && body_empty ft then empty_body
-     else if body_empty tt then CText (ind ^ "if (" ^ negate cs ^ ")") ++ brace ind ft
+    (if body_empty tt then CText (ind ^ "if (" ^ negate cs ^ ")") ++ brace ind ft
      else CText (ind ^ "if (" ^ unparen cs ^ ")") ++ brace ind tt ++
           (if body_empty ft then empty_body else CText (ind ^ "else") ++ brace ind ft))
 
