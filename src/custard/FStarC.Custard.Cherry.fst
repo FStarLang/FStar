@@ -934,8 +934,19 @@ let decs (o:owned) (e:expr) : ML expr =
 let incs (o:owned) (e:expr) : ML expr =
   List.fold_right (fun (x, t) e -> seq (rc_op RcInc x t) e) o e
 
-let let_ (x:string) (t:cty) (e1 e2:expr) : expr =
-  mk (ELet (x, t, e1, e2)) e2.ty (join_eff e1.eff e2.eff)
+let rec unit_for (x:string) (e:expr) : ML expr =
+  match e.e with
+  | EVar y when y = x -> { e with e = EConst CUnit }
+  | _ -> map_children (unit_for x) e
+
+(* A [unit] binding names the only value of its type, so it is a statement
+   and [()] for the variable -- most often the [let r = e in release; r] that
+   holds a result across the releases. *)
+let let_ (x:string) (t:cty) (e1 e2:expr) : ML expr =
+  if TUnit? t then
+    let e2 = unit_for x e2 in
+    (match e1.e with EConst CUnit -> e2 | _ -> seq e1 e2)
+  else mk (ELet (x, t, e1, e2)) e2.ty (join_eff e1.eff e2.eff)
 
 (* An operand that can stay where it is: a variable, or something whose
    evaluation neither involves a counted value nor does anything. *)

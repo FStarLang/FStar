@@ -557,6 +557,29 @@ let gc_target () : ML bool =
   | "OCaml" | "FSharp" -> true
   | _ -> false
 
+(* A chain of projections out of a variable: a path to a value that never
+   changes, so naming it costs a copy and repeating it costs nothing.  Not
+   under Cherry, which reads a field out of a counted value because the value
+   may be released before the field is used. *)
+let rec is_path (e:expr) : ML bool =
+  match e.e with
+  | EVar _ -> true
+  | EProj (a, _, _) -> is_path a
+  | _ -> false
+
+let propagable_path (e:expr) : ML bool =
+  Options.codegen_name () <> "Cherry" &&
+  (match e.e with EProj _ -> is_path e | _ -> false)
+
+(* [path] for [v], keeping each use node's recorded type, as [rename_var] and
+   [subst_const] do. *)
+let rec subst_path (v:string) (path:expr) (x:expr) : ML expr =
+  match x.e with
+  | EVar u ->
+    if u = v then { x with e = path.e; ty = (match x.ty with TAny -> path.ty | t -> t) }
+    else x
+  | _ -> map_children (subst_path v path) x
+
 let is_programmer_name (v:string) : ML bool =
   let b = base_name v in
   not (b = "" || b = "_" || (String.length b >= 4 && String.substring b 0 4 = "uu__"))
@@ -715,6 +738,14 @@ let rec simpl (x:expr) : ML expr =
        source happened to bind the literal. *)
     else if Some? (propagable_const e1) then
       subst_const v ty (Some?.v (propagable_const e1)) e2
+    (* Section 19.10.  A path is propagated for the same reason a variable is:
+       the copy is dead weight, and on C it is a struct copy. *)
+    else if propagable_path e1 then subst_path v e1 e2
+    (* A [unit] binding names the only value of its type: the right-hand side
+       runs for its effect, and the variable is the constant. *)
+    else if used && (TUnit? ty || TUnit? e1.ty) then
+      let e2 = subst_const v TUnit CUnit e2 in
+      if droppable e1 then e2 else { x with e = ESeq (e1, e2) }
     else if used then { x with e = ELet (v, ty, e1, e2) }
     (* Section 7.3: an unused binding may only be deleted if evaluating it is
        unobservable; otherwise it becomes a statement, which keeps its effect

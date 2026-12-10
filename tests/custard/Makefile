@@ -72,6 +72,8 @@ NOGREP_UnitArms += "then ()" "-> ()" " with"
 CUSTARD_TESTS += UnitTail
 GREP_UnitTail += "| _ -> ()" "| UnitTail_Y -> ()"
 NOGREP_UnitTail += "| UnitTail_C (" "| UnitTail_C _" "| UnitTail_D ->"
+CUSTARD_TESTS += LetPath
+NOGREP_LetPath += "let g =" "let u ="
 
 # Section 31.4: [FStar.Attributes.rename_let] on a local [let] must reach the
 # emitted name.  The rename is applied to the [bv] rather than to the [ELet],
