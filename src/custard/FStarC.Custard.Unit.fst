@@ -31,7 +31,7 @@ module HashTable = FStarC.HashTable
 module S   = FStarC.Serialize
 open FStarC.Custard.Serialize
 
-let current_version = 35
+let current_version = 36
 
 (* A `.cui` is written with FStarC.Serialize (the instances for the IR are in
    FStarC.Custard.Serialize), so that units written by a compiler built with
@@ -108,12 +108,13 @@ instance serializable_foreign_binding : S.serializable foreign_binding = {
 }
 
 instance serializable_iface : S.serializable iface = {
-  ser = (fun w i -> S.ser w i.ui_header; S.ser w i.ui_entries; S.ser w i.ui_foreign);
+  ser = (fun w i -> S.ser w i.ui_header; S.ser w i.ui_entries; S.ser w i.ui_foreign; S.ser w i.ui_mono);
   deser = (fun r ->
     let ui_header : header = S.deser r in
     let ui_entries : list entry = S.deser r in
     let ui_foreign : list foreign_binding = S.deser r in
-    { ui_header; ui_entries; ui_foreign });
+    let ui_mono : list (string & name & list cty & name) = S.deser r in
+    { ui_header; ui_entries; ui_foreign; ui_mono });
 }
 
 let write_iface (fn:string) (i:iface) : ML unit =
