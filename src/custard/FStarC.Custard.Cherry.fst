@@ -2547,8 +2547,13 @@ let run (p:program) : ML program =
   let xt = HashTable.create 50 in
   p |> List.iter (fun d ->
     match d with
-    | DType ({ dt_body = TVariant cs }) ->
-      cs |> List.iter (fun (c, fs) -> HashTable.add ct (string_of_name c) fs)
+    | DType ({ dt_name = n; dt_body = TVariant cs }) ->
+      cs |> List.iter (fun (c, fs) -> HashTable.add ct (string_of_name c) fs);
+      (* A single-constructor variant (a tuple) is projected like a record
+         (Simplify's depat), so its projections move fields alike. *)
+      (match cs with
+       | [(_, fs)] -> HashTable.add rt (string_of_name n) fs
+       | _ -> ())
     | DExn x ->
       HashTable.add ct (string_of_name x.de_name)
         (x.de_args |> List.mapi (fun i t -> ("f" ^ string_of_int i, t)))
