@@ -4088,6 +4088,17 @@ CHERRY_TESTS += CherryBigStack
 FLAGS_CherryBigStack = --custard_cherry_stack_mb 1024
 CHERRY_RUN_CherryBigStack = ulimit -s 8192 &&
 
+# Overflowing that stack is reported as such, with exit status 2.
+CHERRY_TESTS += CherryStackOverflow
+FLAGS_CherryStackOverflow = --custard_cherry_stack_mb 1
+$(CHERRY_DIR)/CherryStackOverflow.chran: $(CHERRY_DIR)/CherryStackOverflow.chexe
+	$(call msg, "RUN-ASAN", CherryStackOverflow)
+	$(Q)ASAN_OPTIONS=detect_leaks=1 $< 2> $(CHERRY_DIR)/CherryStackOverflow.cherr; \
+	  test $$? = 2
+	$(Q)grep -q "^Stack overflow: the 1 MiB stack is exhausted" \
+	  $(CHERRY_DIR)/CherryStackOverflow.cherr
+	$(Q)touch $@
+
 # Freeing, marking and comparing deep values with a 1 MB stack.
 CHERRY_CFLAGS_CherryDeep = -O2
 CHERRY_RUN_CherryDeep = ulimit -s 1024 &&

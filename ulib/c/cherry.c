@@ -4,6 +4,9 @@
    significant first, with no leading zero limbs.  A result that fits in a
    small integer is always returned as one. */
 #define _XOPEN_SOURCE 700 /* clock_gettime, getline, realpath, posix_spawn */
+#if defined(__linux__)
+#define _DEFAULT_SOURCE /* MAP_ANONYMOUS, MAP_NORESERVE */
+#endif
 #if defined(__APPLE__)
 #define _DARWIN_C_SOURCE /* _NSGetExecutablePath */
 #endif
@@ -21,6 +24,7 @@
 #include <pthread.h>
 #include <signal.h>
 #include <spawn.h>
+#include <sys/mman.h>
 #include <sys/stat.h>
 #include <sys/utsname.h>
 #include <sys/wait.h>
@@ -985,12 +989,68 @@ void cherry_set_args(int argc, char **argv) { cherry_argc_ = argc; cherry_argv_ 
    given (a non-tail fold over a long list of SMT assumptions overflows the
    usual 8 MiB).  The stack is reserved, not committed: only the pages used
    cost memory.  CHERRY_STACK_MB overrides the size; 0 runs the program on
-   the main thread. */
+   the main thread.
+
+   The stack is mapped here, below it a guard region with no access, and a
+   SIGSEGV handler running on an alternate stack reports a fault in the guard
+   as a stack overflow, and exits with status 2, as OCaml does on an uncaught
+   Stack_overflow.  Any other fault is left to the default action. */
 typedef struct { int (*body)(void); int r; } cherry_main_job;
+
+#define CHERRY_STACK_GUARD ((size_t)1 << 20)
+#define CHERRY_ALTSTACK_SIZE ((size_t)64 << 10)
+#if !defined(MAP_ANONYMOUS)
+#define MAP_ANONYMOUS MAP_ANON
+#endif
+#if !defined(MAP_NORESERVE)
+#define MAP_NORESERVE 0
+#endif
+
+/* Only the thread cherry_run_main creates has a guard: its bounds, and the
+   message, formatted beforehand since the handler cannot call snprintf. */
+static char *cherry_guard_lo, *cherry_guard_hi;
+static char cherry_overflow_msg[160];
+static size_t cherry_overflow_len;
+
+static void cherry_segv(int sig, siginfo_t *si, void *uc) {
+  (void)uc;
+  char *a = (char *)si->si_addr;
+  if (a >= cherry_guard_lo && a < cherry_guard_hi) {
+    ssize_t w = write(2, cherry_overflow_msg, cherry_overflow_len);
+    (void)w;
+    _exit(2);
+  }
+  /* Not an overflow: returning re-runs the faulting instruction, which now
+     takes the default action. */
+  signal(sig, SIG_DFL);
+}
 
 static void *cherry_main_run(void *arg) {
   cherry_main_job *m = (cherry_main_job *)arg;
+  void *alt = malloc(CHERRY_ALTSTACK_SIZE);
+  if (alt != NULL) {
+    stack_t ss;
+    ss.ss_sp = alt;
+    ss.ss_size = CHERRY_ALTSTACK_SIZE;
+    ss.ss_flags = 0;
+    struct sigaction sa;
+    memset(&sa, 0, sizeof sa);
+    sa.sa_sigaction = cherry_segv;
+    sa.sa_flags = SA_SIGINFO | SA_ONSTACK;
+    sigemptyset(&sa.sa_mask);
+    if (sigaltstack(&ss, NULL) == 0) {
+      sigaction(SIGSEGV, &sa, NULL);
+      sigaction(SIGBUS, &sa, NULL);
+    }
+  }
   m->r = m->body();
+  if (alt != NULL) {
+    stack_t off;
+    memset(&off, 0, sizeof off);
+    off.ss_flags = SS_DISABLE;
+    sigaltstack(&off, NULL);
+    free(alt);
+  }
   /* The deferred-work stack is the thread's own, and goes with it. */
   free(jobs);
   jobs = NULL;
@@ -1004,14 +1064,37 @@ int cherry_run_main(int argc, char **argv, int (*body)(void), size_t mb) {
   if (e != NULL && *e != '\0') mb = (size_t)strtoull(e, NULL, 10);
   if (mb == 0) return body();
   cherry_main_job m = { body, 0 };
+  size_t size = mb << 20, total = size + CHERRY_STACK_GUARD;
+  char *base = (char *)mmap(NULL, total, PROT_READ | PROT_WRITE,
+                            MAP_PRIVATE | MAP_ANONYMOUS | MAP_NORESERVE, -1, 0);
+  if (base == (char *)MAP_FAILED) return body();
+  if (mprotect(base, CHERRY_STACK_GUARD, PROT_NONE) != 0) {
+    munmap(base, total);
+    return body();
+  }
+  cherry_guard_lo = base;
+  cherry_guard_hi = base + CHERRY_STACK_GUARD;
+  int n = snprintf(cherry_overflow_msg, sizeof cherry_overflow_msg,
+                   "Stack overflow: the %zu MiB stack is exhausted "
+                   "(CHERRY_STACK_MB sets its size).\n", mb);
+  cherry_overflow_len = n < 0 ? 0 : (size_t)n < sizeof cherry_overflow_msg
+                                  ? (size_t)n : sizeof cherry_overflow_msg - 1;
   pthread_attr_t at;
   pthread_t t;
-  if (pthread_attr_init(&at) != 0) return body();
-  int ok = pthread_attr_setstacksize(&at, mb << 20) == 0 &&
-           pthread_create(&t, &at, cherry_main_run, &m) == 0;
-  pthread_attr_destroy(&at);
-  if (!ok) return body();
+  int ok = pthread_attr_init(&at) == 0;
+  if (ok) {
+    ok = pthread_attr_setstack(&at, cherry_guard_hi, size) == 0 &&
+         pthread_create(&t, &at, cherry_main_run, &m) == 0;
+    pthread_attr_destroy(&at);
+  }
+  if (!ok) {
+    cherry_guard_lo = cherry_guard_hi = NULL;
+    munmap(base, total);
+    return body();
+  }
   pthread_join(t, NULL);
+  cherry_guard_lo = cherry_guard_hi = NULL;
+  munmap(base, total);
   return m.r;
 }
 
