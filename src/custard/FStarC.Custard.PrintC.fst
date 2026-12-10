@@ -3742,19 +3742,6 @@ and emit (ind:string) (d:dest) (e:expr) : ML c_body =
      | None -> failwith "impossible")
   (* [e1] is elaborated before [x] is bound: the IR scopes [x] over [e2] only,
      and a name reused between the two must not capture. *)
-  (* A [unit] binding names the only value of its type, so there is nothing to
-     store: the right-hand side runs for its effect and the variable becomes an
-     alias for the constant.  Simplify already rewrites these, but Cherry's
-     own passes run after it and introduce more; without this a [void] call
-     would be assigned to a variable. *)
-  | ELet (x, TUnit, e1, e2) ->
-    let saved = !scope in
-    let s1 = emit ind D_Ignore e1 in
-    bind_alias x (c_postfix unit_value);
-    let s2 = emit ind d e2 in
-    scope := saved;
-    s1 ++ s2
-
   (* Pulse's [let mut] is a stack allocation of one cell (section 7.4), and a
      one-cell array is just a variable: reads and writes of the cell become
      uses and assignments of it, and the uses that want a pointer take its
