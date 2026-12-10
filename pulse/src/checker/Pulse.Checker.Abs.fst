@@ -136,6 +136,19 @@ let preproc_ascription (g: env) (c: comp) : T.Tac (env & list (var & binder & op
   | C_STAtomic is obs c ->
     let g, bs, c = preproc_stcomp c in
     g, bs, C_STAtomic (preproc_inames is) obs c
+  | C_ST_Exn _ r s
+  | C_STDiv_Exn _ r s ->
+    let g, bs, s = preproc_stcomp s in
+    // Infer the payload type from the domain of raises. Exceptions.posts
+    // checks again that raises is a total exn -> slprop.
+    let r, rty, _ = tc_term_elab g r in
+    let exn =
+      match R.inspect_ln rty with
+      | R.Tv_Arrow b _ -> (R.inspect_binder b).sort
+      | _ -> Env.fail g (Some (RU.range_of_term r))
+               "raises expects a function from exception payloads to slprop"
+    in
+    g, bs, (if C_ST_Exn? c then C_ST_Exn exn r s else C_STDiv_Exn exn r s)
 
 let rec tm_abs_binders (bs: list (var & binder & option qualifier)) (t: st_term) : t':st_term { Cons? bs ==> Tm_Abs? t'.term } =
   match bs with
@@ -489,7 +502,30 @@ let rec check_abs_core
       let abs_st = wtag None (Tm_Abs { b; q=qual; body=body_closed; ascription=empty_ascription}) in
       (| abs_st, C_Tot tres |)
     | _ ->
+      // A raising function checks its body as an exception scope against the
+      // outcome-valued computation its comp type unfolds to. exn_annot is the
+      // opened exception comp, which the arrow type retains.
+      let exn_annot, body_opened =
+        match asc.elaborated with
+        | Some c ->
+          if exn_comp c then
+            let c = open_comp_nv c px in
+            let normal, exceptional =
+              match c with
+              | C_ST_Exn _ r s -> C_ST s, r
+              | C_STDiv_Exn _ r s -> C_STDiv s, r
+            in
+            let scope = Tm_ExceptionScope { normal; exceptional; body=body_opened } in
+            Some c, { body_opened with term = scope }
+          else None, body_opened
+        | None -> None, body_opened
+      in
       let elab_c, pre_opened, inames_opened, ret_ty, post_hint_body =
+        match exn_annot with
+        | Some c ->
+          let c = exn_comp_as_st c in
+          c, comp_pre c, tm_emp_inames, Some (comp_res c), Some (comp_post c)
+        | None ->
         match asc.elaborated with
         | None ->
           Env.fail g (Some body.range)
@@ -501,6 +537,10 @@ let rec check_abs_core
                        "Incorrect annotation on a function, expected a computation type, got: %s"
                         (P.comp_to_string (C_Tot r)))
         )
+
+        | Some (C_ST_Exn _ _ _)
+        | Some (C_STDiv_Exn _ _ _) ->
+          Env.fail g (Some body.range) "Internal error: unhandled exception comp"
 
         | Some c -> 
           let inames_opened =
@@ -568,16 +608,27 @@ let rec check_abs_core
         RU.record_stats "apply_checker_result_k" fun _ ->
         apply_checker_result_k #_ #_ #(PostHint?.v post) r ppname_ret in
 
-      let c_opened : comp_ascription = { annotated = None; elaborated = Some (open_comp_nv elab_c px) } in
+      let c_body =
+        match exn_annot with
+        | Some c ->
+          // The scope was checked against exn_comp_as_st c, with the same
+          // termination effect. Retain the exception comp in the arrow type.
+          if (C_ST_Exn? c && C_ST? c_body) || (C_STDiv_Exn? c && C_STDiv? c_body)
+          then c
+          else Env.fail g' (Some body.range)
+                 "Internal error: unexpected effect for a function body with raises"
+        | None ->
+        let c_opened : comp_ascription = { annotated = None; elaborated = Some (open_comp_nv elab_c px) } in
 
-      (* First lift into annotated effect *)
-      let c_body : comp =
-        match sub_effect_comp g' body.range c_opened c_body with
-        | None -> c_body
-        | Some c_body -> c_body
+        (* First lift into annotated effect *)
+        let c_body : comp =
+          match sub_effect_comp g' body.range c_opened c_body with
+          | None -> c_body
+          | Some c_body -> c_body
+        in
+
+        check_effect_annotation g' body.range c_opened c_body
       in
-
-      let c_body = check_effect_annotation g' body.range c_opened c_body in
 
 
       let c_body = maybe_rewrite_body_typing g' body c_body asc in

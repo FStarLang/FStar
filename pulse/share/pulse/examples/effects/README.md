@@ -5,6 +5,8 @@ This directory exercises the resource-indexed effects library in
 All library examples use the single graded model in `Pulse.Lib.Effects.Core`
 and its `Exception` layer. `Rules` exercises the two-exit rules derived through
 that interpreter. Negative examples check invalid ownership and grade uses.
+Clients of the checker's native `raises`/`try` support, which do not use these
+libraries, are in [`../native_exceptions`](../native_exceptions/README.md).
 
 Start with `Core`, `Exception`, and `Nested`, then `Graded` and `Rules`.
 

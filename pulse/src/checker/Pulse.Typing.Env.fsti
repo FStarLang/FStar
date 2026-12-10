@@ -31,7 +31,10 @@ noeq type var_binding = { n: ppname; x: var; ty: typ }
 
 noeq type binding =
   | BindingVar of var_binding
-  | BindingGotoLabel { n: ppname; x: var; post: comp_st }
+  // Exception destinations use the ordinary goto contract and cleanup lookup.
+  // The flag selects the nearest lexical destination for raise; it does not
+  // create a distinct kind of jump or select a handler by payload type.
+  | BindingGotoLabel { n: ppname; x: var; post: comp_st; is_exception: bool }
   | BindingPost { post: term }
   // A delimiter for nonlocal exits while checking a defer handler. It binds
   // no variable and adds no F* hypothesis, but both exit lookups stop here.
@@ -104,7 +107,23 @@ let push_binding (g:env) (x:var { freshv g x }) (n:ppname) (ty:typ) =
   push g (BindingVar { n; x; ty })
 
 let push_goto (g: env) (x: var { freshv g x }) (n: ppname) (c: comp_st) =
-  push g (BindingGotoLabel { x; n; post = c })
+  push g (BindingGotoLabel { x; n; post = c; is_exception = false })
+
+// Ordinary return/break labels are skipped by exception_label; only scopes
+// introduced by the exception checker set this flag.
+let push_exception (g: env) (x: var { freshv g x }) (n: ppname) (c: comp_st) =
+  push g (BindingGotoLabel { x; n; post = c; is_exception = true })
+
+// Bindings are newest first. Select a destination without accumulating cleanup
+// here: check_raise subsequently calls lookup_goto for the complete obligation.
+// A local try inside cleanup is visible before the boundary; outer scopes are
+// not, so an unmatched/re-raised payload must be proved impossible there.
+let rec exception_label (bs:env_bindings) : option (ppname & var) =
+  match bs with
+  | BindingGotoLabel { n; x; is_exception = true } :: _ -> Some (n, x)
+  | BindingCleanupBoundary :: _ -> None
+  | _ :: bs -> exception_label bs
+  | [] -> None
 
 let push_post (g: env) (post: term) =
   push g (BindingPost { post })

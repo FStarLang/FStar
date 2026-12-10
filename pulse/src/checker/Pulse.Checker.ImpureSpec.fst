@@ -259,6 +259,8 @@ let symb_eval_stateful_app (g: env) (ctxt: slprop) (t: term) : T.Tac R.term =
   match readback_comp ty with
   | None | Some (C_Tot ..) ->
     T.fail_doc_at [text "Impossible: not a stateful application type"; fquotes (pp ty)] (Some (RU.range_of_term t))
+  | Some (C_ST_Exn ..) | Some (C_STDiv_Exn ..) ->
+    T.fail_doc_at [text "Functions that raise cannot be used in impure specs"; fquotes (pp t)] (Some (RU.range_of_term t))
   | Some c -> match c with
   | C_STAtomic _ _ { pre; post } | C_STGhost _ { pre; post } | C_ST { pre; post } | C_STDiv { pre; post } ->
     let x = fresh g in
