@@ -304,6 +304,8 @@ By default (`CHERRY=1`, top-level `Makefile`), the `fstar.exe` that stages 2 and
 
 The C compiler is `$(CHERRY_CC)`. Unless set, it is the first of `$(CC)`, `gcc-16`, `gcc-15` and `clang` that compiles `cherry.h` (which rejects others, see "Tail calls"), and the C++ check in the tests uses the matching `g++`/`clang++`. Without one, the build falls back to `CHERRY=0` with a warning; an explicit `CHERRY=1` is then an error. On Windows the default is `CHERRY=0`. `CHERRY=0` builds and installs the OCaml compiler only, as before.
 
+As the OCaml compiler does, the Cherry `fstar.exe` writes its peak memory to the file named by `$FSTAR_MEM_REPORT` at exit (`src/c/FStarC_MemReport.c`), as a line `fstar.mempeak <bytes>`. The value is mimalloc's peak committed memory, which covers all heap cells. The OCaml figure is the peak size of the major heap. Neither counts the stack or the executable.
+
 ## Benchmarks
 
 `tests/custard/bench` builds the same F* programs with Cherry (`gcc -O2`, mimalloc linked, and again with the system malloc), the OCaml backend (OCaml 5.3, no flambda) and the F# backend (.NET 10, Release), and times them: `make bench` (`RUNS`, `BACKENDS`, `BENCHES` select). It is not part of `make test`. Each program checks its own result. Every run gets a 1 GB stack, OCaml 5's default limit, because some of the recursion is not tail calls. All arithmetic is on `Prims.int`, as in the compiler: Cherry uses tagged small ints, OCaml uses Zarith, and F# uses BigInteger.

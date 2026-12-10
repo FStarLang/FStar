@@ -50,6 +50,12 @@ $(OBJDIR)/cherry_mimalloc.o: $(CHERRY_INC)/cherry_mimalloc.c
 
 OBJS += $(OBJDIR)/cherry.o $(OBJDIR)/cherry_mimalloc.o
 
+# FSTAR_MEM_REPORT, as src/ml/FStarC_MemReport.ml for the OCaml build.
+$(OBJDIR)/FStarC_MemReport.o: $(FSTAR_ROOT)/src/c/FStarC_MemReport.c
+	@mkdir -p $(dir $@)
+	$(CHERRY_CC) -std=c11 $(CHERRY_EXE_CFLAGS) -I$(CHERRY_INC)/mimalloc/include -c $< -o $@
+OBJS += $(OBJDIR)/FStarC_MemReport.o
+
 ifneq ($(LINK_INITS),)
 $(OBJDIR)/link_units.c: .force
 	@mkdir -p $(dir $@)
