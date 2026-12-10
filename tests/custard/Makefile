@@ -2598,6 +2598,25 @@ FLAGS_TemplateML = --codegen OCaml
 EGREP_TemplateML += "templates reached the OCaml backend"
 EGREP_TemplateML += "codegen C"
 
+# Section 138, with the program of #4966.  No template anywhere, and a tower
+# of type abbreviations reaching 3^10 distinct applications.  Rule 4d's scan
+# (section 88) used to unfold all of them for every definition: 147,659
+# normalizations and 16 seconds, for the same C.  Being slow is not being
+# wrong, so the count of normalizations is asserted as well as the C.
+C_TESTS += TemplateReach
+all: $(OUTPUT_DIR)/TemplateReach.normcount
+$(OUTPUT_DIR)/TemplateReach.normcount: $(CACHE_DIR)/TemplateReach.fst.checked $(FSTAR_EXE)
+	$(call msg, "NORMCOUNT", TemplateReach)
+	@mkdir -p $(OUTPUT_DIR)/normcount
+	$(Q)$(FSTAR) --codegen C \
+	  --profile_component FStarC.Custard \
+	  --custard_main TemplateReach.main TemplateReach.fst \
+	  -o $(OUTPUT_DIR)/normcount/TemplateReach.c > $@.out
+	$(Q)n=$$(sed -n 's/^.*\tnorm\t(\([0-9]*\) calls)$$/\1/p' $@.out); \
+	  test -n "$$n" || { echo "ERROR: no norm counter in $@.out"; exit 1; }; \
+	  test "$$n" -lt 1000 || { echo "ERROR: TemplateReach made $$n normalizations (expected < 1000): something scans the abbreviation tower again"; exit 1; }
+	$(Q)touch $@
+
 # Section 70.1.  A type abbreviation is a library's published C type surface,
 # and Custard unfolds abbreviations -- so nothing in the extracted code refers
 # to the name, and it is dead by construction.  --custard_entry_module now
@@ -3508,17 +3527,14 @@ FLAGS_TmplRun = --codegen C --custard_entry TmplRun.main
 EGREP_TmplRun += "It is reached while extracting"
 EGREP_TmplRun += "extracting TmplRun.helper"
 # Section 89.  And which declaration to change, which is not that one.  [n] is
-# [make]'s own parameter, not [helper]'s: rule 4d withheld the demand on the
-# external (section 85), so its codomain still mentions it and no caller's
-# specialization can substitute it.  Saying "the index is a runtime value" and
-# leaving the reader to work out whose was worth four failed reductions.
+# [make]'s own parameter, not [helper]'s: it is not [@@@monomorphize], so its
+# codomain still mentions it and no caller's specialization can substitute it.
+# Saying "the index is a runtime value" and leaving the reader to work out
+# whose was worth four failed reductions.
 EGREP_TmplRun += "which is a parameter of TmplRun.make"
 # Not the whole sentence: the message is wrapped, and a pinned string that
 # crosses a wrap point pins the wrapping rather than the wording.
-EGREP_TmplRun += "have that parameter demanded on its own declaration"
-# Section 91.  And what the scan saw, which is the most useful line in the
-# message and used to be withheld in exactly this branch.
-EGREP_TmplRun += "Rule 4d's scan of TmplRun.helper found: TmplRun.frag"
+EGREP_TmplRun += "on its own declaration"
 
 # Section 73.  A prettified alias of a unit-typed rule: both wrapper layers
 # collapse, and [evercddl_null_left]'s pattern went with them while its body
@@ -3604,9 +3620,9 @@ RSGREP_NullArg += "nil_right()"
 # Section 85.  A size index consumed as a non-type template argument has to be
 # a constant, and no rule was making it one -- so it stayed a runtime parameter
 # and error 390 fired on a definition whose every call site passes a literal.
-# Rule 4d demands it, from the definition's binder sorts and body and from an
-# [assume val]'s codomain, which has no body for rule 4c to read.  C++ because
-# the target spelling is a class template.
+# Section 138: the binder is marked [@@@monomorphize], on the definition and on
+# the [assume val] whose binder sorts mention it.  C++ because the target
+# spelling is a class template.
 CXX_TESTS += TmplMono
 FLAGS_TmplMono = --codegen C --custard_entry TmplMono.dispatch
 CGREP_TmplMono += "wm::frag<16> f = (wm::mk16(rows))"
@@ -3794,7 +3810,7 @@ all: $(CHERRY_DIR)/LocalFunDup.chonce
 # signatures, in a function returning unit, and through a closure -- run in
 # constant stack, so a million iterations fit in a 1 MB stack.  Mutually
 # tail-recursive definitions are one C function, which jumps between them;
-# the closure call is CHERRY_MUSTTAIL.
+# the closure call is CHERRY_MUSTTAIL_ANYSIG.
 CUSTARD_TESTS += MutualTail
 CHERRY_RUN_MutualTail = ulimit -s 1024 &&
 $(CHERRY_DIR)/MutualTail.chgrep: $(CHERRY_DIR)/MutualTail.chc
@@ -3802,7 +3818,7 @@ $(CHERRY_DIR)/MutualTail.chgrep: $(CHERRY_DIR)/MutualTail.chc
 	    'static void MutualTail_t[io]ck__tail\(int custard_entry\)' \
 	    'goto custard_tail_[01];' \
 	    'static cherry_int MutualTail_walk(__fallback)?__tail\(int custard_entry\)' \
-	    'CHERRY_MUSTTAIL return cherry_apply_'; do \
+	    'CHERRY_MUSTTAIL(_ANYSIG)? return cherry_apply_'; do \
 	  grep -qE -- "$$p" $< \
 	    || { echo "ERROR: MutualTail's C output is missing $$p"; exit 1; }; done
 	$(Q)$(CHERRY_CC) -std=c11 -O2 -Wall -Wextra -Werror -Wno-free-nonheap-object \
@@ -3821,6 +3837,19 @@ $(CHERRY_DIR)/CherryClosureBorrow.chgrep: $(CHERRY_DIR)/CherryClosureBorrow.chc
 	  || { echo "ERROR: CherryClosureBorrow's same owns a parameter"; exit 1; }
 	$(Q)touch $@
 all: $(CHERRY_DIR)/CherryClosureBorrow.chgrep
+
+# Cherry: what a match on a peeked value binds, and a value read out of a
+# reference among it, are peeked at too, through an owned reference as well
+# as a borrowed one (cherry.md, "References").
+CUSTARD_TESTS += CherryPeekPath
+$(CHERRY_DIR)/CherryPeekPath.chgrep: $(CHERRY_DIR)/CherryPeekPath.chc
+	$(Q)for f in get get_in get_then_clear; do \
+	  test "$$(awk "/CherryPeekPath_$$f\\(.*\\{\$$/,/^}/" $< | grep -c '_peek(')" -ge 2 \
+	    || { echo "ERROR: CherryPeekPath's $$f does not peek twice"; exit 1; }; \
+	  ! awk "/CherryPeekPath_$$f\\(.*\\{\$$/,/^}/" $< | grep -q 'cherry_inc(arr)\|cherry_ref[0-9]*_get(' \
+	    || { echo "ERROR: CherryPeekPath's $$f counts a value it reads"; exit 1; }; done
+	$(Q)touch $@
+all: $(CHERRY_DIR)/CherryPeekPath.chgrep
 
 # Cherry: a match on a tuple of variables borrows them and counts neither
 # the tuple nor what its patterns bind (cherry.md, "Matching on a tuple").
@@ -3845,6 +3874,18 @@ $(CHERRY_DIR)/CherryUnboxedUpdate.chgrep: $(CHERRY_DIR)/CherryUnboxedUpdate.chc
 	  || { echo "ERROR: CherryUnboxedUpdate's upd does not copy the record"; exit 1; }
 	$(Q)touch $@
 all: $(CHERRY_DIR)/CherryUnboxedUpdate.chgrep
+
+# Cherry: a forwarding wrapper is inlined without being asked; one that uses
+# a parameter twice is not.
+CUSTARD_TESTS += CherryWrapper
+$(CHERRY_DIR)/CherryWrapper.chgrep: $(CHERRY_DIR)/CherryWrapper.chc
+	$(Q)for f in lt sub_rev sub_rev_; do \
+	  ! grep -q "CherryWrapper_$$f(" $< \
+	    || { echo "ERROR: CherryWrapper's $$f was not inlined"; exit 1; }; done
+	$(Q)grep -q 'CherryWrapper_twice(' $< \
+	  || { echo "ERROR: CherryWrapper's twice was inlined"; exit 1; }
+	$(Q)touch $@
+all: $(CHERRY_DIR)/CherryWrapper.chgrep
 
 # Cherry: [@@cherry_boxed] boxes a non-recursive record, mutual bundle or
 # variant, and a call passing one is a guaranteed tail call.
@@ -3903,7 +3944,7 @@ $(CHERRY_DIR)/CherryAliasBorrow.chgrep: $(CHERRY_DIR)/CherryAliasBorrow.chc
 	  || { echo "ERROR: CherryAliasBorrow_first_len counts a borrowed field"; exit 1; }
 	$(Q)! sed -n '/^static .* CherryAliasBorrow_kids_count(.*{$$/,/^}/p' $< | grep -q 'cherry_inc' \
 	  || { echo "ERROR: CherryAliasBorrow_kids_count counts a field passed to a leaf"; exit 1; }
-	$(Q)sed -n '/^static .* CherryAliasBorrow_walk(.*{$$/,/^}/p' $< | grep -q 'CHERRY_MUSTTAIL return' \
+	$(Q)sed -n '/^static .* CherryAliasBorrow_walk(.*{$$/,/^}/p' $< | grep -q 'CHERRY_MUSTTAIL\(_ANYSIG\)\? return' \
 	  || { echo "ERROR: CherryAliasBorrow_walk lost its tail call"; exit 1; }
 	$(Q)touch $@
 all: $(CHERRY_DIR)/CherryAliasBorrow.chgrep
@@ -3918,10 +3959,11 @@ $(CHERRY_DIR)/CherryProjInline.chgrep: $(CHERRY_DIR)/CherryProjInline.chc
 all: $(CHERRY_DIR)/CherryProjInline.chgrep
 
 # Cherry: a function used as a value keeps the arity eta-reduction took from
-# it, so a direct call is not a partial application.
+# it, so a direct call is not a partial application.  (Being a forwarding
+# wrapper, it is now inlined away; if it survives it has both parameters.)
 CHERRY_TESTS += CherryEtaValue
 $(CHERRY_DIR)/CherryEtaValue.chgrep: $(CHERRY_DIR)/CherryEtaValue.chc
-	$(Q)grep -q '^static cherry_int CherryEtaValue_cmp(cherry_string s1, cherry_string [a-z0-9_]*) {$$' $< \
+	$(Q)! grep -q '^static cherry_int CherryEtaValue_cmp(cherry_string [a-z0-9_]*) {$$' $< \
 	  || { echo "ERROR: CherryEtaValue_cmp lost a parameter"; exit 1; }
 	$(Q)touch $@
 all: $(CHERRY_DIR)/CherryEtaValue.chgrep
@@ -4080,6 +4122,14 @@ $(CHERRY_DIR)/CherryLiftMatch.chgrep: $(CHERRY_DIR)/CherryLiftMatch.chc
 	  || { echo "ERROR: CherryLiftMatch's local has the wrong signature"; exit 1; }
 	$(Q)touch $@
 all: $(CHERRY_DIR)/CherryLiftMatch.chgrep
+
+# Likewise an equality test at exn: under --lax, [e = Stop] compiled to a
+# pointer comparison that a fresh [Stop] never passed.
+REJECT_TESTS += CherryExnEq
+FLAGS_CherryExnEq  = --codegen Cherry
+CODE_CherryExnEq   = 368
+EGREP_CherryExnEq += "an equality test at exn, in CherryExnEq.main"
+EGREP_CherryExnEq += "field e of CherryExnEq.cell"
 
 # Issue 4715.  An equality test that reaches a dyn is refused, naming the
 # fields that lead to it, rather than emitting a C [==] on cherry_any.

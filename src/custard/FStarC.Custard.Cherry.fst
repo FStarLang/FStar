@@ -111,6 +111,10 @@ let boxed_types (p:program) : ML (list string) =
     | DType dt when (TVariant? dt.dt_body || TRecord? dt.dt_body) ->
       let k = string_of_name dt.dt_name in
       if has_flag dt.dt_flags CherryBoxed then (HashTable.add bx k true; [])
+      (* Section 13.8.  A linked unit's type is laid out the way the unit
+         decided, which {!record_conventions} wrote down as the flag; what
+         this program reaches from it is no evidence either way. *)
+      else if Some? (imported_unit d) then []
       else if field_types dt.dt_body |> List.existsb (reaches tbl k)
       then (HashTable.add bx k true; if single_cell dt.dt_body then [dt] else [])
       else []
@@ -355,7 +359,7 @@ let rec pat_binds (p:pat) (t:cty) : ML (list (string & cty)) =
      | Some fs ->
        List.zip (List.map snd fs) ps
        |> List.collect (fun (ft, q) -> pat_binds q ft)
-     | None -> unsupported ("the constructor " ^ string_of_name cn))
+     | None -> unsupported ("the constructor " ^ string_of_name cn ^ " (matched at " ^ FStarC.Class.Show.show t ^ ")"))
   | PRecord (tn, fps) ->
     (match HashTable.try_find !record_tbl (string_of_name tn) with
      | Some fs ->
@@ -1549,36 +1553,59 @@ let rec reuse_at_death (x:string) (wt:cty) (old:name) (ps:list pat) (e:expr) : M
   | _ -> None
 
 (* Can [x], read out of an ML reference that outlives [e], be peeked at
-   rather than counted for [e]?  Up to its last use, [e] has to use it only
-   as the array that an immutable array's [index] or [length] borrows, and
-   nothing in [e] before then may write the reference, or make it shared:
+   rather than counted for [e]?  [xs] are [x] and what [e] borrows from it
+   so far: the fields a match on one of them binds, a field projected out
+   of one, and a value read out of one that is a reference.  [roots] are
+   those that may be peeked at themselves: [x] and the values read.  Up to
+   the last use of any of [xs], [e] has to use the roots only that way, or
+   as the array that an immutable array's [index] or [length] borrows; the
+   others are borrowed from a root, and counted where they escape.
+   Nothing in [e] before then may write a reference, or make one shared:
    it calls no function but an external whose arguments hold no reference,
-   writes no reference and builds no closure.  Nor does [e] bind [x]
-   again. *)
-let rec peek_ok (x:string) (e:expr) : ML bool =
+   writes no reference and builds no closure.  Nor does [e] bind one of
+   [xs] again.  A match releases what its branch no longer uses first
+   ([rc_branch]), so a branch that uses none of them may do anything. *)
+let rec peek_ok (roots xs:list string) (e:expr) : ML bool =
+  let mine (a:expr) : bool = (match a.e with EVar y -> List.mem y xs | _ -> false) in
+  let uses (e:expr) : ML bool = List.existsb (fun y -> List.mem y xs) (fv e) in
   let ok_arg (a:expr) : ML bool =
     (not (is_np a.ty) ||
      (match a.ty with
       | TApp ({ ns = ["Prims"]; id = id }, []) -> id = "int" || id = "string"
-      | _ -> false)) && peek_ok x a in
+      | _ -> false)) && peek_ok roots xs a in
+  let branch_ok (br:branch) : ML bool =
+    let (p, g, b) = br in
+    let vs = pat_vars p in
+    not (List.existsb (fun v -> List.mem v xs) vs) &&
+    (let xs' = vs @ xs in
+     not (List.existsb (fun y -> List.mem y xs') (fv b @ (match g with Some g -> fv g | None -> []))) ||
+     ((match g with Some g -> peek_ok roots xs' g | None -> true) && peek_ok roots xs' b)) in
   match e.e with
-  | EVar y -> y <> x
+  | EVar y -> not (List.mem y roots)
   | EOp ({ po_op = IArr f }, a :: rest) when f = "index" || f = "length" ->
-    (match a.e with EVar y when y = x -> true | _ -> peek_ok x a) &&
-    List.for_all (peek_ok x) rest
+    (mine a || peek_ok roots xs a) && List.for_all (peek_ok roots xs) rest
   | EApp ({ e = EQual (f, _) }, args) ->
     let k = string_of_name f in
     not (HashTable.mem !fn_tbl k) && HashTable.mem !extern_tbl k &&
     List.for_all ok_arg args
   | EApp _ | EFun _ -> false
   | EOp ({ po_op = BufWrite }, _) | EOp ({ po_op = RefSet }, _) -> false
-  | ELet (y, _, _, _) when y = x -> false
-  (* Past [x]'s last use, [x] is unpeeked: what follows may do anything. *)
-  | ELet (_, _, e1, e2) when not (List.mem x (fv e2)) -> peek_ok x e1
-  | ESeq (e1, e2) when not (List.mem x (fv e2)) -> peek_ok x e1
+  | ELet (y, _, _, _) when List.mem y xs -> false
+  | ELet (z, _, { e = EProj (a, _, _) }, e2) when mine a -> peek_ok roots (z :: xs) e2
+  | ELet (z, _, { e = EOp ({ po_op = BufRead }, [rv; i]) }, e2)
+    when is_ml_ref rv.ty &&
+         (mine rv || (match rv.e with EProj (a, _, _) -> mine a | _ -> false)) ->
+    peek_ok roots xs i && peek_ok (z :: roots) (z :: xs) e2
+  (* Past their last use, they are released: what follows may do anything. *)
+  | ELet (_, _, e1, e2) when not (uses e2) -> peek_ok roots xs e1
+  | ESeq (e1, e2) when not (uses e2) -> peek_ok roots xs e1
+  (* Not a match on a tuple of variables: [rc] gives its branches all of
+     [o], and releases nothing first. *)
+  | EMatch (sc, brs) when None? (tuple_view sc brs) ->
+    (mine sc || peek_ok roots xs sc) && List.for_all branch_ok brs
   | EMatch (_, brs) | ETry (_, brs)
-    when brs |> List.existsb (fun (p, _, _) -> List.mem x (pat_vars p)) -> false
-  | _ -> not (exists_child (fun c -> not (peek_ok x c)) e)
+    when brs |> List.existsb (fun (p, _, _) -> List.existsb (fun v -> List.mem v xs) (pat_vars p)) -> false
+  | _ -> not (exists_child (fun c -> not (peek_ok roots xs c)) e)
 
 (* -------------------------------------------------------------------- *)
 (* The pass                                                             *)
@@ -1610,10 +1637,15 @@ let root_of (x:string) : ML (option string) =
   | Some (_, r) -> Some r
   | None -> None
 
-(* [xs] and the roots of the aliases among them: what [xs] keeps alive. *)
+(* [xs] and the roots of the aliases among them, transitively: what [xs]
+   keeps alive.  A field of a peeked value is borrowed from that value,
+   which an owned reference it was read out of keeps alive in turn. *)
 let with_roots (xs:list string) : ML (list string) =
-  if Nil? !aliases then xs else
-  xs @ List.collect (fun x -> match root_of x with Some r -> [r] | None -> []) xs
+  let rec up (seen:list string) (x:string) : ML (list string) =
+    match root_of x with
+    | Some r when not (List.mem r seen) -> r :: up (r :: seen) r
+    | _ -> [] in
+  if Nil? !aliases then xs else xs @ List.collect (fun x -> up [x] x) xs
 
 (* Run [f] with [xs] borrowed from [r] (or from [r]'s root, when [r] is an
    alias itself); [r = None] runs it unchanged. *)
@@ -1694,11 +1726,12 @@ and rc_live (o:owned) (e:expr) : ML expr =
     let_ x t e1 (with_aliases (root_of y) [x] (fun () -> rc o e2))
   (* So is a field of an owned boxed value, which then stays alive for as
      long as the field is used (cherry.md, "Borrowing from an owned
-     value").  Not a peeked one: [peek_ok] checked its uses, not the
-     field's. *)
-  | ELet (x, t, { e = EProj ({ e = EVar y; ty = TApp (n, []) }, _, _) }, e2)
-    when is_np t && is_owned y && x <> y && HashTable.mem !boxed_tbl (string_of_name n) &&
-         not (List.mem y (List.map fst !peeked)) ->
+     value"), and a field of a peeked value of any type: [peek_ok] checked
+     the field's uses as well. *)
+  | ELet (x, t, { e = EProj ({ e = EVar y; ty = yt }, _, _) }, e2)
+    when is_np t && is_owned y && x <> y &&
+         (List.mem y (List.map fst !peeked) ||
+          (match yt with TApp (n, []) -> HashTable.mem !boxed_tbl (string_of_name n) | _ -> false)) ->
     let e1 = (match e.e with ELet (_, _, e1, _) -> e1 | _ -> e) in
     let_ x t e1 (with_aliases (Some y) [x] (fun () -> rc o e2))
   | ELet (x, t, { e = EProj (a, tn, f) }, e2) when is_np t && EProj? a.e ->
@@ -1706,24 +1739,28 @@ and rc_live (o:owned) (e:expr) : ML expr =
     let z = fresh () in
     rc_live o (let_ z a.ty a { e with e = ELet (x, t, { e1 with e = EProj (var z a.ty, tn, f) }, e2) })
 
-  (* A read of a borrowed reference that the scope only borrows in turn
-     (peek_ok) is not counted: the reference keeps the value alive. *)
+  (* A read of a reference that the scope only borrows in turn (peek_ok) is
+     not counted: the reference keeps the value alive.  An owned reference
+     is the value's root, and stays alive for as long as the value is used
+     (cherry.md, "Borrowing from an owned value"). *)
   | ELet (x, t, { e = EOp ({ po_op = BufRead }, [rv; _]) }, e2)
-    when is_np t && is_ml_ref rv.ty && EVar? rv.e && not (is_owned (EVar?._0 rv.e)) &&
-         EVar?._0 rv.e <> x && peek_ok x e2 ->
+    when is_np t && is_ml_ref rv.ty && EVar? rv.e &&
+         EVar?._0 rv.e <> x && peek_ok [x] [x] e2 ->
     let e1 = (match e.e with ELet (_, _, e1, _) -> e1 | _ -> e) in
     let saved = !peeked in
     peeked := (x, rv) :: saved;
     (* Unpeeking [x] reads [rv], so an alias [rv] keeps its root alive. *)
-    let e2' = with_aliases (root_of (EVar?._0 rv.e)) [x] (fun () -> rc ((x, t) :: o) e2) in
+    let y = EVar?._0 rv.e in
+    let e2' = with_aliases (if is_owned y then Some y else root_of y) [x]
+                (fun () -> rc ((x, t) :: o) e2) in
     peeked := saved;
     let_ x t { e1 with e = EOp ({ po_op = RefPeek; po_ty = None }, [rv]); eff = E_Impure } e2'
-  (* So is a reference in a field of a borrowed value: named first, it is a
-     borrowed variable. *)
+  (* So is a reference in a field of a value: named first, it is a variable
+     borrowed from that value, or one of its own. *)
   | ELet (x, t, { e = EOp ({ po_op = BufRead }, [rv; i]) }, e2)
     when is_np t && is_ml_ref rv.ty && EProj? rv.e &&
-         (match rv.e with EProj ({ e = EVar y }, _, _) -> not (is_owned y) && y <> x | _ -> false) &&
-         peek_ok x e2 ->
+         (match rv.e with EProj ({ e = EVar y }, _, _) -> y <> x | _ -> false) &&
+         peek_ok [x] [x] e2 ->
     let e1 = (match e.e with ELet (_, _, e1, _) -> e1 | _ -> e) in
     let op = (match e1.e with EOp (op, _) -> op | _ -> { po_op = BufRead; po_ty = None }) in
     let z = fresh () in
@@ -2046,8 +2083,16 @@ and rc_branch (o:owned) (sc:option (string & bool)) (st:cty) (br:branch) : ML br
   let p, g, b = br in
   if Some? g then unsupported "a pattern guard" else
   let binds = pat_binds p st in
-  (* What a match on an alias binds is borrowed from its root as well. *)
-  let r = (match sc with Some (x, false) -> root_of x | _ -> None) in
+  (* What a match on an alias binds is borrowed from its root as well, and
+     what a match on a peeked value binds from that value: [peek_ok]
+     checked the uses of both. *)
+  let peeked_sc = (match sc with
+                   | Some (x, true) -> List.mem x (List.map fst !peeked)
+                   | _ -> false) in
+  let r = (match sc with
+           | Some (x, false) -> root_of x
+           | Some (x, true) -> if peeked_sc then Some x else None
+           | _ -> None) in
   with_aliases r (pat_vars p) (fun () ->
   let live = without (pat_vars p) (with_roots (fv b)) in
   let fvb = fv b in
@@ -2060,6 +2105,8 @@ and rc_branch (o:owned) (sc:option (string & bool)) (st:cty) (br:branch) : ML br
   (* A borrowed scrutinee outlives the match, and so do its fields: they
      are borrowed too, and cost nothing. *)
   | Some (_, false) ->
+    (p, g, decs dead (rc keep b))
+  | Some _ when peeked_sc ->
     (p, g, decs dead (rc keep b))
   | Some (x, true) ->
     let dead_x, dead_other = List.partition (fun (y, _) -> y = x) dead in
@@ -2556,6 +2603,9 @@ let run (p:program) : ML program =
 let record_conventions (p:program) : ML program =
   p |> List.map (fun d ->
     match d with
+    | DType dt when HashTable.mem !boxed_tbl (string_of_name dt.dt_name) &&
+                    not (has_flag dt.dt_flags CherryBoxed) ->
+      DType { dt with dt_flags = CherryBoxed :: dt.dt_flags }
     | DLet l when Cons? l.dl_binders ->
       (match HashTable.try_find !param_owned (string_of_name l.dl_name) with
        | Some fl ->

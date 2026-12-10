@@ -66,10 +66,12 @@ let load_plugins tacs : ML _ =
   List.iter load_plugin tacs
 
 let load_plugins_dir dir : ML _ =
-  (* Dynlink all .cmxs files in the given directory *)
+  (* Dynlink all plugin files (.cmxs, or .so for Cherry) in the given directory *)
   (* fixme: confusion between FStarC.String and FStar.String *)
+  let ext = plugin_extension in
+  let k = String.length ext in
   Filepath.readdir dir
-  |> List.filter (fun s -> String.length s >= 5 && FStar.String.sub s (String.length s - 5) 5 = ".cmxs")
+  |> List.filter (fun s -> String.length s >= k && FStar.String.sub s (String.length s - k) k = ext)
   |> List.map (fun s -> dir ^ "/" ^ s)
   |> load_plugins
 
@@ -120,7 +122,7 @@ let autoload_plugin (ext:string) : ML bool =
   if Options.Ext.enabled "noautoload" then false else (
   if !dbg_Plugin then
     Format.print1 "Trying to find a plugin for extension %s\n" ext;
-  match Find.find_file (ext ^ ".cmxs") with
+  match Find.find_file (ext ^ plugin_extension) with
   | Some fn ->
     if List.mem fn !loaded then false
     else (

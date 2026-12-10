@@ -585,8 +585,9 @@ let issue_of_exn (e:exn) : ML (option issue) =
   | _ -> None
 
 let err_exn exn =
-    if exn = Stop then ()
-    else
+    match exn with
+    | Stop -> ()
+    | _ ->
     match issue_of_exn exn with
     | Some issue -> add_one issue
     | None -> raise exn

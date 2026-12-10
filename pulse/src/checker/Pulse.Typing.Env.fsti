@@ -33,12 +33,17 @@ noeq type binding =
   | BindingVar of var_binding
   | BindingGotoLabel { n: ppname; x: var; post: comp_st }
   | BindingPost { post: term }
+  // A delimiter for nonlocal exits while checking a defer handler. It binds
+  // no variable and adds no F* hypothesis, but both exit lookups stop here.
+  | BindingCleanupBoundary
 
+// Cleanup delimiters and ownership obligations contribute no names to dom;
+// only actual variable/label bindings participate in freshness.
 let binding_dom : binding -> Set.set var = function
   | BindingVar { x }
   | BindingGotoLabel { x }
     -> Set.singleton x
-  | BindingPost ..
+  | BindingPost .. | BindingCleanupBoundary
     -> Set.empty
 
 type env_bindings = list binding
@@ -46,9 +51,11 @@ type env_bindings = list binding
 let bindings_dom (g: env_bindings) : Set.set var =
   L.fold_right (fun b vs -> vs `Set.union` binding_dom b) g Set.empty
 
+// Control bookkeeping remains Pulse-local. A cleanup delimiter must not hide
+// ordinary F* variables, since its handler can still mention enclosing values.
 let binding_extend_env (f: R.env) : binding -> R.env = function
   | BindingVar { n; x; ty } -> R.push_binding f { ppname = n.name; uniq = x; sort = ty }
-  | BindingGotoLabel .. | BindingPost .. -> f
+  | BindingGotoLabel .. | BindingPost .. | BindingCleanupBoundary -> f
 
 let bindings_extend_env (f:R.env) (g:env_bindings) : R.env =
   L.fold_right (fun b g -> binding_extend_env g b) g f
@@ -117,14 +124,20 @@ val lookup_fresh g x : Lemma (requires freshv g x) (ensures lookup g x == None) 
 val lookup_push g x (b: binding {dom g `Set.disjoint` binding_dom b}) :
   Lemma (lookup (push g b) x == (match b with
     | BindingVar {n; x=y; ty} -> if x = y then Some ty else lookup g x
-    | BindingGotoLabel .. | BindingPost .. -> lookup g x
+    | BindingGotoLabel .. | BindingPost .. | BindingCleanupBoundary -> lookup g x
   )) [SMTPat (lookup (push g b) x)]
 
+// Find a reachable label and conjoin each crossed BindingPost to its pre.
+// Stop at the label, so locals surrounding an inner handler are NOT reclaimed
+// when jumping to it. No explicit goto may cross a cleanup boundary either.
 val lookup_goto (g: env) (x: var) : option (ppname & comp_st)
 
+// Keep the logical lookup equation aligned with the implementation's delimiter:
+// unlike ordinary variable lookup, a boundary makes all older labels invisible.
 val lookup_goto_push g x (b: binding {dom g `Set.disjoint` binding_dom b}) :
   Lemma (lookup_goto (push g b) x == (match b with
     | BindingVar .. -> lookup_goto g x
+    | BindingCleanupBoundary -> None
     | BindingGotoLabel { n; x=y; post } ->
       if x = y then Some (n, post) else lookup_goto g x
     | BindingPost { post } ->

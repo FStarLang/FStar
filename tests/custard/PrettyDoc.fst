@@ -88,5 +88,7 @@ let main () : ML unit =
   show "surround_separate" 6
     (surround_separate 2 1 (s "VOID") lbracket (semi ^^ break_ 1) rbracket [s "a"; s "b"; s "c"]);
   show "width-0" 0 (group (s "a" ^/^ s "b") ^^ group empty);
+  (* [space] is a blank: none is written at the end of a line. *)
+  show "space-eol" 80 (s "a" ^^ colon ^^ space ^^ hardline ^^ s "b" ^^ space);
   FStar.IO.print_string (render (group (separate_map (comma ^^ break_ 1) s ["render"; "is"; "width"; "80"])));
   FStar.IO.print_string "\n"

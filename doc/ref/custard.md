@@ -6653,6 +6653,65 @@ In the unit linked against the unit that defines `color`, this extracts to
 The test is `CustardEmbA`/`CustardEmbB`/`CustardEmbTest` in
 `tests/custard/plugin`.
 
+### 13.8 Native plugins for a Cherry compiler
+
+A compiler built with `--codegen Cherry` loads a plugin as a shared object.
+The compiler is extracted as a split unit (`--custard_unit fstarc
+--custard_split`) and linked with `-rdynamic`, so that its symbols are
+visible to code it loads.  The plugin is extracted as a Cherry unit linked
+against that unit's `fstarc.cui`, with `--custard_monomorphize_types true`,
+and compiled with `-fPIC -shared` against `cherry.h` and the unit's header.
+It does not contain a copy of `cherry.c`.
+`FStarC.Plugins.Base.dynlink_loadfile` calls `cherry_dynlink` in
+`cherry.c`, which `dlopen`s the file with `RTLD_GLOBAL` and calls
+`<stem>_init_globals`, where `<stem>` is the file name without its
+extension, spelled as the C printer spells a unit name.  That initializer
+runs the plugin's registrations.  The plugin file extension is `.so`
+(`FStarC.Plugins.Base.plugin_extension`; `.cmxs` for the OCaml build), for
+`--load`, `--load_cmxs`, `--use_native_tactics` and autoloading alike.
+`--codegen Plugin` is not yet rewritten to this extraction under a Cherry
+compiler.
+
+A plugin's extraction and the compiler's are separate runs, so anything one
+run decides only from its own program can disagree with the other run.
+These are the decisions the consumer now takes from the unit instead:
+
+- *Monomorphized type names.*  `Monomorphize` numbers colliding clone names
+  in the order it creates them, so a consumer computing
+  `Prims.list@expr` itself may get `list@expr_1` where the unit has
+  `list@expr`.  A unit records every instantiation it made (`ui_mono`: key,
+  type, arguments, clone name).  A consumer's `Monomorphize.run` is seeded
+  with those records, reuses a recorded name for the same key, and maps a
+  recorded clone name back to the instantiation it stands for.
+- *Names already taken.*  The names of the unit's specializations, both its
+  entries and its foreign bindings, are reserved.  `Extract.spec_suffix`
+  does not hand them out again, and neither does `Monomorphize`.  Within one
+  run, `Monomorphize` now also reserves the specialization names already in
+  the program.  A specialization `Extract` made and a clone `Monomorphize`
+  made share one namespace (`FStarC.Effect.failwith@option_t` may be either),
+  and so they share one C symbol.
+- *Boxing.*  `Cherry.boxed_types` is a whole-program decision.  The unit
+  marks the types it boxed `CherryBoxed` (`Cherry.record_conventions`).  For
+  an imported type, a consumer goes by that flag alone.
+- *Imported constructors.*  An imported type is already monomorphic and laid
+  out.  `Monomorphize` reads the field types of a pattern on one of its
+  constructors from the imported declaration.  A single-constructor type
+  appears there as a record, and a tuple field there is already spread into
+  separate fields.
+- *Linkage.*  In a split Cherry unit, every definition that is not `CInline`
+  or a macro has external linkage.  `Driver.unit_entries` exports all of
+  them (`PrintC.unit_linkable`), not only the public ones, so a plugin calls
+  the compiler's definitions instead of extracting its own copies.  Their
+  prototypes are not in the unit's header, so the consumer declares the ones
+  it uses.
+
+To test, extract the compiler with `--custard_unit fstarc --custard_split`
+and build it with `-rdynamic`.  Then extract and compile the
+`tests/custard/plugin` plugin against that compiler's `fstarc.cui`.
+`CustardPluginTest` verifies with `--load_cmxs` of the `.so` and fails
+without it, and `CustardRuleTest`'s rule fires and its C runs.  CI does not
+run this yet.
+
 ## 14. Migrating an example: DICE
 
 `pulse/share/pulse/examples/dice` is a DICE Protection Environment: about
@@ -18654,6 +18713,9 @@ same gate.
 
 ## 85. A template index is a monomorphization demand
 
+*Superseded by §138: rule 4d is removed, and a template index is `Mono` only
+when its binder carries `[@@@monomorphize]`.  §85.3's 376 exemption remains.*
+
 A template extern names a target type whose spelling has a hole in it ---
 `"wm::frag<{0}>"` --- and §69 established that a non-type argument filling
 such a hole has to reduce to a constant, because a template-id is a piece of
@@ -18919,6 +18981,9 @@ environment.  Suggesting a guard whose necessity your own test cannot show is
 a better contribution than the test.
 
 ## 88. The head the scan looks for is not in the term
+
+*Superseded by §138: the scan described here, and its memos (§88.6), are
+removed along with rule 4d.*
 
 Rule 4d (§85) finds a template application by recognising its head.  §86 fixed
 the case where the argument reduced to a value the recogniser could not see.
@@ -20945,6 +21010,32 @@ makes each of them the identity; in both, a caller that is not an identity
 now carries the same assertion.  `RecUpd`'s two are §104's own output, so
 they are named as entries instead --- an entry is the one declaration whose
 body survives having no call sites left.
+
+### 105.4 Forwarding wrappers (Cherry)
+
+Under Cherry a third shape is inlined unasked: a *forwarding wrapper*,
+whose body is a single call to a named function or a single primitive
+operation, every argument a constant or a parameter, each parameter used
+exactly once, with casts allowed around the call and its arguments ---
+`let ( < ) a b = I64.lt a b`, `let compare a b = cherry_str_compare a b`.
+The argument of §105.1 carries over: the call site becomes the inner call,
+no work is duplicated, and `inline_call` still evaluates every argument
+once and in order.  What makes it worth doing is the C build.  The program
+is compiled a module at a time, so a wrapper defined in another module is a
+real call that the C compiler cannot see through, and a chain of them
+(`FStar.String.compare` to `FStarC.String.compare` to the runtime) is
+several.  In the compiler itself `FStarC.SmallInt`'s comparisons alone were
+some thirty million calls per module checked.
+
+A wrapper has at least one parameter.  A top-level value whose body is a
+call, `let tbl = HashTable.create 50`, is evaluated once; inlined it would
+be evaluated at every use, which is a different program.
+
+An eta-short wrapper, `let cmp = string_compare`, has that shape only after
+`eta_expand`, so `inline` runs once more after it, before `dce`.
+`tests/custard/CherryWrapper.fst` checks the inlining, the eta-short case,
+a non-wrapper that uses its parameter twice, and the order in which
+impure arguments are evaluated.
 
 ## 106.  A rule one level down
 
@@ -24630,6 +24721,59 @@ unfolded the abbreviation; inside it, the bodies that are extracted should
 annotate `atomic_t t` where inference could pick the equal `t`.  The check is
 `extern_type_kind` in `FStarC.Custard.Extract`; `pulse/test/AtomicTest.fst`
 and `AtomicRefTest.fst` cover both backends.
+
+# 138 A template index is annotated, not inferred
+
+Rule 4d (§85) inferred `[@@@monomorphize]` for a parameter that reaches a
+template-id, and §88 made it see through type abbreviations: for every
+definition, it unfolded each type-level application one step and rescanned
+the reduct, ten levels deep.  That cost was paid by every program, including
+those that declare no template at all.  On EverParse's 3d validators, which
+declare none, it was 58 of the 61 seconds of Custard's extraction of the
+reproducer in EverParse issue 382.  It also over-counted.  `Tm_app` takes one
+argument here, so `l a1 … an` is `n` nested nodes, and `is_type_term` of an
+application is that of its head.  Each prefix `l a1 … ai` was therefore a
+separate candidate: its own memo key, its own `UnfoldOnly [l]`
+normalization, and its own rescan of `l`'s body as a lambda.
+
+Template externs are a niche feature, and in practice their indices are
+concrete.  So the inference is gone, and the author writes the annotation:
+
+```fstar
+[@@custard_extern "wm::frag<{0}>"]
+assume val frag (tm: SZ.t) : Type0
+[@@custard_extern "wm::fill"]
+assume val fill (#[@@@monomorphize] tm: SZ.t) (f: frag tm) (v: SZ.t) : ML unit
+let g_gemm ([@@@monomorphize] tm: SZ.t) (f: frag tm) (rows: SZ.t) : ML unit =
+  fill f rows
+```
+
+Only the declarations that mention the template need it.  Rule 5 (§3.1)
+carries the demand to the callers, as for any other `Mono` binder.
+
+Three pieces remain:
+
+  * **The 376 exemption (§85.3).**  A `Mono` value binder of an external is
+    still exempt from error 376 when the external's own signature writes it
+    into a template-id.  `template_index_names` answers that with a syntactic
+    scan of that one signature.  It does not unfold, so an index hidden
+    behind an abbreviation *in an external's signature* gets 376.  §85.4's
+    guard is unchanged: an external left with no runtime parameter in front
+    of an impure codomain is refused rather than emitted as an object.
+  * **Error 390's diagnosis (§89, §91).**  It now reads the enclosing
+    declaration's classification instead of rerunning the scan.  A runtime
+    parameter of that declaration gets "mark the parameter
+    `[@@@monomorphize]`".  A `Mono` one points at the callers, as before.
+    The external's-own-parameter and inlined-away cases are unchanged.
+  * **The tests.**  `TmplMono`, `TmplMonoV`, `TmplMonoW` and `TmplLet*` now
+    carry the annotation on the definition and on `fill`/`mk`.  `TmplRun`
+    still reports 390 against `make`'s own parameter.
+
+`tests/custard/TemplateReach.fst`, from #4966, is a tower of ten type
+abbreviations with no template, in which every level mentions three distinct
+applications of the one below.  The old scan reached 3^10 distinct
+applications per definition, for 147,659 normalizations and 16 seconds.  It
+now takes 39 normalizations, and the suite asserts fewer than 1,000.
 
 | M | Deliverable | Notes |
 | --- | --- | --- |
