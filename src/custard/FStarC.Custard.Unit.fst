@@ -28,16 +28,17 @@ module U   = FStarC.Util
 module E   = FStarC.Errors
 module O   = FStarC.Options
 module HashTable = FStarC.HashTable
+module S   = FStarC.Serialize
+open FStarC.Custard.Serialize
 
-let current_version = 34
+let current_version = 36
 
-(* The IR is plain first-order data -- no references, no closures, no
-   hashconsing -- so the same mechanism that stores checked files stores a
-   `.cui` as well.  A hand-written printer and parser would be several hundred
-   lines that have to be kept in step with an IR still very much in flux, and
-   they would buy nothing a version check does not: a `.cui` is a build
-   artifact, not something a user edits.  --custard_dump_cui covers the case
-   where a human wants to look. *)
+(* A `.cui` is written with FStarC.Serialize (the instances for the IR are in
+   FStarC.Custard.Serialize), so that units written by a compiler built with
+   one backend can be read by one built with another.  The format version
+   comes first, on its own, so that a unit in another format is reported as
+   such instead of as malformed.  --custard_dump_cui covers the case where a
+   human wants to look. *)
 
 let layout_options () : ML (list (string & string)) =
   (* Only the options that can change what an interface *means*.  Printing and
@@ -54,15 +55,73 @@ let layout_options () : ML (list (string & string)) =
     (* Section 119.  With it, [FStar.UInt128.t] is [unsigned __int128]; without
        it, the record of two [UInt64.t]s the F* implementation defines.  Two
        units that disagree would link and be wrong. *)
-    "custard_int128",             string_of_bool (O.custard_int128 ()) ]
+    "custard_int128",             string_of_bool (O.custard_int128 ());
+    (* The C spelling of [Prims.bool] and its constants.  [bool] and [BOOL]
+       differ in size, and even [bool] and [BOOLEAN] make two prototypes of
+       one function conflict, so two units that disagree cannot be linked. *)
+    "custard_c_bool_type",        O.custard_c_bool_type ();
+    "custard_c_true",             O.custard_c_true ();
+    "custard_c_false",            O.custard_c_false () ]
 
 let type_key (n:name) : ML string = "<type>" ^ string_of_name n
 
 let is_type_key (k:string) : ML bool =
   String.length k >= 6 && String.substring k 0 6 = "<type>"
 
+instance serializable_entry : S.serializable entry = {
+  ser = (fun w e -> S.ser w e.ue_key; S.ser w e.ue_decl; S.ser w e.ue_type; S.ser w e.ue_home);
+  deser = (fun r ->
+    let ue_key : string = S.deser r in
+    let ue_decl : decl = S.deser r in
+    let ue_type : option type_info = S.deser r in
+    let ue_home : option string = S.deser r in
+    { ue_key; ue_decl; ue_type; ue_home });
+}
+
+instance serializable_header : S.serializable header = {
+  ser = (fun w h ->
+    S.ser w h.uh_version; S.ser w h.uh_name; S.ser w h.uh_backend;
+    S.ser w h.uh_options; S.ser w h.uh_digests; S.ser w h.uh_no_prefix;
+    S.ser w h.uh_header; S.ser w h.uh_init; S.ser w h.uh_static_header;
+    S.ser w h.uh_c_names);
+  deser = (fun r ->
+    let uh_version : int = S.deser r in
+    let uh_name : string = S.deser r in
+    let uh_backend : string = S.deser r in
+    let uh_options : list (string & string) = S.deser r in
+    let uh_digests : list (string & string) = S.deser r in
+    let uh_no_prefix : list string = S.deser r in
+    let uh_header : option string = S.deser r in
+    let uh_init : option string = S.deser r in
+    let uh_static_header : bool = S.deser r in
+    let uh_c_names : list (string & string) = S.deser r in
+    { uh_version; uh_name; uh_backend; uh_options; uh_digests; uh_no_prefix;
+      uh_header; uh_init; uh_static_header; uh_c_names });
+}
+
+instance serializable_foreign_binding : S.serializable foreign_binding = {
+  ser = (fun w b -> S.ser w b.uf_key; S.ser w b.uf_decl);
+  deser = (fun r ->
+    let uf_key : string = S.deser r in
+    let uf_decl : dexternal = S.deser r in
+    { uf_key; uf_decl });
+}
+
+instance serializable_iface : S.serializable iface = {
+  ser = (fun w i -> S.ser w i.ui_header; S.ser w i.ui_entries; S.ser w i.ui_foreign; S.ser w i.ui_mono);
+  deser = (fun r ->
+    let ui_header : header = S.deser r in
+    let ui_entries : list entry = S.deser r in
+    let ui_foreign : list foreign_binding = S.deser r in
+    let ui_mono : list (string & name & list cty & name) = S.deser r in
+    { ui_header; ui_entries; ui_foreign; ui_mono });
+}
+
 let write_iface (fn:string) (i:iface) : ML unit =
-  U.save_value_to_file fn i
+  let w = S.writer_create () in
+  S.ser w current_version;
+  S.ser w i;
+  U.write_file_atomic fn (S.writer_contents w)
 
 let bad (#a:Type) (fn:string) (msg:list document) : ML a =
   E.raise_error0 E.Error_CustardBadUnitInterface
@@ -101,20 +160,30 @@ let apply_foreign (u:string) (b:foreign_binding) (x:dexternal)
                       @ b.uf_decl.dx_flags }
 
 let read_iface (fn:string) : ML iface =
+  let unreadable () : ML iface =
+    bad fn [text "The file is missing or could not be read."] in
   let i : iface =
-    match U.load_value_from_file fn with
-    | Some i -> i
-    | None ->
-      bad fn [text "The file is missing or could not be read."]
+    match (try Some (U.file_get_contents fn) with _ -> None) with
+    | None -> unreadable ()
+    | Some s ->
+      let r = S.reader_create s (FStarC.SmallInt.of_int 0) in
+      let version : option int = (try Some (S.deser r) with _ -> None) in
+      (match version with
+       | Some v when v <> current_version ->
+         bad fn [
+           text (BU.fmt2 "It was written by a different version of Custard \
+                             (format %s, but this F* speaks %s)."
+                   (show v) (show current_version));
+           text "Rebuild the unit."
+         ]
+       | None -> unreadable ()
+       | Some _ ->
+         let i : option iface = (try Some (S.deser r) with _ -> None) in
+         match i with
+         | Some i -> i
+         | None -> unreadable ())
   in
   let h = i.ui_header in
-  if h.uh_version <> current_version then
-    bad fn [
-      text (BU.fmt2 "It was written by a different version of Custard \
-                        (format %s, but this F* speaks %s)."
-              (show h.uh_version) (show current_version));
-      text "Rebuild the unit."
-    ];
   let mine = layout_options () in
   (* An option mismatch is a miscompilation waiting to happen, not a warning:
      a unit built with --custard_monomorphize_types lays its types out
@@ -238,10 +307,11 @@ type links = {
   lk_tbl:   HashTable.t string (string & entry);
   lk_foreign: HashTable.t string (string & foreign_binding);
   lk_units: list unit_ref;   (* in --custard_link order *)
+  lk_mono:  list (string & name & list cty & name);
 }
 
 let empty_links : links =
-  { lk_tbl = HashTable.create 1; lk_foreign = HashTable.create 1; lk_units = [] }
+  { lk_tbl = HashTable.create 1; lk_foreign = HashTable.create 1; lk_units = []; lk_mono = [] }
 
 let load_links (fns:list string) : ML links =
   let tbl : HashTable.t string (string & entry) = HashTable.create 1000 in
@@ -255,8 +325,8 @@ let load_links (fns:list string) : ML links =
     i.ui_entries |> List.iter (fun e ->
       match HashTable.try_find tbl e.ue_key with
       (* Section 116.  Two units that both monomorphized [duo] at [uint32]
-         agree by construction -- the name is computed from the declaration
-         and the type vector, and the layouts were settled under the same
+         agree by construction -- a consumer takes the names its linked units
+         chose (see [ui_mono]), and the layouts were settled under the same
          [layout_options], which {!read_iface} has already checked.  So a
          second copy is not a conflict; the first one wins and the second
          unit's header defines the same [struct] under the same name, which
@@ -301,10 +371,11 @@ let load_links (fns:list string) : ML links =
       ur_header = i.ui_header.uh_header;
       ur_init   = i.ui_header.uh_init;
       ur_no_prefix = i.ui_header.uh_no_prefix;
-      ur_c_names = i.ui_header.uh_c_names }) in
+      ur_c_names = i.ui_header.uh_c_names }, i.ui_mono) in
   if O.custard_dump_cui () && fns <> [] then
     BU.print1 "Custard: linked %s specializations.\n" (show (List.length (HashTable.keys tbl)));
-  { lk_tbl = tbl; lk_foreign = foreign; lk_units = units }
+  { lk_tbl = tbl; lk_foreign = foreign; lk_units = List.map fst units;
+    lk_mono = List.collect snd units }
 
 let lookup (l:links) (k:string) : ML (option (string & entry)) =
   HashTable.try_find l.lk_tbl k
@@ -333,6 +404,12 @@ let link_inits (l:links) : ML (list string) =
 
 let link_no_prefix (l:links) : ML (list string) =
   l.lk_units |> List.collect (fun u -> u.ur_no_prefix)
+
+let link_decl_names (l:links) : ML (list name) =
+  HashTable.fold l.lk_foreign (fun _ (_, b) acc -> b.uf_decl.dx_name :: acc)
+    (HashTable.fold l.lk_tbl (fun _ (_, e) acc -> name_of_decl e.ue_decl :: acc) [])
+
+let link_mono_names (l:links) : ML (list (string & name & list cty & name)) = l.lk_mono
 
 let link_c_names (l:links) : ML (list (string & list (string & string))) =
   l.lk_units |> List.map (fun u -> (u.ur_name, u.ur_c_names))

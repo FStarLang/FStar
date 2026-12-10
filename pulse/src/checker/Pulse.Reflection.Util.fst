@@ -279,6 +279,27 @@ let mk_stt_ghost_comp_post_equiv (g:R.env) (u:R.universe) (a inames pre post1 po
                (RTS.denote_term (mk_stt_ghost_comp u a inames pre post2)) =
   admit ()
 
+// Two-exit computations (C_ST_Exn and C_STDiv_Exn), defined in
+// Pulse.Lib.Outcome. Their argument order is exn res pre post raises.
+let outcome_lib = ["Pulse"; "Lib"; "Outcome"]
+let mk_outcome_lid s = outcome_lib@[s]
+let outcome_lid = mk_outcome_lid "outcome"
+let exit_post_lid = mk_outcome_lid "exit_post"
+let stt_raises_lid = mk_outcome_lid "stt_raises"
+let stt_div_raises_lid = mk_outcome_lid "stt_div_raises"
+let mk_stt_raises_comp (div:bool) (exn res pre post raises:R.term) : R.term =
+  let head = if div then stt_div_raises_lid else stt_raises_lid in
+  R.mk_app (R.pack_ln (R.Tv_FVar (R.pack_fv head)))
+    [exn, R.Q_Explicit; res, R.Q_Explicit; pre, R.Q_Explicit;
+     post, R.Q_Explicit; raises, R.Q_Explicit]
+let mk_outcome (exn a:R.term) : R.term =
+  R.mk_app (R.pack_ln (R.Tv_FVar (R.pack_fv outcome_lid)))
+    [exn, R.Q_Explicit; a, R.Q_Explicit]
+let mk_exit_post (exn a q raises v:R.term) : R.term =
+  R.mk_app (R.pack_ln (R.Tv_FVar (R.pack_fv exit_post_lid)))
+    [exn, R.Q_Implicit; a, R.Q_Implicit; q, R.Q_Explicit;
+     raises, R.Q_Explicit; v, R.Q_Explicit]
+
 let mk_total t = R.mk_tot_comp t
 let mk_ghost t = R.mk_gtot_comp t
 let binder_of_t_q t q = RT.binder_of_t_q t q

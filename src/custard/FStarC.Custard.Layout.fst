@@ -275,6 +275,11 @@ let ctor_owner (t:tbl) (n:name) : ML (option (layout & ctor_layout)) =
    collapsed types become their payload.  [fuel] bounds the unfolding; the
    cycle check above makes exhaustion unreachable, but a bound is cheaper than
    a hang if it is ever wrong. *)
+(* The substitution of [args] for [params], or none when their numbers
+   differ: [List.zip] is total, and has no answer for that case. *)
+let zip_params (params:list string) (args:list cty) : list (string & cty) =
+  if List.length params = List.length args then List.zip params args else []
+
 let rec resolve (t:tbl) (fuel:int) (c:cty) : ML cty =
   if fuel <= 0 then c
   else
@@ -292,7 +297,7 @@ let rec resolve (t:tbl) (fuel:int) (c:cty) : ML cty =
          let params = match HashTable.try_find t.types (key n) with
                       | Some d -> d.dt_params
                       | None -> [] in
-         let s = (try List.zip params args with _ -> []) in
+         let s = zip_params params args in
          resolve t (fuel - 1) (subst_cty s nt.nt_ty)
        (* A type abbreviation carries no representation of its own, and the
           backends need to see the machine integer behind, say, [pos_us]. *)
@@ -316,7 +321,7 @@ let rec resolve (t:tbl) (fuel:int) (c:cty) : ML cty =
                let np = List.length d.dt_params in
                let used, extra =
                  if List.length args > np then List.splitAt np args else (args, []) in
-               let s = (try List.zip d.dt_params used with _ -> []) in
+               let s = zip_params d.dt_params used in
                let body = subst_cty s c in
                (* The surplus has to be attached *before* the body is resolved.
                   [uvars = FlatSet.t ctx_uvar] goes through [t = flat_set],

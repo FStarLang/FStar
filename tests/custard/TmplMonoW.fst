@@ -7,8 +7,10 @@
    "What it reduced to was: FStar.SizeT.v tm", as against section 86's "16".
 
    Same file as [TmplMonoV] but for the two abbreviations in front of [frag].
-   Two of them rather than one so that the rescan has to reach the template
-   through an unfolding of its own result, which is what the fuel is for. *)
+
+   Section 138: rule 4d is gone, and [tm] is [@@@monomorphize] instead, so
+   the abbreviations no longer need to be seen through.  The file stays as
+   the check that an index behind them still reaches the template-id. *)
 module TmplMonoW
 module SZ = FStar.SizeT
 
@@ -16,7 +18,7 @@ module SZ = FStar.SizeT
 assume val frag (tm: nat) : Type0
 
 [@@custard_extern "wm::fill"; custard_c_header "TmplMono_stubs.h"]
-assume val fill (#tm: nat) (f: frag tm) (v: SZ.t) : FStar.All.ML unit
+assume val fill (#[@@@FStar.Attributes.monomorphize] tm: nat) (f: frag tm) (v: SZ.t) : FStar.All.ML unit
 
 [@@custard_extern "wm::mk16"; custard_c_header "TmplMono_stubs.h"]
 assume val mk16 (seed: SZ.t) : FStar.All.ML (frag 16)
@@ -32,7 +34,7 @@ let fragab (tm: nat) = frag tm
 inline_for_extraction noextract
 let fragab2 (tm: nat) = fragab tm
 
-let g_gemm (tm: SZ.t) (f: fragab2 (SZ.v tm)) (rows: SZ.t) : FStar.All.ML unit =
+let g_gemm ([@@@FStar.Attributes.monomorphize] tm: SZ.t) (f: fragab2 (SZ.v tm)) (rows: SZ.t) : FStar.All.ML unit =
   fill f rows
 
 let dispatch (rows: SZ.t) : FStar.All.ML unit =

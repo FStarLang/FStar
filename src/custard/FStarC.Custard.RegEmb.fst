@@ -672,8 +672,15 @@ let interp_term (st:Extract.state) (k:kind) (tac:bool) (fv_lid:Ident.lident)
      definition, whose dropped type positions are then filled; bare, it would
      be a heap closure keeping one [unit] parameter per type binder. *)
   let f = S.mk_Tm_app (S.fvar fv_lid None)
-            (tvs |> List.map (fun (b:binder) -> (S.t_unit, U.aqual_of_binder b)))
+            (tvs |> List.map (fun (b:binder) -> (arg_typ k, U.aqual_of_binder b)))
             dummy in
+  (* A value of a type variable is the syntax the caller passed, so the
+     variable is that type wherever it is a type argument: of the
+     combinators, of the embeddings, and of the compiled definition above.
+     With --custard_monomorphize_types it has to be closed, since a
+     definition is specialized on it. *)
+  let close_tvs (t:term) : ML term =
+    SS.subst (tvs |> List.map (fun (b:binder) -> NT (b.binder_bv, arg_typ k))) t in
   (* [vs] always ends in the argument list; with type binders the body sees a
      shortened one, and the match that shortens it wraps the whole thing. *)
   let wrap (vs:list bv) (res_ty:typ) (mk:list bv -> ML term) : ML term =
@@ -694,7 +701,7 @@ let interp_term (st:Extract.state) (k:kind) (tac:bool) (fv_lid:Ident.lident)
     let body = wrap vs hres (fun vs ->
       call h htys ([str (Ident.string_of_lid fv_lid ^ " (plugin)"); f]
                   @ embs @ List.map S.bv_to_name vs)) in
-    U.abs (List.map S.mk_binder vs) body None
+    close_tvs (U.abs (List.map S.mk_binder vs) body None)
   end else begin
     (* [arrow_as_prim_step_n e1 .. en er f lid cb us args].  The syntax
        version's callbacks are [psc] and [ncb] and only the second is passed
@@ -713,7 +720,7 @@ let interp_term (st:Extract.state) (k:kind) (tac:bool) (fv_lid:Ident.lident)
              | NBETerm -> vs
              | SyntaxTerm ->
                S.new_bv None (S.fvar (lid "FStarC.TypeChecker.Primops.Base.psc") None) :: vs in
-    U.abs (List.map S.mk_binder vs) body None
+    close_tvs (U.abs (List.map S.mk_binder vs) body None)
   end
 
 (* Split the leading type binders off, if any.  Only *leading* ones: a type

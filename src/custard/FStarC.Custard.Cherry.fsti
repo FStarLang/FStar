@@ -55,6 +55,6 @@ val param_owned : ref (FStarC.HashTable.t string (list bool))
 val run : program -> ML program
 
 (** After [run]: the definitions of [p], each marked with the calling
-    convention [run] chose for it ([Syntax.CherryConv]), for the unit's
-    interface. *)
+    convention [run] chose for it ([Syntax.CherryConv]), and the types [run]
+    boxed marked [Syntax.CherryBoxed], for the unit's interface. *)
 val record_conventions : p:program -> ML program
