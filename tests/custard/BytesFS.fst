@@ -24,11 +24,19 @@ let dec (b : B.bytes) : ML string =
   | Some s -> s
   | None -> "rejected"
 
+let hex (h : string) : ML string =
+  match B.string_of_hex h with
+  | Some s -> s
+  | None -> "rejected"
+
 let main () : ML unit =
   let b = B.create 3ul 7uy in
   check "hex_of_bytes" (B.hex_of_bytes b) "070707";
   check "print_bytes" (B.print_bytes b) "070707";
-  yes "bytes_of_hex" (B.bytes_of_hex (B.hex_of_bytes b) = b);
+  yes "bytes_of_hex" (B.bytes_of_hex (B.hex_of_bytes b) = Some b);
+  yes "bytes_of_hex/upper" (B.bytes_of_hex "0A0b" = Some (B.twobytes (10uy, 11uy)));
+  yes "bytes_of_hex/odd" (None? (B.bytes_of_hex "070"));
+  yes "bytes_of_hex/digit" (None? (B.bytes_of_hex "0g"));
   yes "append" (B.len (B.append b b) = 6ul);
   check "abyte/twobytes"
     (B.hex_of_bytes (B.append (B.abyte 1uy) (B.twobytes (2uy, 3uy)))) "010203";
@@ -41,7 +49,10 @@ let main () : ML unit =
   yes "repr_bytes" (B.repr_bytes 255 = 1 && B.repr_bytes 256 = 2);
   check "xor" (B.hex_of_bytes (B.xor 3ul b (B.create 3ul 255uy))) "f8f8f8";
   check "hex_of_string" (B.hex_of_string "AB") "4142";
-  check "string_of_hex" (B.string_of_hex "4142") "AB";
+  check "hex_of_string/utf8" (B.hex_of_string "h\u00e9") "68c3a9";
+  check "string_of_hex" (hex "4142") "AB";
+  check "string_of_hex/utf8" (hex "68c3a9") "h\u00e9";
+  check "string_of_hex/bad" (hex "ff") "rejected";
   check "utf8_encode" (B.hex_of_bytes (B.utf8_encode "h\u00e9")) "68c3a9";
   check "iutf8_opt" (dec (B.utf8_encode "h\u00e9")) "h\u00e9";
   check "iutf8_opt/bad" (dec (B.abyte 255uy)) "rejected"

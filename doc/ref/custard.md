@@ -22942,8 +22942,13 @@ real encoding: on `byte[]` it is `Text.Encoding.UTF8.GetBytes`, and
 `iutf8_opt` is a `UTF8Encoding (false, true)` --- the strict decoder ---
 because the specification says the result re-encodes to the argument
 and .NET's default decoder silently substitutes U+FFFD instead of
-failing.  `string_of_hex` and `hex_of_string` keep OCaml's reading, in
-which the `string` they name is one whose characters are byte values.
+failing.  `string_of_hex` and `hex_of_string` go through UTF-8 on both
+backends, since an F* `string` is UTF-8: `hex_of_string` is the hex of
+`utf8_encode`, and `string_of_hex` returns an `option` that is `None`
+when the decoded bytes are not well-formed UTF-8 (it once returned the
+raw bytes as a `string`, which on OCaml was an ill-formed one).
+`bytes_of_hex` returns an `option` too, `None` on an odd length or a
+non-hex digit, where it used to raise from a `Tot` function.
 `int_of_bytes` and `bytes_of_int` are big endian, which is what
 `int_of_bytes_of_int` pins.
 
