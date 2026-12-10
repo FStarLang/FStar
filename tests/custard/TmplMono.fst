@@ -6,10 +6,10 @@
    parameter, and error 390 fired on a definition every call site of which
    passes a literal.
 
-   Two of the three places rule 4d has to look are here.  [tm] occurs in
-   [g_gemm]'s own binder sorts, and [fill]'s [#tm] occurs in *its* binder
-   sorts -- and [fill] is an [assume val], which has no body for rule 4c to
-   read and used to be classified without any demand at all.
+   Section 138: rule 4d is gone, and both binders carry [@@@monomorphize]
+   instead.  [tm] occurs in [g_gemm]'s own binder sorts, and [fill]'s [#tm]
+   occurs in *its* binder sorts -- and [fill] is an [assume val], which has
+   no body to specialize.
 
    [fill]'s [#tm] being [Mono] is also what section 85.3 is about: an
    external may not have a monomorphized value binder, because the argument
@@ -25,14 +25,14 @@ assume val frag (tm: SZ.t) : Type0
 (* Deduced from its argument on the target side, so it needs no template-id
    of its own. *)
 [@@custard_extern "wm::fill"; custard_c_header "TmplMono_stubs.h"]
-assume val fill (#tm: SZ.t) (f: frag tm) (v: SZ.t) : FStar.All.ML unit
+assume val fill (#[@@@FStar.Attributes.monomorphize] tm: SZ.t) (f: frag tm) (v: SZ.t) : FStar.All.ML unit
 
 (* Not indexed: C++ cannot deduce a template argument from a return type, so
    a factory is written per size.  Nothing here is under test. *)
 [@@custard_extern "wm::mk16"; custard_c_header "TmplMono_stubs.h"]
 assume val mk16 (seed: SZ.t) : FStar.All.ML (frag 16sz)
 
-let g_gemm (tm: SZ.t) (f: frag tm) (rows: SZ.t) : FStar.All.ML unit =
+let g_gemm ([@@@FStar.Attributes.monomorphize] tm: SZ.t) (f: frag tm) (rows: SZ.t) : FStar.All.ML unit =
   fill f rows
 
 let dispatch (rows: SZ.t) : FStar.All.ML unit =

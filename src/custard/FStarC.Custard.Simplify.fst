@@ -670,6 +670,17 @@ let rec simpl (x:expr) : ML expr =
         | Some f -> { x with e = EConst (CFloat (f, fw)) }
         | None -> { x with e = ECast (e1, c) })
      | _ -> { x with e = ECast (e1, c) })
+  (* Equality of two constructors without fields is known.  F*'s normalizer
+     does not see it: Custard's own inliner leaves it behind ([flag_eq Lo
+     Lo], with [flag_eq] not [inline_for_extraction]), and clang warns
+     about [LO == LO]. *)
+  | EOp (o, [a; b]) when Eq? o.po_op || Neq? o.po_op ->
+    let a = simpl a in
+    let b = simpl b in
+    (match a.e, b.e with
+     | ECtor (m, []), ECtor (n, []) ->
+       { x with e = EConst (CBool ((string_of_name m = string_of_name n) = Eq? o.po_op)) }
+     | _ -> { x with e = EOp (o, [a; b]) })
   | _ -> map_children simpl x
 
 and simpl_branch (br:branch) : ML branch =
@@ -1858,7 +1869,42 @@ let is_projector (dl:dlet) : ML bool =
    | [b], EProj (e, _, _) -> proj_of b.b_name e
    | _ -> false)
 
-let inlined_unasked (dl:dlet) : ML bool = is_identity dl || is_projector dl
+(* Under Cherry, a forwarding wrapper is inlined as well: a definition whose
+   body is a single call to a named function or a single primitive operation,
+   every argument of which is a constant or one of the parameters, each
+   parameter used exactly once, [let ( < ) a b = I64.lt a b] or [let compare
+   a b = cherry_str_compare a b].  Casts, which cost nothing, may surround
+   the call and its arguments.  As with the identity there is nothing to
+   trade: the call site becomes the inner call, no work is duplicated, and
+   every argument is still evaluated once, in order, by [inline_call].  It
+   matters because the C is compiled a module at a time, so a wrapper defined
+   in another module is a real call that the C compiler cannot see through,
+   and a chain of them is several. *)
+let is_wrapper (dl:dlet) : ML bool =
+  let is_param (v:string) : ML bool = dl.dl_binders |> List.existsb (fun (b:binder) -> b.b_name = v) in
+  let rec arg (a:expr) : ML bool =
+    match a.e with
+    | EConst _ -> true
+    | EVar v -> is_param v
+    | ECast (a, _) | ECoerce (a, _) -> arg a
+    | _ -> false in
+  let rec fwd (e:expr) : ML bool =
+    match e.e with
+    | EApp ({e = EQual (n, _)}, args) ->
+      string_of_name n <> string_of_name dl.dl_name && List.for_all arg args
+    | EOp (_, args) -> List.for_all arg args
+    | ECast (e, _) | ECoerce (e, _) -> fwd e
+    | _ -> false in
+  Options.custard_cherry () &&
+  arrow_arity dl.dl_ret = 0 &&
+  not (dl.dl_flags |> List.existsb Rec?) &&
+  (* A top-level value, [let tbl = HashTable.create 50], is evaluated once;
+     inlined, it would be evaluated at every use. *)
+  Cons? dl.dl_binders &&
+  fwd dl.dl_body &&
+  dl.dl_binders |> List.for_all (fun (b:binder) -> occurrences b.b_name dl.dl_body = 1)
+
+let inlined_unasked (dl:dlet) : ML bool = is_identity dl || is_projector dl || is_wrapper dl
 
 let inline_decls (prog:program) : ML program =
   let tbl : HashTable.t string (list string & list binder & expr) = HashTable.create 50 in
@@ -4483,6 +4529,15 @@ let run (imports:list decl) (vd:verdicts) (prog:program) : ML program =
      which reads the final call graph. *)
   let prog = pass "eta_expand" eta_expand_decls prog in
   let prog = pass "eta_rename" eta_rename_decls prog in
+  (* A forwarding wrapper that was eta-short until now, [let cmp =
+     string_compare] or [let compare s1 = cherry_str_compare s1], is one only
+     after [eta_expand]. *)
+  let prog =
+    if prog |> List.existsb (fun d -> match d with
+                                      | DLet dl -> is_wrapper dl
+                                      | _ -> false)
+    then pass "inline_wrappers" inline_decls prog
+    else prog in
   (* Before [dce], which reads the final call graph and would otherwise drop
      every lifted function as unreachable, and before [scc], which orders
      them. *)

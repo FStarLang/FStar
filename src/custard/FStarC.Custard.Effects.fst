@@ -31,6 +31,7 @@ module SS     = FStarC.Syntax.Subst
 module TcEnv  = FStarC.TypeChecker.Env
 module TcUtil = FStarC.TypeChecker.Util
 module U      = FStarC.Syntax.Util
+module Range  = FStarC.Range
 
 (* [l] is expected to be a *root* effect name.  An effect abbreviation is a
    bare alias resolved away by the desugarer, so [comp_typ.effect_name] --- the
@@ -69,14 +70,33 @@ let of_lid (env:TcEnv.env) (l:Ident.lident) : ML eff =
    constructors carrying [@@extract_as_impure_effect].  The attribute has to be
    looked up on the head of the *normalized* codomain, because [stt] is usually
    behind an abbreviation. *)
+(* Pulse.Lib.Outcome.stt_raises and stt_div_raises, the types of functions with
+   a raises clause, carry [@@exn_comp_head].  The Pulse checker verifies native
+   exceptions, but no extraction backend implements them yet, and these types
+   are not [extract_as_impure_effect]: left alone, a call to a raising function
+   would extract as a pure value -- one whose result is unused is dropped.  So
+   every definition whose extraction meets such a type -- a caller, a callback
+   parameter, a reference to a raising function -- is refused. *)
+let exn_comp_head_lid = Ident.lid_of_path ["Pulse"; "Lib"; "Outcome"; "exn_comp_head"] Range.dummyRange
+
+let refuse_exn_comp (env:TcEnv.env) (t:typ) (fv:fv) : ML unit =
+  if TcEnv.fv_has_attr env fv exn_comp_head_lid then
+    E.raise_error t.pos E.Fatal_ExtractionUnsupported
+      [text "Extraction of Pulse native exceptions is not yet supported."]
+
 let head_is_impure_marker (env:TcEnv.env) (t:typ) : ML bool =
   let hd, _ = U.head_and_args_full t in
   match (U.un_uinst hd).n with
-  | Tm_fvar fv -> TcEnv.fv_has_attr env fv PC.extract_as_impure_effect_lid
+  | Tm_fvar fv ->
+    refuse_exn_comp env t fv;
+    TcEnv.fv_has_attr env fv PC.extract_as_impure_effect_lid
   | _ -> false
 
 let impure_effect_result (env:TcEnv.env) (t:typ) : ML (option typ) =
   let hd, args = U.head_and_args_full t in
+  (match (U.un_uinst hd).n with
+   | Tm_fvar fv -> refuse_exn_comp env t fv
+   | _ -> ());
   match (U.un_uinst hd).n with
   | Tm_fvar fv when TcEnv.fv_has_attr env fv PC.extract_as_impure_effect_lid ->
     (* [stt a pre post]: the representation is [a], the indices are erased. *)

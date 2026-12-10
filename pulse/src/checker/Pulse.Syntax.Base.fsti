@@ -112,13 +112,31 @@ type comp =
   | C_STDiv    : st_comp -> comp
   | C_STAtomic : inames:term -> obs:observability -> st_comp -> comp
   | C_STGhost  : inames:term -> st_comp -> comp
+  // Computations with two exits, written `fn ... raises r`. The st_comp
+  // describes the normal exit: its result type, precondition, and normal
+  // postcondition. A raise exits with a payload e:exn and transfers r e, where
+  // raises is a total exn -> slprop term. There are no ghost or atomic
+  // variants. exn is unknown in desugared syntax; the checker infers it from
+  // raises. Both elaborate to Pulse.Lib.Outcome.stt[_div]_raises, which unfold
+  // to stt[_div] (outcome exn res) pre (exit_post q raises): at runtime these
+  // functions return ordinary outcome data.
+  //
+  // These are NOT comp_st: binding, framing, joining, and proving never see
+  // them. They appear only in function types. The checker converts a call
+  // into an outcome-valued C_ST/C_STDiv followed by a match on the outcome
+  // (Pulse.Checker.Exceptions.unwrap), and checks a function body in an
+  // exception scope (Tm_ExceptionScope) whose raises are exact gotos. See
+  // Pulse.Typing.exn_comp_as_st for the conversion.
+  | C_ST_Exn    : exn:term -> raises:term -> st_comp -> comp
+  | C_STDiv_Exn : exn:term -> raises:term -> st_comp -> comp
 
 val range_of_st_comp (st:st_comp) : range
 val range_of_comp (c:comp) : range
 
 
-let stateful_comp (c:comp) = not (C_Tot? c)
+let stateful_comp (c:comp) = C_ST? c || C_STDiv? c || C_STAtomic? c || C_STGhost? c
 let comp_st = c:comp { stateful_comp c }
+let exn_comp (c:comp) = C_ST_Exn? c || C_STDiv_Exn? c
 
 noeq
 type pattern =
@@ -309,11 +327,77 @@ type st_term' =
       lbl: term; // either var or named
       arg: term;
     }
+  // Transient exception syntax: Pulse.Checker.Exceptions eliminates all three
+  // nodes before extraction. No lexical label is bound here; the checker
+  // creates one after validating the two-exit contract.
+  | Tm_Raise {
+      // May contain stateful syntax until the checker's hoisting pass runs.
+      arg: term;
+    }
+  | Tm_ExceptionScope {
+      // The unwrapped result/post; the scope itself returns an outcome.
+      // Created by the function checker for a body with an exception comp.
+      normal: comp_st;
+      // A total payload -> slprop expression, not a closed spatial assertion.
+      exceptional: term;
+      body: st_term;
+    }
+  | Tm_Try {
+      // Shared normal result/post for the protected body and catch clauses.
+      normal: comp_st;
+      exceptional: term;
+      body: st_term;
+      // Payload bound at index 0 ONLY in handler. Desugaring supplies an
+      // ordered match and a fallback raise; the checker checks this outside
+      // the protected body's exception label so clauses can re-raise outward.
+      handler: st_term;
+    }
+  // Scoped cleanup: run [body], then always run [handler], which consumes
+  // [handler_pre], including when [body] exits early via return/break/continue
+  // or an exception.
+  //
+  // Surface syntax: a [defer] statement covers the rest of its block, e.g.
+  //
+  //   let bx = Box.alloc 0;
+  //   defer live bx { Box.free bx };   // handler_pre = live bx
+  //   if (b) { return };               // handler = Box.free bx
+  //   bx := 1;                         // body = everything after the defer
+  //
+  // desugars to Tm_Defer { handler_pre = live bx; handler = Box.free bx;
+  // body = (if (b) { return }; bx := 1) }. A bare [defer] with no
+  // following statement is rejected.
+  //
+  // Checking (Pulse.Checker.Defer) needs an annotated post-condition [post]:
+  //  - [body] is checked against [post ** handler_pre], in an env extended
+  //    with [BindingPost handler_pre]. A goto that leaves the body
+  //    (lookup_goto) must therefore also provide [handler_pre], so an early
+  //    exit cannot skip the cleanup obligation.
+  //  - [handler] is checked from [handler_pre] to [emp], returning unit,
+  //    under a [BindingCleanupBoundary]. Gotos and raises from the handler
+  //    to labels outside it are rejected, since the handler does not own the
+  //    resources reserved for the pending exit. Loops and try/catch inside
+  //    the handler may still exit locally.
+  //  - The result has the body's computation kind (e.g. C_STDiv stays
+  //    C_STDiv), with precondition [pre] and postcondition [post]. The
+  //    checker records the body's result type in [result_ty].
+  //
+  // Extraction: once ElimGoto has turned gotos into flag writes, [body]
+  // finishes normally, and the node extracts as [let _ = body in handler].
   | Tm_Defer {
+      result_ty: term; // unknown in source; filled by the checker
       handler_pre: slprop;
       handler: st_term;
       body: st_term;
     }
+  // Checked runtime nodes. The checker first discharges the two-exit/goto
+  // obligations; these nodes preserve host control flow for extraction.
+  // A native raise transfers control to the innermost enclosing NativeScope
+  // of the SAME function body; it never unwinds across a function boundary.
+  | Tm_NativeRaise { exn_ty:term; result_ty:term; arg:term }
+  // body computes outcome exn result_ty, ending in Normal. At runtime the
+  // scope also converts a raise targeting it into Raised, so every native
+  // function and try body yields ordinary outcome data at its boundary.
+  | Tm_NativeScope { exn_ty:term; result_ty:term; body:st_term }
 and st_term = {
     term : st_term';
     range : range;
@@ -356,7 +440,7 @@ type fn_decl = {
   id : R.ident;
   us : list R.univ_name;
   bs : list (option qualifier & binder & bv);
-  comp : comp_st; (* bs in scope *)
+  comp : (c:comp { stateful_comp c || exn_comp c }); (* bs in scope *)
 }
 
 noeq
@@ -422,7 +506,10 @@ let comp_res (c:comp) : term =
   | C_ST s
   | C_STDiv s
   | C_STAtomic _ _ s
-  | C_STGhost _ s -> s.res
+  | C_STGhost _ s
+  // The normal result. The outcome type is comp_res (exn_comp_as_st c).
+  | C_ST_Exn _ _ s
+  | C_STDiv_Exn _ _ s -> s.res
 
 let st_comp_of_comp (c:comp_st) : st_comp =
   match c with
@@ -463,4 +550,3 @@ let ppname_for_uvar (p : ppname) : T.Tac ppname =
   {
     p with name = T.seal ("?" ^ T.unseal p.name);
   }
-

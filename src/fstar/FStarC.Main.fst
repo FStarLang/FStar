@@ -85,7 +85,7 @@ let load_native_tactics () =
     let ml_module_name m = String.concat "_" (List.map Ident.string_of_id (Ident.ids_of_lid m)) in
     let ml_file m = ml_module_name m ^ ".ml" in
     let cmxs_file m =
-        let cmxs = ml_module_name m ^ ".cmxs" in
+        let cmxs = ml_module_name m ^ FStarC.Plugins.Base.plugin_extension in
         match Find.find_file_odir cmxs with
         | Some f -> f
         | None ->

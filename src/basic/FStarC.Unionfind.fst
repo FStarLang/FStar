@@ -23,6 +23,9 @@ open FStarC.SmallInt
 module A = FStarC.Array
 
 (* Persistent arrays *)
+(* Boxed under Cherry: it is only ever read out of a reference, and a read
+   of an unboxed one counts every field. *)
+[@@FStar.Attributes.cherry_boxed]
 private noeq
 type data (a:Type) =
   | PArray of A.array a

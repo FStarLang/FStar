@@ -320,12 +320,21 @@ let c_keyword_tbl : HashTable.t string unit =
 
 (* On the path of every name printed, so the common case -- no trailing
    underscore -- costs one byte comparison and one lookup. *)
+(* --custard_c_bool_type, --custard_c_true and --custard_c_false, when they
+   are not the C keywords: a local or field spelled like one of them would
+   shadow the type or the constant, so it is escaped like a keyword.  Set by
+   {!check_bool_options}, which runs before anything is printed. *)
+let bool_spellings : ref (list string) = mk_ref []
+
 let escape_kw (s:string) : ML string =
   let rec strip (t:string) : ML string =
     if BU.ends_with t "_"
     then strip (String.substring t 0 (String.length t - 1))
     else t in
-  if Some? (HashTable.try_find c_keyword_tbl (strip s)) then s ^ "_" else s
+  let k = strip s in
+  if Some? (HashTable.try_find c_keyword_tbl k) ||
+     List.existsb (fun b -> b = k) !bool_spellings
+  then s ^ "_" else s
 
 (* Section 32.4.  [--custard_c_no_prefix] renames a public definition to its
    unqualified identifier.  The map is keyed by {!string_of_name} and is
@@ -593,6 +602,11 @@ let exn_field (v:string) (n:name) (f:string) : ML string =
 (* The result type of the definition being printed, which leaving it with an
    exception pending returns a dummy of; [None] in a global's initializer. *)
 let cur_ret : ref (option cty) = mk_ref None
+(* Cherry: the C types of the parameters of the function being printed, as
+   its prototype spells them, which a tail call to a function whose
+   prototype spells the same is guaranteed under clang too ({!musttail_head});
+   [None] outside a function. *)
+let cur_params : ref (option (list string)) = mk_ref None
 
 (* A variant with a single constructor needs neither a tag nor a union: it is
    just a struct of that constructor's fields.  This is what keeps a pair from
@@ -861,6 +875,29 @@ let apply_name (t:cty) (k:int) : ML string =
 let papc_name (t:cty) (k m:int) : ML string =
   "cherry_papc_" ^ arrow_id t ^ "_" ^ string_of_int k ^ "_" ^ string_of_int m
 
+(* Cherry: the apply helper ({!apply_name}) a closure [hd] applied to [args]
+   is called through -- its arrow type and how many of its domains the
+   arguments fill. *)
+let apply_target (hd:expr) (args:list expr) : ML (cty & int) =
+  let ht =
+    match hd.e with
+    | EQual (n, _) ->
+      (match HashTable.try_find !fn_globals (string_of_name n) with
+       | Some t -> t
+       | None -> hd.ty)
+    | _ -> hd.ty in
+  (* The arrow's domains these arguments fill: an argument for a unit
+      parameter may have been dropped already. *)
+  let rec consume (t:cty) (xs:list cty) : ML int =
+    match xs, arrow_view t with
+    | [], _ -> 0
+    | x :: rest, Some (d, b) ->
+      if TUnit? d && not (TUnit? x) then 1 + consume b xs
+      else if TUnit? x && not (TUnit? d) then consume t rest
+      else 1 + consume b rest
+    | x :: rest, None -> if TUnit? x then consume t rest else List.length xs in
+  ht, consume ht (List.map (fun (a:expr) -> a.ty) args)
+
 (* An application Cherry compiles as a closure operation rather than a C
    call: a definition given fewer arguments than it takes, or anything that
    is not a definition. *)
@@ -1005,10 +1042,20 @@ let mono_advice_for (n:option name) : ML (list string) =
 
 let mono_advice () : ML (list string) = mono_advice_for None
 
+(* The C spelling of [Prims.bool] and of its two constants: [bool], [true]
+   and [false] unless --custard_c_bool_type, --custard_c_true or
+   --custard_c_false say otherwise. *)
+let c_bool_type () : ML string = Options.custard_c_bool_type ()
+let c_bool_lit (b:bool) : ML string =
+  if b then Options.custard_c_true () else Options.custard_c_false ()
+
+let is_prims_bool (n:name) : bool =
+  None? n.spec && n.ns = ["Prims"] && n.id = "bool"
+
 let builtin_type (n:name) : ML (option string) =
   match (if Some? n.spec then "" else String.concat "." (n.ns @ [n.id])) with
   | "Prims.unit" -> Some "custard_unit"
-  | "Prims.bool" -> Some "bool"
+  | "Prims.bool" -> Some (c_bool_type ())
   | "Prims.string" ->
     Some (if Options.custard_cherry () then "cherry_string" else "const char *")
   | "Prims.int" when Options.custard_cherry () -> Some "cherry_int"
@@ -1198,7 +1245,7 @@ and base_ty (t:cty) : ML string =
      the argument is converted to it, so [16ULL] would be noise where the
      consumer wrote, and reads, [16]. *)
   | TConst (CInt (v, b, _)) -> c_int_lit_to_string v b
-  | TConst (CBool b) -> if b then "true" else "false"
+  | TConst (CBool b) -> c_bool_lit b
   | TConst c ->
     E.raise_error0 E.Error_CustardBadTemplateArg [
       text "Custard: this external type is applied to a constant that cannot \
@@ -1285,8 +1332,11 @@ let ty (t:cty) : ML string = decl_of t ""
    prefix of every apply helper -- when the call can be a guaranteed tail call: a definition,
    given all its arguments, or a closure through its apply helper, whose C
    signature passes everything in registers and returns what the caller
-   returns.  [None] for anything else, which stays an ordinary call. *)
-let musttail_head (hd:expr) (args:list expr) (ret:cty) : ML (option string) =
+   returns.  [None] for anything else, which stays an ordinary call.  The
+   flag says whether the callee's prototype is the caller's, parameter for
+   parameter, which is what clang needs to guarantee the call as well as GCC
+   (cherry.md, "Tail calls"). *)
+let musttail_head (hd:expr) (args:list expr) (ret:cty) : ML (option (string & bool)) =
   if not !musttail_ok then None else
   let caller_ret = match !cur_ret with Some t -> decl_of t "" | None -> "" in
   let nonunit (ts:list cty) = List.filter (fun t -> not (TUnit? t)) ts in
@@ -1295,10 +1345,15 @@ let musttail_head (hd:expr) (args:list expr) (ret:cty) : ML (option string) =
      | EQual (n, _) when Some? (fn_sig n) -> None
      | _ ->
        if !void_ret || TUnit? ret || decl_of ret "" <> caller_ret then None
-       else if musttail_sig_ok (TArrow (TUnit, E_Pure, TUnit) ::
-                                nonunit (List.map (fun (a:expr) -> a.ty) args)) (Some ret)
-       then Some "cherry_apply_"
-       else None)
+       else
+         let tys = TArrow (TUnit, E_Pure, TUnit) :: nonunit (List.map (fun (a:expr) -> a.ty) args) in
+         if musttail_sig_ok tys (Some ret) then begin
+           (* The helper's prototype, as {!closures} prints it. *)
+           let ht, k = apply_target hd args in
+           let doms, rk = arrow_take k ht in
+           let proto = "cherry_fn" :: (nonunit doms |> List.map (fun t -> decl_of t "")) in
+           Some ("cherry_apply_", decl_of rk "" = caller_ret && !cur_params = Some proto)
+         end else None)
   else
     match hd.e with
     | EQual (n, _) ->
@@ -1308,14 +1363,15 @@ let musttail_head (hd:expr) (args:list expr) (ret:cty) : ML (option string) =
        | None -> None
        | Some (bs, fret) ->
          let tys = List.map (fun (b:binder) -> b.b_ty) bs in
-         let tys = match HashTable.try_find !keeps f with
-                   | Some flags -> filter_by flags tys
-                   | None -> nonunit tys in
+         let kept, tys = match HashTable.try_find !keeps f with
+                   | Some flags -> filter_by flags tys, filter_by flags tys
+                   | None -> tys, nonunit tys in
          let void = Some? (HashTable.try_find !void_fns f) in
          if void <> !void_ret then None
          else if not void && decl_of fret "" <> caller_ret then None
          else if musttail_sig_ok tys (if void then None else Some fret)
-         then Some (c_name n ^ "(")
+         then Some (c_name n ^ "(",
+                    !cur_params = Some (List.map (fun t -> decl_of t "") kept))
          else None)
     | _ -> None
 
@@ -1428,6 +1484,18 @@ let rec eq_target (t:cty) : ML (option dtype) =
           | ps -> [text ("The dyn is reached by comparing " ^
                          String.concat ", then " ps ^ ".")])
        @ chain_msg ())
+  (* An exception is a pointer to a cell, and a raise allocates a fresh
+     one, so C's [==] would not tell two [Stop]s apart.  Match on the
+     constructor instead. *)
+  | TExn when Options.custard_cherry () ->
+    E.raise_error0 E.Error_CustardNoCRepresentation
+      ([text ("Custard: an equality test at exn, in " ^ !current ^ ".");
+        text "Cherry cannot compare two exceptions; match on the constructor instead."]
+       @ (match !eq_path with
+          | [] -> []
+          | ps -> [text ("The exn is reached by comparing " ^
+                         String.concat ", then " ps ^ ".")])
+       @ chain_msg ())
   | TApp (n, []) when None? (builtin_type n) ->
     (match find_type n with
      | Some d when List.existsb Extern? d.dt_flags -> None
@@ -1463,12 +1531,14 @@ let eq_fn_of (t:cty) : ML (option string) =
 
 let eq_proto (f:string) (d:dtype) : ML string =
   let n = c_name d.dt_name in
-  "static bool " ^ f ^ "(" ^ n ^ " a, " ^ n ^ " b);\n"
+  "static " ^ c_bool_type () ^ " " ^ f ^ "(" ^ n ^ " a, " ^ n ^ " b);\n"
 
 let eq_def (f:string) (d:dtype) : ML string =
   let n = c_name d.dt_name in
   let fn = string_of_name d.dt_name in
-  let hd = "static bool " ^ f ^ "(" ^ n ^ " a, " ^ n ^ " b) {\n" in
+  let hd = "static " ^ c_bool_type () ^ " " ^ f ^ "(" ^ n ^ " a, " ^ n ^ " b) {\n" in
+  let tt = c_bool_lit true in
+  let ff = c_bool_lit false in
   (* Section 44.2 again: [const char *] compares by contents.  [step] names
      the field for a rejection further down (issue 4715). *)
   let cmp (step:string) (a:string) (b:string) (t:cty) : ML string =
@@ -1483,11 +1553,11 @@ let eq_def (f:string) (d:dtype) : ML string =
     " of " ^ fn in
   let all (cn:option name) (pa:string) (pb:string) (fs : list (string & cty)) : ML string =
     match fs with
-    | [] -> "true"
+    | [] -> tt
     | _ -> String.concat " && " (fs |> List.map (fun (g, t) ->
              cmp (field cn g) (pa ^ "." ^ c_var g) (pb ^ "." ^ c_var g) t)) in
   (* Nothing to read: the parameters are named, so they have to be used. *)
-  let trivial = "  (void)a; (void)b;\n  return true;\n}\n" in
+  let trivial = "  (void)a; (void)b;\n  return " ^ tt ^ ";\n}\n" in
   let direct (cn:option name) (fs : list (string & cty)) : ML string =
     if Nil? fs then hd ^ trivial
     else hd ^ "  return " ^ all cn "a" "b" fs ^ ";\n}\n" in
@@ -1500,8 +1570,8 @@ let eq_def (f:string) (d:dtype) : ML string =
     let is_self (t:cty) : ML bool =
       match t with TApp (m, []) -> c_name m = n | _ -> false in
     hd ^ "  for (;;) {\n" ^
-    "    if (a == b) return true;\n" ^
-    "    if (cherry_is_scalar(a) || cherry_is_scalar(b) || a->tag != b->tag) return false;\n" ^
+    "    if (a == b) return " ^ tt ^ ";\n" ^
+    "    if (cherry_is_scalar(a) || cherry_is_scalar(b) || a->tag != b->tag) return " ^ ff ^ ";\n" ^
     "    switch (a->tag) {\n" ^
     String.concat "" (cs |> List.collect (fun (cn, fs) ->
       if Nil? fs then [] else
@@ -1514,21 +1584,21 @@ let eq_def (f:string) (d:dtype) : ML string =
        "        " ^ cell ^ " *x = (" ^ cell ^ " *)a, *y = (" ^ cell ^ " *)b;\n" ^
        (if Nil? others then ""
         else "        if (!(" ^ String.concat " && " (others |> List.map (fun (g, t) ->
-               cmp (field (Some cn) g) ("x->" ^ c_var g) ("y->" ^ c_var g) t)) ^ ")) return false;\n") ^
+               cmp (field (Some cn) g) ("x->" ^ c_var g) ("y->" ^ c_var g) t)) ^ ")) return " ^ ff ^ ";\n") ^
        (match next with
         | f :: _ -> "        a = x->" ^ c_var f ^ "; b = y->" ^ c_var f ^ ";\n        break;\n"
-        | [] -> "        return true;\n") ^
+        | [] -> "        return " ^ tt ^ ";\n") ^
        "      }\n"])) ^
-    "      default: return false;\n    }\n  }\n}\n"
+    "      default: return " ^ ff ^ ";\n    }\n  }\n}\n"
   | TRecord fs -> direct None fs
   | TVariant cs when single_ctor d ->
     let cn, fs = List.hd cs in direct (Some cn) fs
   | TVariant cs ->
-    hd ^ "  if (a.tag != b.tag) return false;\n" ^
+    hd ^ "  if (a.tag != b.tag) return " ^ ff ^ ";\n" ^
     "  switch (a.tag) {\n" ^
     String.concat "" (cs |> List.map (fun (cn, fs) ->
       "    case " ^ c_tag cn ^ ": return " ^
-      (if Nil? fs then "true"
+      (if Nil? fs then tt
        else if arm_flat fs
        then cmp (field (Some cn) (fst (List.hd fs)))
                 ("a.val." ^ arm_name cn) ("b.val." ^ arm_name cn)
@@ -1537,7 +1607,7 @@ let eq_def (f:string) (d:dtype) : ML string =
                 ("b.val." ^ arm_name cn) fs) ^ ";\n")) ^
     (* Every tag is a case, so this is unreachable -- and C still wants a
        [return] on the path that falls out of the switch. *)
-    "  }\n  return true;\n}\n"
+    "  }\n  return " ^ tt ^ ";\n}\n"
   | _ -> hd ^ trivial
 
 (* Drain the queue, which grows while it is drained: a generated comparison
@@ -1886,7 +1956,7 @@ let int_lit (v:int) : ML string =
 let constant (c:constant) : ML string =
   match c with
   | CUnit -> unit_value
-  | CBool b -> if b then "true" else "false"
+  | CBool b -> c_bool_lit b
   | CInt (v, b, Some sw) ->
     (* The cast pins the type: an unsuffixed literal is [int], which would make
        [x + 1] promote and then wrap at the wrong width.  The *suffix* is a
@@ -2310,9 +2380,9 @@ let rec zero_init (designated:bool) (fuel:int) (t:cty) : ML string =
   | TUnit | TInt _ | TFloat Float32 | TFloat Float64 -> "0"
   | TFloat fw -> "CUSTARD_" ^ (if Float16? fw then "F16" else "BF16") ^ "_INIT(0U)"
   | TBuf _ | TRef (_, _) | TArrow _ -> "NULL"
+  | TApp (n, []) when is_prims_bool n -> c_bool_lit false
   | TApp (n, []) when Some? (builtin_type n) ->
     (match builtin_type n with
-     | Some "bool" -> "false"
      | Some s when BU.ends_with s "*" -> "NULL"
      | _ -> "0")
   | TApp (n, []) ->
@@ -3158,24 +3228,7 @@ and c_expr_doc (out:ref c_body) (ind:string) (e:expr) : ML c_expression =
        c_postfix (pap_name n k ^ "(" ^ String.concat ", " args ^ ")")
      | _ ->
        let f = c_expr out ind hd in
-       let ht =
-         match hd.e with
-         | EQual (n, _) ->
-           (match HashTable.try_find !fn_globals (string_of_name n) with
-            | Some t -> t
-            | None -> hd.ty)
-         | _ -> hd.ty in
-       (* The arrow's domains these arguments fill: an argument for a unit
-           parameter may have been dropped already. *)
-       let rec consume (t:cty) (xs:list cty) : ML int =
-         match xs, arrow_view t with
-         | [], _ -> 0
-         | x :: rest, Some (d, b) ->
-           if TUnit? d && not (TUnit? x) then 1 + consume b xs
-           else if TUnit? x && not (TUnit? d) then consume t rest
-           else 1 + consume b rest
-         | x :: rest, None -> if TUnit? x then consume t rest else List.length xs in
-       let k = consume ht (List.map (fun (a:expr) -> a.ty) eargs) in
+       let ht, k = apply_target hd eargs in
        clo_request (ReqApply (ht, k));
        c_postfix (apply_name ht k ^ "(" ^ String.concat ", " (f :: args) ^ ")"))
   | EApp (hd, args) ->
@@ -3324,7 +3377,7 @@ and c_expr_doc (out:ref c_body) (ind:string) (e:expr) : ML c_expression =
     c_postfix (proj (postfix_text (c_expr_doc out ind e1)) e1.ty f)
   | EDiscrim (e1, cn) ->
     (match find_ctor cn with
-     | Some (d, _) -> c_postfix (if single_ctor d then "true"
+     | Some (d, _) -> c_postfix (if single_ctor d then c_bool_lit true
                       else "(" ^ tag_of (postfix_text (c_expr_doc out ind e1)) d ^ " == " ^ c_tag cn ^ ")")
      | None -> reject ("the constructor " ^ string_of_name cn)
                  ["It belongs to no type declaration in the program."])
@@ -4020,7 +4073,7 @@ and emit (ind:string) (d:dest) (e:expr) : ML c_body =
     let out = mk_ref empty_body in
     let cs = c_expr out ind' c in
     CBlock ((if body_empty !out then ind ^ "while (" ^ unparen cs ^ ") {\n"
-             else ind ^ "while (true) {\n"),
+             else ind ^ "while (" ^ c_bool_lit true ^ ") {\n"),
             (if body_empty !out then empty_body else
              !out ++ CText (ind' ^ "if (" ^ negate cs ^ ") { break; }\n")) ++
             emit ind' D_Ignore body,
@@ -4243,7 +4296,8 @@ and emit (ind:string) (d:dest) (e:expr) : ML c_body =
     ind ^ "return " ^ trmc_result ^ ";\n")
 
   | EApp (hd, args) when D_Return? d && Some? (musttail_head hd args e.ty) ->
-    let head = Some?.v (musttail_head hd args e.ty) in
+    let head, exact = Some?.v (musttail_head hd args e.ty) in
+    let sfx = if exact then "" else "_ANYSIG" in
     let out = mk_ref empty_body in
     let s = c_rvalue out ind e.ty e in
     if !void_ret then begin
@@ -4256,10 +4310,10 @@ and emit (ind:string) (d:dest) (e:expr) : ML c_body =
         let call = String.substring last (String.length ind)
                      (String.length last - String.length ind - 1) in
         CText (String.concat "\n" (List.rev rest) ^ (if Nil? rest then "" else "\n") ^
-        ind ^ "CHERRY_TAILCALL_VOID(" ^ call ^ ");\n")
+        ind ^ "CHERRY_TAILCALL_VOID" ^ sfx ^ "(" ^ call ^ ");\n")
       | _ -> !out ++ finish ind d s
     end
-    else if starts_with s head then !out ++ CText (ind ^ "CHERRY_MUSTTAIL return " ^ s ^ ";\n")
+    else if starts_with s head then !out ++ CText (ind ^ "CHERRY_MUSTTAIL" ^ sfx ^ " return " ^ s ^ ";\n")
     else !out ++ finish ind d s
 
   | _ ->
@@ -4352,7 +4406,7 @@ and emit_alloc (ind:string) (d:dest) (nm:option string)
   let scalar_elt =
     match elt_of with
     | TInt _ | TFloat _ | TBuf _ | TRef (_, _) -> true
-    | TApp (n, []) -> Some "bool" = builtin_type n
+    | TApp (n, []) -> is_prims_bool n
     | _ -> false in
   let const_len =
     match len.e with
@@ -5191,6 +5245,7 @@ let global_init (first:bool) (l:dlet) : ML c_body =
   current := string_of_name l.dl_name;
   void_ret := false;
   cur_ret := None;
+  cur_params := None;
   if first then (ctr := 0; reset_scope ()) else scope := [];
   emit "  " (D_Assign (c_name l.dl_name)) l.dl_body ++
   (* Under Cherry a global's value is made persistent once it is computed:
@@ -5211,6 +5266,7 @@ let let_decl (l:dlet) : ML string =
   ctr := 0;
   void_ret := TUnit? l.dl_ret;
   cur_ret := Some l.dl_ret;
+  cur_params := Some (kept_binders l |> List.map (fun (b:binder) -> decl_of b.b_ty ""));
   reset_scope ();
   kept_binders l |> List.iter (fun b -> let _ = bind_var b.b_name in ());
   (* Section 53.1.  A dropped parameter is a unit one, so a body that mentions
@@ -5302,6 +5358,7 @@ let tail_group_decl (g:tail_group) : ML string =
   ctr := 0;
   void_ret := TUnit? l0.dl_ret;
   cur_ret := Some l0.dl_ret;
+  cur_params := Some ["int"];
   reset_scope ();
   (* Each member's own scope, over the one set of declared names. *)
   let members = g.tg_members |> List.mapi (fun i (l:dlet) ->
@@ -5360,10 +5417,12 @@ let tail_member_decl (i:int) (g:tail_group) (l:dlet) : ML string =
   let stores = bs |> List.mapi (fun j x ->
     "  " ^ g.tg_args ^ ".m" ^ string_of_int i ^ ".a" ^ string_of_int j ^ " = " ^ x ^ ";\n") in
   let call = g.tg_fn ^ "(" ^ string_of_int i ^ ")" in
+  let sfx = if (kept_binders l |> List.map (fun (b:binder) -> decl_of b.b_ty "")) = ["int"]
+            then "" else "_ANYSIG" in
   signature l ^ " {\n" ^ String.concat "" stores ^
-  (if TUnit? l.dl_ret then "  CHERRY_TAILCALL_VOID(" ^ call ^ ");\n"
+  (if TUnit? l.dl_ret then "  CHERRY_TAILCALL_VOID" ^ sfx ^ "(" ^ call ^ ");\n"
    else if musttail_sig_ok [TInt (FStarC.Const.Signed, W32)] (Some l.dl_ret)
-   then "  CHERRY_MUSTTAIL return " ^ call ^ ";\n"
+   then "  CHERRY_MUSTTAIL" ^ sfx ^ " return " ^ call ^ ";\n"
    else "  return " ^ call ^ ";\n") ^ "}\n"
 
 (* An external is a symbol someone else defines.  When it comes with a header
@@ -5394,6 +5453,34 @@ let is_c_identifier (s:string) : ML bool =
      let n = FStar.Char.int_of_char c in
      (n >= 0x41 && n <= 0x5a) || (n >= 0x61 && n <= 0x7a) ||
      (n >= 0x30 && n <= 0x39) || n = 0x5f))
+
+let check_bool_options () : ML unit =
+  let ty = Options.custard_c_bool_type () in
+  let tt = Options.custard_c_true () in
+  let ff = Options.custard_c_false () in
+  let bad (opt:string) (v:string) (why:string) : ML unit =
+    E.raise_error0 E.Fatal_OptionsNotCompatible [
+      text ("--" ^ opt ^ " " ^ v ^ ": " ^ why) ] in
+  if not (is_c_identifier ty) then
+    bad "custard_c_bool_type" ty "the type must be spelled as a C identifier.";
+  let lit (opt:string) (v:string) (num:string) : ML unit =
+    if not (is_c_identifier v || v = num) then
+      bad opt v ("the constant must be spelled as a C identifier, or as " ^ num ^ ".") in
+  lit "custard_c_true" tt "1";
+  lit "custard_c_false" ff "0";
+  if tt = ff then
+    bad "custard_c_true" tt "true and false must be spelled differently.";
+  if ty = tt || ty = ff then
+    bad "custard_c_bool_type" ty "the type and a constant must be spelled differently.";
+  let customized = ty <> "bool" || tt <> "true" || ff <> "false" in
+  if customized && Options.codegen_name () <> "C" then
+    E.raise_error0 E.Fatal_OptionsNotCompatible [
+      text "--custard_c_bool_type, --custard_c_true and --custard_c_false \
+            require --codegen C.";
+      text "They are not implemented for Cherry or the other code generators." ];
+  bool_spellings :=
+    [ty; tt; ff] |> List.filter (fun s ->
+      is_c_identifier s && None? (HashTable.try_find c_keyword_tbl s))
 
 let extern_decl (x:dexternal) : ML (option string) =
   if Some? x.dx_header then None else
@@ -5508,6 +5595,18 @@ let is_public (l:dlet) : ML bool =
   l.dl_flags |> List.existsb Root? &&
   not (l.dl_flags |> List.existsb Entrypoint?) &&
   not (l.dl_flags |> List.existsb Private?)
+
+(* Section 13.8.  Split, a definition that is not [CInline] is not [static]
+   (see {!storage}), so a downstream unit can call it as well as another file
+   of this one can; it declares the prototype itself (see the [protos] of
+   {!print_program}), since this unit's header does not. *)
+let unit_linkable (l:dlet) : ML bool =
+  is_public l ||
+  (Options.custard_cherry () && Options.custard_split () &&
+   not (Options.custard_static_header ()) &&
+   not (List.existsb CInline? l.dl_flags) &&
+   not (List.existsb CMacro? l.dl_flags) &&
+   not (List.existsb Entrypoint? l.dl_flags))
 
 (* Cherry with [--custard_split]: the definitions are spread over several C
    files, so a definition that is not public is not [static] either -- another
@@ -5903,12 +6002,16 @@ let prepare_names (cu:unit_info) (p:program) : ML unit =
   rename_clashes (init_name cu) (header_names cu) p;
   build_macros p
 
-let static_header_names (cu:unit_info) (p:program) : ML (list (string & string)) =
+let unit_c_names (cu:unit_info) (p:program) : ML (list (string & string)) =
   reset_program_state ();
   prepare_names cu p;
+  let static_hdr = Options.custard_static_header () in
   p |> List.collect (fun d ->
     match d with
-    | DLet l when local d && not (has_flag l.dl_flags Inline) ->
+    | DLet l when local d && not (has_flag l.dl_flags Inline) &&
+                  (static_hdr ||
+                   (unit_linkable l &&
+                    emitted_name d <> escape_kw (sanitize (mangled_name l.dl_name)))) ->
       [(string_of_name l.dl_name, emitted_name d)]
     | _ -> [])
 
@@ -6111,9 +6214,9 @@ let record_parents (p:program) : ML unit =
 (* -------------------------------------------------------------------- *)
 
 (* The constructors, and [inc]/[dec]/[mark] for every non-plain type.  All
-   [static inline]: a unit uses some of them, and C warns about an unused
-   [static] function that is not [inline].  Split output is the exception
-   ([fn_out]). *)
+   [static inline CHERRY_UNUSED]: a unit uses some of them, and C warns about
+   an unused [static] function -- GCC only when it is not [inline], clang in
+   a [.c] file either way.  Split output is the exception ([fn_out]). *)
 let cherry_helpers (p:program) : ML (list string & list string & list (string & string)) =
   let protos : ref (list string) = mk_ref [] in
   let defs : ref (list string) = mk_ref [] in
@@ -6140,7 +6243,7 @@ let cherry_helpers (p:program) : ML (list string & list string & list (string & 
     | Some m when !split_out ->
       protos := rev_push !protos [proto ^ ";\n"];
       homed := (m, proto ^ " {\n" ^ body ^ "}\n") :: !homed
-    | _ -> fn ("static inline " ^ proto) body in
+    | _ -> fn ("static inline CHERRY_UNUSED " ^ proto) body in
   (* The statements performing [op] on the counted fields of one value. *)
   let on_fields (op:string) (ind:string) (fs:list (string & cty))
                 (sel:string -> ML string) : ML string =
@@ -6163,7 +6266,7 @@ let cherry_helpers (p:program) : ML (list string & list string & list (string & 
            if Cons? fs then begin
              let cell = cell_struct dt c in
              let params = fs |> List.mapi (fun i (_, t) -> decl_of t ("a" ^ string_of_int i)) in
-             fn ("static inline " ^ n ^ " " ^ cell_new dt c ^ "(" ^ String.concat ", " params ^ ")")
+             fn ("static inline CHERRY_UNUSED " ^ n ^ " " ^ cell_new dt c ^ "(" ^ String.concat ", " params ^ ")")
                 ("  " ^ cell ^ " *c = (" ^ cell ^ " *)cherry_alloc(sizeof(" ^ cell ^ "), " ^
                  c_tag c ^ ");\n" ^
                  String.concat "" (fs |> List.mapi (fun i (f, _) ->
@@ -6171,7 +6274,7 @@ let cherry_helpers (p:program) : ML (list string & list string & list (string & 
                  "  return (" ^ n ^ ")c;\n");
              (* Constructor [c] in the memory of a token from a cell of
                 [cap] bytes, if there is one and it fits (cherry.md). *)
-             fn ("static inline " ^ n ^ " cherry_reuse_" ^ n ^ "_" ^ arm_name c ^
+             fn ("static inline CHERRY_UNUSED " ^ n ^ " cherry_reuse_" ^ n ^ "_" ^ arm_name c ^
                  "(cherry_obj *w, size_t cap, " ^ String.concat ", " params ^ ")")
                 ("  " ^ cell ^ " *c;\n" ^
                  "  if (w != NULL && sizeof(" ^ cell ^ ") <= cap) {\n" ^
@@ -6199,7 +6302,7 @@ let cherry_helpers (p:program) : ML (list string & list string & list (string & 
                    on_fields "inc" "  " fs (fun f -> "c->" ^ c_var f) ^
                    "  " ^ rc_call "dec" (TApp (dt.dt_name, [])) "x" ^ ";\n" ^
                    "  return (" ^ n ^ ")c;\n");
-               fn ("static inline " ^ n ^ " " ^ cell_unshare dt c ^ "(" ^ n ^ " x)")
+               fn ("static inline CHERRY_UNUSED " ^ n ^ " " ^ cell_unshare dt c ^ "(" ^ n ^ " x)")
                   ("  return cherry_claim(x) ? x : " ^ copy ^ "(x);\n")
              end
            end);
@@ -6228,9 +6331,9 @@ let cherry_helpers (p:program) : ML (list string & list string & list (string & 
            "      default: break;\n    }\n" in
          let counted = cs |> List.existsb (fun (_, fs) -> has_counted fs) in
          if not counted then begin
-           fn ("static CHERRY_ALWAYS_INLINE void cherry_dec_" ^ n ^ "(" ^ n ^ " x)")
+           fn ("static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_" ^ n ^ "(" ^ n ^ " x)")
               "  cherry_dec_with(x, NULL);\n";
-           fn ("static inline void cherry_mark_" ^ n ^ "(" ^ n ^ " x, int m)")
+           fn ("static inline CHERRY_UNUSED void cherry_mark_" ^ n ^ "(" ^ n ^ " x, int m)")
               "  (void)cherry_mark_ref(x, m);\n"
          end else begin
            fn_out home ("void cherry_free_" ^ n ^ "(cherry_obj *x, int m)")
@@ -6241,7 +6344,7 @@ let cherry_helpers (p:program) : ML (list string & list string & list (string & 
               ("  for (;;) {\n    " ^ n ^ " next = CHERRY_SCALAR(0);\n" ^
                cases "mark" ^
                "    if (!cherry_mark_ref(next, m)) return;\n    x = next;\n  }\n");
-           fn ("static CHERRY_ALWAYS_INLINE void cherry_dec_" ^ n ^ "(" ^ n ^ " x)")
+           fn ("static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_" ^ n ^ "(" ^ n ^ " x)")
               ("  cherry_dec_with(x, cherry_free_" ^ n ^ ");\n");
            fn_out home ("void cherry_mark_" ^ n ^ "(" ^ n ^ " x, int m)")
               ("  if (cherry_mark_ref(x, m)) cherry_defer(x, cherry_markf_" ^ n ^ ", m);\n")
@@ -6270,7 +6373,7 @@ let cherry_helpers (p:program) : ML (list string & list string & list (string & 
            | TRecord fs | TVariant [(_, fs)] ->
              List.length (List.filter (fun (_, t) -> is_nonplain_ty t) fs) <= 1
            | _ -> false in
-         let inl = if single then "static CHERRY_ALWAYS_INLINE void " else "static inline void " in
+         let inl = if single then "static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void " else "static inline CHERRY_UNUSED void " in
          ["inc"; "dec"] |> List.iter (fun op ->
            fn (inl ^ "cherry_" ^ op ^ "_" ^ n ^ "(" ^ n ^ " x)") (body op));
          fn_out home ("void cherry_mark_" ^ n ^ "(" ^ n ^ " x, int m)")
@@ -6292,15 +6395,15 @@ let cherry_ref_helpers () : ML (list string & list string) =
       let counted = is_nonplain_ty t in
       let when_counted (c:string) : string = if counted then c else "" in
       let sigs = [
-        "static inline cherry_ref " ^ p ^ "_new(" ^ decl_of t "v" ^ ")";
-        "static inline " ^ decl_of t (p ^ "_get(cherry_ref r)");
-        "static inline void " ^ p ^ "_set(cherry_ref r, " ^ decl_of t "v" ^ ")";
-        "static inline void " ^ p ^ "_dec(cherry_ref r)";
-        "static inline void " ^ p ^ "_mark(cherry_ref r, int m)";
-        "static inline void " ^ p ^ "_free(cherry_obj *r, int m)";
-        "static inline void " ^ p ^ "_markf(cherry_obj *r, int m)";
-        "static CHERRY_ALWAYS_INLINE " ^ decl_of t (p ^ "_peek(cherry_ref r)");
-        "static CHERRY_ALWAYS_INLINE void " ^ p ^ "_unpeek(cherry_ref r, " ^ decl_of t "x" ^ ")" ] in
+        "static inline CHERRY_UNUSED cherry_ref " ^ p ^ "_new(" ^ decl_of t "v" ^ ")";
+        "static inline CHERRY_UNUSED " ^ decl_of t (p ^ "_get(cherry_ref r)");
+        "static inline CHERRY_UNUSED void " ^ p ^ "_set(cherry_ref r, " ^ decl_of t "v" ^ ")";
+        "static inline CHERRY_UNUSED void " ^ p ^ "_dec(cherry_ref r)";
+        "static inline CHERRY_UNUSED void " ^ p ^ "_mark(cherry_ref r, int m)";
+        "static inline CHERRY_UNUSED void " ^ p ^ "_free(cherry_obj *r, int m)";
+        "static inline CHERRY_UNUSED void " ^ p ^ "_markf(cherry_obj *r, int m)";
+        "static CHERRY_ALWAYS_INLINE CHERRY_UNUSED " ^ decl_of t (p ^ "_peek(cherry_ref r)");
+        "static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void " ^ p ^ "_unpeek(cherry_ref r, " ^ decl_of t "x" ^ ")" ] in
       let op (o:string) (x:string) : ML string =
         if counted then "  " ^ rc_fn o t ^ "(" ^ x ^ ");\n" else "" in
       let cell = "  " ^ s ^ " *c = (" ^ s ^ " *)r;\n" in
@@ -6359,7 +6462,7 @@ let cherry_exn_helpers (p:program) : ML (list string & list string) =
     let cn = c_name n in
     let st = exn_struct n in
     let params = fs |> List.map (fun (f, t) -> decl_of t f) in
-    let ctor_sig = "static inline cherry_exn " ^ exn_new n ^ "(" ^
+    let ctor_sig = "static inline CHERRY_UNUSED cherry_exn " ^ exn_new n ^ "(" ^
                    (if Nil? params then "void" else String.concat ", " params) ^ ")" in
     let on (op:string) : ML string =
       String.concat "" (fs |> List.collect (fun (f, t) ->
@@ -6413,8 +6516,8 @@ let cherry_any_helpers () : ML (list string & list string) =
        helper_static () ^ "void " ^ p ^ "_mark(uintptr_t v, int m);\n";
        unique_object ("const cherry_rtti " ^ p ^ "_rtti")
          ("{ \"" ^ ct ^ "\", " ^ p ^ "_inc, " ^ p ^ "_dec, " ^ p ^ "_mark }");
-       "static inline cherry_any " ^ p ^ "_mk(" ^ decl_of t "x" ^ ");\n";
-       "static inline " ^ decl_of t (p ^ "_get(cherry_any a)") ^ ";\n"] in
+       "static inline CHERRY_UNUSED cherry_any " ^ p ^ "_mk(" ^ decl_of t "x" ^ ");\n";
+       "static inline CHERRY_UNUSED " ^ decl_of t (p ^ "_get(cherry_any a)") ^ ";\n"] in
     (* A plain value in a box still has the box to free. *)
     let free_body =
       helper_static () ^ "void " ^ p ^ "_free(cherry_obj *o, int m) {\n  (void)m;\n" ^
@@ -6446,13 +6549,13 @@ let cherry_any_helpers () : ML (list string & list string) =
        (if np then "    if (cherry_mark_ref(o, m)) cherry_defer(o, " ^ p ^ "_markf, m);\n"
         else "    (void)cherry_mark_ref(o, m);\n") ^
        "  }\n}\n"] @
-      ["static inline cherry_any " ^ p ^ "_mk(" ^ decl_of t "x" ^ ") {\n" ^
+      ["static inline CHERRY_UNUSED cherry_any " ^ p ^ "_mk(" ^ decl_of t "x" ^ ") {\n" ^
        "  cherry_any a;\n  a.rtti = &" ^ p ^ "_rtti;\n" ^
        "  if " ^ small ^ " {\n    a.v = 0;\n    memcpy(&a.v, &x, sizeof x);\n" ^
        "  } else {\n" ^
        "    " ^ cell ^ " *c = (" ^ cell ^ " *)cherry_alloc(sizeof(" ^ cell ^ "), CHERRY_TAG_ANY);\n" ^
        "    c->v = x;\n    a.v = (uintptr_t)c;\n  }\n  return a;\n}\n";
-       "static inline " ^ decl_of t (p ^ "_get(cherry_any a)") ^ " {\n" ^
+       "static inline CHERRY_UNUSED " ^ decl_of t (p ^ "_get(cherry_any a)") ^ " {\n" ^
        "  if (__builtin_expect(a.rtti != &" ^ p ^ "_rtti, 0)) cherry_any_mismatch(a.rtti, \"" ^ ct ^ "\");\n" ^
        "  " ^ decl_of t "x" ^ ";\n" ^
        "  if " ^ small ^ " memcpy(&x, &a.v, sizeof x);\n" ^
@@ -6488,20 +6591,20 @@ let cherry_pbuf_helpers () : ML (list string & list string) =
       "  for (size_t j = 0; j < n; j++) b[j] = v;\n" ^
       "  for (size_t j = 1; j < n; j++) " ^ op "inc" "v" ^ "\n" in
     let drop = "  for (size_t j = 0; j < n; j++) " ^ op "dec" "b[j]" ^ "\n" in
-    fn ("static inline void " ^ p ^ "_init(" ^ b ^ ", " ^ decl_of t "v" ^ ", size_t n)") fill;
-    fn ("static inline " ^ decl_of (TBuf t) (p ^ "_alloc(" ^ decl_of t "v" ^ ", size_t n)"))
+    fn ("static inline CHERRY_UNUSED void " ^ p ^ "_init(" ^ b ^ ", " ^ decl_of t "v" ^ ", size_t n)") fill;
+    fn ("static inline CHERRY_UNUSED " ^ decl_of (TBuf t) (p ^ "_alloc(" ^ decl_of t "v" ^ ", size_t n)"))
        ("  " ^ b ^ " = (" ^ ty (TBuf t) ^ ")cherry_pbuf_new(n, sizeof(b[0]));\n" ^
         "  " ^ p ^ "_init(b, v, n);\n  return b;\n");
-    fn ("static inline " ^ decl_of t (p ^ "_read(" ^ b ^ ", size_t i)"))
+    fn ("static inline CHERRY_UNUSED " ^ decl_of t (p ^ "_read(" ^ b ^ ", size_t i)"))
        ("  " ^ decl_of t "x" ^ " = b[i];\n  " ^ op "inc" "x" ^ "\n  return x;\n");
-    fn ("static inline void " ^ p ^ "_write(" ^ b ^ ", size_t i, " ^ decl_of t "v" ^ ")")
+    fn ("static inline CHERRY_UNUSED void " ^ p ^ "_write(" ^ b ^ ", size_t i, " ^ decl_of t "v" ^ ")")
        (share ^ "  " ^ decl_of t "old" ^ " = b[i];\n  b[i] = v;\n  " ^ op "dec" "old" ^ "\n");
-    fn ("static inline void " ^ p ^ "_drop(" ^ b ^ ", size_t n)") drop;
-    fn ("static inline void " ^ p ^ "_free(" ^ b ^ ")")
+    fn ("static inline CHERRY_UNUSED void " ^ p ^ "_drop(" ^ b ^ ", size_t n)") drop;
+    fn ("static inline CHERRY_UNUSED void " ^ p ^ "_free(" ^ b ^ ")")
        ("  size_t n = cherry_pbuf_len((void *)b);\n" ^ drop ^ "  cherry_pbuf_release((void *)b);\n");
     (* The source range gains its references before the destination range
        loses its own, so that an overlap never frees what is copied. *)
-    fn ("static inline void " ^ p ^ "_blit(" ^ decl_of (TBuf t) "s" ^ ", " ^ b ^ ", size_t n)")
+    fn ("static inline CHERRY_UNUSED void " ^ p ^ "_blit(" ^ decl_of (TBuf t) "s" ^ ", " ^ b ^ ", size_t n)")
        ("  for (size_t j = 0; j < n; j++) " ^ op "inc" "s[j]" ^ "\n" ^
         "  for (size_t j = 0; j < n; j++) " ^ op "dec" "b[j]" ^ "\n" ^
         "  memmove(b, s, n * sizeof(b[0]));\n"));
@@ -6530,30 +6633,30 @@ let cherry_iarr_helpers () : ML (list string & list string) =
     let copy =
       "  for (size_t j = 0; j < n; j++) { d->data[j] = c->data[j]; " ^ op "inc" "d->data[j]" ^ " }\n" in
     protos := rev_push !protos [s ^ " { cherry_iarray_hdr h; " ^ decl_of t "data[]" ^ "; };\n"];
-    fn ("static inline cherry_iarray " ^ p ^ "_alloc(size_t n, size_t cap)")
+    fn ("static inline CHERRY_UNUSED cherry_iarray " ^ p ^ "_alloc(size_t n, size_t cap)")
        ("  if (cap > (SIZE_MAX - sizeof(" ^ s ^ ")) / sizeof(((" ^ s ^ " *)0)->data[0])) abort();\n" ^
         "  " ^ cell "c" ^ " = (" ^ s ^ " *)cherry_alloc(sizeof(" ^ s ^ ") + cap * sizeof(c->data[0]), CHERRY_TAG_IARRAY);\n" ^
         "  c->h.size = n;\n  c->h.cap = cap;\n  return (cherry_iarray)c;\n");
-    fn ("static inline void " ^ p ^ "_free(cherry_obj *a, int m)")
+    fn ("static inline CHERRY_UNUSED void " ^ p ^ "_free(cherry_obj *a, int m)")
        ("  (void)m;\n" ^
         (if counted then
            "  " ^ cell "c" ^ " = (" ^ s ^ " *)a;\n" ^
            "  for (size_t j = 0; j < c->h.size; j++) " ^ op "dec" "c->data[j]" ^ "\n"
          else "") ^
         "  free(a);\n");
-    fn ("static inline void " ^ p ^ "_markf(cherry_obj *a, int m)")
+    fn ("static inline CHERRY_UNUSED void " ^ p ^ "_markf(cherry_obj *a, int m)")
        ("  (void)a; (void)m;\n" ^
         (if counted then
            "  " ^ cell "c" ^ " = (" ^ s ^ " *)a;\n" ^
            "  for (size_t j = 0; j < c->h.size; j++) " ^ op "mark" "c->data[j]" ^ "\n"
          else ""));
-    fn ("static CHERRY_ALWAYS_INLINE void " ^ p ^ "_dec(cherry_iarray a)")
+    fn ("static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void " ^ p ^ "_dec(cherry_iarray a)")
        ("  if (cherry_dec_ref(a)) " ^
         (if counted then "cherry_defer(a, " ^ p ^ "_free, 0);\n" else "free(a);\n"));
-    fn ("static inline void " ^ p ^ "_mark(cherry_iarray a, int m)")
+    fn ("static inline CHERRY_UNUSED void " ^ p ^ "_mark(cherry_iarray a, int m)")
        (if counted then "  if (cherry_mark_ref(a, m)) cherry_defer(a, " ^ p ^ "_markf, m);\n"
         else "  (void)cherry_mark_ref(a, m);\n");
-    fn ("static CHERRY_ALWAYS_INLINE " ^ decl_of t (p ^ "_index(cherry_iarray a, cherry_int i)"))
+    fn ("static CHERRY_ALWAYS_INLINE CHERRY_UNUSED " ^ decl_of t (p ^ "_index(cherry_iarray a, cherry_int i)"))
        (bounds "index" ^
         "  " ^ decl_of t "x" ^ " = ((" ^ s ^ " *)a)->data[cherry_iarray_pos(i)];\n" ^
         (if counted then "  " ^ op "inc" "x" ^ "\n" else "") ^ "  return x;\n");
@@ -6576,14 +6679,14 @@ let cherry_iarr_helpers () : ML (list string & list string) =
       "      " ^ p ^ "_dec(a);\n      c = d;\n    }\n  }\n" in
     let share_v : string =
       if counted then "  if (sh) " ^ rc_fn "mark" t ^ "(v, CHERRY_SHARE);\n" else "" in
-    fn ("static inline cherry_iarray " ^ p ^ "_upd(cherry_iarray a, cherry_int i, " ^ decl_of t "v" ^ ")")
+    fn ("static inline CHERRY_UNUSED cherry_iarray " ^ p ^ "_upd(cherry_iarray a, cherry_int i, " ^ decl_of t "v" ^ ")")
        (bounds "upd" ^ unique_or_copy "n" ^ share_v ^
         "  size_t k = cherry_iarray_pos(i);\n" ^
         (if counted then "  " ^ decl_of t "old" ^ " = c->data[k];\n" else "") ^
         "  c->data[k] = v;\n" ^
         (if counted then "  " ^ op "dec" "old" ^ "\n" else "") ^
         "  return (cherry_iarray)c;\n");
-    fn ("static inline cherry_iarray " ^ p ^ "_push(cherry_iarray a, " ^ decl_of t "v" ^ ")")
+    fn ("static inline CHERRY_UNUSED cherry_iarray " ^ p ^ "_push(cherry_iarray a, " ^ decl_of t "v" ^ ")")
        (unique_or_copy "2 * n + 1" ^ share_v ^
         "  if (n == c->h.cap) {\n" ^
         "    size_t cap = 2 * n + 1;\n" ^
@@ -6606,7 +6709,7 @@ let cherry_iarr_helpers () : ML (list string & list string) =
            | Some (nc, _), Some (cc, [(hd, _); (tl, _)]) ->
              let l = ty lt in
              let cs = cell_struct d cc in
-             fn ("static inline cherry_iarray " ^ p ^ "_of_list(" ^ l ^ " l)")
+             fn ("static inline CHERRY_UNUSED cherry_iarray " ^ p ^ "_of_list(" ^ l ^ " l)")
                 ("  if (cherry_is_scalar(l)) return cherry_iarray_empty;\n" ^
                  "  size_t n = 0;\n" ^
                  "  for (" ^ l ^ " q = l; !cherry_is_scalar(q); q = ((" ^ cs ^ " *)q)->" ^ c_var tl ^ ") n++;\n" ^
@@ -6616,7 +6719,7 @@ let cherry_iarr_helpers () : ML (list string & list string) =
                  "    d->data[j] = ((" ^ cs ^ " *)q)->" ^ c_var hd ^ ";\n" ^
                  (if counted then "    " ^ op "inc" "d->data[j]" ^ "\n" else "") ^
                  "    j++;\n  }\n  return (cherry_iarray)d;\n");
-             fn ("static inline " ^ l ^ " " ^ p ^ "_to_list(cherry_iarray a)")
+             fn ("static inline CHERRY_UNUSED " ^ l ^ " " ^ p ^ "_to_list(cherry_iarray a)")
                 ("  " ^ cell "c" ^ " = (" ^ s ^ " *)a;\n" ^
                  "  " ^ l ^ " r = CHERRY_SCALAR(" ^ c_tag nc ^ ");\n" ^
                  "  for (size_t j = c->h.size; j-- > 0;) {\n" ^
@@ -6680,12 +6783,12 @@ let cherry_closure_helpers () : ML (list string & list string) =
       let drop, mark =
         if not counted then "NULL", "NULL" else begin
           ["dec"; "mark"] |> List.iter (fun op ->
-            fn ("static inline void " ^ s ^ "_" ^ op ^ "(cherry_obj *o" ^
+            fn ("static inline CHERRY_UNUSED void " ^ s ^ "_" ^ op ^ "(cherry_obj *o" ^
                 (if op = "mark" then ", int m" else "") ^ ")")
                ("  struct " ^ s ^ " *env = (struct " ^ s ^ " *)o;\n" ^ on op "env->" fields));
           s ^ "_dec", s ^ "_mark"
         end in
-      fn ("static inline cherry_fn " ^ s ^ "_new(cherry_code cherry_entry, uint32_t cherry_arity" ^
+      fn ("static inline CHERRY_UNUSED cherry_fn " ^ s ^ "_new(cherry_code cherry_entry, uint32_t cherry_arity" ^
           String.concat "" (fields |> List.map (fun (x, t) -> ", " ^ decl_of t x)) ^ ")")
          ("  struct " ^ s ^ " *env = (struct " ^ s ^ " *)cherry_alloc(sizeof(struct " ^ s ^
           "), CHERRY_TAG_CLOSURE);\n" ^
@@ -6710,7 +6813,7 @@ let cherry_closure_helpers () : ML (list string & list string) =
     protos := rev_push !protos [
       "#define " ^ ctor ^ "_static(v, ...) static struct " ^ s ^ " v = { { { 0, CHERRY_TAG_CLOSURE }, (cherry_code)" ^
       entry ^ ", " ^ drop ^ ", " ^ mark ^ ", " ^ arity ^ " }, __VA_ARGS__ }\n"];
-    fn ("static inline " ^ decl_of ret (entry ^ "(cherry_fn self" ^ params eparams ^ ")"))
+    fn ("static inline CHERRY_UNUSED " ^ decl_of ret (entry ^ "(cherry_fn self" ^ params eparams ^ ")"))
        ("  struct " ^ s ^ " *env = (struct " ^ s ^ " *)self;\n  (void)env;\n" ^ body);
     protos := rev_push !protos [
       (match fields with
@@ -6718,13 +6821,14 @@ let cherry_closure_helpers () : ML (list string & list string) =
        | _ -> "#define " ^ ctor ^ "(...) " ^ s ^ "_new((cherry_code)" ^ entry ^ ", " ^ arity ^
               ", __VA_ARGS__)\n")] in
   (* What marks a [return] of a call with arguments [ts] and result [ret] a
-     guaranteed tail call, when it can be one (cherry.md, "Tail calls"). *)
-  let mt (ts:list cty) (ret:cty) : ML string =
+     guaranteed tail call, when it can be one (cherry.md, "Tail calls"):
+     [exact] when the callee's prototype is the caller's. *)
+  let mt (exact:bool) (ts:list cty) (ret:cty) : ML string =
     if musttail_sig_ok (List.filter (fun t -> not (TUnit? t)) ts) (Some ret)
-    then "CHERRY_MUSTTAIL " else "" in
+    then (if exact then "CHERRY_MUSTTAIL " else "CHERRY_MUSTTAIL_ANYSIG ") else "" in
   let ret_of (call:string) (ts:list cty) (ret:cty) (void:bool) : ML string =
     if void then "  " ^ call ^ ";\n  return " ^ unit_value ^ ";\n"
-    else "  " ^ mt ts ret ^ "return " ^ call ^ ";\n" in
+    else "  " ^ mt false ts ret ^ "return " ^ call ^ ";\n" in
   let gen (r:clo_req) : ML unit =
     match r with
     | ReqPap (n, k, vty) ->
@@ -6760,7 +6864,7 @@ let cherry_closure_helpers () : ML (list string & list string) =
         else if void then "  " ^ call ^ ";\n" ^ on "dec" "" borrowed_ps ^ "  return " ^ unit_value ^ ";\n"
         else "  " ^ decl_of ret "r" ^ " = " ^ call ^ ";\n" ^ on "dec" "" borrowed_ps ^ "  return r;\n" in
       if k = 0 then begin
-        fn ("static inline " ^ decl_of ret (entry ^ "(cherry_fn self" ^ params eparams ^ ")"))
+        fn ("static inline CHERRY_UNUSED " ^ decl_of ret (entry ^ "(cherry_fn self" ^ params eparams ^ ")"))
            ("  (void)self;\n" ^ ret_of call ret void);
         protos := rev_push !protos ["CHERRY_STATIC_CLOSURE(" ^ static_clo_name n ^ ", " ^ entry ^
                              ", " ^ arity ^ ");\n"]
@@ -6803,12 +6907,12 @@ let cherry_closure_helpers () : ML (list string & list string) =
         "      return r;\n" ^
         "    }\n") in
       let fty = TArrow (TUnit, E_Pure, TUnit) in
-      let exact = "    case " ^ string_of_int kn ^ ": " ^ mt (fty :: List.map snd given) rk ^
+      let exact = "    case " ^ string_of_int kn ^ ": " ^ mt true (fty :: List.map snd given) rk ^
                   "return " ^ call_code rk "f" given ^ ";\n" in
       let units =
         if kn > 0 then ""
         else if Some? (arrow_view rk) then "    case CHERRY_ARITY_UNITS: cherry_inc(f); return f;\n"
-        else "    case CHERRY_ARITY_UNITS: " ^ mt [fty] rk ^ "return " ^ call_code rk "f" [] ^ ";\n" in
+        else "    case CHERRY_ARITY_UNITS: " ^ mt true [fty] rk ^ "return " ^ call_code rk "f" [] ^ ";\n" in
       (* A closure taking more: what it was given is captured. *)
       let over = range (kn + 1) (kn + nonunit_arrows rk) |> List.map (fun m ->
         if kn = 0 then "    case " ^ string_of_int m ^ ": cherry_inc(f); return f;\n" else begin
@@ -6816,7 +6920,7 @@ let cherry_closure_helpers () : ML (list string & list string) =
           "    case " ^ string_of_int m ^ ": cherry_inc(f); return " ^ papc_name t k m ^ "(" ^
           String.concat ", " ("f" :: names given) ^ ");\n"
         end) in
-      fn ("static inline " ^ decl_of rk (apply_name t k ^ "(cherry_fn f" ^ params args ^ ")"))
+      fn ("static inline CHERRY_UNUSED " ^ decl_of rk (apply_name t k ^ "(cherry_fn f" ^ params args ^ ")"))
          ("  switch (CHERRY_CLOSURE(f)->arity) {\n" ^
           (if kn > 0 then "    case CHERRY_ARITY_UNITS:\n" else "") ^
           String.concat "" under ^ exact ^ units ^ String.concat "" over ^
@@ -6833,7 +6937,7 @@ let cherry_closure_helpers () : ML (list string & list string) =
                                      names eparams) ^ ")" in
       closure (("f", t) :: fields) (string_of_int left) (papc_name t k m ^ "_entry") rm eparams
               (on "inc" "env->" fields ^ "  " ^
-               mt (t :: List.map snd fields @ List.map snd eparams) rm ^ "return " ^ call ^ ";\n")
+               mt false (t :: List.map snd fields @ List.map snd eparams) rm ^ "return " ^ call ^ ";\n")
               (papc_name t k m) in
   (* The queue is kept newest first; a batch at a time is still first in,
      first out, since what [gen] requests goes after the rest of its batch. *)
@@ -7117,7 +7221,7 @@ let print_program (base:string) (cu:unit_info) (p:program)
       (match ifdef_of_flags x.dx_flags with
        | Some c ->
          if not (match x.dx_ty with
-                 | TApp (n, []) -> Some "bool" = builtin_type n
+                 | TApp (n, []) -> is_prims_bool n
                  | _ -> false) then begin
            current := string_of_name x.dx_name;
            E.raise_error0 E.Error_CustardBadIfDef [
@@ -7228,7 +7332,9 @@ let print_program (base:string) (cu:unit_info) (p:program)
   if Options.custard_cherry () then FStarC.Custard.Prof.timed "c.tail_groups" (fun () -> build_tail_groups p);
 
   (* Only the standard library, and only the parts that are used unavoidably:
-     fixed-width integers, malloc/free/abort, memmove, and bool. *)
+     fixed-width integers, malloc/free/abort, memmove, and bool -- unless
+     --custard_c_bool_type spells booleans otherwise, and then the header
+     that defines that spelling is the program's business. *)
   let banner =
     if Options.custard_no_banner () then ""
     else "/* Generated by F* Custard extraction. Do not edit. */\n" in
@@ -7239,9 +7345,9 @@ let print_program (base:string) (cu:unit_info) (p:program)
      #define " ^ guard ^ "\n\
      \n\
      #include <stdint.h>\n\
-     #include <stdlib.h>\n\
-     #include <stdbool.h>\n\
-     #include <string.h>\n" in
+     #include <stdlib.h>\n" ^
+    (if c_bool_type () = "bool" then "#include <stdbool.h>\n" else "") ^
+    "#include <string.h>\n" in
 
   let includes =
     (* Section 42.2: the linked units' headers, first, since this unit's
@@ -7342,8 +7448,16 @@ let print_program (base:string) (cu:unit_info) (p:program)
   (* A parameterless definition is a C variable.  Its *definition* stays in
      the source either way; the header declares it [extern], which is the one
      spelling that does not also define it in every unit that includes it. *)
+  (* Section 13.8.  What a split Cherry unit exports beyond its header. *)
+  let imported_proto (d:decl) : ML (list string) =
+    match d with
+    | DLet l when Options.custard_cherry () && not (is_public l) && not (is_macro l) &&
+                  not (has_flag l.dl_flags Inline) ->
+      if Nil? l.dl_binders then [guarded l (global_extern l)]
+      else [guarded l (proto_of l)]
+    | _ -> [] in
   let protos = FStarC.Custard.Prof.timed "c.protos" (fun () -> p |> List.collect (fun d ->
-    if not (local d) then [] else
+    if not (local d) then imported_proto d else
     match d with
     (* A public one is in the header, which this source includes; repeating it
        here would be a redefinition. *)
@@ -7424,9 +7538,9 @@ let print_program (base:string) (cu:unit_info) (p:program)
   let init_guard =
     match cu.cu_name with
     | None   -> ""
-    | Some _ -> "  static bool custard_initialized = false;\n" ^
+    | Some _ -> "  static " ^ c_bool_type () ^ " custard_initialized = " ^ c_bool_lit false ^ ";\n" ^
                 "  if (custard_initialized) return;\n" ^
-                "  custard_initialized = true;\n" in
+                "  custard_initialized = " ^ c_bool_lit true ^ ";\n" in
   let init_fn = match inits with
                 | [] -> ""
                 | _ -> "void " ^ init_name ^ "(void) {\n" ^
@@ -7439,11 +7553,19 @@ let print_program (base:string) (cu:unit_info) (p:program)
   (* Custard compiles standalone programs (section 4.4).  An entry point
      returning a machine integer is the process exit status, which is what a C
      [main] returns; anything else is run for its effect. *)
-  (* Cherry keeps the command line for [FStarC.Util.get_cmd_args]. *)
+  (* Cherry keeps the command line for [FStarC.Util.get_cmd_args].  With
+     --custard_cherry_stack_mb, it runs the program on a thread with a stack
+     of that size ([cherry_run_main]), so the body is a function of its own. *)
+  let stack_mb = if Options.custard_cherry () then Options.custard_cherry_stack_mb () else 0 in
   let main_head () : ML string =
-    if Options.custard_cherry ()
+    if stack_mb > 0
+    then "static int cherry_main_body(void) {\n"
+    else if Options.custard_cherry ()
     then "int main(int argc, char **argv) {\n  cherry_set_args(argc, argv);\n"
     else "int main(void) {\n" in
+  let main_tail : string =
+    "int main(int argc, char **argv) {\n" ^
+    "  return cherry_run_main(argc, argv, cherry_main_body, " ^ show stack_mb ^ ");\n}\n" in
   let mains = p |> List.collect (fun d ->
     if not (local d) then [] else
     match d with
@@ -7482,6 +7604,7 @@ let print_program (base:string) (cu:unit_info) (p:program)
                 then "  if (cherry_exn_slot) cherry_exn_uncaught();\n" else "" in
       [main_head () ^ String.concat "" calls ^ chk ^ "  return 0;\n}\n"]
     | _ -> mains in
+  let mains = if stack_mb > 0 then mains |> List.map (fun m -> m ^ main_tail) else mains in
 
   (* Section 107.  After every body has been rendered, which is when the set
      of types actually compared is complete. *)

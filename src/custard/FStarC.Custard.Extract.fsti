@@ -175,3 +175,8 @@ val loaded_digests : state -> ML (list (string & string))
     declarations in question are created; before that there is nothing to
     adopt.  Extends what {!imports} answers, so read that again afterwards. *)
 val adopt_type_clones : state -> program -> ML program
+
+(** Section 13.8.  The instantiation names the linked units chose, to seed
+    [Monomorphize.run] with. *)
+val link_mono_names : state -> ML (list (string & name & list cty & name))
+val link_decl_names : state -> ML (list name)

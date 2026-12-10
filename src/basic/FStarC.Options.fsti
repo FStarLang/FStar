@@ -229,12 +229,16 @@ val custard_init_locals         : unit    -> ML string
 val custard_early_return        : unit    -> ML string
 val custard_line_comments       : unit    -> ML bool
 val custard_no_banner           : unit    -> ML bool
+val custard_c_bool_type         : unit    -> ML string
+val custard_c_true              : unit    -> ML string
+val custard_c_false             : unit    -> ML string
 val custard_main                : unit    -> ML (option string)
 val custard_dump_ir             : unit    -> ML bool
 val custard_dump_specializations: unit    -> ML bool
 val custard_dump_layouts: unit           -> ML bool
 val custard_type_stats  : unit           -> ML bool
 val custard_warn_any            : unit    -> ML bool
+val custard_cherry_stack_mb     : unit    -> ML int
 val custard_fuel                : unit    -> ML int
 val custard_max_specializations : unit    -> ML int
 val custard_norm_budget         : unit    -> ML int

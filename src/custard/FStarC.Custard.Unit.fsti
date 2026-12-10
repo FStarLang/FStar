@@ -95,6 +95,11 @@ type iface = {
   ui_header:  header;
   ui_entries: list entry;
   ui_foreign: list foreign_binding;
+  (** Section 13.8.  Each instantiation [Monomorphize] made: its key, the
+      polymorphic declaration and arguments, and the name it chose.
+      Collision numbering makes the name depend on what else the run
+      instantiated, so a consumer cannot recompute it. *)
+  ui_mono:    list (string & name & list cty & name);
 }
 
 (** Bumped whenever the IR or this format changes shape.  A `.cui` written by a
@@ -171,6 +176,12 @@ val link_inits : links -> ML (list string)
     imported declaration, so that a call goes out under the name the header
     it is compiled against declares. *)
 val link_no_prefix : links -> ML (list string)
+
+(** The names of every declaration and foreign binding the linked units export. *)
+val link_decl_names : links -> ML (list name)
+
+(** Every linked unit's [ui_mono], first unit first. *)
+val link_mono_names : links -> ML (list (string & name & list cty & name))
 
 (** Static-header definition names, grouped by the unit that provides them. *)
 val link_c_names : links -> ML (list (string & list (string & string)))

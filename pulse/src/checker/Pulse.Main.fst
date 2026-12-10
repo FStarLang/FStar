@@ -133,6 +133,17 @@ let check_fndefn
 
   let maybe_add_impl t (se: RT.sigelt_for (fstar_env g) t) : Tac (RT.sigelt_for (fstar_env g) t) =
     let open Pulse.Extract.Main in begin
+    // Native Pulse exceptions are verified but cannot be extracted yet. Do not
+    // install an implementation (which would lose the exception semantics),
+    // and never fall back to the opaque verification body. Persist the refusal
+    // in the definition so extracting this checked file later is also safe.
+    // Callers without native nodes of their own are refused by Custard.
+    if uses_native_exceptions body then
+      let chk, decl, blob = se in
+      let attr = Pulse.Extract.CompilerLib.mk_extraction_error_attr
+        "Extraction of Pulse native exceptions is not yet supported." in
+      chk, RU.add_attribute decl attr, blob
+    else
     if T.ext_enabled "pulse.noextract" then (
       T.print ">>>>>Skipping extraction\n";
       se
@@ -210,13 +221,19 @@ let check_fndecl
     fail g (Some d.range) "main: FnDecl does not have binders";
 
   let nm = fst (inspect_ident id) in
-  let stc = st_comp_of_comp comp in
+  (* For a raising function, the admitted body is checked inside the
+  exception scope, against the normal contract. *)
+  let stc, ctag : st_comp & ctag =
+    match comp with
+    | C_ST_Exn _ _ sc | C_STDiv_Exn _ _ sc -> sc, STT
+    | _ -> st_comp_of_comp comp, ctag_of_comp_st comp
+  in
 
   (* We make a dummy FnDefn setting the body to a Tm_Admit, and
   call the checker to elaborate its actual type. *)
   let body : st_term =
     mk_term (Tm_Admit {
-      ctag   = ctag_of_comp_st comp;
+      ctag   = ctag;
       u      = stc.u;
       typ    = stc.res;
       post   = None; // Some stc.post?

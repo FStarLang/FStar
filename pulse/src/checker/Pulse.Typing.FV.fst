@@ -65,6 +65,13 @@ let freevars_close_comp (c:comp)
       freevars_close_term' s.res x i;
       freevars_close_term' s.pre x i;      
       freevars_close_term' s.post x (i + 1)
+    | C_ST_Exn exn r s
+    | C_STDiv_Exn exn r s ->
+      freevars_close_term' exn x i;
+      freevars_close_term' r x i;
+      freevars_close_term' s.res x i;
+      freevars_close_term' s.pre x i;
+      freevars_close_term' s.post x (i + 1)
 
 let freevars_close_term_opt' (t:option term) (x:var) (i:index)
   : Lemma
@@ -231,7 +238,33 @@ let rec freevars_close_st_term' (t:st_term) (x:var) (i:index)
       freevars_close_term' lbl x i;
       freevars_close_term' arg x i
 
-    | Tm_Defer { handler_pre; handler; body } ->
+    // Closing must cover both ownership contracts as well as executable code.
+    // Only the handler sits under the caught-payload binder; the source scope
+    // itself has no label binder until Exceptions.check_scope elaborates it.
+    | Tm_Raise { arg } ->
+      freevars_close_term' arg x i
+    | Tm_NativeRaise { exn_ty; result_ty; arg } ->
+      freevars_close_term' exn_ty x i;
+      freevars_close_term' result_ty x i;
+      freevars_close_term' arg x i
+    | Tm_NativeScope { exn_ty; result_ty; body } ->
+      freevars_close_term' exn_ty x i;
+      freevars_close_term' result_ty x i;
+      freevars_close_st_term' body x i
+
+    | Tm_ExceptionScope { normal; exceptional; body } ->
+      freevars_close_comp normal x i;
+      freevars_close_term' exceptional x i;
+      freevars_close_st_term' body x i
+
+    | Tm_Try { normal; exceptional; body; handler } ->
+      freevars_close_comp normal x i;
+      freevars_close_term' exceptional x i;
+      freevars_close_st_term' body x i;
+      freevars_close_st_term' handler x (i + 1)
+
+    | Tm_Defer { result_ty; handler_pre; handler; body } ->
+      freevars_close_term' result_ty x i;
       freevars_close_term' handler_pre x i;
       freevars_close_st_term' handler x i;
       freevars_close_st_term' body x i

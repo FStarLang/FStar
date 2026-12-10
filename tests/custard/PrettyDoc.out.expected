@@ -121,4 +121,7 @@ VOID { x,y }|
 == width-0 w=0
 a|
 b|
+== space-eol w=80
+a:|
+b|
 render, is, width, 80

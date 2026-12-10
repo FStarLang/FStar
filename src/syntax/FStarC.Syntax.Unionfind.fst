@@ -54,6 +54,9 @@ type tgraph = PU.puf (option S.term & S.uvar_decoration)
 type ugraph = PU.puf (option S.universe)
 
 (* The type of the current unionfind graph *)
+(* Boxed under Cherry: it lives in [state], and [(get ()).f] would otherwise
+   count every field to read one. *)
+[@@FStar.Attributes.cherry_boxed]
 type uf = {
   term_graph: tgraph;
   univ_graph: ugraph;

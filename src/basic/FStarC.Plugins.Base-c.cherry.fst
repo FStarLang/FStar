@@ -15,10 +15,20 @@
 *)
 module FStarC.Plugins.Base
 
-(* The Cherry implementation: native plugins are OCaml code, which a Cherry
-   build cannot load. *)
+(* The Cherry implementation.  A plugin is a shared object extracted with
+   --custard_link against this compiler's own unit, fstarc.cui, so that it
+   calls the compiler's definitions rather than carrying copies of them. *)
 
 open FStarC.Effect
 
+(* In ulib/c/cherry.c: dlopen(3) the file, then run the unit initializer its
+   name implies, which registers the plugin's primitive steps.  The error
+   message, or "" on success. *)
+[@@custard_extern "cherry_dynlink"]
+private assume val c_dynlink : string -> ML string
+
+let plugin_extension = ".so"
+
 let dynlink_loadfile fname =
-  raise (DynlinkError ("cannot load " ^ fname ^ ": plugins are not supported by the Cherry backend"))
+  let err = c_dynlink fname in
+  if err <> "" then raise (DynlinkError err)
