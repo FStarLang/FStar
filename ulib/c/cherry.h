@@ -838,7 +838,7 @@ static inline void cherry_ref_unlock(cherry_ref r) {
 void cherry_set_args(int argc, char **argv);
 /* Defined by a link that adds units after the one holding the entry point
    (Pulse into the F* compiler), to set up their globals: the generated main
-   calls it, if defined, after its own unit's. */
+   calls it after its own unit's.  cherry.c defines a weak no-op. */
 void cherry_link_units_init(void) __attribute__((weak));
 int cherry_run_main(int argc, char **argv, int (*body)(void), size_t mb);
 cherry_int cherry_argc(void);
@@ -880,7 +880,8 @@ cherry_string cherry_dynlink(cherry_string path);
 cherry_string cherry_exec_name(void);
 /* What the build recorded about the executable, as pairs of a key and its
    value ending in a NULL key: defined by the link (the F* compiler's records
-   its version and the C compiler that built it), if at all.
+   its version and the C compiler that built it); cherry.c's weak default is
+   empty.
    [cherry_build_info] looks a key up, and is "" for one not recorded. */
 extern const char *const cherry_build_info_table[] __attribute__((weak));
 cherry_string cherry_build_info(cherry_string key);
