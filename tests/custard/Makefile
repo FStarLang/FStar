@@ -447,6 +447,11 @@ FS_TESTS += BytesFS
 FSGREP_BytesFS = "(b : byte[])" "(FStar_Bytes.bytes_of_int16 (4660us))"
 FSNOGREP_BytesFS = "(b : string)"
 
+# FStar.IO.read_line decodes its input as UTF-8, replacing an ill-formed
+# sequence with U+FFFD, since an F* string is UTF-8.  IOUtf8.txt holds the
+# invalid bytes.
+CUSTARD_TESTS += IOUtf8
+
 # Section 122.11.1, FStarLang/FStar#4623.  A point-free polymorphic definition
 # of function type is eta-expanded rather than refused, even when a use
 # passes it instead of applying it.
@@ -4480,11 +4485,12 @@ all: $(addprefix $(CHERRY_DIR)/, $(addsuffix .chran, \
 
 # The tests run on OCaml run on Cherry too, against the same expected output.
 # Skipped: what only OCaml has -- functors (FunctorHashtbl, FunctorClass),
-# realizations written for OCaml (Externs, KeyNames, BytesFS, ExnName), reify
+# realizations written for OCaml (Externs, KeyNames, BytesFS, ExnName), file
+# input (IOUtf8), reify
 # (Reify), an impure effect whose box is a function (Effects), and a
 # constructor matched out of any at an instance only its uses say (AnyPat).
 CHERRY_OCAML_SKIP = Externs KeyNames FunctorHashtbl FunctorClass Reify \
-  BytesFS ExnName Effects AnyPat
+  BytesFS ExnName Effects AnyPat IOUtf8
 
 $(CHERRY_DIR)/%.chdiff: $(CHERRY_DIR)/%.chexe %.out.expected
 	$(call msg, "DIFF-ASAN", $(basename $(notdir $@)))

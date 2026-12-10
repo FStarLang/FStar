@@ -79,8 +79,15 @@ let print_uint64_dec_pad x = print_string (zeropad 20 (U64.to_string x))
 [@@custard_extern "(fun x -> Stdlib.output_value Stdlib.stdout x; Stdlib.flush Stdlib.stdout)"]
 let print_any _ = admit ()
 
+(* F* strings are UTF-8, and input is whatever bytes arrive: an ill-formed
+   sequence is replaced by U+FFFD, one per maximal invalid subpart. *)
+[@@custard_extern "(fun s -> if String.is_valid_utf_8 s then s else let n = String.length s in let b = Buffer.create n in let rec go i = if i < n then begin let d = String.get_utf_8_uchar s i in Buffer.add_utf_8_uchar b (Uchar.utf_decode_uchar d); go (i + Uchar.utf_decode_length d) end in go 0; Buffer.contents b)"]
+private assume val sanitize_utf8 : string -> Tot string
+
 [@@custard_extern "Stdlib.read_line"]
-let input_line _ = admit ()
+private assume val raw_input_line : unit -> ML string
+
+let input_line () = sanitize_utf8 (raw_input_line ())
 
 [@@custard_extern "(fun () -> Z.of_int (Stdlib.read_int ()))"]
 let input_int _ = admit ()
@@ -105,7 +112,7 @@ private assume val input_line_opt : fd_read -> ML (option string)
 
 let read_line fd =
   match input_line_opt fd with
-  | Some l -> l
+  | Some l -> sanitize_utf8 l
   | None -> raise EOF
 
 [@@custard_extern "Stdlib.output_string"]
