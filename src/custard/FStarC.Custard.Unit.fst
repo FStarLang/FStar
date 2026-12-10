@@ -89,12 +89,21 @@ let same_signature (a b:dexternal) : ML bool =
   foreign_signature a = foreign_signature b &&
   List.filter CallArity? a.dx_flags = List.filter CallArity? b.dx_flags
 
-let apply_foreign (u:string) (b:foreign_binding) (x:dexternal)
+(* [expand] unfolds type abbreviations.  The unit recorded its binding after
+   its [Layout] expanded its own abbreviations, while the consumer's imported
+   ones keep their names ([ref_proofstate] against [gcref proofstate]), so
+   the two signatures are compared with both expanded. *)
+let apply_foreign (expand:cty -> ML cty) (u:string) (b:foreign_binding) (x:dexternal)
                   (target:option string) (header:bool) (flags:list flag) : ML dexternal =
   let fail (what:string) : ML unit =
     bad u [text ("Conflicting foreign binding for " ^ b.uf_key ^ ": " ^ what ^ ".");
            text "Use compatible bindings and signatures; foreign bindings are not implementations."] in
-  if not (same_signature b.uf_decl x) then fail "the consumer signature differs";
+  let expanded (d:dexternal) : ML dexternal = { d with dx_ty = expand d.dx_ty } in
+  if not (same_signature (expanded b.uf_decl) (expanded x)) then
+    bad u [text ("Conflicting foreign binding for " ^ b.uf_key ^ ": the consumer signature differs.");
+           text ("The unit has: " ^ show (foreign_signature b.uf_decl) ^ ".");
+           text ("The consumer has: " ^ show (foreign_signature x) ^ ".");
+           text "Use compatible bindings and signatures; foreign bindings are not implementations."];
   (match target with
    | Some t when Some t <> b.uf_decl.dx_target -> fail "the consumer explicitly selects another target"
    | _ -> ());

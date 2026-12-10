@@ -61,10 +61,13 @@ let entrypoints_of_file (f:string) : ML (list string) =
       let line = BU.trim_string (List.hd (BU.split line "#")) in
       if line = "" then [] else [line])
 
-let entrypoints () =
-  (Options.custard_entrypoint_files () |> List.collect entrypoints_of_file)
-  @ Options.custard_entries ()
-  |> List.map Ident.lid_of_str
+(* The names from [--custard_entrypoints] files that [--custard_entry] does
+   not also give, and those it gives (see [Extract.run]). *)
+let entrypoints () : ML (list Ident.lident & list Ident.lident) =
+  let explicit = Options.custard_entries () in
+  let bulk = Options.custard_entrypoint_files () |> List.collect entrypoints_of_file
+             |> List.filter (fun s -> not (List.mem s explicit)) in
+  List.map Ident.lid_of_str bulk, List.map Ident.lid_of_str explicit
 
 let main_entry () : ML (option Ident.lident) =
   match Options.custard_main () with
@@ -449,15 +452,16 @@ let run_phases (deps:Dep.deps) (env:TcEnv.env) : ML unit =
   let main = main_entry () in
   (* [--custard_main] is a root too, so that the common case needs only one
      option. *)
-  let roots = entrypoints () @ (match main with Some l -> [l] | None -> []) in
-  if Nil? roots && Nil? (Options.custard_entry_modules ()) then
+  let bulk, roots = entrypoints () in
+  let roots = roots @ (match main with Some l -> [l] | None -> []) in
+  if Nil? roots && Nil? bulk && Nil? (Options.custard_entry_modules ()) then
     E.raise_error0 E.Fatal_OptionsNotCompatible [
       text "--codegen requires at least one --custard_entry, \
             --custard_entry_module or --custard_main.";
       text "Custard is a whole-program compiler: it extracts exactly the \
                    definitions reachable from the entry points."
     ];
-  phase "entrypoints" (fun () -> check_entrypoints deps env roots);
+  phase "entrypoints" (fun () -> check_entrypoints deps env (bulk @ roots));
   (* Section 42.6.  [KrmlC] links now; Rust does not, and the reason is in
      karamel rather than here.  A declaration without a body reaches karamel
      as a [DExternal], and its Rust backend translates one into
@@ -492,9 +496,9 @@ let run_phases (deps:Dep.deps) (env:TcEnv.env) : ML unit =
                     name just as one named by --custard_entry is, so its
                     plugins are wanted too. *)
                  let requested =
-                   roots @ (Options.custard_entry_modules ()
+                   bulk @ roots @ (Options.custard_entry_modules ()
                             |> List.map Ident.lid_of_str) in
-                 Extract.run st roots main (RegEmb.handle_module st requested))) in
+                 Extract.run st roots bulk main (RegEmb.handle_module st requested))) in
   (* Section 12.4: what a linked unit already compiled.  These never enter the
      program -- renaming or emitting them would defeat the purpose -- but the
      layout analysis has to adopt their verdicts and the backends have to know

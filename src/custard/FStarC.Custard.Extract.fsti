@@ -105,8 +105,13 @@ val install_chain_reporter : state -> ML unit
     The callback is invoked once per module the run loads, after everything
     that module's definitions refer to has been extracted.  It is how
     generated declarations get made without [Extract] having to depend on the
-    module that generates them (section 13). *)
-val run : state -> list Ident.lident -> option Ident.lident ->
+    module that generates them (section 13).
+
+    The roots in the second list came from an entry-point file
+    ([--custard_entrypoints]), a list shared by every backend: one this
+    backend cannot root on its own is skipped quietly, as
+    [--custard_entry_module] skips it (section 13.9). *)
+val run : state -> list Ident.lident -> list Ident.lident -> option Ident.lident ->
           (FStarC.Syntax.Syntax.modul -> ML unit) -> ML program
 
 (** [request] for a definition with no [Mono] binders, which is every

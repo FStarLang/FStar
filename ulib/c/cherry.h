@@ -827,6 +827,10 @@ static inline void cherry_ref_unlock(cherry_ref r) {
 /* ------------------------------------------------------------------------
    The operating system, for FStarC.Util-c.cherry.fst (cherry.c). */
 void cherry_set_args(int argc, char **argv);
+/* Defined by a link that adds units after the one holding the entry point
+   (Pulse into the F* compiler), to set up their globals: the generated main
+   calls it, if defined, after its own unit's. */
+void cherry_link_units_init(void) __attribute__((weak));
 int cherry_run_main(int argc, char **argv, int (*body)(void), size_t mb);
 cherry_int cherry_argc(void);
 cherry_string cherry_argv(cherry_int i);

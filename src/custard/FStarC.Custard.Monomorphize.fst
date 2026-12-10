@@ -385,7 +385,16 @@ let rec mono_cty (st:state) (c:cty) : ML cty =
     then TApp (n, args |> List.map (mono_cty st)) else
     if is_extern_type st n then TApp (n, []) else
     let args = args |> List.map (mono_cty st) in
-    if is_poly st n then TApp (request st n args, []) else TApp (n, args)
+    if is_poly st n then TApp (request st n args, []) else
+    (* Section 13.8.  An instantiation a linked unit made, of a type this one
+       never declares -- [list string] in the payload of an imported
+       exception.  [unfold_cty] has just read the linked unit's clone back as
+       that instantiation; it has to come back to the same clone, or a type
+       the link already defines is cloned again from a declaration this unit
+       does not have. *)
+    (match Cons? args, HashTable.try_find st.seeds (key_of n args) with
+     | true, Some nm -> TApp (nm, [])
+     | _ -> TApp (n, args))
   | TArrow (a, e, b) -> TArrow (mono_cty st a, e, mono_cty st b)
   | TBuf c -> TBuf (mono_cty st c)
   | TRef (k, c) -> TRef (k, mono_cty st c)
@@ -410,6 +419,18 @@ let resolve_owner (st:state) (t:cty) : ML (option (name & list cty)) =
 let shape_of (st:state) (t:cty) : ML (option (name & list cty)) =
   match unfold_cty st 100 t with
   | TApp (n, args) -> Some (n, args)
+  | _ -> None
+
+(* A type that is already an instance -- one a linked unit cloned, and this
+   one imports under its specialized name (section 12.4) -- is not
+   polymorphic, so [resolve_owner] finds no owner for it; but its
+   constructors carry its suffix all the same.  The payload of an imported
+   exception is the case that needs it: [FStarC.Errors.Error]'s fields are
+   [tuple4@...] by the time this unit reads them, and a pattern matching them
+   names [Mktuple4]. *)
+let instance_owner (st:state) (t:cty) : ML (option name) =
+  match mono_cty st t with
+  | TApp (n, []) when Some? n.spec && Some? (HashTable.try_find st.seed_owner (string_of_name n)) -> Some n
   | _ -> None
 
 (* [resolve_owner] hands back the arguments as they were *written*, since a
@@ -551,7 +572,10 @@ let rec mono_pat (st:state) (t:cty) (p:pat) : ML (pat & env) =
     let cn' =
       match resolve_owner st t with
       | Some (owner, args) -> with_spec (request_inst st owner args) cn
-      | None -> cn in
+      | None ->
+        match instance_owner st t with
+        | Some o -> with_spec o cn
+        | None -> cn in
     let ps', env = mono_pats st fields ps in
     (PCtor (cn', ps'), env)
   | PRecord (tn, fs) ->
@@ -603,7 +627,7 @@ let rec mono_expr (st:state) (env:env) (x:expr) : ML expr =
   let owner_of (t:cty) : ML (option name) =
     match resolve_owner st t with
     | Some (o, args) -> Some (request_inst st o args)
-    | None -> None in
+    | None -> instance_owner st t in
   let rename (t:cty) (cn:name) : ML name =
     match owner_of t with Some o -> with_spec o cn | None -> cn in
   let go = mono_expr st env in
@@ -718,6 +742,10 @@ let run (seeds:list (string & name & list cty & name)) (reserved:list name) (imp
       (match t.dt_body with
        | TVariant cs -> cs |> List.iter (fun (c, _) -> HashTable.add st.ctor_owner (string_of_name c) t)
        | _ -> ())
+    (* And an exception's: a handler in this unit for one a linked unit
+       declares matches its payload, which is already at its instance type
+       ({!instance_owner}). *)
+    | DExn x -> HashTable.add !exn_fields (string_of_name x.de_name) x.de_args
     | _ -> ());
   (* A specialization [Extract] or a linked unit already named shares the
      clone's namespace -- [failwith@option_t] may be either -- and so the
