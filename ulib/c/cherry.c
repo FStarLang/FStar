@@ -25,6 +25,7 @@
 #include <signal.h>
 #include <spawn.h>
 #include <sys/mman.h>
+#include <sys/resource.h>
 #include <sys/stat.h>
 #include <sys/utsname.h>
 #include <sys/wait.h>
@@ -1088,9 +1089,22 @@ int cherry_run_main(int argc, char **argv, int (*body)(void), size_t mb) {
   if (e != NULL && *e != '\0') mb = (size_t)strtoull(e, NULL, 10);
   if (mb == 0) return body();
   cherry_main_job m = { body, 0 };
-  size_t size = mb << 20, total = size + CHERRY_STACK_GUARD;
-  char *base = (char *)mmap(NULL, total, PROT_READ | PROT_WRITE,
-                            MAP_PRIVATE | MAP_ANONYMOUS | MAP_NORESERVE, -1, 0);
+  /* Linux counts the reservation against RLIMIT_DATA (ulimit -d), as it
+     does the heap: take at most half of a finite limit, and a smaller stack
+     rather than none if the mapping fails. */
+  struct rlimit rl;
+  if (getrlimit(RLIMIT_DATA, &rl) == 0 && rl.rlim_cur != RLIM_INFINITY &&
+      mb > (size_t)(rl.rlim_cur >> 21))
+    mb = (size_t)(rl.rlim_cur >> 21);
+  size_t size = 0, total = 0;
+  char *base = (char *)MAP_FAILED;
+  for (; mb > 0; mb /= 2) {
+    size = mb << 20;
+    total = size + CHERRY_STACK_GUARD;
+    base = (char *)mmap(NULL, total, PROT_READ | PROT_WRITE,
+                        MAP_PRIVATE | MAP_ANONYMOUS | MAP_NORESERVE, -1, 0);
+    if (base != (char *)MAP_FAILED) break;
+  }
   if (base == (char *)MAP_FAILED) return body();
   if (mprotect(base, CHERRY_STACK_GUARD, PROT_NONE) != 0) {
     munmap(base, total);
