@@ -2954,80 +2954,6 @@ let rec has_trmc_site (ret:cty) (e:expr) : ML bool =
   | EMatch (_, brs) -> brs |> List.existsb (fun (_, _, b) -> has_trmc_site ret b)
   | _ -> false
 
-(* Section 19.8.  A cell that is written and never read.  Pulse's loop measure
-   is one: [fn while] carries a decreasing value the checker needs and the
-   program does not, so it arrives as a [let mut] whose type has erased to
-   [custard_unit] and whose writes assign a constant.  C says
-   -Wunused-but-set-variable and C is right.
-
-   [cell_dead] is the side condition, and it has to be stricter than "never
-   read".  Every occurrence of the name must be the cell operand of a write,
-   which rules out the two ways a cell can be used without being read: an
-   address taken and passed somewhere, and a read the surrounding term does
-   something else with.  The written values must be pure as well, since
-   dropping the write drops them, and the index must be too.  For the measure
-   all of this is trivially true; the point of checking is that nothing else
-   is quietly caught by it. *)
-let rec cell_dead (x:string) (e:expr) : ML bool =
-  let all (es:list expr) : ML bool = List.for_all (cell_dead x) es in
-  match e.e with
-  | EVar y -> y <> x
-  | EOp ({ po_op = BufWrite }, [{ e = EVar y }; i; v]) when y = x ->
-    is_droppable i && is_droppable v
-  | EConst _ | EQual _ | EAny | EAbort _ | EUnreachable _ -> true
-  | ELet (_, _, a, b) | ESeq (a, b) | EWhile (a, b) -> cell_dead x a && cell_dead x b
-  | EApp (h, es) -> cell_dead x h && all es
-  | EFun (_, b) | ERaise b -> cell_dead x b
-  | EMatch (sc, brs) -> cell_dead x sc && List.for_all (cell_dead_branch x) brs
-  | ETry (a, brs) -> cell_dead x a && List.for_all (cell_dead_branch x) brs
-  | EIf (a, b, c) -> cell_dead x a && cell_dead x b && cell_dead x c
-  | ECtor (_, es) | ETuple es | EOp (_, es) -> all es
-  | ERecord (_, fs) -> List.for_all (fun (_, e) -> cell_dead x e) fs
-  | EProj (a, _, _) | EDiscrim (a, _) | ECast (a, _)
-  | ECoerce (a, _) -> cell_dead x a
-
-and cell_dead_branch (x:string) (br:branch) : ML bool =
-  let _, g, b = br in
-  (match g with Some g -> cell_dead x g | None -> true) && cell_dead x b
-
-(* The writes [cell_dead] licensed, replaced by the unit they evaluate to.
-   Nothing else in the term mentions the cell, so this is the whole of it. *)
-let rec drop_writes (x:string) (e:expr) : ML expr =
-  let go (e:expr) : ML expr = drop_writes x e in
-  let go_branch (br:branch) : ML branch =
-    let p, g, b = br in
-    (p, (match g with Some g -> Some (go g) | None -> None), go b) in
-  let e' =
-    match e.e with
-    | EOp ({ po_op = BufWrite }, [{ e = EVar y }; _; _]) when y = x -> EConst CUnit
-    | EConst _ | EVar _ | EQual _ | EAny | EAbort _ | EUnreachable _ -> e.e
-    | ELet (n, t, a, b) -> ELet (n, t, go a, go b)
-    | ESeq (a, b) -> ESeq (go a, go b)
-    | EWhile (a, b) -> EWhile (go a, go b)
-    | EApp (h, es) -> EApp (go h, List.map go es)
-    | EFun (bs, b) -> EFun (bs, go b)
-    | ERaise a -> ERaise (go a)
-    | EMatch (sc, brs) -> EMatch (go sc, List.map go_branch brs)
-    | ETry (a, brs) -> ETry (go a, List.map go_branch brs)
-    | EIf (a, b, c) -> EIf (go a, go b, go c)
-    | ECtor (n, es) -> ECtor (n, List.map go es)
-    | ETuple es -> ETuple (List.map go es)
-    | EOp (o, es) -> EOp (o, List.map go es)
-    | ERecord (n, fs) -> ERecord (n, List.map (fun (f, e) -> (f, go e)) fs)
-    | EProj (a, n, f) -> EProj (go a, n, f)
-    | EDiscrim (a, n) -> EDiscrim (go a, n)
-    | ECast (a, t) -> ECast (go a, t)
-    | ECoerce (a, t) -> ECoerce (go a, t) in
-  (* Dropping a write can leave an arm that does nothing, which Simplify
-     would have removed had it seen it (section 19.8 runs after it). *)
-  match e' with
-  | EIf (a, b, c) -> Simplify.mk_if e a b c
-  | EMatch (sc, brs) ->
-    (match Simplify.unit_match e sc brs with
-     | Some r -> r
-     | None -> { e with e = e' })
-  | _ -> { e with e = e' }
-
 (* A [BufCreate] of exactly one cell: what Pulse emits for [let mut]. *)
 (* Section 94.  The number of cells past which a repeated non-zero fill is
    written as a loop rather than as an initializer list.  A round number and
@@ -3855,12 +3781,6 @@ and emit (ind:string) (d:dest) (e:expr) : ML c_body =
     scope := saved;
     !out ++ s2
 
-  (* Section 19.8: written, never read.  The writes go with the cell. *)
-  | ELet (x, TRef (RManual, t), { e = EOp ({ po_op = BufCreate LStack }, [init; len]) }, e2)
-  | ELet (x, TBuf t, { e = EOp ({ po_op = BufCreate LStack }, [init; len]) }, e2)
-      when is_one len && is_droppable init && cell_dead x e2 ->
-    emit ind d (drop_writes x e2)
-
   | ELet (x, TRef (RManual, t), { e = EOp ({ po_op = BufCreate LStack }, [init; len]) }, e2)
   | ELet (x, TBuf t, { e = EOp ({ po_op = BufCreate LStack }, [init; len]) }, e2)
       when is_one len ->
@@ -4651,47 +4571,29 @@ and emit_match (ind:string) (d:dest) (scrut:expr) (brs:list branch) : ML c_body 
     let body = emit bi d b in
     scope := saved;
     List.fold_left ( ++ ) empty_body pre ++ body in
-  (* A branch whose body emits nothing is an empty block, which is worth
-     removing for the same reason [EIf] already removes an empty arm.  Two
-     things make it less free than it looks.  It is sound only at the *end* of
-     the chain: dropping an empty [else if (c) {}] from the middle would let
-     the inputs that satisfied [c] fall through to a later arm.  And the arm
-     that becomes last has to keep its test, because it is no longer the arm
-     that runs when nothing else did -- it is one of several, with the
-     do-nothing cases now falling off the end.
+  (* A branch whose body is [()] is an empty block, which is worth removing
+     for the same reason [EIf] already removes an empty arm.  Two things make
+     it less free than it looks.  It is sound only at the *end* of the chain:
+     dropping an empty [else if (c) {}] from the middle would let the inputs
+     that satisfied [c] fall through to a later arm.  And the arm that becomes
+     last has to keep its test, because it is no longer the arm that runs when
+     nothing else did -- it is one of several, with the do-nothing cases now
+     falling off the end.
 
      A unit-valued match with several unit branches is where these come from,
      and Pulse writes them all the time: only one case of a session state does
-     anything, and the rest return [()]. *)
-  (* Whether a body emits anything is easiest to answer by emitting it, but a
-     trial emission must leave nothing behind: [fresh] and the name allocator
-     are counters, and letting them run would renumber the variables of the
-     branch that is kept ([ns] would come out as [ns_3]).  [scope] is already
-     saved by [branch_body]; these two are saved here. *)
+     anything, and the rest return [()].  Simplify has already merged a run of
+     them into one wildcard arm, and removed the writes to dead cells that
+     would otherwise have left an arm doing nothing without being [()]. *)
   (* Only a destination that discards the value can receive nothing: one that
-     assigns or returns it always gets a statement.  The trial emission is
-     skipped there, and not only to save the work: the branch kept is
-     emitted again, so trying every match's last branch is exponential in
-     how deeply such matches nest. *)
+     assigns or returns it always gets a statement. *)
   let discards =
     (match d with
      | D_Ignore -> true
      | D_Return -> !void_ret
      | _ -> false) in
-  let emits_nothing (p:pat) (b:expr) : ML bool =
-    discards &&
-    begin
-    let saved_ctr = !ctr in
-    let saved_declared = HashTable.copy !declared in
-    let saved_used = !early_used in
-    let saved_flat = !early_flat in
-    let s = branch_body ind' p b in
-    ctr := saved_ctr;
-    declared := saved_declared;
-    early_used := saved_used;
-    early_flat := saved_flat;
-    body_empty s
-    end in
+  let emits_nothing (_:pat) (b:expr) : ML bool =
+    discards && (match b.e with EConst CUnit -> true | _ -> false) in
   let rec trim (rbs:list branch) : ML (list branch) =
     match rbs with
     | (p, _, b) :: rest when emits_nothing p b -> trim rest
