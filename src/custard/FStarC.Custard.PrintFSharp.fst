@@ -2046,9 +2046,10 @@ let runtime_source () : ML string =
    \n\
    // Section 122.17.  FStar.Bytes over byte[].  Where the OCaml realization\n\
    // uses a string it is because an OCaml string is a byte string; a .NET\n\
-   // one is UTF-16, so the representation is an array and the two functions\n\
-   // that really do relate bytes to text -- utf8_encode and iutf8_opt -- do\n\
-   // the encoding rather than returning their argument.\n\
+   // one is UTF-16, so the representation is an array and the functions\n\
+   // that relate bytes to text -- utf8_encode, iutf8_opt and the hex\n\
+   // conversions of strings -- do the encoding rather than returning their\n\
+   // argument.\n\
    module FStar_Bytes =\n\
    \x20 let len (b : byte[]) : uint32 = uint32 b.Length\n\
    \x20 let empty_bytes : byte[] = Array.empty\n\
@@ -2100,21 +2101,19 @@ let runtime_source () : ML string =
    \x20   if c >= '0' && c <= '9' then int c - int '0'\n\
    \x20   elif c >= 'a' && c <= 'f' then 10 + int c - int 'a'\n\
    \x20   elif c >= 'A' && c <= 'F' then 10 + int c - int 'A'\n\
-   \x20   else failwith \"bytes_of_hex: invalid hex digit\"\n\
-   \x20 let bytes_of_hex (s : string) : byte[] =\n\
-   \x20   if s.Length % 2 <> 0 then failwith \"bytes_of_hex: invalid length\"\n\
-   \x20   else Array.init (s.Length / 2)\n\
-   \x20          (fun i -> byte (nibble s.[2 * i] * 16 + nibble s.[2 * i + 1]))\n\
+   \x20   else -1\n\
+   \x20 let bytes_of_hex (s : string) : byte[] option =\n\
+   \x20   if s.Length % 2 <> 0 || Seq.exists (fun c -> nibble c < 0) s then None\n\
+   \x20   else Some (Array.init (s.Length / 2)\n\
+   \x20          (fun i -> byte (nibble s.[2 * i] * 16 + nibble s.[2 * i + 1])))\n\
    \x20 let hex_of_bytes (b : byte[]) : string =\n\
    \x20   System.String (Array.collect\n\
    \x20     (fun (x : byte) -> [| hexd.[int x >>> 4]; hexd.[int x &&& 0xf] |]) b)\n\
-   \x20 // These two are the same encoding over a string whose characters are\n\
-   \x20 // byte values -- which is what an OCaml string holding bytes is, and\n\
-   \x20 // is the reading the OCaml realization gives them.\n\
-   \x20 let string_of_hex (s : string) : string =\n\
-   \x20   System.String (Array.map char (bytes_of_hex s))\n\
-   \x20 let hex_of_string (s : string) : string =\n\
-   \x20   hex_of_bytes (Array.map byte (Array.ofSeq s))\n\
+   \x20 // Strings are UTF-8, as on the OCaml side: these go through the\n\
+   \x20 // UTF-8 encoding of the string, not its UTF-16 code units.\n\
+   \x20 let string_of_hex (s : string) : string option =\n\
+   \x20   Option.bind iutf8_opt (bytes_of_hex s)\n\
+   \x20 let hex_of_string (s : string) : string = hex_of_bytes (utf8_encode s)\n\
    \x20 let print_bytes (b : byte[]) : string =\n\
    \x20   (hex_of_bytes b).ToUpperInvariant ()\n"
 
