@@ -3744,8 +3744,9 @@ and emit (ind:string) (d:dest) (e:expr) : ML c_body =
      and a name reused between the two must not capture. *)
   (* A [unit] binding names the only value of its type, so there is nothing to
      store: the right-hand side runs for its effect and the variable becomes an
-     alias for the constant.  Without this a [void] call would be assigned to a
-     variable that C would then warn about. *)
+     alias for the constant.  Simplify already rewrites these, but Cherry's
+     own passes run after it and introduce more; without this a [void] call
+     would be assigned to a variable. *)
   | ELet (x, TUnit, e1, e2) ->
     let saved = !scope in
     let s1 = emit ind D_Ignore e1 in
@@ -3772,23 +3773,6 @@ and emit (ind:string) (d:dest) (e:expr) : ML c_body =
     let s2 = emit ind d e2 in
     scope := saved;
     s2
-
-  (* Section 19.10.  [let x = <stable expr> in e2] declares a second name for
-     a value the backend never assigns to, and a second name is not worth a
-     variable: [x] can be bound to the path itself, which is what [emit_match]
-     already does for a stable scrutinee and for every pattern binding.  The
-     rule below it, which drops a binding nothing reads, does not reach these
-     -- the [_letpattern] of a match *is* read, by the match -- so a match
-     that ends up emitting no read of its scrutinee left the declaration
-     behind with no users at all, which C refuses. *)
-  | ELet (x, _, e1, e2) when is_stable e1 ->
-    let out = mk_ref empty_body in
-    let path = c_expr_doc out ind e1 in
-    let saved = !scope in
-    bind_alias x path;
-    let s2 = emit ind d e2 in
-    scope := saved;
-    !out ++ s2
 
   | ELet (x, TRef (RManual, t), { e = EOp ({ po_op = BufCreate LStack }, [init; len]) }, e2)
   | ELet (x, TBuf t, { e = EOp ({ po_op = BufCreate LStack }, [init; len]) }, e2)
@@ -3833,24 +3817,6 @@ and emit (ind:string) (d:dest) (e:expr) : ML c_body =
     let s2 = emit ind d e2 in
     scope := saved;
     s1 ++ s2
-
-  (* A binding nothing reads.  A pattern match that names no field it uses
-     leaves one behind -- [let _letpattern = x in ...] -- and C, told
-     [-Werror=unused-variable], refuses the file over it.  [vars_of]
-     over-approximates the uses, so this only fires when the name is
-     definitely dead.
-
-     What licenses dropping the initializer with it is not [is_pure] but
-     something weaker, and the difference matters: [is_pure] answers "can this
-     be *moved*", and a read of a collapsed cell cannot, since a later write
-     changes it.  Dropping is not moving.  A read whose result nothing wants
-     can always go, because reading a cell that Pulse has established is live
-     does nothing observable -- which is exactly the case the report hit,
-     [_letpattern] bound to a cell.  So: no calls, no writes, no allocation,
-     no loops, and reads are free. *)
-  | ELet (x, _, e1, e2) when is_droppable e1 && not (List.mem x (vars_of e2)) &&
-                             not (List.mem x !trmc_pinned) ->
-    emit ind d e2
 
   | ELet (x, t, e1, e2) ->
     let saved = !scope in
