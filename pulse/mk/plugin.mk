@@ -10,7 +10,9 @@
 TAG := plugin
 SRC := src
 CACHE_DIR := build/$(TAG).checked
-OUTPUT_DIR := build/$(TAG).ml
+# The top-level Makefile extracts the plugin to C as well, with CHERRY=1.
+PULSE_PLUGIN_DIR ?= build/$(TAG).ml
+OUTPUT_DIR := $(PULSE_PLUGIN_DIR)
 ROOTS := src/checker/Pulse.Main.fst
 ROOTS += lib/common/Pulse.Lib.Tactics.fsti
 ROOTS += src/syntax_extension/PulseSyntaxExtension.Printing.fst
@@ -34,6 +36,9 @@ DEPFLAGS += --already_cached 'Prims,FStarC,FStar'
 # PulseSyntaxExtension.ASTBuilder is not a root file: Pulse.Main uses its
 # interface (in src/checker), and the implementation is found from there.
 CUSTARD_UNIT    := Pulse
+ifneq ($(PULSE_PLUGIN_CODEGEN),)
+CUSTARD_CODEGEN := $(PULSE_PLUGIN_CODEGEN)
+endif
 CUSTARD_ROOT    := $(ROOTS)
 CUSTARD_ENTRIES := --custard_entry Pulse.Main --custard_entry Pulse.Lib.Tactics
 CUSTARD_ENTRIES += --custard_entry PulseSyntaxExtension.ASTBuilder

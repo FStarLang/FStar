@@ -1,2 +1,8 @@
 /*.done
 /*.stamp
+/TinyPlugin.ml
+/TinyPlugin.c
+/TinyPlugin.h
+/TinyPlugin.cui
+/TinyPlugin.so
+/TinyPlugin.fst.checked

@@ -84,6 +84,63 @@ INSTALLED_FSTAR2_FULL_EXE := stage2/out/bin/fstar.exe
 FSTAR3_FULL_EXE           := stage3/dune/_build/default/fstarc-full/fstarc3_full.exe
 INSTALLED_FSTAR3_FULL_EXE := stage3/out/bin/fstar.exe
 TESTS1_EXE                := stage1/dune/_build/default/tests/fstarc1_tests.exe
+
+# CHERRY=1 (the default): the fstar.exe of stages 2 and 3 is the compiler
+# built with the Cherry backend (doc/ref/cherry.md, "The compiler") rather
+# than OCaml.  The OCaml build still runs: it provides the OCaml libraries
+# that F* installs for extracted programs and OCaml plugins.  Stage 2 checks
+# ulib, and stage 3 the Pulse library, with the Cherry executable.  CHERRY=0
+# builds the OCaml compiler only.
+#
+# Cherry needs GCC 15 or later, or clang (cherry.h checks).  Unless CHERRY_CC
+# is set, the first of $(CC), gcc-16, gcc-15 and clang that compiles cherry.h
+# is used.  Without one, and on Windows, the default is CHERRY=0.
+ifeq ($(OS),Windows_NT)
+CHERRY ?= 0
+endif
+ifneq ($(CHERRY),0)
+ifeq ($(CHERRY_CC),)
+CHERRY_CC := $(shell for c in $(CC) gcc-16 gcc-15 clang; do \
+  $$c -std=c11 -fsyntax-only -Iulib/c -include cherry.h -x c /dev/null \
+    >/dev/null 2>&1 && { echo $$c; break; }; done)
+ifneq ($(CHERRY_CC),)
+CHERRY_CXX ?= $(if $(filter $(CC),$(CHERRY_CC)),$(CXX),\
+  $(patsubst gcc%,g++%,$(patsubst clang%,clang++%,$(CHERRY_CC))))
+endif
+endif
+ifeq ($(CHERRY_CC),)
+ifeq ($(CHERRY),1)
+$(error CHERRY=1 needs a C compiler that Cherry supports (GCC 15 or later, or clang); set CHERRY_CC)
+endif
+$(warning No C compiler that Cherry supports (GCC 15 or later, or clang) was found: building the OCaml compiler only.  Set CHERRY_CC, or CHERRY=0 to silence this.)
+CHERRY := 0
+endif
+endif
+CHERRY ?= 1
+export CHERRY
+ifneq ($(CHERRY_CC),)
+export CHERRY_CC
+endif
+ifneq ($(CHERRY_CXX),)
+export CHERRY_CXX
+endif
+#
+# The flags every Cherry extraction of the compiler (and of Pulse, which is
+# linked into it) uses.
+CHERRY_CUSTARD_CODEGEN := --codegen Cherry --custard_monomorphize_types true
+FSTAR2_CHERRY_EXE         := stage2/cherry/bin/fstar.exe
+FSTAR3_CHERRY_EXE         := stage3/cherry/bin/fstar.exe
+ifeq ($(CHERRY),1)
+FSTAR2_BUILD_EXE          := $(FSTAR2_CHERRY_EXE)
+FSTAR3_BUILD_EXE          := $(FSTAR3_CHERRY_EXE)
+# What Pulse's makefiles (pulse/mk/fstar-tree.mk) check and test with.
+export FSTAR3_EXE         := $(abspath $(FSTAR3_CHERRY_EXE))
+CHERRY_INSTALL_2          := CHERRY_EXE=$(abspath $(FSTAR2_CHERRY_EXE)) CHERRY_CUI=$(abspath stage2/fstarc.c/fstarc.cui)
+CHERRY_INSTALL_3          := CHERRY_EXE=$(abspath $(FSTAR3_CHERRY_EXE)) CHERRY_CUI=$(abspath stage2/fstarc.c/fstarc.cui)
+else
+FSTAR2_BUILD_EXE          := $(FSTAR2_FULL_EXE)
+FSTAR3_BUILD_EXE          := $(FSTAR3_FULL_EXE)
+endif
 TESTS2_EXE                := stage2/dune/_build/default/tests/fstarc2_tests.exe
 
 .PHONY: .force
@@ -235,11 +292,31 @@ $(FSTAR2_FULL_EXE): .bare2.src.touch .src.ml.touch $(MAYBEFORCE)
 	$(MAKE) -C stage2 fstarc-full
 	touch -c $@
 
-.alib2.src.touch: $(FSTAR2_FULL_EXE) .force
+# The Cherry compiler: the same checked files and entry points as the OCaml
+# one, extracted by the stage 1 compiler to C.  The stack: OCaml 5 lets the
+# compiler recurse 1 GiB deep (doc/ref/cherry.md, "The stack").
+.cherry2.src.touch: .bare2.src.touch $(FSTAR1_FULL_EXE) .force
+	$(call bold_msg, "EXTRACT", "STAGE 2 FSTARC (CHERRY)")
+	env \
+	  SRC=src/ \
+	  FSTAR_LIB=$(abspath ulib) \
+	  FSTAR_EXE=$(FSTAR1_FULL_EXE) \
+	  CACHE_DIR=stage2/fstarc.checked/ \
+	  OUTPUT_DIR=stage2/fstarc.c/ \
+	  TAG=fstarc \
+	  TOUCH=$@ \
+	  CUSTARD_CODEGEN="$(CHERRY_CUSTARD_CODEGEN) --custard_main FStarC.Main.main --custard_cherry_stack_mb 8192" \
+	  $(MAKE) -f mk/fstar-12.mk custard
+
+$(FSTAR2_CHERRY_EXE): .cherry2.src.touch .force
+	$(call bold_msg, "BUILD", "STAGE 2 FSTARC (CHERRY)")
+	+$(MAKE) -f mk/cherry-exe.mk UNIT_DIRS=stage2/fstarc.c OBJDIR=stage2/cherry/obj EXE=$@
+
+.alib2.src.touch: $(FSTAR2_BUILD_EXE) .force
 	$(call bold_msg, "CHECK", "STAGE 2 LIB")
 	env \
 	  SRC=ulib/ \
-	  FSTAR_EXE=$(FSTAR2_FULL_EXE) \
+	  FSTAR_EXE=$(FSTAR2_BUILD_EXE) \
 	  CACHE_DIR=stage2/ulib.checked/ \
 	  OUTPUT_DIR=stage2/ulib.ml/ \
 	  TAG=lib \
@@ -299,31 +376,46 @@ endif
 .stage2-for-bump.src.touch: .bare2.src.touch .src.ml.touch
 	touch $@
 
+# With CHERRY=1, the installed stage 2 has the Cherry compiler's link unit,
+# and Pulse is extracted twice: against it, to C (pulse/build/plugin.c), for
+# the Cherry stage 3, and against the OCaml one, for the OCaml stage 3.
 .pulse-plugin.src.touch: stage2
-	$(MAKE) -C pulse plugin.src FSTAR_EXE=$(abspath $(INSTALLED_FSTAR2_FULL_EXE))
+	$(MAKE) -C pulse plugin.src FSTAR_EXE=$(abspath $(INSTALLED_FSTAR2_FULL_EXE)) \
+	  $(if $(filter 1,$(CHERRY)),FSTARC_CUI=$(abspath stage2/fstarc.ml/fstarc.cui))
+ifeq ($(CHERRY),1)
+	$(MAKE) -C pulse plugin.src FSTAR_EXE=$(abspath $(INSTALLED_FSTAR2_FULL_EXE)) \
+	  PULSE_PLUGIN_CODEGEN="$(CHERRY_CUSTARD_CODEGEN)" PULSE_PLUGIN_DIR=build/plugin.c
+endif
 
 # F* executable with baked-in Pulse.
-.stage3.exe.touch: $(FSTAR3_FULL_EXE)
+.stage3.exe.touch: $(FSTAR3_BUILD_EXE)
 $(FSTAR3_FULL_EXE): .pulse-plugin.src.touch
 	$(call bold_msg, "BUILD", "STAGE 3 (PULSE)")
 	$(MAKE) -C stage3 fstarc-full FSTAR_DUNE_RELEASE=1
 	touch $@
 
+# The Cherry one: the compiler's unit with Pulse's linked in, whose globals
+# the compiler's main sets up through cherry_link_units_init (cherry.h).
+$(FSTAR3_CHERRY_EXE): .pulse-plugin.src.touch $(FSTAR2_CHERRY_EXE) .force
+	$(call bold_msg, "BUILD", "STAGE 3 (PULSE, CHERRY)")
+	+$(MAKE) -f mk/cherry-exe.mk UNIT_DIRS="stage2/fstarc.c pulse/build/plugin.c" \
+	  LINK_INITS=Pulse_init_globals OBJDIR=stage3/cherry/obj EXE=$@
+
 # NB: We pass FSTAR_EXE explicitly since we must use the freshly-built,
 # but not-yet-installed, stage3 compiler. The other variables
 # (FSTAR_LIB, INCLUDE_PATHS, STAGE3) are set by the pulse makefiles
 # themselves, deriving them from the exported FSTAR_ROOT.
-.pulse-common.touch: $(FSTAR3_FULL_EXE)
+.pulse-common.touch: $(FSTAR3_BUILD_EXE)
 	$(call bold_msg, "CHECK", "PULSE CORE")
-	$(MAKE) -C pulse/ -f mk/lib-common.mk FSTAR_EXE=$(abspath $(FSTAR3_FULL_EXE))
+	$(MAKE) -C pulse/ -f mk/lib-common.mk FSTAR_EXE=$(abspath $(FSTAR3_BUILD_EXE))
 
-.pulse-core.touch: $(FSTAR3_FULL_EXE) .pulse-common.touch
+.pulse-core.touch: $(FSTAR3_BUILD_EXE) .pulse-common.touch
 	$(call bold_msg, "CHECK", "PULSE CORE IMPL")
-	$(MAKE) -C pulse/ -f mk/lib-core.mk FSTAR_EXE=$(abspath $(FSTAR3_FULL_EXE))
+	$(MAKE) -C pulse/ -f mk/lib-core.mk FSTAR_EXE=$(abspath $(FSTAR3_BUILD_EXE))
 
-.pulse-lib.touch: $(FSTAR3_FULL_EXE) .pulse-common.touch
+.pulse-lib.touch: $(FSTAR3_BUILD_EXE) .pulse-common.touch
 	$(call bold_msg, "CHECK", "PULSE LIB")
-	$(MAKE) -C pulse/ -f mk/lib-pulse.mk FSTAR_EXE=$(abspath $(FSTAR3_FULL_EXE))
+	$(MAKE) -C pulse/ -f mk/lib-pulse.mk FSTAR_EXE=$(abspath $(FSTAR3_BUILD_EXE))
 
 .stage3.src.touch: .stage2.src.touch .pulse-plugin.src.touch .pulse-core.touch .pulse-lib.touch
 	touch $@
@@ -342,12 +434,12 @@ endef
 	$(call install-stage,1)
 
 .install-stage2.touch: export FSTAR_LINK_LIBDIRS=$(LINK_OK)
-.install-stage2.touch: .stage2.src.touch karamel $(MAYBEFORCE)
-	$(call install-stage,2)
+.install-stage2.touch: .stage2.src.touch karamel $(FSTAR2_BUILD_EXE) $(MAYBEFORCE)
+	$(call install-stage,2,$(CHERRY_INSTALL_2))
 
 .install-stage3.touch: export FSTAR_LINK_LIBDIRS=$(LINK_OK)
-.install-stage3.touch: .stage3.src.touch karamel $(MAYBEFORCE)
-	$(call install-stage,3,FSTAR_DUNE_RELEASE=1)
+.install-stage3.touch: .stage3.src.touch karamel $(FSTAR3_BUILD_EXE) $(MAYBEFORCE)
+	$(call install-stage,3,FSTAR_DUNE_RELEASE=1 $(CHERRY_INSTALL_3))
 
 setlink-%:
 	if [ -e out ] && ! [ -h out ]; then echo "ERROR: out/ exists and is not a symbolic link, please remove it"; false; fi
@@ -383,10 +475,10 @@ __do-install-stage1:
 	$(MAKE) -C stage1 install
 __do-install-stage2:
 	$(call bold_msg, "INSTALL", "STAGE 2")
-	$(MAKE) -C stage2 install FSTAR_DUNE_RELEASE=1
+	$(MAKE) -C stage2 install FSTAR_DUNE_RELEASE=1 $(CHERRY_INSTALL_2)
 __do-install-stage3:
 	$(call bold_msg, "INSTALL", "STAGE 3")
-	$(MAKE) -C stage3 install FSTAR_DUNE_RELEASE=1
+	$(MAKE) -C stage3 install FSTAR_DUNE_RELEASE=1 $(CHERRY_INSTALL_3)
 
 __do-archive: .force
 	rm -rf $(PKGTMP)
@@ -423,7 +515,7 @@ package-1: .stage1.src.touch .force
 	  INSTALL_RULE=__do-install-stage1 \
 	  $(MAKE) __do-archive
 
-package-2: .stage2.src.touch .force
+package-2: .stage2.src.touch $(if $(filter 1,$(CHERRY)),$(FSTAR2_CHERRY_EXE)) .force
 	env \
 	  PKGTMP=_pak2 \
 	  BROOT=stage2/ \
@@ -431,7 +523,7 @@ package-2: .stage2.src.touch .force
 	  INSTALL_RULE=__do-install-stage2 \
 	  $(MAKE) __do-archive
 
-package-3: .stage3.src.touch .force
+package-3: .stage3.src.touch $(if $(filter 1,$(CHERRY)),$(FSTAR3_CHERRY_EXE)) .force
 	env \
 	  PKGTMP=_pak3 \
 	  BROOT=stage3/ \

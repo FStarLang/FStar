@@ -251,6 +251,13 @@ This builds the F\* compiler (with Pulse support baked in), verifies
 the standard library and the Pulse library, and installs the result
 into `out/`. You can then add `out/bin` to your `PATH`.
 
+The installed `fstar.exe` is compiled to C with F\*'s Cherry backend,
+which needs GCC 15 or later, or clang. The build picks the first of
+`$CC`, `gcc-16`, `gcc-15` and `clang` that works; set `CHERRY_CC` to
+choose another. Without one (and on Windows), or with `CHERRY=0`, the
+build installs the OCaml-compiled `fstar.exe` instead. OCaml is needed
+either way. See `doc/ref/cherry.md`, "The compiler".
+
 Run `make help` for a list of all available targets.
 
    **Note:** On Windows this generates a *native* F\* binary, that is,

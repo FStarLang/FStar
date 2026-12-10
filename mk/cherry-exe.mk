@@ -1,0 +1,97 @@
+# Compiling and linking Cherry link units into an executable (CHERRY=1, see
+# the top-level Makefile and doc/ref/cherry.md).
+#
+# The caller sets:
+#   UNIT_DIRS   -- the directories holding each unit's generated C, in link
+#                  order; the first holds the entry point (main)
+#   LINK_INITS  -- the init functions of the units after the first, which
+#                  the generated main calls through cherry_link_units_init
+#   OBJDIR      -- where the runtime's objects go; a unit's go beside its C,
+#                  so that stage 3 reuses stage 2's
+#   EXE         -- the executable
+#
+# The link also records what the build knows about itself
+# (cherry_build_info_table, cherry.h): F*'s version, as
+# stage0/dune/fstar-guts/make_fstar_version.sh computes it for the OCaml
+# build, and the C compiler, which a plugin is compiled with.
+#
+# The executable exports its symbols (-rdynamic), so that a native plugin
+# (a Cherry shared object, doc/ref/custard.md section 13.8) can link against
+# the compiler's unit when it is loaded.
+
+FSTAR_ROOT ?= .
+CHERRY_INC := $(abspath $(FSTAR_ROOT)/ulib/c)
+CHERRY_CC ?= $(CC)
+# The generated code is not warning-clean; the runtime is (tests/custard).
+CHERRY_EXE_CFLAGS ?= -O2 -flto=auto
+CHERRY_EXE_LDFLAGS ?= -O2 -flto=auto
+CHERRY_EXE_GEN_CFLAGS := -std=c11 $(CHERRY_EXE_CFLAGS) -w -I$(CHERRY_INC)
+
+.DELETE_ON_ERROR:
+
+OBJS :=
+# A unit's header includes those of the units it links against.
+UNIT_INCS := $(patsubst %,-I%,$(UNIT_DIRS))
+
+define unit_rules
+OBJS += $$(patsubst %.c,%.o,$$(wildcard $(1)/*.c))
+$(1)/%.o: $(1)/%.c $$(CHERRY_INC)/cherry.h
+	$$(CHERRY_CC) $$(CHERRY_EXE_GEN_CFLAGS) $$(UNIT_INCS) -c $$< -o $$@
+endef
+$(foreach d,$(UNIT_DIRS),$(eval $(call unit_rules,$(d))))
+
+$(OBJDIR)/cherry.o: $(CHERRY_INC)/cherry.c $(CHERRY_INC)/cherry.h
+	@mkdir -p $(dir $@)
+	$(CHERRY_CC) -std=c11 $(CHERRY_EXE_CFLAGS) -I$(CHERRY_INC) -c $< -o $@
+
+$(OBJDIR)/cherry_mimalloc.o: $(CHERRY_INC)/cherry_mimalloc.c
+	@mkdir -p $(dir $@)
+	$(CHERRY_CC) $(CHERRY_EXE_CFLAGS) -I$(CHERRY_INC)/mimalloc/include -pthread -c $< -o $@
+
+OBJS += $(OBJDIR)/cherry.o $(OBJDIR)/cherry_mimalloc.o
+
+ifneq ($(LINK_INITS),)
+$(OBJDIR)/link_units.c: .force
+	@mkdir -p $(dir $@)
+	{ $(foreach i,$(LINK_INITS),echo 'void $(i)(void);';) \
+	  echo 'void cherry_link_units_init(void) {'; \
+	  $(foreach i,$(LINK_INITS),echo '  $(i)();';) \
+	  echo '}'; } > $@.tmp
+	cmp -s $@.tmp $@ || mv $@.tmp $@
+	rm -f $@.tmp
+$(OBJDIR)/link_units.o: $(OBJDIR)/link_units.c
+	$(CHERRY_CC) -std=c11 $(CHERRY_EXE_CFLAGS) -c $< -o $@
+OBJS += $(OBJDIR)/link_units.o
+endif
+
+FSTAR_VERSION ?= $(shell head -n 1 $(FSTAR_ROOT)/version.txt)~dev
+FSTAR_COMMIT ?= $(shell git -C $(FSTAR_ROOT) describe --match="" --always --abbrev=40 --dirty 2>/dev/null || echo unset)
+FSTAR_COMMITDATE ?= $(shell git -C $(FSTAR_ROOT) log --pretty=format:%ci -n 1 2>/dev/null || echo unset)
+BUILD_INFO := \
+  version "$(FSTAR_VERSION)" \
+  platform "$(shell uname)_$(shell uname -m)" \
+  compiler "Cherry ($(CHERRY_CC) $(shell $(CHERRY_CC) -dumpversion))" \
+  date "$(FSTAR_COMMITDATE)" \
+  commit "$(FSTAR_COMMIT)" \
+  cc "$(CHERRY_CC)"
+
+$(OBJDIR)/build_info.c: .force
+	@mkdir -p $(dir $@)
+	printf '%s\n' '#include <stddef.h>' \
+	  'const char *const cherry_build_info_table[] = {' > $@.tmp
+	printf '  "%s", "%s",\n' $(BUILD_INFO) >> $@.tmp
+	printf '%s\n' '  NULL };' >> $@.tmp
+	cmp -s $@.tmp $@ || mv $@.tmp $@
+	rm -f $@.tmp
+$(OBJDIR)/build_info.o: $(OBJDIR)/build_info.c
+	$(CHERRY_CC) -std=c11 $(CHERRY_EXE_CFLAGS) -c $< -o $@
+OBJS += $(OBJDIR)/build_info.o
+
+$(EXE): $(OBJS)
+	@mkdir -p $(dir $@)
+	$(CHERRY_CC) $(CHERRY_EXE_LDFLAGS) -rdynamic $^ -lm -pthread -ldl -o $@
+
+.PHONY: .force
+.force:
+
+.DEFAULT_GOAL := $(EXE)

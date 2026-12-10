@@ -89,6 +89,15 @@ install: # NOTE: no deps, dune figures it out and rebuilds if needed
 	@# (--custard_link, doc/ref/custard.md section 13), so it is part of
 	@# what the compiler installs, exactly as the checked files are.
 	cp -f fstarc.ml/fstarc.cui $(PREFIX)/lib/fstar/fstarc/fstarc.cui
+ifneq ($(CHERRY_EXE),)
+	@# CHERRY=1 (top-level Makefile): the compiler is the Cherry one, and so
+	@# is the link unit that plugins are extracted against, and whose
+	@# header they are compiled against (fstar.exe --cc_plugin).
+	rm -f $(PREFIX)/bin/fstar.exe
+	cp $(CHERRY_EXE) $(PREFIX)/bin/fstar.exe
+	cp -f $(CHERRY_CUI) $(PREFIX)/lib/fstar/fstarc/fstarc.cui
+	cp -f $(dir $(CHERRY_CUI))fstarc.h $(PREFIX)/lib/fstar/fstarc/fstarc.h
+endif
 	@# If we're not linking, remove the VS code configs, they have paths
 	@# into the repo.
 ifneq ($(FSTAR_LINK_LIBDIRS),1)
