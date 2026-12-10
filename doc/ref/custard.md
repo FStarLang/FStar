@@ -2921,7 +2921,8 @@ Emission:
   offending parameter is an acceptable answer.
 - **C directly**: `FStarC.Custard.PrintC` (`--codegen C`) prints a C11
   header and a C11 source (§24) with no runtime of their own — the only
-  headers are `<stdint.h>`, `<stdlib.h>`, `<stdbool.h>` and `<string.h>`, and
+  headers are `<stdint.h>`, `<stdlib.h>`, `<stdbool.h>` (not under
+  `--custard_c_bool_type`, §6.6) and `<string.h>`, and
   the only definition the backend contributes is `typedef uint8_t
   custard_unit;`.  No krmllib, no macros: a generated file is meant to be
   readable, and to be compilable by any C11 compiler with nothing installed.
@@ -3318,6 +3319,50 @@ functions have no `else`, and the shape of the `goto` output. It also checks
 that functions without early returns are unchanged, the errors of both
 guards, and that the other backends reject the option. Each output is
 compiled as C11 and C++17 with `-Wall -Wextra -Werror` and run.
+
+### 6.6 Boolean spellings
+
+`--custard_c_bool_type T`, `--custard_c_true TT` and `--custard_c_false FF`
+(defaults `bool`, `true`, `false`) choose how the C backend spells
+`Prims.bool` and its two values, for a program that must not use
+`<stdbool.h>`. With `--custard_c_bool_type BOOLEAN --custard_c_true TRUE
+--custard_c_false FALSE`, for example, the output uses the spellings of
+`<windows.h>`. Every boolean the backend writes uses them: types of locals,
+parameters, results, fields and globals; literals; the comparison helpers of
+§24 (`static T`, returning `TT`/`FF`); zero initialization; `while (TT)`;
+and the initialization flags of `custard_initialized`.
+
+- The options change spellings, not representation. The program, usually
+  through a header named by `custard_c_header`, must define `T` as a
+  scalar type and `TT`, `FF` as expressions of that type whose values are 1
+  and 0. Generated code tests booleans with `if (b)`, `!b`, `&&` and `||`,
+  and compares them with `==`, so it relies on every value being exactly 1 or
+  0. Values coming from C through an `assume val` must keep that invariant.
+- When `T` is not `bool`, the header does not include `<stdbool.h>`. The
+  other standard headers are unchanged.
+- `T` must be a C identifier, and `TT`, `FF` C identifiers or the literals
+  `1` and `0`. `TT` and `FF` must differ, and differ from `T`. Otherwise the
+  backend reports error 155.
+- Local names equal to one of the spellings are escaped like C keywords, so
+  that a binder named `TRUE` cannot shadow the macro.
+- The spellings are part of the layout of a separately compiled unit (§24's
+  `.cui`): units extracted with different spellings do not link.
+- Only `--codegen C` supports them. Cherry, whose runtime is written against
+  `bool`, and the other backends reject any value other than the defaults.
+
+A type the program names itself, such as an ABI boolean declared as a
+renamed `uint8_t` in F*, is not affected; the options concern `Prims.bool`
+only.
+
+Implementation: `c_bool_type` and `c_bool_lit` in `FStarC.Custard.PrintC`;
+`check_bool_options`, called by the driver before printing, validates the
+options and records the spellings that `escape_kw` must avoid.
+
+Tests: `CBoolType` in `tests/custard/Makefile`, compiled as C11 and C++17,
+against a header that defines `BOOLEAN`, `TRUE` and `FALSE` and then
+poisons `bool`, `true` and `false`, so that any standard spelling left in
+the output is an error. `CBoolTypeOCaml` checks that another backend
+rejects the options.
 
 ## 7. Effects and purity
 

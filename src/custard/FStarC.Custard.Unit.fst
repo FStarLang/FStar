@@ -54,7 +54,13 @@ let layout_options () : ML (list (string & string)) =
     (* Section 119.  With it, [FStar.UInt128.t] is [unsigned __int128]; without
        it, the record of two [UInt64.t]s the F* implementation defines.  Two
        units that disagree would link and be wrong. *)
-    "custard_int128",             string_of_bool (O.custard_int128 ()) ]
+    "custard_int128",             string_of_bool (O.custard_int128 ());
+    (* The C spelling of [Prims.bool] and its constants.  [bool] and [BOOL]
+       differ in size, and even [bool] and [BOOLEAN] make two prototypes of
+       one function conflict, so two units that disagree cannot be linked. *)
+    "custard_c_bool_type",        O.custard_c_bool_type ();
+    "custard_c_true",             O.custard_c_true ();
+    "custard_c_false",            O.custard_c_false () ]
 
 let type_key (n:name) : ML string = "<type>" ^ string_of_name n
 
