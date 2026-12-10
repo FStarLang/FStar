@@ -62,6 +62,11 @@ CUSTARD_TESTS += EraseAbbrev
 CUSTARD_TESTS += EmptyMatch
 GREP_EmptyMatch += "empty match"
 
+# An [if] or [match] whose arms are all [()] keeps only its condition's or
+# scrutinee's effect, and drops it entirely when it can be.
+CUSTARD_TESTS += UnitArms
+NOGREP_UnitArms += "then ()" "-> ()" " with"
+
 # Section 31.4: [FStar.Attributes.rename_let] on a local [let] must reach the
 # emitted name.  The rename is applied to the [bv] rather than to the [ELet],
 # so the binder and every use of it agree; and because the [bv]'s index is
@@ -1470,7 +1475,9 @@ $(OUTPUT_DIR)/%.rsran: $(OUTPUT_DIR)/rust/%.krml
 	  grep -qF -- "$$p" $(OUTPUT_DIR)/$*_rs/*.rs \
 	    && { echo "ERROR: $* Rust output should not contain $$p"; exit 1; }; done; true
 	$(call msg, "RUSTC", $(basename $(notdir $@)))
-	$(Q)printf '#[path = "custard.rs"] mod custard;\nfn main() { std::process::exit(custard::main()); }\n' \
+	@# karamel spells an unused variable [crate::lowstar::ignore::ignore(x)],
+	@# which krmllib's Rust runtime provides; the test crate has to as well.
+	$(Q)printf '#[path = "custard.rs"] mod custard;\nmod lowstar { pub mod ignore { pub fn ignore<T>(_: T) {} } }\nfn main() { std::process::exit(custard::main()); }\n' \
 	  > $(OUTPUT_DIR)/$*_rs/driver.rs
 	@# MAKEFLAGS is cleared because rustc reads it and warns that it cannot
 	@# reach make's jobserver, which is noise and not a finding.

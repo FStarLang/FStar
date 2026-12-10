@@ -235,6 +235,12 @@ CNOGREP_DeadRead += "(void)(a["
 CGREP_DeadRead += "DeadRead_bump(r);"
 CGREP_DeadRead += "uint32_t v1 = a[1];"
 
+# An [if] or [match] whose arms are only ghost calls is removed by Simplify,
+# keeping the effect of the call that computes the condition.
+C_TESTS += PulseUnitArms
+CGREP_PulseUnitArms += "(void)(PulseUnitArms_bump(r));"
+CNOGREP_PulseUnitArms += "if (b)" "switch"
+
 # Section 102.  Pulse has no multiple return, so a two-result fn returns a
 # tuple, and every wrapper that names the two components and hands them back
 # writes [let a, b = f () in (a, b)] -- one destructure-and-rebuild per
@@ -732,6 +738,9 @@ $(OUTPUT_DIR)/%.rs: $(OUTPUT_DIR)/%.custard.rust.krml
 	$(Q)grep -q 'Box<' $@ \
 	  && { echo "ERROR: $*: a slice was compiled to an owning Box"; exit 1; }; true
 	$(Q)echo 'fn main() { std::process::exit(krml_main() as i32) }' >> $@
+	@# karamel spells an unused variable [crate::lowstar::ignore::ignore(x)],
+	@# which krmllib's Rust runtime provides; the test crate has to as well.
+	$(Q)echo 'mod lowstar { pub mod ignore { pub fn ignore<T>(_: T) {} } }' >> $@
 
 $(OUTPUT_DIR)/%.rsran: $(OUTPUT_DIR)/%.rs
 	$(call msg, "RUSTC", $(basename $(notdir $@)))
