@@ -552,6 +552,11 @@ let keeps_unused_named_lets () : ML bool =
   | "KrmlC" | "KrmlRust" -> true
   | _ -> false
 
+let gc_target () : ML bool =
+  match Options.codegen_name () with
+  | "OCaml" | "FSharp" -> true
+  | _ -> false
+
 let is_programmer_name (v:string) : ML bool =
   let b = base_name v in
   not (b = "" || b = "_" || (String.length b >= 4 && String.substring b 0 4 = "uu__"))
@@ -664,11 +669,22 @@ let dead_cell (x:string) (e1:expr) (e2:expr) : ML bool =
     is_droppable init && cell_dead x e2
   | _ -> false
 
+(* A garbage-collected target never frees an allocation, so one nothing uses
+   can be deleted like any other value -- provided computing its size and
+   fill can be. *)
+let droppable (e:expr) : ML bool =
+  is_droppable e ||
+  (gc_target () &&
+   (match e.e with
+    | EOp ({ po_op = BufCreate _ }, args) -> List.for_all is_droppable args
+    | _ -> false))
+
 let rec simpl (x:expr) : ML expr =
   match x.e with
-  | ELet (v, _, e1, e2) when dead_cell v e1 e2 -> simpl (drop_writes v e2)
   | ELet (v, ty, e1, e2) ->
     let e2 = simpl e2 in
+    (* After [e2] is simplified: deleting a read can leave a cell write-only. *)
+    if dead_cell v e1 e2 then simpl (drop_writes v e2) else
     let used = occurs v e2 in
     let keep = used || (keeps_unused_named_lets () && is_programmer_name v) in
     let e1 = simpl (if keep then e1 else discard_value e1) in
@@ -705,7 +721,7 @@ let rec simpl (x:expr) : ML expr =
        and its position.  Section 99: the question here is deletion and not
        motion, so the test is [is_droppable] and not [is_pure] -- a read whose
        value nothing wants goes, rather than becoming a [(void)] of itself. *)
-    else if is_droppable e1 then e2
+    else if droppable e1 then e2
     (* karamel keeps an unused binding the programmer named, as a variable
        marked unused, and turns one it may inline -- a [uu__] name -- into a
        discarded expression; an [ESeq] would lose the name and so the
@@ -720,7 +736,7 @@ let rec simpl (x:expr) : ML expr =
     float_lets x e1 (fun e1 ->
       (* Section 99.  The same question, and the same answer: a sequenced term
          is there for its effect, and a read has none worth a statement. *)
-      if is_droppable e1 then e2 else { x with e = ESeq (e1, e2) })
+      if droppable e1 then e2 else { x with e = ESeq (e1, e2) })
 
   | EMatch (s, brs) ->
     let s = simpl s in
@@ -776,6 +792,10 @@ let rec simpl (x:expr) : ML expr =
      | ECtor (m, []), ECtor (n, []) ->
        { x with e = EConst (CBool ((string_of_name m = string_of_name n) = Eq? o.po_op)) }
      | _ -> { x with e = EOp (o, [a; b]) })
+  (* A garbage-collected target has nothing to free, so it prints a [free] as
+     [()]; deleting it here instead lets the [if] or [match] it was the only
+     effect of collapse as well. *)
+  | EOp ({ po_op = BufFree }, [b]) when gc_target () -> only_effect x (simpl b)
   | _ -> map_children simpl x
 
 and simpl_branch (br:branch) : ML branch =
