@@ -9,7 +9,7 @@ open Pulse.Lib.Pervasives
 fn blocked ()
   returns x:bool
   ensures pure x
-  raises (fun (_:bool) -> pure False)
+  raises (fun (_:bool) -> is_unreachable)
 {
   true
 }

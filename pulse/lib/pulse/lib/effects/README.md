@@ -153,7 +153,7 @@ before interpretation, rather than independently proving similar contracts.
 | `return_`, `raise_` | Interpret the selected normal or abortive leaf. |
 | `bind`, `bind_div` | Compose through normal leaves only. |
 | `frame`, `frame_div` | Preserve a frame on both exits. |
-| `lift`, `lift_div` | Embed a nonraising action; exceptional post is `pure False`. |
+| `lift`, `lift_div` | Embed a nonraising action; exceptional post is `is_unreachable`. |
 | `consequence`, `consequence_div` | Ghost steps translate entry ownership and each exit separately. |
 | `handle`, `handle_div` | Handle selected payloads; forward others using an entailment under the negated selection predicate. Clauses may re-raise. |
 | `with_local`, `with_local_div` | Allocate a scoped Pulse local around interpretation; reclaim its ownership on either outcome. |

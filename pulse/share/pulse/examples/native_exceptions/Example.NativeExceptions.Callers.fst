@@ -3,7 +3,7 @@ module Example.NativeExceptions.Callers
 
 (* Code that has no raise, try or exception scope of its own, but calls or
    mentions a raising function. When the callee's exceptional postcondition is
-   pure False the checker discharges the exceptional branch as unreachable, so
+   is_unreachable the checker discharges the exceptional branch as unreachable, so
    the caller's body contains no native exception node; extraction must still
    refuse it, since a raising function is not implemented by any backend yet.
    See check-extraction-refused in the Makefile. *)
@@ -12,7 +12,7 @@ open Pulse.Lib.Pervasives
 module O = Pulse.Lib.Outcome
 
 assume val ext_raiser
-  : unit -> O.stt_raises bool bool emp (fun x -> pure x) (fun _ -> pure False)
+  : unit -> O.stt_raises bool bool emp (fun x -> pure x) (fun _ -> is_unreachable)
 
 // A direct call; the exceptional branch is unreachable, so this function has
 // no exception node of its own.
@@ -32,7 +32,7 @@ fn ignores_ext ()
 
 // A raising callback parameter, called without a handler.
 fn takes_raiser
-  (f: unit -> O.stt_raises bool bool emp (fun x -> pure x) (fun _ -> pure False))
+  (f: unit -> O.stt_raises bool bool emp (fun x -> pure x) (fun _ -> is_unreachable))
   returns x:bool
   ensures pure x
 {

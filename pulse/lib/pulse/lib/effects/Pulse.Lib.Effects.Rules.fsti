@@ -16,7 +16,9 @@ module X = Pulse.Lib.Effects.Exception
 // raw library computations and native raises functions share one outcome type.
 include Pulse.Lib.Outcome
 
-let no_exceptions (#exn:Type0) (_:exn) : slprop = pure False
+// is_unreachable, not a literal pure False: the checker recognizes impossible
+// contexts by name, so an impossible exit also discharges ownership goals.
+let no_exceptions (#exn:Type0) (_:exn) : slprop = is_unreachable
 
 unfold let stt_exn (exn a:Type0) (p:slprop) (q:a -> slprop) (r:exn -> slprop) =
   stt (outcome exn a) p (fun v -> exit_post q r v)

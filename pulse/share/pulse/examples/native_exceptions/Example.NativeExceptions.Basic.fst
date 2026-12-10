@@ -13,7 +13,7 @@ module B = Pulse.Lib.Box
 // the exact payload fact on its exceptional exit.
 divergent fn raise_code (code:nat)
   returns x:int
-  ensures pure False
+  ensures is_unreachable
   raises (fun (e:nat) -> pure (e == code))
 {
   raise code
@@ -64,7 +64,7 @@ let failed (r:ref int) (e:failure) =
 divergent fn update_and_raise (r:ref int) (second:bool)
   requires R.pts_to r 0
   returns x:int
-  ensures pure False
+  ensures is_unreachable
   raises (failed r)
 {
   let mut temporary = 10;
@@ -211,7 +211,7 @@ fn invoke
 // The box is not a scoped local and would leak without the defer.
 divergent fn deferred_free ()
   returns x:int
-  ensures pure False
+  ensures is_unreachable
   raises (fun (e:nat) -> pure (e == 1))
 {
   let box = B.alloc 0;
@@ -223,7 +223,7 @@ divergent fn deferred_free ()
 // prohibited. This is not a restriction on re-raising in ordinary catch clauses.
 divergent fn cleanup_handles_locally ()
   returns x:int
-  ensures pure False
+  ensures is_unreachable
   raises (fun (e:nat) -> pure (e == 1))
 {
   let box = B.alloc 0;
@@ -256,7 +256,7 @@ divergent fn cleanup_local_loop ()
 // iteration's invariant. Ownership of r moves to the enclosing raises contract.
 divergent fn loop_exit (r:ref int)
   requires R.pts_to r 0
-  ensures R.pts_to r 0 ** pure False
+  ensures R.pts_to r 0 ** is_unreachable
   raises (fun (e:nat) -> R.pts_to r 1 ** pure (e == 1))
 {
   while (true)
@@ -303,7 +303,7 @@ fn raw_raise (code:nat)
 fn raw_outcome ()
   returns x:int
   ensures pure (x == 9)
-  raises (fun (_:nat) -> pure False)
+  raises (fun (_:nat) -> is_unreachable)
 {
   let v = raw_raise 1;
   match v {
@@ -317,12 +317,12 @@ fn raw_outcome ()
 divergent fn translate (r:ref int)
   requires R.pts_to r 0
   returns x:int
-  ensures pure False
+  ensures is_unreachable
   raises (fun (e:failure) -> R.pts_to r 4 ** pure (e == Second))
 {
   try
     returns x:int
-    ensures pure False
+    ensures is_unreachable
     raises (failed r)
   { update_and_raise r false }
   catch { _ -> { r := 4; raise Second } }
@@ -331,7 +331,7 @@ divergent fn translate (r:ref int)
 // Recursive calls use the declared exceptional contract just like other calls.
 divergent fn rec countdown (n:nat)
   returns x:int
-  ensures pure False
+  ensures is_unreachable
   raises (fun (e:nat) -> pure (e == 0))
 {
   if (n = 0) { raise 0 }
@@ -353,7 +353,7 @@ fn skipped_write (r:ref int)
 // A stateful payload expression is evaluated before transferring control.
 fn raise_read (r:ref nat)
   requires R.pts_to r 7
-  ensures pure False
+  ensures is_unreachable
   raises (fun (e:nat) -> R.pts_to r 7 ** pure (e == 7))
 {
   raise (!r)
@@ -402,7 +402,7 @@ let is_bad_request (e:exn) : bool =
 fn exn_raise (r:ref int) (error:exn)
   requires R.pts_to r 0
   returns x:int
-  ensures pure False
+  ensures is_unreachable
   raises (fun (e:exn) -> R.pts_to r 1 ** pure (e == error))
 {
   let mut temporary = 10;

@@ -104,7 +104,7 @@ fn cleanup_return_abandons_exception (r:ref int)
 [@@expect_failure [228]]
 fn missing_exception_resource (r:ref int)
   returns x:int
-  ensures pure False
+  ensures is_unreachable
   raises (fun (_:nat) -> R.pts_to r 1)
 {
   raise 1
@@ -115,7 +115,7 @@ fn missing_exception_resource (r:ref int)
 divergent fn lost_frame (r other:ref int)
   requires R.pts_to r 0 ** R.pts_to other 17
   returns x:int
-  ensures pure False
+  ensures is_unreachable
   raises (N.failed r)
 {
   N.update_and_raise r false
@@ -203,7 +203,7 @@ fn return_abandons_frame ()
 {
   let box = B.alloc 0;
   try
-    ensures pure False
+    ensures is_unreachable
     raises (fun (_:nat) -> B.pts_to box 0)
   { return () }
   catch { _ -> { B.free box; raise 1 } }
@@ -214,12 +214,12 @@ fn return_abandons_frame ()
 divergent fn reraise_abandons_resource (r:ref int)
   requires R.pts_to r 0
   returns x:int
-  ensures pure False
+  ensures is_unreachable
   raises (fun (_:N.failure) -> emp)
 {
   try
     returns x:int
-    ensures pure False
+    ensures is_unreachable
     raises (N.failed r)
   { N.update_and_raise r false }
   catch { e -> { raise e } }
