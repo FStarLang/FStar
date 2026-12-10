@@ -67,6 +67,12 @@ GREP_EmptyMatch += "empty match"
 CUSTARD_TESTS += UnitArms
 NOGREP_UnitArms += "then ()" "-> ()" " with"
 
+# Simplify merges a run of two or more [()] arms ending a match into one
+# wildcard arm, which the C backend then drops from its [if] chain.
+CUSTARD_TESTS += UnitTail
+GREP_UnitTail += "| _ -> ()" "| UnitTail_Y -> ()"
+NOGREP_UnitTail += "| UnitTail_C (" "| UnitTail_C _" "| UnitTail_D ->"
+
 # Section 31.4: [FStar.Attributes.rename_let] on a local [let] must reach the
 # emitted name.  The rename is applied to the [bv] rather than to the [ELet],
 # so the binder and every use of it agree; and because the [bv]'s index is

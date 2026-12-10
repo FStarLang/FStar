@@ -10,8 +10,6 @@ let defer_without_defer (x : bool) : unit =
   (if u__return1 then () else ()))
 
 let defer_with_defer (x : bool) : unit =
-  (let u__return = (ref false) in
-  let v = (Array.make 10 (1 : FStar_UInt8.t)) in
-  (if x then ((u__return) := true) else ());
+  (let v = (Array.make 10 (1 : FStar_UInt8.t)) in
   ())
 
