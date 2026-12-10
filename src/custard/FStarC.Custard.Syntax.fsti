@@ -1127,6 +1127,8 @@ val is_droppable : expr -> ML bool
     own framing could make two distinct argument lists share one key. *)
 val escape_string : string -> ML string
 
+(** A type, as {!program_to_string} prints it. *)
+val cty_to_string : cty -> ML string
 val program_to_doc : program -> ML FStarC.Pprint.document
 val program_to_string : program -> ML string
 

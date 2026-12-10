@@ -245,6 +245,8 @@ let nonplain_types (p:program) : ML (list string) =
 
 let np_tbl : ref (HashTable.t string bool) = mk_ref (HashTable.create 0)
 let boxed_tbl : ref (HashTable.t string bool) = mk_ref (HashTable.create 0)
+let run_boxed_types () : ML (list string) = HashTable.keys !boxed_tbl
+let run_nonplain_types () : ML (list string) = HashTable.keys !np_tbl
 let ctor_tbl : ref (HashTable.t string (list (string & cty))) = mk_ref (HashTable.create 0)
 let record_tbl : ref (HashTable.t string (list (string & cty))) = mk_ref (HashTable.create 0)
 (* For each external, which of its arguments it takes ownership of. *)
@@ -736,6 +738,14 @@ let rec lower_any (e:expr) : ML expr =
   match e.e with
   | ECoerce (a, t) when a.ty <> t && (mentions_any a.ty || mentions_any t) ->
     coerce_any a t
+  (* A value put into any, bound at a concrete type: a [coerce_eq] out of
+     [FStar.Dyn.mkdyn x], which extraction erases as the identity it is
+     everywhere but here, so the node is typed at the binder's type.  Any
+     other node says nothing about its representation that its type does not
+     ({!Simplify}'s conformance pass trusts it); this one is a box. *)
+  | ELet (x, t, a, b) when not (mentions_any t) &&
+                          (match a.e with EOp ({ po_op = Dyn "mk" }, [_]) -> true | _ -> false) ->
+    { e with e = ELet (x, t, coerce_any { a with ty = TAny } t, b) }
   (* An application is typed by its head's arrow; where extraction typed it
      otherwise, through any, it is coerced back. *)
   | EApp (hd, args) ->
@@ -755,7 +765,15 @@ let rec lower_any (e:expr) : ML expr =
              if a.ty <> p && (mentions_any a.ty || mentions_any p) && not (mentions_tvar p)
              then coerce_any a p else a) args (fst (List.splitAt (List.length args) ps)) in
     let e = { e with e = EApp (hd, args) } in
-    (match peel (List.length args) hd.ty with
+    (* A definition's name typed [... -> any] -- a lifted local given its
+       captures, whose source type was an abbreviation ([TM.tac dyn])
+       extraction could not see through -- is still a call of that
+       definition, typed by its signature: what it returns is a closure,
+       which goes into any as one. *)
+    let hty = match hd.e, peel (List.length args) hd.ty with
+              | EQual _, None | EQual _, Some TAny -> (at_signature hd).ty
+              | _ -> hd.ty in
+    (match peel (List.length args) hty with
      | None -> e
      | Some r ->
        if r = e.ty then e

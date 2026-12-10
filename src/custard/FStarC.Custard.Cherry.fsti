@@ -44,6 +44,14 @@ val runtime_types : list string
 
 val nonplain_types : program -> ML (list string)
 
+(** After [run]: the types it boxed, and the types it counts.  The printer
+    takes these rather than recomputing them from [run]'s output: which
+    records on a cycle stay unboxed depends on the functions that take them
+    by value, and [run] adds functions; a record [run] left unboxed may then
+    come out boxed, and [run] has not rewritten it into a variant. *)
+val run_boxed_types : unit -> ML (list string)
+val run_nonplain_types : unit -> ML (list string)
+
 (** After [run]: for each definition, which parameters it takes owned (the
     others are borrowed; a plain parameter is listed as owned). *)
 (** After [run]: may this call, its operands atoms, return with an exception

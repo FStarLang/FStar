@@ -1760,30 +1760,39 @@ let rec unfold_abbrevs (st:state) (fuel:int) (ty:cty) : ML cty =
 (* [t] and [u] with their arrows' effects joined, if they are otherwise the
    same type.  The effect on an arrow does not change the closure's
    representation. *)
-let rec join_arrow_effs (t u:cty) : ML (option cty) =
-  let both (xs ys:list cty) : ML (option (list cty)) =
+(* [loose] is set when an arrow's result is [any] on one side only, and the
+   other side's result is taken: a reified [Tac] match whose arms are
+   [fun ps -> fv] and a [raise] typed [ps -> any] is a closure returning an
+   [fv], and Cherry wraps the second arm to say so ({!Simplify}'s conformance
+   pass coerces it to the match's type).  Calling the match [any] instead
+   left the application of it to the proofstate with no arrow to go by. *)
+let rec join_arrow_effs (loose:ref bool) (cod:bool) (t u:cty) : ML (option cty) =
+  let both (xs ys:list cty) (cods:list bool) : ML (option (list cty)) =
     if List.length xs <> List.length ys then None else
-    List.fold_right (fun (x, y) acc ->
+    List.fold_right (fun ((x, y), c) acc ->
       match acc with
       | None -> None
-      | Some acc -> (match join_arrow_effs x y with
+      | Some acc -> (match join_arrow_effs loose c x y with
                      | Some z -> Some (z :: acc)
                      | None -> None))
-      (List.zip xs ys) (Some []) in
+      (List.zip (List.zip xs ys) cods) (Some []) in
+  let flat (xs:list cty) : ML (list bool) = List.map (fun _ -> false) xs in
   if t = u then Some t else
   match t, u with
+  | TAny, _ when cod -> loose := true; Some u
+  | _, TAny when cod -> loose := true; Some t
   | TArrow (a, e, b), TArrow (a', e', b') ->
-    (match both [a; b] [a'; b'] with
+    (match both [a; b] [a'; b'] [false; true] with
      | Some [a; b] -> Some (TArrow (a, join_eff e e', b))
      | _ -> None)
   | TTuple xs, TTuple ys ->
-    (match both xs ys with Some zs -> Some (TTuple zs) | None -> None)
+    (match both xs ys (flat xs) with Some zs -> Some (TTuple zs) | None -> None)
   | TBuf x, TBuf y ->
-    (match join_arrow_effs x y with Some z -> Some (TBuf z) | None -> None)
+    (match join_arrow_effs loose false x y with Some z -> Some (TBuf z) | None -> None)
   | TRef (k, x), TRef (k', y) when k = k' ->
-    (match join_arrow_effs x y with Some z -> Some (TRef (k, z)) | None -> None)
+    (match join_arrow_effs loose false x y with Some z -> Some (TRef (k, z)) | None -> None)
   | TApp (n, xs), TApp (n', ys) when n = n' ->
-    (match both xs ys with Some zs -> Some (TApp (n, zs)) | None -> None)
+    (match both xs ys (flat xs) with Some zs -> Some (TApp (n, zs)) | None -> None)
   | _ -> None
 
 (* [ty] with every arrow it returns made [E_Impure]: what a value of type
@@ -1809,6 +1818,7 @@ let rec impure_arrows (ty:cty) : ML cty =
    [file_name] and one of type [string], and calling that [any] made Cherry
    box both arms into a [string] variable. *)
 let arms_type (st:state) (arm_tys:list cty) : ML cty =
+  let loose = mk_ref false in
   let ty =
     match arm_tys |> List.filter (fun t -> not (TAny? t)) with
     | [] -> TAny
@@ -1820,7 +1830,7 @@ let arms_type (st:state) (arm_tys:list cty) : ML cty =
          representation is the same closure. *)
       let join (t:cty) (ts:list cty) : ML (option cty) =
         List.fold_left (fun (j:option cty) u ->
-          match j with Some j -> join_arrow_effs j u | None -> None)
+          match j with Some j -> join_arrow_effs loose false j u | None -> None)
           (Some t) ts in
       match join t ts with
       | Some j -> j
@@ -1834,7 +1844,7 @@ let arms_type (st:state) (arm_tys:list cty) : ML cty =
      [fun ps -> ()] made the whole match a pure closure, so its application
      to the proofstate was pure, and dead code if its result was unused --
      the effects of the [any] arm were deleted with it. *)
-  if TAny? ty || not (arm_tys |> List.existsb TAny?) then ty else
+  if TAny? ty || not (!loose || arm_tys |> List.existsb TAny?) then ty else
   let u = unfold_abbrevs st 100 ty in
   let u' = impure_arrows u in
   if u' = u then ty else u'
@@ -3301,7 +3311,7 @@ and template_arg (st:state) (l:Ident.lident) (i:int) (a:term) : ML cty =
     let a' = match const_of_arg st a' with
              | Some _ -> a'
              | None ->
-               let u = unfold_lets st 100 a' in
+               let u = unfold_lets st false 100 a' in
                if U.term_eq u a' then a'
                else (match norm_optional st compile_time_steps u with
                      | Some t -> U.unlazy_emb t
@@ -4891,6 +4901,8 @@ and split_mono_args (st:state) (l:Ident.lident) (cs:list bclass) (spine:args)
                | Some fs -> fs
                | None -> [] in
     let is_soft (i:int) : ML bool = i < List.length soft && List.nth soft i in
+    let tflags = binder_flags st "t:" l Mono.type_binders in
+    let is_ty (i:int) : ML bool = i < List.length tflags && List.nth tflags i in
     let rec go (i:int) (cs:list bclass) (sp:args) (margs:list (int & term))
                (msubst:list (int & term)) (rest:args)
       : ML (list (int & term) & list (int & term) & args) =
@@ -4901,7 +4913,8 @@ and split_mono_args (st:state) (l:Ident.lident) (cs:list bclass) (spine:args)
       | Dropped :: cs, _ :: sp -> go (i + 1) cs sp margs msubst rest
       | Mono :: cs, a :: sp ->
         let soft = is_soft i in
-        let a0 = if soft then unfold_soft st (fst a) else unfold_lets st 100 (fst a) in
+        let a0 = if soft then unfold_soft st (fst a)
+                 else unfold_lets st (is_ty i) 100 (fst a) in
         let what = "the argument to binder " ^ show i ^ " of " ^
                    Ident.string_of_lid l in
         (* Section 30.17.  Both reductions are optional.  When neither fits
@@ -5124,14 +5137,29 @@ and unfold_soft (st:state) (t:term) : ML term =
      | _ -> t)
   | _ -> t
 
-and unfold_lets (st:state) (fuel:int) (t:term) : ML term =
+(* Section 3.2c.  In a *type* argument only the local types are unfolded.  A
+   value a type mentions sits in a refinement or an index, which the emitted
+   type does not keep, so unfolding it identifies nothing new -- and it trades
+   the local the programmer named for the variables its definition reads.
+   Those become holes, runtime parameters of the specialization, and a local
+   function lifted out of the scope (section 5.10) captured the local and not
+   them: Pulse's [check_if] binds [g = push_context g ...] and calls
+   [try_quietly] at a type mentioning [g] from a local [let rec], whose lifted
+   body then passed the outer [g] that nothing bound.  A value whose
+   definition unfolds to a closed term is still unfolded: that removes a hole
+   rather than adding one, and is what makes [let n = 3 in ... #(vec n)] a
+   type with a constant index. *)
+and unfold_lets (st:state) (types_only:bool) (fuel:int) (t:term) : ML term =
   if fuel <= 0 then t
   else
     let sub = elems (Free.names t) |> List.collect (fun (bv:S.bv) ->
                 match HashTable.try_find st.letdefs (show bv.index) with
+                | Some d when types_only && not (is_type_bv st bv) ->
+                  let d' = unfold_lets st false (fuel - 1) d in
+                  if Nil? (elems (Free.names d')) then [NT (bv, d')] else []
                 | Some d -> [NT (bv, d)]
                 | None -> []) in
-    if Nil? sub then t else unfold_lets st (fuel - 1) (SS.subst sub t)
+    if Nil? sub then t else unfold_lets st types_only (fuel - 1) (SS.subst sub t)
 
 (* Section 3.2(b): the argument has to be known at specialization time, i.e. it
    must not mention any of the enclosing definition's runtime parameters.  Note
@@ -6037,8 +6065,15 @@ and external_ty (st:state) (l:Ident.lident) (margs:list (int & term))
        them names them afresh, so the [TVar]s in the result would no longer be
        the ones [typars] lists and a call site's instantiation would miss
        them. *)
-    let res = ty_of_typ st (Effects.result_typ (tcenv st) c) in
-    let e = eff_of_comp st c in
+    (* Section 7.5, as for any arrow ({!ty_of_typ}): a reifiable codomain is
+       its representation, and the external returns that closure purely.  Every
+       call site reifies -- [assume val dump : string -> Tac unit] is applied
+       to its proof state too -- so a declaration that kept [Tac unit] as
+       [unit] would be one argument short of each of its calls. *)
+    let res, e =
+      if Effects.is_reifiable (tcenv st) (U.comp_effect_name c)
+      then ty_of_typ st (Effects.reify_comp (env_for_comp (tcenv st) c) c), E_Pure
+      else ty_of_typ st (Effects.result_typ (tcenv st) c), eff_of_comp st c in
     (* Section 128.  [keep_thunk], as a definition's own binders get: an
        external whose every binder is erased in front of an impure codomain
        would otherwise be declared as a *value*, and every call site -- which
@@ -7260,8 +7295,22 @@ let is_krml_private (st:state) (m:Ident.lident) (se:S.sigelt) : ML bool =
     | Tm_constant (Const_string ("KrmlPrivate", _)) -> true
     | _ -> false)
 
-let run (st:state) (roots:list Ident.lident) (main:option Ident.lident)
+let run (st:state) (roots:list Ident.lident) (bulk:list Ident.lident)
+         (main:option Ident.lident)
          (per_module : S.modul -> ML unit) : ML program =
+  (* Section 13.9.  An entry-point file serves every backend that builds the
+     program: src/custard/entrypoints.txt names the callees of the compiler's
+     hand-written OCaml, some of them polymorphic, and the Cherry build of the
+     compiler reads it as well.  Such a definition is code for OCaml and not
+     for C, where each consumer specializes it for itself; so, as for
+     [--custard_entry_module], it is skipped quietly.  A name given with
+     [--custard_entry] is still taken at its word. *)
+  let roots =
+    roots @ (bulk |> List.filter (fun (l:Ident.lident) ->
+      Cons? (Loader.candidate_files st.deps (Ident.string_of_lid l)) ||
+      (match lookup_lid_typ st l with
+       | Some ((_, ty), _) -> not (unrootable_definition st l ty)
+       | None -> true))) in
   let mark' (quiet:bool) (f:flag) (l:Ident.lident) : ML unit =
     let key = string_of_key { sk_lid = l; sk_args = []; sk_subst = []; sk_holes = 0 } in
     let _ = request st { sk_lid = l; sk_args = []; sk_subst = []; sk_holes = 0 } in
@@ -7561,7 +7610,7 @@ let apply_foreign_bindings (st:state) (targets:list (string & string)) (prog:pro
                      List.mem (String.concat "." x.dx_name.ns) (Options.custard_c_no_prefix ())
              then HashTable.try_find names (string_of_name x.dx_name)
              else None in
-           DExternal (Unit.apply_foreign u b x explicit_target explicit_header flags))
+           DExternal (Unit.apply_foreign (unfold_abbrevs st 100) u b x explicit_target explicit_header flags))
     | _ -> d)
 
 let loaded_digests (_:state) : ML (list (string & string)) = Loader.loaded_digests ()

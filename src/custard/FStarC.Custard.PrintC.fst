@@ -739,11 +739,16 @@ let iarr_list (t:cty) (l:cty) : ML unit =
   if not (List.existsb (fun (j, _) -> j = i) !iarr_lists) then
     iarr_lists := !iarr_lists @ [(i, l)]
 
-(* The any type (cherry.h), the same way: the value types made into one. *)
+(* The any type (cherry.h), the same way: the value types made into one.
+   The numbering is the unit's own, so with [--custard_unit] the names carry
+   the unit's: two linked units each have a [cherry_any3], of different types.
+   A [dyn] made in one unit and read in another still checks, by the type's
+   name ([cherry_any_mismatch]). *)
 let any_tys : ref (list cty) = mk_ref []
 let any_idx : ref (ty_table int) = mk_ref (HashTable.create 0)
-let any_prefix (t:cty) : ML string =
-  "cherry_any" ^ string_of_int (number_ty any_tys any_idx t)
+let any_unit : ref string = mk_ref ""
+let any_name (i:int) : ML string = "cherry_any" ^ !any_unit ^ string_of_int i
+let any_prefix (t:cty) : ML string = any_name (number_ty any_tys any_idx t)
 
 let rc_fn (op:string) (t:cty) : ML string =
   match t with
@@ -896,7 +901,11 @@ let apply_target (hd:expr) (args:list expr) : ML (cty & int) =
       else if TUnit? x && not (TUnit? d) then consume t rest
       else 1 + consume b rest
     | x :: rest, None -> if TUnit? x then consume t rest else List.length xs in
-  ht, consume ht (List.map (fun (a:expr) -> a.ty) args)
+  let k = consume ht (List.map (fun (a:expr) -> a.ty) args) in
+  if k > 0 && None? (arrow_view ht) then
+    reject_ir "a call of a value whose type is not a function type"
+      [ "The head of the call has type " ^ cty_to_string ht ^ "." ];
+  ht, k
 
 (* An application Cherry compiles as a closure operation rather than a C
    call: a definition given fewer arguments than it takes, or anything that
@@ -5632,12 +5641,15 @@ let storage (l:dlet) : ML string =
 let helper_static () : ML string =
   if !split_out then "static CHERRY_UNUSED " else "static "
 
-(* A descriptor whose address is its identity, [static] in a single file. *)
+(* A descriptor whose address is its identity, [static] in a single file
+   that is not a unit: another unit may need the very same object (an
+   exception's, section 42.2). *)
 let unique_object (decl:string) (init:string) : ML string =
   if !split_out then begin
     split_data := (decl ^ " = " ^ init ^ ";\n") :: !split_data;
     "extern " ^ decl ^ ";\n"
-  end else "static " ^ decl ^ " = " ^ init ^ ";\n"
+  end else if !any_unit <> "" then decl ^ " = " ^ init ^ ";\n"
+  else "static " ^ decl ^ " = " ^ init ^ ";\n"
 
 (* Section 36.3.  Decoration a plugin asked for and Custard does not read.
    [Prologue] goes on the *declaration* as well as the definition: CUDA wants
@@ -6072,8 +6084,10 @@ let check_interface_names (p:program) : ML unit =
        | _ -> ())
     | _ -> ());
   let seen : HashTable.t string bool = HashTable.create 10 in
-  p |> List.iter (function
-    | DLet l when is_public l ->
+  (* A linked unit's declaration is in [p] too (section 42.2), and is in
+     that unit's interface, not this one's. *)
+  p |> List.iter (fun d -> match d with
+    | DLet l when is_public l && local d ->
       let sig_ctys = (l.dl_binders |> List.map (fun b -> b.b_ty)) @ [l.dl_ret] in
       sig_ctys |> List.collect spec_names |> List.iter (fun n ->
         let s = string_of_name n in
@@ -6456,7 +6470,7 @@ let cherry_ref_helpers () : ML (list string & list string) =
    the array owned and change it in place when it is unique, growing a full
    one geometrically; otherwise they copy it. *)
 let cherry_exn_helpers (p:program) : ML (list string & list string) =
-  let one (x:dexn) : ML (list string & list string) =
+  let one (loc:bool) (x:dexn) : ML (list string & list string) =
     let n = x.de_name in
     let fs = Some?.v (find_exn n) in
     let cn = c_name n in
@@ -6470,29 +6484,35 @@ let cherry_exn_helpers (p:program) : ML (list string & list string) =
     let protos =
       [st ^ " { cherry_exn_hdr hdr;" ^
        String.concat "" (fs |> List.map (fun (f, t) -> " " ^ decl_of t f ^ ";")) ^ " };\n";
-       helper_static () ^ "void " ^ cn ^ "_exn_free(cherry_obj *x, int m);\n";
-       helper_static () ^ "void " ^ cn ^ "_exn_markf(cherry_obj *x, int m);\n";
-       unique_object ("const cherry_exn_info " ^ exn_info n)
+       (* An imported exception's descriptor is its unit's: [cherry_exn_is]
+          compares addresses, so a [try] here has to see the very object a
+          [raise] there stored.  Its [free] and [markf] are named only by the
+          descriptor, so they stay with it. *)
+       (if not loc then "extern const cherry_exn_info " ^ exn_info n ^ ";\n" else
+        helper_static () ^ "void " ^ cn ^ "_exn_free(cherry_obj *x, int m);\n" ^
+        helper_static () ^ "void " ^ cn ^ "_exn_markf(cherry_obj *x, int m);\n" ^
+        unique_object ("const cherry_exn_info " ^ exn_info n)
          ("{ \"" ^ string_of_name n ^
           "\", " ^ cn ^ "_exn_free, " ^ cn ^ "_exn_markf, " ^
           (match fs with
            | (f, TApp ({ ns = ["Prims"]; id = "string" }, [])) :: _ ->
              "offsetof(" ^ st ^ ", " ^ f ^ ")"
-           | _ -> "0") ^ " }");
+           | _ -> "0") ^ " }"));
        ctor_sig ^ ";\n"] in
     let defs =
-      [helper_static () ^ "void " ^ cn ^ "_exn_free(cherry_obj *x, int m) {\n" ^
-       "  " ^ st ^ " *c = (" ^ st ^ " *)x;\n  (void)c; (void)m;\n" ^ on "dec" ^ "  free(x);\n}\n";
-       helper_static () ^ "void " ^ cn ^ "_exn_markf(cherry_obj *x, int m) {\n" ^
-       "  " ^ st ^ " *c = (" ^ st ^ " *)x;\n  (void)c; (void)m;\n" ^ on "mark" ^ "}\n";
-       ctor_sig ^ " {\n" ^
+      (if not loc then [] else
+       [helper_static () ^ "void " ^ cn ^ "_exn_free(cherry_obj *x, int m) {\n" ^
+        "  " ^ st ^ " *c = (" ^ st ^ " *)x;\n  (void)c; (void)m;\n" ^ on "dec" ^ "  free(x);\n}\n";
+        helper_static () ^ "void " ^ cn ^ "_exn_markf(cherry_obj *x, int m) {\n" ^
+        "  " ^ st ^ " *c = (" ^ st ^ " *)x;\n  (void)c; (void)m;\n" ^ on "mark" ^ "}\n"]) @
+      [ctor_sig ^ " {\n" ^
        "  " ^ st ^ " *c = (" ^ st ^ " *)cherry_alloc(sizeof(" ^ st ^ "), CHERRY_TAG_EXN);\n" ^
        "  c->hdr.info = &" ^ exn_info n ^ ";\n" ^
        String.concat "" (fs |> List.map (fun (f, _) -> "  c->" ^ f ^ " = " ^ f ^ ";\n")) ^
        "  return (cherry_exn)c;\n}\n"] in
     protos, defs in
   let rs = p |> List.collect (fun d -> match d with
-                 | DExn x when Some? (find_exn x.de_name) -> [one x]
+                 | DExn x when Some? (find_exn x.de_name) -> [one (local d) x]
                  | _ -> []) in
   List.collect fst rs, List.collect snd rs
 
@@ -6502,7 +6522,7 @@ let cherry_exn_helpers (p:program) : ML (list string & list string) =
    to decide, as a constant condition. *)
 let cherry_any_helpers () : ML (list string & list string) =
   let one (i:int) (t:cty) : ML (list string & list string) =
-    let p = "cherry_any" ^ string_of_int i in
+    let p = any_name i in
     let ct = decl_of t "" in
     let cell = "struct " ^ p ^ "_s" in
     let small = "(sizeof(" ^ ct ^ ") <= sizeof(uintptr_t))" in
@@ -7177,6 +7197,7 @@ let print_program (base:string) (cu:unit_info) (p:program)
   reset_program_state ();
   split_out := Options.custard_cherry () && Options.custard_split ();
   split_data := [];
+  any_unit := (match cu.cu_name with Some u -> "_" ^ sanitize u ^ "_" | None -> "");
   helper_prefix := (if Options.custard_static_header ()
                     then "custard_" ^ sanitize base ^ "__" else "");
   FStarC.Custard.Prof.timed "c.parents" (fun () -> record_parents p);
@@ -7319,9 +7340,9 @@ let print_program (base:string) (cu:unit_info) (p:program)
        | _ -> ());
      exn_ctors := et;
      let bt = HashTable.create 20 in
-     Cherry.boxed_types p |> List.iter (fun k -> HashTable.add bt k true);
+     Cherry.run_boxed_types () |> List.iter (fun k -> HashTable.add bt k true);
      let nt = HashTable.create 20 in
-     Cherry.nonplain_types p |> List.iter (fun k -> HashTable.add nt k true);
+     Cherry.run_nonplain_types () |> List.iter (fun k -> HashTable.add nt k true);
      boxed_tbl := bt; nonplain_tbl := nt
    end);
   FStarC.Custard.Prof.timed "c.checks" (fun () ->
@@ -7579,6 +7600,12 @@ let print_program (base:string) (cu:unit_info) (p:program)
          headers included above. *)
       let calls = (cu.cu_inits |> List.map (fun i -> "  " ^ i ^ "();\n")) @
                   (match inits with [] -> [] | _ -> ["  " ^ init_name ^ "();\n"]) in
+      (* Cherry: units linked in after this one, which holds the entry point
+         (Pulse into the F* compiler), set up their globals through
+         [cherry_link_units_init] when the link defines it (cherry.h). *)
+      let calls = if Options.custard_cherry ()
+                  then calls @ ["  if (cherry_link_units_init) cherry_link_units_init();\n"]
+                  else calls in
       let pre = main_head () ^ String.concat "" calls in
       (* Cherry: an exception the program let escape. *)
       if Options.custard_cherry () then
