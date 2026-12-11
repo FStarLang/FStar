@@ -465,6 +465,10 @@ FSGREP_FsPointFree += "(fsPointFree_twice fsPointFree_small v)"
 # is printed at the column past its label; the build is the check (FS0058).
 FS_TESTS += FsRecMatch
 
+# FStarLang/FStar#4982.  [/] and [%] on Prims.int are Euclidean, which
+# .NET's BigInteger operators are not.
+FS_TESTS += FsEuclid
+
 # Section 95.6, FStarLang/FStar#4624.  --custard_sizet_width 32 on the F# leg.
 # The pins are the type, the literal suffix, and a conversion to
 # [FStar.UInt32.t] that is no conversion at all at that width.

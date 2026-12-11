@@ -1191,9 +1191,9 @@ let print_decl (first:bool) (d:decl) : ML (option string) =
 let supported_realizations : list (string & string) = [
   (* Section 122.13.  [Prims.int] is [bigint], so every one of these is a
      .NET operator already; they are named here only because F* declares them
-     rather than defining them.  The division and remainder round toward
-     zero, which is what Prims specifies and what [System.Numerics.BigInteger]
-     does. *)
+     rather than defining them.  Prims specifies Euclidean division and
+     remainder, while [System.Numerics.BigInteger] rounds toward zero, so the
+     support library adjusts the result of [/] and [%]. *)
   "Prims.op_Plus",                "Prims.op_Plus";
   "Prims.op_Minus",               "Prims.op_Minus";
   "Prims.op_Star",                "Prims.op_Star";
@@ -1864,8 +1864,12 @@ let runtime_source () : ML string =
    \x20 let op_Plus (x : bigint) (y : bigint) : bigint = x + y\n\
    \x20 let op_Minus (x : bigint) (y : bigint) : bigint = x - y\n\
    \x20 let op_Star (x : bigint) (y : bigint) : bigint = x * y\n\
-   \x20 let op_Slash (x : bigint) (y : bigint) : bigint = x / y\n\
-   \x20 let op_Percent (x : bigint) (y : bigint) : bigint = x % y\n\
+   \x20 let op_Slash (x : bigint) (y : bigint) : bigint =\n\
+   \x20   let q = x / y\n\
+   \x20   if (x % y).Sign < 0 then (if y.Sign > 0 then q - 1I else q + 1I) else q\n\
+   \x20 let op_Percent (x : bigint) (y : bigint) : bigint =\n\
+   \x20   let r = x % y\n\
+   \x20   if r.Sign < 0 then (if y.Sign > 0 then r + y else r - y) else r\n\
    \x20 let op_Minus_Minus (x : bigint) : bigint = -x\n\
    \x20 let op_Less (x : bigint) (y : bigint) : bool = x < y\n\
    \x20 let op_Less_Equals (x : bigint) (y : bigint) : bool = x <= y\n\
