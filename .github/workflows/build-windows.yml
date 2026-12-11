@@ -65,8 +65,11 @@ jobs:
             https://github.com/ocaml/opam/releases/download/2.6.1/opam-2.6.1-x86_64-windows.exe
           opam --version
 
-      - name: Cache opam
-        uses: actions/cache@v5
+      # Restored and saved separately, so that a failing build still saves
+      # the switch.
+      - name: Restore opam
+        id: opam-cache
+        uses: actions/cache/restore@v5
         with:
           path: ~\AppData\Local\opam
           key: opam-windows-msys2-5.3.0-${{ hashFiles('fstar.opam') }}
@@ -82,6 +85,13 @@ jobs:
           eval $(opam env --switch=fstar --set-switch)
           opam install -y --deps-only ./fstar.opam
           .scripts/get_fstar_z3.sh ~/bin
+
+      - name: Save opam
+        if: steps.opam-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v5
+        with:
+          path: ~\AppData\Local\opam
+          key: ${{ steps.opam-cache.outputs.cache-primary-key }}
 
       - name: Set version
         run: |

@@ -316,6 +316,8 @@ Clang comes first because it gives the fastest compiler. Timings of the stage 3 
 
 Full LTO gains nothing over ThinLTO, and runs its code generation in one thread. CI and the binary releases install clang 21 (`.github/actions/setup-clang`), from apt.llvm.org where Ubuntu does not have it: the release binaries are built on Ubuntu 22.04 so that they run with its glibc.
 
+As the OCaml compiler does, the Cherry `fstar.exe` writes its peak memory to the file named by `$FSTAR_MEM_REPORT` at exit (`src/c/FStarC_MemReport.c`), as a line `fstar.mempeak <bytes>`. The value is mimalloc's peak committed memory, which covers all heap cells. The OCaml figure is the peak size of the major heap. Neither counts the stack or the executable. On Windows, which does not link mimalloc, the value is the process's peak private commit (`PeakPagefileUsage`), which also counts the committed part of the stack.
+
 ## Windows
 
 On Windows, Cherry builds native MinGW-w64 executables, which need no `cygwin1.dll`, with clang (`cherry.h` rejects GCC there). The build runs in MSYS2's CLANG64 environment, which provides `clang`, `make` and a POSIX shell, with the opam MinGW-w64 port of OCaml for the OCaml stages; `INSTALL.md` describes the setup and `.github/workflows/build-windows.yml` follows it. `mk/cherry-exe.mk` links the compiler with `-static`, so that it needs only system DLLs.
@@ -335,8 +337,6 @@ On Windows, Cherry builds native MinGW-w64 executables, which need no `cygwin1.d
 **Tests.** clang64's ASan and UBSan work, but LeakSanitizer does not, and `ASAN_OPTIONS=detect_leaks=1`, which the test Makefiles set, makes ASan exit at startup: the Cherry tests run on Windows only with that option dropped. Under ASan, the stack `--custard_cherry_stack_mb` reserves does not behave: an overflow kills the process before the exception handler runs, and deep recursion on it crashes, so `CherryStackOverflow` and `CherryBigStack` fail there; both pass without sanitizers. As with clang anywhere, `MutualTail` and `CherryExn` need an optimized build (see "Tail calls").
 
 **Checkouts.** The repository has directory symlinks. Git for Windows makes them only with `core.symlinks` (and the right to create symlinks: Developer Mode, or an administrator), and makes one whose target does not exist at checkout, a build output, a file symlink, which programs other than MSYS2's cannot follow. The top-level `Makefile` runs `.scripts/windows-dir-symlinks.sh` first, which remakes those as directory symlinks. `MSYS=winsymlinks:native` makes the build's own `ln -s` native symlinks rather than copies.
-
-As the OCaml compiler does, the Cherry `fstar.exe` writes its peak memory to the file named by `$FSTAR_MEM_REPORT` at exit (`src/c/FStarC_MemReport.c`), as a line `fstar.mempeak <bytes>`. The value is mimalloc's peak committed memory, which covers all heap cells. The OCaml figure is the peak size of the major heap. Neither counts the stack or the executable.
 
 ## Benchmarks
 
