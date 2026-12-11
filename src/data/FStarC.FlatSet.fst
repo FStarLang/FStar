@@ -79,7 +79,10 @@ val equal (#a:Type) {| ord a |} : flat_set a -> flat_set a -> ML bool
 let equal s1 s2 = let r = sort s1 =? sort s2 in r
 
 val union (#a:Type) {| ord a |} : flat_set a -> flat_set a -> ML (flat_set a)
-let union s1 s2 = List.fold_left (fun s x -> add x s) s1 s2
+let union s1 s2 =
+  match s1 with
+  | [] -> s2 (* s2 has no duplicates *)
+  | _ -> List.fold_left (fun s x -> add x s) s1 s2
 
 val inter (#a:Type) {| ord a |} : flat_set a -> flat_set a -> ML (flat_set a)
 let inter s1 s2 = List.filter (fun y -> mem y s2) s1
@@ -114,3 +117,21 @@ instance setlike_flat_set (a:Type) (_ : ord a) : Tot (setlike a (flat_set a)) = 
     diff = diff;
     collect = collect;
 }
+
+let union_by #a #k key s1 s2 =
+  match s1, s2 with
+  | [], _ -> s2
+  | _, [] -> s1
+  | _ ->
+    (* The elements of s2 that are not in s1 or earlier in s2, in order;
+       [ks] holds the keys of s1 and of those taken so far *)
+    let rec go (acc : list a) (ks : list k) (s : list a) : ML (list a) =
+      match s with
+      | [] -> List.rev acc
+      | x :: xs ->
+        let kx = key x in
+        if List.existsb (fun ky -> kx =? ky) ks
+        then go acc ks xs
+        else go (x :: acc) (kx :: ks) xs
+    in
+    s1 @ go [] (List.map key s1) s2
