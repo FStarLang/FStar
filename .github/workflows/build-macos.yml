@@ -8,14 +8,20 @@ on:
         type: string
         default: ''
 
+# The package runs on macOS 13.3 and later: everything it ships is built for
+# that version (MACOSX_DEPLOYMENT_TARGET, which clang and so OCaml honour),
+# whatever the runner's macOS and Xcode.  The bundled Z3 5.3.0 needs 13.3.
+env:
+  MACOSX_DEPLOYMENT_TARGET: "13.3"
+
 jobs:
   build:
     strategy:
       fail-fast: false
       matrix:
         os:
-          - macos-15
-          - macos-15-intel
+          - macos-26
+          - macos-26-intel
     runs-on: ${{ matrix.os }}
 
     steps:
@@ -27,11 +33,21 @@ jobs:
       - uses: ocaml/setup-ocaml@v3
         with:
           ocaml-compiler: 5.3.0
+          # The cached switch is built for MACOSX_DEPLOYMENT_TARGET.
+          cache-prefix: v3-macos${{ env.MACOSX_DEPLOYMENT_TARGET }}
 
       - name: Prepare
         run: |
           brew install opam bash gnu-getopt coreutils gnu-sed make
           echo "PATH=$HOME/bin:$PATH" >> $GITHUB_ENV
+          # krml links GMP (through Zarith).  Homebrew's is a shared library
+          # built for the runner's macOS; build a static one for the target,
+          # which Zarith finds first through pkg-config.
+          GMP=gmp-6.3.0
+          curl -sSfL https://ftp.gnu.org/gnu/gmp/$GMP.tar.xz | tar xJ -C "$RUNNER_TEMP"
+          (cd "$RUNNER_TEMP/$GMP" && ./configure --prefix="$HOME/gmp" --disable-shared --enable-static --with-pic >/dev/null && make -j$(nproc) >/dev/null && make install >/dev/null)
+          export PKG_CONFIG_PATH="$HOME/gmp/lib/pkgconfig"
+          echo "PKG_CONFIG_PATH=$PKG_CONFIG_PATH" >> $GITHUB_ENV
           opam install --deps-only ./fstar.opam
 
       - name: Set version
@@ -60,6 +76,13 @@ jobs:
           export FSTAR_TAG=-$KERNEL-$ARCH
           gmake -skj$(nproc) package ADMIT=1
 
+      - name: Check macOS compatibility
+        run: |
+          mkdir pkgcheck
+          tar xzf fstar-Darwin-$(uname -m).tar.gz -C pkgcheck
+          .scripts/check_macos_package.sh pkgcheck
+          rm -rf pkgcheck
+
       - uses: actions/upload-artifact@v7
         with:
           path: fstar-*
@@ -72,8 +95,9 @@ jobs:
       matrix:
         os:
           - macos-15
-          - macos-latest
           - macos-15-intel
+          - macos-26
+          - macos-26-intel
     runs-on: ${{ matrix.os }}
     steps:
       - name: Get fstar package
