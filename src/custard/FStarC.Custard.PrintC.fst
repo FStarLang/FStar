@@ -3542,16 +3542,7 @@ and hoist (out:ref c_body) (ind:string) (e:expr) : ML c_expression =
   if TUnit? e.ty then (out := !out ++ emit ind D_Ignore e; c_postfix unit_value) else
   let x = fresh "t" in
   let body = emit ind (D_Assign x) e in
-  (* If the whole thing came out as a single assignment to the temporary, and
-     evaluating it does nothing, then the temporary was only ever going to hold
-     the right-hand side: use that instead.  This is what turns a record
-     projection -- which reaches the backend as a one-branch match -- back into
-     the projection it was. *)
-  match Option.map (String.split ['\n']) (body_text body) with
-  | Some [l; ""] when is_pure e && starts_with l (ind ^ x ^ " = ") ->
-    c_opaque (String.substring l (String.length ind + String.length x + 3)
-                     (String.length l - String.length ind - String.length x - 4))
-  | _ -> out := !out ++ typed_local ind e.ty x None ++ body; c_postfix x
+  out := !out ++ typed_local ind e.ty x None ++ body; c_postfix x
 
 (* The C spelling of field [f] of a value of type [t].  A single-constructor
    variant is a plain struct, so its fields are reached directly; a record's
@@ -3815,15 +3806,7 @@ and emit (ind:string) (d:dest) (e:expr) : ML c_body =
               scope := saved;
               let s = emit ind (D_Assign x) e1 in
               scope := saved'; s in
-            (* A declaration and its only assignment, next to each other, are
-               one definition.  Nothing moves, so this needs no purity side
-               condition. *)
-            match Option.map (String.split ['\n']) (body_text body) with
-            | Some [l; ""] when starts_with l (ind ^ x ^ " = ") ->
-              let v = String.substring l (String.length ind + String.length x + 3)
-                        (String.length l - String.length ind - String.length x - 4) in
-              typed_local ind t x (Some v)
-            | _ -> typed_local ind t x None ++ body)
+            typed_local ind t x None ++ body)
       else (let out = mk_ref empty_body in
             let v = c_rvalue out ind t e1 in
             let x = bind_var x in
