@@ -55,16 +55,6 @@ jobs:
             core.setOutput('head_ref', pr.data.head.ref);
             core.setOutput('base_ref', pr.data.base.ref);
 
-      # Sparse checkout of F*, just to get the setup action and the
-      # helper scripts it uses. The full checkouts happen below.
-      - uses: actions/checkout@v6
-        with:
-          path: FStar
-          sparse-checkout: |
-            .github/actions
-            .scripts
-      - uses: ./FStar/.github/actions/setup-fstar-deps
-
       - name: Install ramon
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq libcap2-bin > /dev/null
@@ -105,12 +95,18 @@ jobs:
       # Run full CI (build + tests) sequentially with resource monitoring.
       # Building the compiler is included since F* is bootstrapped.
       # Continue even if one side fails — the report will show what matched.
+      # Each side is built with the dependencies, and the C compiler for
+      # Cherry (CHERRY_CC), that its own CI sets up.
+      - uses: ./fstar-base/.github/actions/setup-fstar-deps
+
       - name: CI baseline
         working-directory: fstar-base
         continue-on-error: true
         run: |
           make -skj$(nproc) 0 # build stage0 without monitoring, we don't care
           make -skj$(nproc) ci RESOURCEMONITOR=1 ACCEPT=1 -k
+
+      - uses: ./fstar-head/.github/actions/setup-fstar-deps
 
       - name: CI head
         working-directory: fstar-head
