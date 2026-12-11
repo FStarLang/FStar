@@ -8,6 +8,10 @@
 #                  the generated main calls through cherry_link_units_init
 #   OBJDIR      -- where the runtime's objects go; a unit's go beside its C,
 #                  so that stage 3 reuses stage 2's
+#   UNIT_OBJDIR -- optional: where the units' objects go instead (under
+#                  their directories), so that a build for another target
+#                  (CHERRY_CC="clang -arch x86_64", say) keeps the native
+#                  ones
 #   EXE         -- the executable
 #
 # The link also records what the build knows about itself
@@ -59,9 +63,12 @@ OBJS :=
 # A unit's header includes those of the units it links against.
 UNIT_INCS := $(patsubst %,-I%,$(UNIT_DIRS))
 
+UNIT_OBJ_PREFIX := $(if $(UNIT_OBJDIR),$(UNIT_OBJDIR)/)
+
 define unit_rules
-OBJS += $$(patsubst %.c,%.o,$$(wildcard $(1)/*.c))
-$(1)/%.o: $(1)/%.c $$(CHERRY_INC)/cherry.h
+OBJS += $$(patsubst %.c,$(UNIT_OBJ_PREFIX)%.o,$$(wildcard $(1)/*.c))
+$(UNIT_OBJ_PREFIX)$(1)/%.o: $(1)/%.c $$(CHERRY_INC)/cherry.h
+	@mkdir -p $$(dir $$@)
 	$$(CHERRY_CC) $$(CHERRY_EXE_GEN_CFLAGS) $$(UNIT_INCS) -c $$< -o $$@
 endef
 $(foreach d,$(UNIT_DIRS),$(eval $(call unit_rules,$(d))))
@@ -99,9 +106,12 @@ endif
 FSTAR_VERSION ?= $(shell head -n 1 $(FSTAR_ROOT)/version.txt)~dev
 FSTAR_COMMIT ?= $(shell git -C $(FSTAR_ROOT) describe --match="" --always --abbrev=40 --dirty 2>/dev/null || echo unset)
 FSTAR_COMMITDATE ?= $(shell git -C $(FSTAR_ROOT) log --pretty=format:%ci -n 1 2>/dev/null || echo unset)
+# The target's architecture is the compiler's, which may not be this
+# machine's (UNIT_OBJDIR).
+CHERRY_TARGET_ARCH := $(firstword $(subst -, ,$(shell $(CHERRY_CC) -dumpmachine 2>/dev/null)))
 BUILD_INFO := \
   version "$(FSTAR_VERSION)" \
-  platform "$(shell uname)_$(shell uname -m)" \
+  platform "$(shell uname)_$(or $(CHERRY_TARGET_ARCH),$(shell uname -m))" \
   compiler "Cherry ($(CHERRY_CC) $(shell $(CHERRY_CC) -dumpversion))" \
   date "$(FSTAR_COMMITDATE)" \
   commit "$(FSTAR_COMMIT)" \
