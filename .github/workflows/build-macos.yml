@@ -42,17 +42,40 @@ jobs:
         run: |
           brew install opam bash gnu-getopt coreutils gnu-sed make
           echo "PATH=$HOME/bin:$PATH" >> $GITHUB_ENV
-          # krml links GMP (through Zarith).  Homebrew's is a shared library
-          # built for the runner's macOS; build a static one for the target,
-          # which Zarith finds first through pkg-config.
+
+      # krml links GMP (through Zarith).  Homebrew's is a shared library
+      # built for the runner's macOS; build a static one for the target,
+      # which Zarith finds first through pkg-config.  It is cached, since
+      # the download sites are often unreachable from the runners.
+      - name: Cache GMP
+        id: cache-gmp
+        uses: actions/cache@v5
+        with:
+          path: ~/gmp
+          key: gmp-6.3.0-${{ runner.os }}-${{ runner.arch }}-macos${{ env.MACOSX_DEPLOYMENT_TARGET }}-v1
+
+      - name: Build GMP
+        if: steps.cache-gmp.outputs.cache-hit != 'true'
+        run: |
           GMP=gmp-6.3.0
           GMP_SHA256=a3c2b80201b89e68616f4ad30bc66aee4927c3ce50e33929ca819d5c43538898
-          for url in https://gmplib.org/download/gmp https://ftpmirror.gnu.org/gnu/gmp https://ftp.gnu.org/gnu/gmp; do
-            curl -sSfL --retry 3 --connect-timeout 20 -o "$RUNNER_TEMP/$GMP.tar.xz" "$url/$GMP.tar.xz" && break
+          GMP_SHA512=e85a0dab5195889948a3462189f0e0598d331d3457612e2d3350799dba2e244316d256f8161df5219538eb003e4b5343f989aaa00f96321559063ed8c8f29fd2
+          # The checksum is what matters: any copy of the release tarball will do.
+          for url in \
+              https://ftpmirror.gnu.org/gnu/gmp/$GMP.tar.xz \
+              https://src.fedoraproject.org/repo/pkgs/gmp/$GMP.tar.xz/sha512/$GMP_SHA512/$GMP.tar.xz \
+              https://ftp.gnu.org/gnu/gmp/$GMP.tar.xz \
+              https://gmplib.org/download/gmp/$GMP.tar.xz; do
+            curl -sSfL --retry 2 --connect-timeout 15 -o "$RUNNER_TEMP/$GMP.tar.xz" "$url" &&
+              echo "$GMP_SHA256  $RUNNER_TEMP/$GMP.tar.xz" | shasum -a 256 -c && break
+            rm -f "$RUNNER_TEMP/$GMP.tar.xz"
           done
-          echo "$GMP_SHA256  $RUNNER_TEMP/$GMP.tar.xz" | shasum -a 256 -c
+          test -f "$RUNNER_TEMP/$GMP.tar.xz"
           tar xJf "$RUNNER_TEMP/$GMP.tar.xz" -C "$RUNNER_TEMP"
           (cd "$RUNNER_TEMP/$GMP" && ./configure --prefix="$HOME/gmp" --disable-shared --enable-static --with-pic >/dev/null && make -j$(nproc) >/dev/null && make install >/dev/null)
+
+      - name: Install dependencies
+        run: |
           export PKG_CONFIG_PATH="$HOME/gmp/lib/pkgconfig"
           echo "PKG_CONFIG_PATH=$PKG_CONFIG_PATH" >> $GITHUB_ENV
           opam install --deps-only ./fstar.opam
