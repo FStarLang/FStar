@@ -164,7 +164,7 @@ make -j$(nproc) 3 FSTAR_EXTERNAL_STAGE0=/path/to/fstar.exe
 | `make test-2` | Run tests against stage 2 |
 | `make _test_pulse` | Run Pulse tests + examples |
 | `make boot-diff` | Verify stage 1 and 2 produce identical OCaml |
-| `make save` | Snapshot stage 2 → `stage0_new/` |
+| `make save` | Snapshot stage 2 → `stage0_new/` (with `CHERRY=1`, its C: see `doc/ref/cherry.md`, "The compiler") |
 | `make bump-stage0` | Replace `stage0/` with `stage0_new/` (prefer `./.scripts/bump-stage0-from-stage1.sh`) |
 | `make ci` | Full CI: build stage 2, test, boot-diff, unit tests |
 | `make package` | Create binary package `fstar.tar.gz` |
@@ -205,7 +205,10 @@ extraction in a way that older compilers cannot handle:
 also recorded in `CONTRIBUTING.md`):
 
 - **`stage0/` may only be changed by `./.scripts/bump-stage0-from-stage1.sh`.**
-  Never edit `stage0/` by hand and never stage a hand-made bump.
+  Never edit `stage0/` by hand and never stage a hand-made bump.  (The one
+  exception: the first bump from an OCaml stage 0 to a Cherry one, which has
+  to snapshot stage 2, since stage 1 is still OCaml then, is
+  `make bump-stage0`, committed the same way.)
 - **A stage0 bump commit must contain nothing else.** The script commits
   only `stage0/` and `mk/generic-0.mk`; put every other change in a
   separate commit.

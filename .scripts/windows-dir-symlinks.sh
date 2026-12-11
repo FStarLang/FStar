@@ -13,6 +13,7 @@ cd "$(dirname "$0")/.."
 links=(
   stage1/dune/fstar-guts/fstarc.ml
   stage1/dune/tests/tests.ml
+  stage1/dune-lib/libapp
   stage2/dune/fstar-guts/fstarc.ml
   stage2/dune/tests/tests.ml
   stage2/dune-lib/libapp

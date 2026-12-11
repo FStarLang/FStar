@@ -95,16 +95,31 @@ endif
 
 # CHERRY=1 (the default): the fstar.exe of stages 2 and 3 is the compiler
 # built with the Cherry backend (doc/ref/cherry.md, "The compiler") rather
-# than OCaml.  Stage 1 is still OCaml, and F* installs the OCaml library for
-# extracted programs (fstar.lib), but stages 2 and 3 are extracted to C only:
-# the compiler, Pulse, and the compiler's unit tests.  Stage 2 checks ulib,
-# and stage 3 the Pulse library, with the Cherry executable.  CHERRY=0
-# builds the OCaml compiler only.  mk/cherry-cc.mk picks the C compiler.
+# than OCaml.  F* installs the OCaml library for extracted programs
+# (fstar.lib), but stages 2 and 3 are extracted to C only: the compiler,
+# Pulse, and the compiler's unit tests.  Stage 2 checks ulib, and stage 3 the
+# Pulse library, with the Cherry executable.  CHERRY=0 builds the OCaml
+# compiler only.  mk/cherry-cc.mk picks the C compiler.
+#
+# Stage 0 is the Cherry compiler's C when it has fstarc.c/ (a bump with
+# CHERRY=1, see bump-stage0 below), and the OCaml compiler's otherwise.  A
+# Cherry stage 0 is built with a C compiler, so it needs one (CHERRY=1 by
+# default), and with CHERRY=1 it extracts stage 1 to C too (CHERRY1): no
+# OCaml compiler is built at all.  Otherwise, stage 1 is OCaml.
+STAGE0_CHERRY := $(if $(wildcard stage0/fstarc.c),1,0)
+ifeq ($(STAGE0_CHERRY),1)
+CHERRY ?= 1
+endif
 include mk/cherry-cc.mk
+CHERRY1 := $(if $(filter 1,$(CHERRY)),$(STAGE0_CHERRY),0)
 #
 # The flags every Cherry extraction of the compiler (and of Pulse, which is
 # linked into it) uses.
 CHERRY_CUSTARD_CODEGEN := --codegen Cherry --custard_monomorphize_types true
+# Those of the compiler's own (stages 1 and 2), whose stack is as deep as
+# OCaml 5 lets the OCaml compiler recurse, 1 GiB (doc/ref/cherry.md, "The
+# stack").
+CHERRY2_CUSTARD_CODEGEN := $(CHERRY_CUSTARD_CODEGEN) --custard_cherry_stack_mb 8192
 FSTAR2_CHERRY_EXE         := stage2/cherry/bin/fstar.exe
 FSTAR3_CHERRY_EXE         := stage3/cherry/bin/fstar.exe
 TESTS2_OCAML_EXE          := stage2/dune/_build/default/tests/fstarc2_tests.exe
@@ -121,6 +136,23 @@ else
 FSTAR2_BUILD_EXE          := $(FSTAR2_FULL_EXE)
 FSTAR3_BUILD_EXE          := $(FSTAR3_FULL_EXE)
 TESTS2_EXE                := $(TESTS2_OCAML_EXE)
+endif
+
+# A Cherry stage 1 (CHERRY1): the compiler that stage 0 extracts to C, built
+# against the Cherry runtime in CHERRY1_INC, the tree's.  As for the OCaml
+# stage 1, built against the tree's ulib/ml/app: a change to the runtime
+# that the C of the stage 0 compiler does not build against may point it
+# elsewhere (say a copy of stage0/ulib/c, the runtime stage 0 was built
+# with) until the next bump.
+CHERRY1_INC ?= $(abspath ulib/c)
+ifeq ($(CHERRY1),1)
+FSTAR1_FULL_EXE           := stage1/cherry/bin/fstar.exe
+TESTS1_EXE                := stage1/cherry/bin/fstarc1_tests.exe
+FSTAR1_SRC_DIR            := fstarc.c
+CHERRY_INSTALL_1          := CHERRY_EXE=$(abspath $(FSTAR1_FULL_EXE)) CHERRY_CUI=$(abspath stage1/fstarc.c/fstarc.cui)
+else
+FSTAR1_SRC_DIR            := fstarc.ml
+CHERRY_INSTALL_1          :=
 endif
 
 .PHONY: .force
@@ -160,6 +192,8 @@ build: 3
 	find stage0/ \
 	  \( -path stage0/dune/_build -prune -exec false \; \) -o \
 	  \( -path stage0/out -prune -exec false \; \) -o \
+	  \( -path stage0/cherry -prune -exec false \; \) -o \
+	  \( -name '*.o' -exec false \; \) -o \
 	  -type f -newer $@ -exec touch $@ \; -quit
 
 stage0/out/bin/fstar.exe: .stage0.touch
@@ -179,9 +213,10 @@ stage0/out/bin/fstar.exe: .stage0.touch
 	  FSTAR_EXE=$(FSTAR0_EXE) \
 	  FSTAR_LIB=$(abspath ulib) \
 	  CACHE_DIR=stage1/fstarc.checked/ \
-	  OUTPUT_DIR=stage1/fstarc.ml/ \
+	  OUTPUT_DIR=stage1/$(FSTAR1_SRC_DIR)/ \
 	  TAG=fstarc \
 	  TOUCH=$@ \
+	  $(if $(filter 1,$(CHERRY1)),CUSTARD_CODEGEN="$(CHERRY2_CUSTARD_CODEGEN) --custard_main FStarC.Main.main") \
 	  $(MAKE) -f mk/fstar-01.mk custard
 
 .tests1.src.touch: .bare1.src.touch $(FSTAR0_EXE) .force
@@ -191,9 +226,10 @@ stage0/out/bin/fstar.exe: .stage0.touch
 	  FSTAR_EXE=$(FSTAR0_EXE) \
 	  FSTAR_LIB=$(abspath ulib) \
 	  CACHE_DIR=stage1/tests.checked/ \
-	  OUTPUT_DIR=stage1/tests.ml/ \
+	  OUTPUT_DIR=stage1/$(if $(filter 1,$(CHERRY1)),tests.c,tests.ml)/ \
 	  TAG=fstarc \
 	  TOUCH=$@ \
+	  $(if $(filter 1,$(CHERRY1)),TESTS_CHERRY=1 CUSTARD_CODEGEN="$(CHERRY2_CUSTARD_CODEGEN)") \
 	  $(MAKE) -f mk/tests-1.mk custard
 
 # These files are regenerated as soon as *any* ml file reachable from
@@ -203,18 +239,32 @@ stage0/out/bin/fstar.exe: .stage0.touch
 	[ -e $@ ] || touch $@
 	find -L src/ml -newer $@ -exec touch $@ \; -quit
 
+ifeq ($(CHERRY1),1)
+$(TESTS1_EXE): .tests1.src.touch .force
+	$(call bold_msg, "BUILD", "STAGE 1 TESTS (CHERRY)")
+	+$(MAKE) -f mk/cherry-exe.mk UNIT_DIRS=stage1/tests.c OBJDIR=stage1/cherry/tests-obj \
+	  CHERRY_INC=$(CHERRY1_INC) EXE=$@
+else
 $(TESTS1_EXE): .tests1.src.touch .src.ml.touch $(MAYBEFORCE)
 	$(call bold_msg, "BUILD", "STAGE 1 TESTS")
 	$(MAKE) -C stage1 tests BUILD_FSTAR_OCAML_TESTS=true
 	touch -c $@
+endif
 
 stage1-unit-tests: $(TESTS1_EXE)
 	FSTAR_LIB=$(CURDIR)/ulib $(TESTS1_EXE)
 
+ifeq ($(CHERRY1),1)
+$(FSTAR1_FULL_EXE): .bare1.src.touch .force
+	$(call bold_msg, "BUILD", "STAGE 1 FSTARC (CHERRY)")
+	+$(MAKE) -f mk/cherry-exe.mk UNIT_DIRS=stage1/fstarc.c OBJDIR=stage1/cherry/obj \
+	  CHERRY_INC=$(CHERRY1_INC) EXE=$@
+else
 $(FSTAR1_FULL_EXE): .bare1.src.touch .src.ml.touch $(MAYBEFORCE)
 	$(call bold_msg, "BUILD", "STAGE 1 FSTARC")
 	$(MAKE) -C stage1 fstarc-full
 	touch -c $@
+endif
 
 .alib1.src.touch: $(FSTAR1_FULL_EXE) .force
 	$(call bold_msg, "CHECK", "STAGE 1 LIB")
@@ -273,9 +323,7 @@ $(FSTAR2_FULL_EXE): .bare2.src.touch .src.ml.touch $(MAYBEFORCE)
 	touch -c $@
 
 # The Cherry compiler: the same checked files and entry points as the OCaml
-# one, extracted by the stage 1 compiler to C.  The stack: OCaml 5 lets the
-# compiler recurse 1 GiB deep (doc/ref/cherry.md, "The stack").
-CHERRY2_CUSTARD_CODEGEN := $(CHERRY_CUSTARD_CODEGEN) --custard_cherry_stack_mb 8192
+# one, extracted by the stage 1 compiler to C.
 .cherry2.src.touch: $(FSTAR1_FULL_EXE) .force
 	$(call bold_msg, "EXTRACT", "STAGE 2 FSTARC (CHERRY)")
 	env \
@@ -392,7 +440,7 @@ endif
 .stage1-for-bump.src.touch: .bare1.src.touch .src.ml.touch
 	touch $@
 
-.stage2-for-bump.src.touch: .bare2.src.touch .src.ml.touch
+.stage2-for-bump.src.touch: $(if $(filter 1,$(CHERRY)),.cherry2.src.touch,.bare2.src.touch) .src.ml.touch
 	touch $@
 
 # Pulse is extracted against the compiler's link unit: to C
@@ -452,8 +500,8 @@ define install-stage
 endef
 
 .install-stage1.touch: export FSTAR_LINK_LIBDIRS=$(LINK_OK)
-.install-stage1.touch: .stage1.src.touch karamel $(MAYBEFORCE)
-	$(call install-stage,1)
+.install-stage1.touch: .stage1.src.touch karamel $(if $(filter 1,$(CHERRY1)),$(FSTAR1_FULL_EXE)) $(MAYBEFORCE)
+	$(call install-stage,1,$(CHERRY_INSTALL_1))
 
 .install-stage2.touch: export FSTAR_LINK_LIBDIRS=$(LINK_OK)
 .install-stage2.touch: .stage2.src.touch karamel $(FSTAR2_BUILD_EXE) $(MAYBEFORCE)
@@ -494,7 +542,7 @@ install:
 
 __do-install-stage1:
 	$(call bold_msg, "INSTALL", "STAGE 1")
-	$(MAKE) -C stage1 install
+	$(MAKE) -C stage1 install $(CHERRY_INSTALL_1)
 __do-install-stage2:
 	$(call bold_msg, "INSTALL", "STAGE 2")
 	$(MAKE) -C stage2 install FSTAR_DUNE_RELEASE=1 $(CHERRY_INSTALL_2)
@@ -541,7 +589,7 @@ endif
 # FSTAR_TAG is set (possibly empty)
 FSTAR_TAG ?= -v$(shell cat version.txt)
 
-package-1: .stage1.src.touch .force
+package-1: .stage1.src.touch $(if $(filter 1,$(CHERRY1)),$(FSTAR1_FULL_EXE)) .force
 	env \
 	  PKGTMP=_pak1 \
 	  BROOT=stage1/ \
@@ -565,11 +613,13 @@ package-3: .stage3.src.touch $(if $(filter 1,$(CHERRY)),$(FSTAR3_CHERRY_EXE)) .f
 	  INSTALL_RULE=__do-install-stage3 \
 	  $(MAKE) __do-archive
 
-package-src-1: .stage1.src.touch .tests1.src.touch .force
+# That of stage 1 carries its compiler's OCaml, or its C with CHERRY1.
+package-src-1: .stage1.src.touch $(if $(filter 1,$(CHERRY1)),,.tests1.src.touch) .force
 	env \
 	  PKGTMP=_srcpak1 \
 	  BROOT=stage1/ \
 	  ARCHIVE=fstar$(FSTAR_TAG)-stage1-src \
+	  $(if $(filter 1,$(CHERRY1)),CHERRY_SRC="stage1/fstarc.c=fstarc.c") \
 	  $(MAKE) __do-src-archive
 
 # The source packages of stages 2 and 3 carry the compiler's C, not its
@@ -697,8 +747,38 @@ ci: .force
 
 save: stage0_new
 
-# Shared logic for creating a stage0 snapshot from a given stage.
-define do-stage0-snapshot
+# Shared logic for creating a stage0 snapshot from a given stage: with
+# CHERRY=1, of its Cherry compiler's C (do-stage0-snapshot-cherry), and of
+# its OCaml otherwise.
+ifeq ($(CHERRY),1)
+do-stage0-snapshot = $(call do-stage0-snapshot-cherry,$(1))
+else
+do-stage0-snapshot = $(call do-stage0-snapshot-ocaml,$(1))
+endif
+
+# A Cherry stage 0 is the compiler's C (without its 12MB unit interface,
+# which only plugins need, and it loads none), and the Cherry runtime it is
+# built with, which ulib/c may later move away from; the stage 0 Makefile
+# (mk/src_package_mk.mk) builds it with cherry-exe.mk.  Stage 1 is Cherry
+# only once stage 0 is, so the first such bump is of stage 2 (bump-stage0).
+define do-stage0-snapshot-cherry
+	$(call bold_msg, "SNAPSHOT", "$(TO) (CHERRY)")
+	@if ! [ -d "$(1)/fstarc.c" ]; then \
+	  echo "$(1) is not a Cherry compiler; with an OCaml stage 0, a Cherry one is a bump of stage 2 (make bump-stage0)" >&2; \
+	  false; fi
+	rm -rf "$(TO)"
+	SRC_INSTALL_CHERRY=1 .scripts/src-install.sh "$(1)" "$(TO)"
+	mkdir "$(TO)/fstarc.c"
+	cp -p "$(1)"/fstarc.c/*.c "$(1)"/fstarc.c/*.h "$(TO)/fstarc.c/"
+	# Of the compiler's sources, only its hand-written C.
+	mv "$(TO)/src/c" "$(TO)/.keep" && rm -rf "$(TO)/src" && mkdir "$(TO)/src" && mv "$(TO)/.keep" "$(TO)/src/c"
+	# Of ulib, only the runtime.
+	mv "$(TO)/ulib/c" "$(TO)/.keep" && rm -rf "$(TO)/ulib"* && mkdir "$(TO)/ulib" && mv "$(TO)/.keep" "$(TO)/ulib/c"
+	rm -rf "$(TO)/karamel"        # only needed in source packages
+	rm -f "$(TO)"/fstarc.c/.custard.touch
+endef
+
+define do-stage0-snapshot-ocaml
 	$(call bold_msg, "SNAPSHOT", "$(TO)")
 	rm -rf "$(TO)"
 	.scripts/src-install.sh "$(1)" "$(TO)"
@@ -715,6 +795,8 @@ define do-stage0-snapshot
 	rm -f "$(TO)"/dune/fstar-guts/*/*.cui
 endef
 
+# Phony: the directory is no evidence that a snapshot finished.
+.PHONY: stage0_new stage0_new_from_stage1
 stage0_new: TO=stage0_new
 stage0_new: .stage2-for-bump.src.touch
 	$(call do-stage0-snapshot,stage2)
@@ -731,6 +813,8 @@ define do-bump-stage0
 	rm -rf stage0
 	mv stage0_new stage0
 	echo 'out' >> stage0/.gitignore
+	echo 'cherry' >> stage0/.gitignore
+	echo '*.o' >> stage0/.gitignore
 	echo '** -diff -merge linguist-generated=true' >> stage0/.gitattributes
 	# Now that stage0 supports all features, we can return to a clean state
 	# where the 01 makefile is equal to the 12 makefile.

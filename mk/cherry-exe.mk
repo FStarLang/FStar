@@ -20,7 +20,8 @@
 # the compiler's unit when it is loaded.
 
 FSTAR_ROOT ?= .
-CHERRY_INC := $(abspath $(FSTAR_ROOT)/ulib/c)
+# The runtime: the tree's, unless the caller sets another.
+CHERRY_INC ?= $(abspath $(FSTAR_ROOT)/ulib/c)
 CHERRY_CC ?= $(CC)
 # Clang reads -flto=auto as full LTO, which code-generates the whole
 # compiler in one thread at link time (well over an hour in CI); ThinLTO

@@ -65,6 +65,9 @@ __pycache__/
 
 # CHERRY=1 (Makefile): the compiler, its unit tests and the Pulse plugin
 # extracted to C, and the Cherry executables.
+/stage1/fstarc.c/
+/stage1/tests.c/
+/stage1/cherry/
 /stage2/fstarc.c/
 /stage2/tests.c/
 /stage2/cherry/

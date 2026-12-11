@@ -1,9 +1,11 @@
-# This makefile is for source distributions.  Those of stages 2 and 3 carry
-# the compiler's C (fstarc.c/, and Pulse's in pulse-plugin.c/), and build the
-# Cherry compiler with a C compiler that Cherry supports (mk/cherry-cc.mk).
-# Of the OCaml side, they build only the library for programs extracted to
-# OCaml (fstar.lib), in the dune project dune-lib/.  That of stage 1 (whose
-# compiler is OCaml) carries the compiler's OCaml instead, and builds it.
+# This makefile is for source distributions, and stage 0.  Those of stages 2
+# and 3 carry the compiler's C (fstarc.c/, and Pulse's in pulse-plugin.c/),
+# and build the Cherry compiler with a C compiler that Cherry supports
+# (mk/cherry-cc.mk).  Of the OCaml side, they build only the library for
+# programs extracted to OCaml (fstar.lib), in the dune project dune-lib/.
+# That of an OCaml stage 1 carries the compiler's OCaml instead, and builds
+# it.  A Cherry stage 0 is the C of the first kind, without fstar.lib or the
+# unit interface (only needed for plugins).
 #
 # Also note: this Makefile should run in Windows too. Some of the $(call
 # cygpath, ..) below are in support of this. Example windows error:
@@ -33,7 +35,7 @@ FSTAR_DUNE_BUILD_OPTIONS := $(FSTAR_DUNE_OPTIONS)
 .PHONY: .force
 .force:
 
-ifneq ($(wildcard fstarc.c/fstarc.cui),)
+ifneq ($(wildcard fstarc.c/),)
 
 override CHERRY := 1
 include mk/cherry-cc.mk
@@ -45,19 +47,25 @@ build:
 	$(call msg, "CHERRY BUILD")
 	+$(MAKE) -f mk/cherry-exe.mk FSTAR_ROOT=. UNIT_DIRS="$(CHERRY_UNIT_DIRS)" \
 	  LINK_INITS="$(CHERRY_LINK_INITS)" OBJDIR=cherry/obj EXE=cherry/bin/fstar.exe
+ifneq ($(wildcard dune-lib/),)
 	$(call msg, "DUNE BUILD")
 	dune build --root=dune-lib $(FSTAR_DUNE_BUILD_OPTIONS)
+endif
 
 install_bin: build
 	$(call msg, "INSTALL")
+ifneq ($(wildcard dune-lib/),)
 	dune install --root=dune-lib --prefix=$(call cygpath,out)
+endif
 	mkdir -p out/bin out/lib/fstar/fstarc
 	cp cherry/bin/fstar.exe out/bin/fstar.exe
+ifneq ($(wildcard fstarc.c/fstarc.cui),)
 	@# The compiler's link unit and its header, which plugins are extracted
 	@# and compiled against.
 	cp fstarc.c/fstarc.cui fstarc.c/fstarc.h out/lib/fstar/fstarc/
+endif
 
-DUNE_ROOT := dune-lib
+DUNE_ROOT := $(if $(wildcard dune-lib/),dune-lib)
 
 else
 
@@ -128,8 +136,10 @@ install_fstarc: check_fstarc
 	echo 'src.checked' >> out/lib/fstar/fstarc/fstar.include
 
 trim: .force
+ifneq ($(DUNE_ROOT),)
 	$(call msg, "DUNE CLEAN")
 	dune clean $(FSTAR_DUNE_OPTIONS) --root=$(DUNE_ROOT)
+endif
 	rm -rf cherry
 	rm -f fstarc.c/*.o pulse-plugin.c/*.o
 
