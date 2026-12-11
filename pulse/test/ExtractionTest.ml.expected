@@ -10,8 +10,7 @@ let extractionTest_test_invariants_and_later (tmp : unit) : unit =
   (f () ()))
 
 let extractionTest_test_read_write (x : (FStar_UInt32.t ref)) : unit =
-  (let n = (!(x)) in
-  ((x) := (FStar_UInt32.add n (FStar_UInt32.uint_to_t Prims.int_zero))))
+  ((x) := (FStar_UInt32.add (!(x)) (FStar_UInt32.uint_to_t Prims.int_zero)))
 
 let extractionTest_test_write_10 (x : (FStar_UInt32.t ref)) : unit =
   (((x) := (FStar_UInt32.uint_to_t (Prims.of_int (2))));
@@ -23,19 +22,15 @@ let extractionTest_test_inner_ghost_fun (tmp : unit) : unit =
 
 let extractionTest_write10 (x : (FStar_UInt32.t ref)) : unit =
   (let ctr = (ref (FStar_UInt32.uint_to_t (Prims.of_int (10)))) in
-  (while (let u___anf0 = (!(ctr)) in
-  (FStar_UInt32.gt u___anf0 (FStar_UInt32.uint_to_t Prims.int_zero))) do ((extractionTest_test_write_10 x);
-  let u___anf0 = (!(ctr)) in
-  ((ctr) := (FStar_UInt32.sub u___anf0 (FStar_UInt32.uint_to_t Prims.int_one)))) done);
+  (while (FStar_UInt32.gt (!(ctr)) (FStar_UInt32.uint_to_t Prims.int_zero)) do ((extractionTest_test_write_10 x);
+  ((ctr) := (FStar_UInt32.sub (!(ctr)) (FStar_UInt32.uint_to_t Prims.int_one)))) done);
   ())
 
 let extractionTest_fill_array (x : (FStar_UInt32.t array)) (n : FStar_SizeT.t) (v : FStar_UInt32.t) : unit =
   (let i = (ref (FStar_SizeT.uint_to_t Prims.int_zero)) in
-  (while (let u___anf0 = (!(i)) in
-  (FStar_SizeT.lt u___anf0 n)) do (let u___anf0 = (!(i)) in
+  (while (FStar_SizeT.lt (!(i)) n) do (let u___anf0 = (!(i)) in
   ((x).((Z.to_int (FStar_SizeT.v u___anf0))) <- v);
-  let u___anf01 = (!(i)) in
-  ((i) := (FStar_SizeT.add u___anf01 (FStar_SizeT.uint_to_t Prims.int_one)))) done);
+  ((i) := (FStar_SizeT.add (!(i)) (FStar_SizeT.uint_to_t Prims.int_one)))) done);
   ())
 
 let extractionTest_sub_array (x : (FStar_UInt32.t array)) : unit =

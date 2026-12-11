@@ -552,6 +552,12 @@ let keeps_unused_named_lets () : ML bool =
   | "KrmlC" | "KrmlRust" -> true
   | _ -> false
 
+(* Section 8.2's realizations are hand-written OCaml (and F#) declarations.
+   C prints every type from its IR declaration, so a realized type is a
+   struct like any other there.  Not Cherry: a match on a dying tuple moves
+   its fields out, where projections would borrow and count them. *)
+let projects_realized () : ML bool = Options.codegen_name () = "C"
+
 let gc_target () : ML bool =
   match Options.codegen_name () with
   | "OCaml" | "FSharp" -> true
@@ -702,6 +708,59 @@ let droppable (e:expr) : ML bool =
     | EOp ({ po_op = BufCreate _ }, args) -> List.for_all is_droppable args
     | _ -> false))
 
+(* [e1] in place of the one use of [v] in [e2], when [e1] can get there
+   without passing an effect: every term evaluated alongside the use, before
+   it, or in place of it is droppable, so the order -- which C and OCaml leave
+   unspecified among operands -- does not matter.  [e1] is a read, so moving
+   it past other reads is free.  The use may not sit under a
+   branch, a loop or a lambda, where it would run some other number of
+   times.  None if [v] occurs anywhere else. *)
+(* Only a read: a pure computation the programmer named keeps its name.  Not
+   under Cherry, which peeks rather than counts a value read into a [let]
+   that [peek_ok] approves, and has no such rule for a read in an operand. *)
+let is_read (e:expr) : ML bool =
+  Options.codegen_name () <> "Cherry" &&
+  (match e.e with
+   | EOp ({ po_op = BufRead }, _) -> is_droppable e
+   | _ -> false)
+
+let rec sink (v:string) (e1:expr) (e2:expr) : ML (option expr) =
+  let alone (a:expr) : ML bool = not (occurs v a) && is_droppable a in
+  let rec among (es:list expr) : ML (option (list expr)) =
+    match es with
+    | [] -> None
+    | a :: rest ->
+      if occurs v a then
+        (if List.for_all alone rest
+         then (match sink v e1 a with Some a -> Some (a :: rest) | None -> None)
+         else None)
+      else if is_droppable a then
+        (match among rest with Some rest -> Some (a :: rest) | None -> None)
+      else None in
+  match e2.e with
+  | EVar w when w = v -> Some e1
+  | EOp (o, args) ->
+    (match among args with Some args -> Some { e2 with e = EOp (o, args) } | None -> None)
+  | EApp (hd, args) when EQual? hd.e ->
+    (match among args with Some args -> Some { e2 with e = EApp (hd, args) } | None -> None)
+  | ECast (a, t) ->
+    (match sink v e1 a with Some a -> Some { e2 with e = ECast (a, t) } | None -> None)
+  | EProj (a, n, f) ->
+    (match sink v e1 a with Some a -> Some { e2 with e = EProj (a, n, f) } | None -> None)
+  | ELet (y, t, a, b) ->
+    if occurs v a then
+      (if occurs v b then None else
+       match sink v e1 a with Some a -> Some { e2 with e = ELet (y, t, a, b) } | None -> None)
+    else if is_droppable a then
+      (match sink v e1 b with Some b -> Some { e2 with e = ELet (y, t, a, b) } | None -> None)
+    else None
+  | EIf (c, t, f) when not (occurs v t || occurs v f) ->
+    (match sink v e1 c with Some c -> Some { e2 with e = EIf (c, t, f) } | None -> None)
+  | EMatch (sc, brs) when not (brs |> List.existsb (fun (_, g, b) ->
+                                 occurs v b || (match g with Some g -> occurs v g | None -> false))) ->
+    (match sink v e1 sc with Some sc -> Some { e2 with e = EMatch (sc, brs) } | None -> None)
+  | _ -> None
+
 let rec simpl (x:expr) : ML expr =
   match x.e with
   | ELet (v, ty, e1, e2) ->
@@ -746,6 +805,9 @@ let rec simpl (x:expr) : ML expr =
     else if used && (TUnit? ty || TUnit? e1.ty) then
       let e2 = subst_const v TUnit CUnit e2 in
       if droppable e1 then e2 else { x with e = ESeq (e1, e2) }
+    (* A read named once and used straight away is the read in place: the
+       loop condition Pulse writes as [let vi = !i in vi < n]. *)
+    else if used && is_read e1 && Some? (sink v e1 e2) then Some?.v (sink v e1 e2)
     else if used then { x with e = ELet (v, ty, e1, e2) }
     (* Section 7.3: an unused binding may only be deleted if evaluating it is
        unobservable; otherwise it becomes a statement, which keeps its effect
@@ -2748,16 +2810,19 @@ let irrefutable (tbl:HashTable.t string ctor_info) (p:pat) (body:expr)
      have.  A realized type the source wrote as a record is not one of these:
      its realization is an OCaml record, [records] does convert it, and its
      labels are exactly the source's.  C and Cherry have no realizations: a
-     tuple is a struct with fields [_1], [_2], ..., and projecting one out of
-     a borrowed tuple, as [fst] does, does not copy the others.  A pattern
-     whose [body] uses several components stays a match there, which Cherry
-     turns into moving them out of a dying owned tuple (cherry.md, "Calling
-     convention"); projections would count each of them instead. *)
+     tuple is a struct with fields [_1], [_2], ..., and its one-arm match is
+     a projection like any other on C (see [projects_realized]).  On Cherry,
+     projecting one component out of a borrowed tuple, as [fst] does, does
+     not copy the others; but a pattern whose [body] uses several components
+     stays a match, which Cherry turns into moving them out of a dying owned
+     tuple (cherry.md, "Calling convention"); projections would count each of
+     them instead. *)
   | PCtor (cn, ps) ->
     let binds_one =
       List.length (List.filter (fun q -> match q with PVar v -> occurs v body | _ -> false) ps) <= 1 in
     (match single_ctor tbl cn with
-     | Some ci when (not ci.ci_realized || (Options.codegen_c () && binds_one))
+     | Some ci when (not ci.ci_realized || projects_realized ()
+                     || (Options.codegen_c () && binds_one))
                  && List.length ps = List.length ci.ci_fields && plain ps ->
        Some (cn, List.zip ci.ci_fields ps)
      | _ -> None)

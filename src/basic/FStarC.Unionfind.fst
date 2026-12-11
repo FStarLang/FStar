@@ -118,15 +118,26 @@ let puf_fresh h x =
   h.count := count + one;
   P count
 
-(* implements path compression, returns new array *)
+(* implements path compression, returns new array; a node whose parent
+   is already the root is left alone, as setting it would only add a diff *)
 private
 let rec puf_find_aux (#a:Type) (f:pa_t (either t a)) (i:t) : ML (pa_t (either t a) & a & t) =
   match pa_get f i with
   | Inl fi ->
     let f, r, id = puf_find_aux f fi in
-    let f = pa_set f i (Inl id) in
+    let f = if id = fi then f else pa_set f i (Inl id) in
     f, r, id
   | Inr x -> f, x, i
+
+(* as [puf_find_aux], but only finds the root, without its value *)
+private
+let rec puf_root_aux (#a:Type) (f:pa_t (either t a)) (i:t) : ML (pa_t (either t a) & t) =
+  match pa_get f i with
+  | Inl fi ->
+    let f, id = puf_root_aux f fi in
+    let f = if id = fi then f else pa_set f i (Inl id) in
+    f, id
+  | Inr _ -> f, i
 
 (* return both rep and previous version of parent array *)
 private
@@ -139,7 +150,10 @@ let puf_find_i (#a:Type) (h:puf a) (x:p_uvar a) : ML (a & t) =
 (* only return the equivalence class *)
 private
 let puf_id' (#a:Type) (h:puf a) (x:p_uvar a) : ML t =
-  snd (puf_find_i h x)
+  let P x = x in
+  let f, i = puf_root_aux !h.parent x in
+  h.parent := f;
+  i
 
 let puf_id h x = to_int (puf_id' h x)
 
