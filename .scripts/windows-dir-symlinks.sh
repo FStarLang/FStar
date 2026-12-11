@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # On Windows, Git (with core.symlinks) creates a symbolic link to a
 # directory as a directory link only if the directory exists when it checks
-# the link out.  These link to directories that the build creates, so they
+# the link out.  These link to directories that the build creates, or that
+# Git checks out after the link (dune-lib/ sorts before dune/), so they
 # start out as file links, which native programs (dune, OCaml) cannot open
 # as directories.  This recreates any of them that is a file link as a
 # directory link.  The top-level Makefile runs it on Windows (MSYS2).
@@ -14,9 +15,11 @@ links=(
   stage1/dune/tests/tests.ml
   stage2/dune/fstar-guts/fstarc.ml
   stage2/dune/tests/tests.ml
+  stage2/dune-lib/libapp
   stage3/dune/fstar-guts/fstarc.ml
   stage3/dune/tests/tests.ml
   stage3/dune/pulse-plugin/plugin.ml
+  stage3/dune-lib/libapp
   stage3/fstarc.ml
   stage3/fstarc.checked
   stage3/ulib.checked

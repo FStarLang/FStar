@@ -1,4 +1,7 @@
-# This makefile is for OCaml source distributions.
+# This makefile is for source distributions.  Those of stages 2 and 3 carry
+# the compiler's C (fstarc.c/, and Pulse's in pulse-plugin.c/) as well as its
+# OCaml, and with a C compiler that Cherry supports (mk/cherry-cc.mk) build
+# the Cherry compiler; otherwise, or with CHERRY=0, the OCaml one.
 #
 # Also note: this Makefile should run in Windows too. Some of the $(call
 # cygpath, ..) below are in support of this. Example windows error:
@@ -28,6 +31,42 @@ FSTAR_DUNE_BUILD_OPTIONS := $(FSTAR_DUNE_OPTIONS)
 .PHONY: .force
 .force:
 
+ifeq ($(wildcard fstarc.c/fstarc.cui),)
+CHERRY := 0
+endif
+include mk/cherry-cc.mk
+
+ifeq ($(CHERRY),1)
+
+CHERRY_UNIT_DIRS := fstarc.c $(if $(wildcard pulse-plugin.c),pulse-plugin.c)
+CHERRY_LINK_INITS := $(if $(wildcard pulse-plugin.c),Pulse_init_globals)
+
+# Of the OCaml side, the Cherry compiler installs only the library for
+# programs extracted to OCaml (fstar.lib): dune-lib is a dune project with
+# just that library, as stage*/dune-lib in the repository.
+dune-lib/dune-project: dune/dune-project dune/dune
+	mkdir -p dune-lib
+	cp dune/dune-project dune/dune dune-lib/
+	ln -sfn ../dune/libapp dune-lib/libapp
+
+build: dune-lib/dune-project
+	$(call msg, "CHERRY BUILD")
+	+$(MAKE) -f mk/cherry-exe.mk FSTAR_ROOT=. UNIT_DIRS="$(CHERRY_UNIT_DIRS)" \
+	  LINK_INITS="$(CHERRY_LINK_INITS)" OBJDIR=cherry/obj EXE=cherry/bin/fstar.exe
+	$(call msg, "DUNE BUILD")
+	dune build --root=dune-lib $(FSTAR_DUNE_BUILD_OPTIONS)
+
+install_bin: build
+	$(call msg, "INSTALL")
+	dune install --root=dune-lib --prefix=$(call cygpath,out)
+	mkdir -p out/bin out/lib/fstar/fstarc
+	cp cherry/bin/fstar.exe out/bin/fstar.exe
+	@# The compiler's link unit and its header, which plugins are extracted
+	@# and compiled against.
+	cp fstarc.c/fstarc.cui fstarc.c/fstarc.h out/lib/fstar/fstarc/
+
+else
+
 build:
 	$(call msg, "DUNE BUILD")
 	dune build --root=dune $(FSTAR_DUNE_BUILD_OPTIONS)
@@ -35,6 +74,8 @@ build:
 install_bin: build
 	$(call msg, "DUNE INSTALL")
 	dune install --root=dune --prefix=$(call cygpath,out)
+
+endif
 
 minimal: install_bin install_lib_src
 
@@ -93,6 +134,8 @@ install_fstarc: check_fstarc
 trim: .force
 	$(call msg, "DUNE CLEAN")
 	dune clean $(FSTAR_DUNE_OPTIONS) --root=dune
+	rm -rf dune-lib cherry
+	rm -f fstarc.c/*.o pulse-plugin.c/*.o
 
 clean: trim
 	rm -rf $(CURDIR)/out

@@ -36,6 +36,8 @@ rsync -r --copy-links                   \
   --filter="- /out"                     \
   --filter="- /.gitignore"              \
   --filter="- /.fstarlock"              \
+  --filter="- /dune-lib"                \
+  --filter="- /cherry"                  \
   "${BROOT}/" "${PREFIX}/"
 
 # Of the mimalloc submodule, only its sources and license (and no .git file).
@@ -56,6 +58,8 @@ cp mk/common.mk "${PREFIX}/mk/common.mk"
 cp -H mk/fstar-12.mk "${PREFIX}/mk/fstar-12.mk"
 cp mk/generic-1.mk "${PREFIX}/mk/generic-1.mk"
 cp mk/custard-extract.mk "${PREFIX}/mk/custard-extract.mk"
+cp mk/cherry-cc.mk "${PREFIX}/mk/cherry-cc.mk"
+cp mk/cherry-exe.mk "${PREFIX}/mk/cherry-exe.mk"
 mkdir "${PREFIX}/.scripts"
 cp .scripts/bin-install.sh  "${PREFIX}/.scripts"
 cp .scripts/mk-package.sh   "${PREFIX}/.scripts"
