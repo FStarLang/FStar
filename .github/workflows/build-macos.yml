@@ -32,7 +32,9 @@ jobs:
 
       - uses: ocaml/setup-ocaml@v3
         with:
-          ocaml-compiler: 5.3.0
+          # Without zstd: the runner's (Homebrew's) would otherwise be linked
+          # into krml, through compiler-libs' Compression module.
+          ocaml-compiler: ocaml-variants.5.3.0+options,ocaml-option-no-compression
           # The cached switch is built for MACOSX_DEPLOYMENT_TARGET.
           cache-prefix: v3-macos${{ env.MACOSX_DEPLOYMENT_TARGET }}
 
@@ -44,7 +46,12 @@ jobs:
           # built for the runner's macOS; build a static one for the target,
           # which Zarith finds first through pkg-config.
           GMP=gmp-6.3.0
-          curl -sSfL https://ftp.gnu.org/gnu/gmp/$GMP.tar.xz | tar xJ -C "$RUNNER_TEMP"
+          GMP_SHA256=a3c2b80201b89e68616f4ad30bc66aee4927c3ce50e33929ca819d5c43538898
+          for url in https://gmplib.org/download/gmp https://ftpmirror.gnu.org/gnu/gmp https://ftp.gnu.org/gnu/gmp; do
+            curl -sSfL --retry 3 --connect-timeout 20 -o "$RUNNER_TEMP/$GMP.tar.xz" "$url/$GMP.tar.xz" && break
+          done
+          echo "$GMP_SHA256  $RUNNER_TEMP/$GMP.tar.xz" | shasum -a 256 -c
+          tar xJf "$RUNNER_TEMP/$GMP.tar.xz" -C "$RUNNER_TEMP"
           (cd "$RUNNER_TEMP/$GMP" && ./configure --prefix="$HOME/gmp" --disable-shared --enable-static --with-pic >/dev/null && make -j$(nproc) >/dev/null && make install >/dev/null)
           export PKG_CONFIG_PATH="$HOME/gmp/lib/pkgconfig"
           echo "PKG_CONFIG_PATH=$PKG_CONFIG_PATH" >> $GITHUB_ENV
