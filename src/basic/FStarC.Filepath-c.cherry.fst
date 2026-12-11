@@ -18,7 +18,10 @@ module FStarC.Filepath
 (* The Cherry implementation.  The OCaml one uses Batteries' BatPathGen for
    paths, whose behaviour this follows: a path is absolute if it is empty or
    starts with '/', empty components are dropped, and normalizing it in a
-   tree removes '.' components and resolves '..' ones lexically. *)
+   tree removes '.' components and resolves '..' ones lexically.  On Windows,
+   as there, '\' separates components too, and a path is also absolute if it
+   starts with a drive ("C:" alone or followed by a separator), which is then
+   its root; the paths built use '/', which Win32 accepts. *)
 
 open FStarC.Effect
 module I = FStarC.SmallInt
@@ -42,6 +45,12 @@ private assume val c_file_exists : string -> bool
 [@@custard_extern "cherry_is_directory"]
 private assume val c_is_directory : string -> bool
 
+(* 1 on Windows, 0 elsewhere (as FStarC.Platform.Base, which this does not
+   depend on, so that tests/custard can extract it on its own). *)
+[@@custard_extern "cherry_os_type"]
+private assume val c_os_type : unit -> FStar.UInt32.t
+private let windows : bool = c_os_type () = 1ul
+
 (* Raises the error the last external recorded, if any. *)
 private let check () : ML unit =
   let e = io_error () in
@@ -58,29 +67,50 @@ let get_file_extension fn =
   last (S.split_on_string fn ".")
 
 private
-let is_absolute_posix (s:string) : bool =
-  s = "" || S.byte_at s I.zero = I.of_char '/'
+let is_sep (c:I.t) : bool =
+  c = I.of_char '/' || (windows && c = I.of_char '\\')
 
-(* The OCaml implementation also accepts Windows' absolute paths on Windows;
-   Cherry's runtime is POSIX only (FStarC.Platform.Base.system is Unix). *)
-let is_path_absolute s = is_absolute_posix s
+private
+let is_ascii_letter (c:I.t) : bool =
+  I.((c >= of_char 'a' && c <= of_char 'z') || (c >= of_char 'A' && c <= of_char 'Z'))
 
-(* The components of a path, without the empty ones. *)
+(* Whether [s] starts with a drive, on Windows. *)
+private
+let has_drive (s:string) : bool =
+  windows &&
+  is_ascii_letter (S.byte_at s I.zero) &&
+  S.byte_at s I.one = I.of_char ':' &&
+  (let c = S.byte_at s (I.of_int 2) in c = I.of_int (-1) || is_sep c)
+
+(* The root of an absolute path ("" for a separator, or a drive), and None
+   for a relative one. *)
+private
+let root (s:string) : option string =
+  if s = "" || is_sep (S.byte_at s I.zero) then Some ""
+  else if has_drive s then Some (S.byte_substring s I.zero (I.of_int 2))
+  else None
+
+let is_path_absolute s = Some? (root s)
+
+(* The components of a path after its root, without the empty ones. *)
 private
 let components (s:string) : list string =
-  List.Tot.filter (fun c -> c <> "") (S.split_on_string s "/")
+  let s = if has_drive s then S.byte_substring s (I.of_int 2) (S.byte_length s) else s in
+  let pieces = if windows then S.split ['/'; '\\'] s else S.split_on_string s "/" in
+  List.Tot.filter (fun c -> c <> "") pieces
 
 private
-let path_to_string (absolute:bool) (cs:list string) : string =
-  if absolute then "/" ^ S.concat "/" cs
-  else if Nil? cs then "."
-  else S.concat "/" cs
+let path_to_string (root:option string) (cs:list string) : string =
+  match root with
+  | Some r -> r ^ "/" ^ S.concat "/" cs
+  | None -> if Nil? cs then "." else S.concat "/" cs
 
 (* An absolute [q] is the result on its own (where OCaml raises
    Invalid_argument). *)
 let join_paths p q =
-  if is_absolute_posix q then path_to_string true (components q)
-  else path_to_string (is_absolute_posix p) (List.Tot.append (components p) (components q))
+  match root q with
+  | Some _ -> path_to_string (root q) (components q)
+  | None -> path_to_string (root p) (List.Tot.append (components p) (components q))
 
 let basename s = c_basename s
 
@@ -123,8 +153,8 @@ let rec normalize (absolute:bool) (rev_out cs:list string) : Tot (list string) (
   | c :: cs -> normalize absolute (c :: rev_out) cs
 
 let canonicalize s =
-  let absolute = is_absolute_posix s in
-  path_to_string absolute (normalize absolute [] (components s))
+  let r = root s in
+  path_to_string r (normalize (Some? r) [] (components s))
 
 (* The cwd never changes during a run of F* (we never call chdir), so we
    cache it: normalize_file_path is called very often on relative paths. *)

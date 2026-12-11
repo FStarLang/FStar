@@ -5,11 +5,9 @@
 # Cherry needs GCC 15 or later, or clang (cherry.h checks).  Clang (with
 # ThinLTO, mk/cherry-exe.mk) gives the fastest compiler, so unless CHERRY_CC
 # is set, the first that compiles cherry.h of $(CC) if it is set, clang,
-# clang-22 down to clang-18, gcc-16, gcc-15 and cc is used.  Without one, and
-# on Windows, the default is CHERRY=0.
-ifeq ($(OS),Windows_NT)
-CHERRY ?= 0
-endif
+# clang-22 down to clang-18, gcc-16, gcc-15 and cc is used.  Without one, the
+# default is CHERRY=0.  On Windows, Cherry needs MinGW-w64 and clang
+# (doc/ref/cherry.md, Windows).
 ifneq ($(CHERRY),0)
 ifeq ($(CHERRY_CC),)
 CHERRY_CC := $(shell for c in $(if $(filter-out default,$(origin CC)),$(CC)) \

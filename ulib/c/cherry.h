@@ -54,6 +54,21 @@ static inline uint32_t cherry_tag(const cherry_obj *o) {
    CHERRY_ALLOW_UNGUARANTEED_TAILCALLS to build with another compiler
    anyway, with every mark empty, or define the four macros to override the
    choice. */
+/* The calling convention of the generated functions that take part in tail
+   calls.  The code generator marks a call only when its arguments fit the
+   registers of the System V x86-64 ABI, where a 16-byte struct is passed in
+   two registers; the Windows x64 ABI passes such a struct by reference to a
+   copy in the caller's frame, which a tail call frees, and has fewer
+   argument registers.  On Windows the generated functions use the System V
+   convention instead (clang, the only compiler accepted there below). */
+#ifndef CHERRY_ABI
+#if defined(_WIN32) && defined(__x86_64__)
+#define CHERRY_ABI __attribute__((sysv_abi))
+#else
+#define CHERRY_ABI
+#endif
+#endif
+
 /* A [void] function's tail call: [return] with an expression is what the
    attribute applies to, and in a [void] function ISO C only allows it as an
    extension, so the pedantic warning is silenced for just this statement. */
@@ -783,7 +798,7 @@ typedef uint8_t custard_unit;
 static inline void cherry_call_thunk(cherry_fn f) {
   uint32_t a = CHERRY_CLOSURE(f)->arity;
   if (a != 0 && a != CHERRY_ARITY_UNITS) abort();
-  (void)((custard_unit (*)(cherry_fn))CHERRY_CLOSURE(f)->fn)(f);
+  (void)((custard_unit (CHERRY_ABI *)(cherry_fn))CHERRY_CLOSURE(f)->fn)(f);
   if (CHERRY_EXN_PENDING()) cherry_exn_uncaught();
 }
 
@@ -875,6 +890,8 @@ cherry_string cherry_readdir(cherry_string path);
 bool cherry_same_file(cherry_string a, cherry_string b);
 bool cherry_isatty(uint64_t h);
 cherry_string cherry_uname(void);
+/* 0 on Unix, 1 on Windows. */
+uint32_t cherry_os_type(void);
 /* Loads a plugin: the error message, or "" on success. */
 cherry_string cherry_dynlink(cherry_string path);
 cherry_string cherry_exec_name(void);

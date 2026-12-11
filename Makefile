@@ -85,6 +85,14 @@ FSTAR3_FULL_EXE           := stage3/dune/_build/default/fstarc-full/fstarc3_full
 INSTALLED_FSTAR3_FULL_EXE := stage3/out/bin/fstar.exe
 TESTS1_EXE                := stage1/dune/_build/default/tests/fstarc1_tests.exe
 
+ifeq ($(OS),Windows_NT)
+ifeq ($(MAKELEVEL),0)
+# Some checked-in symlinks point to directories the build creates
+# (.scripts/windows-dir-symlinks.sh).
+$(shell .scripts/windows-dir-symlinks.sh)
+endif
+endif
+
 # CHERRY=1 (the default): the fstar.exe of stages 2 and 3 is the compiler
 # built with the Cherry backend (doc/ref/cherry.md, "The compiler") rather
 # than OCaml.  The OCaml build still runs: stage 1 is OCaml, and F* installs
