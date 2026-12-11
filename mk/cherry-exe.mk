@@ -22,9 +22,15 @@
 FSTAR_ROOT ?= .
 CHERRY_INC := $(abspath $(FSTAR_ROOT)/ulib/c)
 CHERRY_CC ?= $(CC)
+# Clang reads -flto=auto as full LTO, which code-generates the whole
+# compiler in one thread at link time (well over an hour in CI); ThinLTO
+# parallelizes it, as GCC's -flto=auto does.
+ifeq ($(origin CHERRY_LTO),undefined)
+CHERRY_LTO := $(if $(shell $(CHERRY_CC) --version 2>/dev/null | grep -i clang),-flto=thin,-flto=auto)
+endif
 # The generated code is not warning-clean; the runtime is (tests/custard).
-CHERRY_EXE_CFLAGS ?= -O2 -flto=auto
-CHERRY_EXE_LDFLAGS ?= -O2 -flto=auto
+CHERRY_EXE_CFLAGS ?= -O2 $(CHERRY_LTO)
+CHERRY_EXE_LDFLAGS ?= -O2 $(CHERRY_LTO)
 CHERRY_EXE_GEN_CFLAGS := -std=c11 $(CHERRY_EXE_CFLAGS) -w -I$(CHERRY_INC)
 
 .DELETE_ON_ERROR:
