@@ -1336,16 +1336,14 @@ and base_ty (t:cty) : ML string =
 (* The abstract declarator: a type as a cast or a compound literal spells it. *)
 let ty (t:cty) : ML string = decl_of t ""
 
-(* Cherry: how the C of a call in tail position of the definition being
-   printed starts -- the name of the function it calls, or for a closure the
-   prefix of every apply helper -- when the call can be a guaranteed tail call: a definition,
-   given all its arguments, or a closure through its apply helper, whose C
-   signature passes everything in registers and returns what the caller
-   returns.  [None] for anything else, which stays an ordinary call.  The
-   flag says whether the callee's prototype is the caller's, parameter for
+(* Cherry: whether a call in tail position of the definition being printed
+   can be a guaranteed tail call: a definition, given all its arguments, or a
+   closure through its apply helper, whose C signature passes everything in
+   registers and returns what the caller returns.  [None] for anything else,
+   which stays an ordinary call.  The flag says whether the callee's prototype is the caller's, parameter for
    parameter, which is what clang needs to guarantee the call as well as GCC
    (cherry.md, "Tail calls"). *)
-let musttail_head (hd:expr) (args:list expr) (ret:cty) : ML (option (string & bool)) =
+let musttail_head (hd:expr) (args:list expr) (ret:cty) : ML (option bool) =
   if not !musttail_ok then None else
   let caller_ret = match !cur_ret with Some t -> decl_of t "" | None -> "" in
   let nonunit (ts:list cty) = List.filter (fun t -> not (TUnit? t)) ts in
@@ -1361,7 +1359,7 @@ let musttail_head (hd:expr) (args:list expr) (ret:cty) : ML (option (string & bo
            let ht, k = apply_target hd args in
            let doms, rk = arrow_take k ht in
            let proto = "cherry_fn" :: (nonunit doms |> List.map (fun t -> decl_of t "")) in
-           Some ("cherry_apply_", decl_of rk "" = caller_ret && !cur_params = Some proto)
+           Some (decl_of rk "" = caller_ret && !cur_params = Some proto)
          end else None)
   else
     match hd.e with
@@ -1379,8 +1377,7 @@ let musttail_head (hd:expr) (args:list expr) (ret:cty) : ML (option (string & bo
          if void <> !void_ret then None
          else if not void && decl_of fret "" <> caller_ret then None
          else if musttail_sig_ok tys (if void then None else Some fret)
-         then Some (c_name n ^ "(",
-                    !cur_params = Some (List.map (fun t -> decl_of t "") kept))
+         then Some (!cur_params = Some (List.map (fun t -> decl_of t "") kept))
          else None)
     | _ -> None
 
@@ -2226,15 +2223,6 @@ let rec body_empty (b:c_body) : ML bool =
   | CText s | CComment s -> s = ""
   | CAppend (a, b) -> body_empty a && body_empty b
   | _ -> false
-
-let rec body_text (b:c_body) : ML (option string) =
-  match b with
-  | CText s -> Some s
-  | CAppend (a, b) ->
-    (match body_text a, body_text b with
-     | Some a, Some b -> Some (a ^ b)
-     | _ -> None)
-  | _ -> None
 
 (* Into a buffer: a body is a long chain of appends, and joining it with
    [^] copies the text before each statement once per statement after it. *)
@@ -3174,100 +3162,8 @@ and c_expr_doc (out:ref c_body) (ind:string) (e:expr) : ML c_expression =
        let ht, k = apply_target hd eargs in
        clo_request (ReqApply (ht, k));
        c_postfix (apply_name ht k ^ "(" ^ String.concat ", " (f :: args) ^ ")"))
-  | EApp (hd, args) ->
-    (* Drop the arguments that correspond to dropped parameters.  ANF has made
-       every operand pure, so nothing is lost by not evaluating them. *)
-    (* Section 53.1.  Through a *variable* of function-pointer type there is
-       no name to look up, but there is no need for one: the parameter is
-       dropped exactly when its type is [unit], so the argument is dropped
-       exactly when its type is, and both ends read the same arrow. *)
-    let args =
-      match hd.e with
-      | EQual (n, _) ->
-        (match HashTable.try_find !keeps (string_of_name n) with
-         | Some flags -> filter_by flags args
-         | None -> args)
-      | _ -> args |> List.filter (fun (a:expr) -> not (TUnit? a.ty)) in
-    (* Before printing, because a mismatch here is not something the C
-       compiler will describe in terms the reader can act on: it reports "too
-       few arguments" against a generated prototype. *)
-    (match hd.e with
-     | EQual (n, _) ->
-       (match HashTable.try_find !arities (string_of_name n) with
-        | Some a when a <> List.length args ->
-          let got = string_of_int (List.length args) in
-          let want = string_of_int a in
-          if List.length args < a
-          then reject ("the partial application of " ^ string_of_name n)
-                 ["It is applied to " ^ got ^ " of its " ^ want ^ " arguments.";
-                  "The result is a closure over the arguments it did get, and \
-                   C has no closures.";
-                  "A top-level definition is eta-expanded to full arity \
-                   automatically (section 25), so this is either a local \
-                   partial application -- name it as a top-level function \
-                   taking every argument -- or a definition whose body is too \
-                   costly to re-evaluate at each call (section 25.3)."]
-          else reject_ir ("an over-application of " ^ string_of_name n)
-                 ["It takes " ^ want ^ " arguments and is applied to " ^ got ^ ".";
-                  "Applying a call's result is a separate application node."]
-        | _ -> ())
-     | _ -> ());
-    (* Section 59.5.  An argument is converted to the parameter type as if by
-       assignment, so a literal argument's cast is redundant -- but only
-       where a prototype says what that type is.  For a call this backend
-       generates one, and for a call through a function pointer the pointer's
-       type is the prototype.  **An extern is the exception and keeps its
-       casts**: its declaration is in a header this backend does not write,
-       and it may not be a function at all.  Kuiper's shared-memory
-       primitives are macros, where nothing is converted because nothing is
-       passed -- the token is substituted, and [sizeof] or a concatenation
-       inside the macro would see a different thing. *)
-    let cast_free_args =
-      match hd.e with
-      | EQual (n, _) -> None? (HashTable.try_find !externs (string_of_name n))
-      | _ -> true in
-    (* The head names the function, which is not the same as using it as a
-       value: under Cherry that is a closure. *)
-    let head =
-      match hd.e with
-      | EQual (n, _) ->
-        (match HashTable.try_find !externs (string_of_name n) with
-         | Some t -> t
-         | None -> c_name n)
-      | _ -> postfix_text (c_expr_doc out ind hd) in
-    let call = head ^ "(" ^
-               String.concat ", "
-                 (args |> List.map (fun (a:expr) ->
-                    if cast_free_args then c_rvalue out ind a.ty a
-                    else c_expr out ind a)) ^ ")" in
-    (* Section 57.1.  An extern returning a pointer is cast to its declared
-       type at the call site.  In C the cast is a no-op -- a [void *] converts
-       to any object pointer implicitly, which is why this was invisible --
-       but **CUDA is C++**, where that conversion is a hard error, and
-       Kuiper's shared-memory primitive is exactly the shape: a macro
-       expanding to a [void] pointer, assigned to a [uint8_t] pointer.
-       Custard cannot know a macro's own C type and has to trust the
-       declaration -- but it *knows* the declared type, so it can spell it,
-       and karamel already does.  The generated header emits
-       [extern "C"] guards, so a C++ consumer is an intended use.
-
-       Only a pointer result and only an extern: a cast on an ordinary call
-       is noise, and Custard's own definitions are already spelled with the
-       type the call site expects.  Both pointer spellings -- [TBuf] and
-       [TRef], which print alike -- since covering one and not the other is
-       the mistake these rounds keep turning up. *)
-    let call =
-      match hd.e with
-      | EQual (n, _) when Some? (HashTable.try_find !externs (string_of_name n))
-                          && None? (HashTable.try_find !void_fns (string_of_name n)) ->
-        (* Group the expansion, not the head: function-like macros must still
-           be invoked, and a pointer cast must cover their whole result. *)
-        if is_foreign_token e.ty then c_opaque call else
-        let call = "(" ^ call ^ ")" in
-        if TBuf? e.ty || TRef? e.ty
-        then c_unary ("(" ^ ty e.ty ^ ")" ^ call)
-        else c_postfix call
-      | _ -> c_postfix call in
+  | EApp (hd, _) ->
+    let call = app_call out ind e in
     (* A [void] call is a statement, not an operand.  It runs here and stands
        for the unit value, which is what the caller was going to do with it. *)
     (match hd.e with
@@ -3534,6 +3430,107 @@ and c_expr_doc (out:ref c_body) (ind:string) (e:expr) : ML c_expression =
     reject "an exception"
       ["C has no exceptions."]
   | _ -> reject "this term" []
+
+(* The C of an ordinary call, as an expression.  A [void] one too: whether
+   it then stands alone as a statement is the caller's business. *)
+and app_call (out:ref c_body) (ind:string) (e:expr) : ML c_expression =
+  match e.e with
+  | EApp (hd, args) ->
+    (* Drop the arguments that correspond to dropped parameters.  ANF has made
+       every operand pure, so nothing is lost by not evaluating them. *)
+    (* Section 53.1.  Through a *variable* of function-pointer type there is
+       no name to look up, but there is no need for one: the parameter is
+       dropped exactly when its type is [unit], so the argument is dropped
+       exactly when its type is, and both ends read the same arrow. *)
+    let args =
+      match hd.e with
+      | EQual (n, _) ->
+        (match HashTable.try_find !keeps (string_of_name n) with
+         | Some flags -> filter_by flags args
+         | None -> args)
+      | _ -> args |> List.filter (fun (a:expr) -> not (TUnit? a.ty)) in
+    (* Before printing, because a mismatch here is not something the C
+       compiler will describe in terms the reader can act on: it reports "too
+       few arguments" against a generated prototype. *)
+    (match hd.e with
+     | EQual (n, _) ->
+       (match HashTable.try_find !arities (string_of_name n) with
+        | Some a when a <> List.length args ->
+          let got = string_of_int (List.length args) in
+          let want = string_of_int a in
+          if List.length args < a
+          then reject ("the partial application of " ^ string_of_name n)
+                 ["It is applied to " ^ got ^ " of its " ^ want ^ " arguments.";
+                  "The result is a closure over the arguments it did get, and \
+                   C has no closures.";
+                  "A top-level definition is eta-expanded to full arity \
+                   automatically (section 25), so this is either a local \
+                   partial application -- name it as a top-level function \
+                   taking every argument -- or a definition whose body is too \
+                   costly to re-evaluate at each call (section 25.3)."]
+          else reject_ir ("an over-application of " ^ string_of_name n)
+                 ["It takes " ^ want ^ " arguments and is applied to " ^ got ^ ".";
+                  "Applying a call's result is a separate application node."]
+        | _ -> ())
+     | _ -> ());
+    (* Section 59.5.  An argument is converted to the parameter type as if by
+       assignment, so a literal argument's cast is redundant -- but only
+       where a prototype says what that type is.  For a call this backend
+       generates one, and for a call through a function pointer the pointer's
+       type is the prototype.  **An extern is the exception and keeps its
+       casts**: its declaration is in a header this backend does not write,
+       and it may not be a function at all.  Kuiper's shared-memory
+       primitives are macros, where nothing is converted because nothing is
+       passed -- the token is substituted, and [sizeof] or a concatenation
+       inside the macro would see a different thing. *)
+    let cast_free_args =
+      match hd.e with
+      | EQual (n, _) -> None? (HashTable.try_find !externs (string_of_name n))
+      | _ -> true in
+    (* The head names the function, which is not the same as using it as a
+       value: under Cherry that is a closure. *)
+    let head =
+      match hd.e with
+      | EQual (n, _) ->
+        (match HashTable.try_find !externs (string_of_name n) with
+         | Some t -> t
+         | None -> c_name n)
+      | _ -> postfix_text (c_expr_doc out ind hd) in
+    let call = head ^ "(" ^
+               String.concat ", "
+                 (args |> List.map (fun (a:expr) ->
+                    if cast_free_args then c_rvalue out ind a.ty a
+                    else c_expr out ind a)) ^ ")" in
+    (* Section 57.1.  An extern returning a pointer is cast to its declared
+       type at the call site.  In C the cast is a no-op -- a [void *] converts
+       to any object pointer implicitly, which is why this was invisible --
+       but **CUDA is C++**, where that conversion is a hard error, and
+       Kuiper's shared-memory primitive is exactly the shape: a macro
+       expanding to a [void] pointer, assigned to a [uint8_t] pointer.
+       Custard cannot know a macro's own C type and has to trust the
+       declaration -- but it *knows* the declared type, so it can spell it,
+       and karamel already does.  The generated header emits
+       [extern "C"] guards, so a C++ consumer is an intended use.
+
+       Only a pointer result and only an extern: a cast on an ordinary call
+       is noise, and Custard's own definitions are already spelled with the
+       type the call site expects.  Both pointer spellings -- [TBuf] and
+       [TRef], which print alike -- since covering one and not the other is
+       the mistake these rounds keep turning up. *)
+    let call =
+      match hd.e with
+      | EQual (n, _) when Some? (HashTable.try_find !externs (string_of_name n))
+                          && None? (HashTable.try_find !void_fns (string_of_name n)) ->
+        (* Group the expansion, not the head: function-like macros must still
+           be invoked, and a pointer cast must cover their whole result. *)
+        if is_foreign_token e.ty then c_opaque call else
+        let call = "(" ^ call ^ ")" in
+        if TBuf? e.ty || TRef? e.ty
+        then c_unary ("(" ^ ty e.ty ^ ")" ^ call)
+        else c_postfix call
+      | _ -> c_postfix call in
+    call
+  | _ -> failwith "app_call: not an application"
 
 (* Statement-shaped, and needed as a value: give it a name.  This is what makes
    [let x = if ... ] and an allocation work in an operand position; ANF has
@@ -4162,25 +4159,18 @@ and emit (ind:string) (d:dest) (e:expr) : ML c_body =
     ind ^ "return " ^ trmc_result ^ ";\n")
 
   | EApp (hd, args) when D_Return? d && Some? (musttail_head hd args e.ty) ->
-    let head, exact = Some?.v (musttail_head hd args e.ty) in
+    let exact = Some?.v (musttail_head hd args e.ty) in
     let sfx = if exact then "" else "_ANYSIG" in
     let out = mk_ref empty_body in
-    let s = c_rvalue out ind e.ty e in
+    (* [musttail_head] only answers for a call to a definition or to an apply
+       helper, which print as the call itself: nothing wraps it. *)
     if !void_ret then begin
-      (* The [void] call has gone into [out] as the last statement. *)
-      let o = render_body !out in
-      let call_start = ind ^ head in
-      let lines = String.split ['\n'] o in
-      match List.rev lines with
-      | "" :: last :: rest when starts_with last call_start ->
-        let call = String.substring last (String.length ind)
-                     (String.length last - String.length ind - 1) in
-        CText (String.concat "\n" (List.rev rest) ^ (if Nil? rest then "" else "\n") ^
-        ind ^ "CHERRY_TAILCALL_VOID" ^ sfx ^ "(" ^ call ^ ");\n")
-      | _ -> !out ++ finish ind d s
+      let call = (app_call out ind e).c_text in
+      !out ++ CText (ind ^ "CHERRY_TAILCALL_VOID" ^ sfx ^ "(" ^ call ^ ");\n")
+    end else begin
+      let s = c_rvalue out ind e.ty e in
+      !out ++ CText (ind ^ "CHERRY_MUSTTAIL" ^ sfx ^ " return " ^ s ^ ";\n")
     end
-    else if starts_with s head then !out ++ CText (ind ^ "CHERRY_MUSTTAIL" ^ sfx ^ " return " ^ s ^ ";\n")
-    else !out ++ finish ind d s
 
   | _ ->
     let out = mk_ref empty_body in
@@ -4461,10 +4451,6 @@ and pat_tests (path:c_expression) (t:cty) (p:pat)
    on one printed line.  Always brace conditional arms, including match arms. *)
 and brace (ind:string) (body:c_body) : ML c_body =
   if body_empty body then CText " { }\n" else CBlock (" {\n", body, ind ^ "}\n")
-
-and starts_with (s:string) (pre:string) : ML bool =
-  String.length s >= String.length pre &&
-  String.substring s 0 (String.length pre) = pre
 
 and guard_rejected (#a:Type) () : ML a =
   reject "a pattern guard"
