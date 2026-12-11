@@ -19,10 +19,22 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os:
-          - macos-26
-          - macos-26-intel
-    runs-on: ${{ matrix.os }}
+        include:
+          - arch: arm64
+            shell: bash -e {0}
+          # The x86_64 package is built on an arm64 runner too, under
+          # Rosetta (the Intel runners are unreliable).  Everything in the
+          # job runs as x86_64: a process translated by Rosetta prefers the
+          # x86_64 code of the universal binaries it starts (shell, clang,
+          # make, ...), and uname -m says x86_64, so every compiler (OCaml's,
+          # GMP's, Cherry's) targets it.  An arm64-only program anywhere in
+          # between would undo that; hence no Homebrew in that job.
+          - arch: x86_64
+            shell: arch -x86_64 /bin/bash -e {0}
+    runs-on: macos-26
+    defaults:
+      run:
+        shell: ${{ matrix.shell }}
 
     steps:
       - uses: actions/checkout@master
@@ -31,6 +43,7 @@ jobs:
           submodules: true
 
       - uses: ocaml/setup-ocaml@v3
+        if: matrix.arch == 'arm64'
         with:
           # Without zstd: the runner's (Homebrew's) would otherwise be linked
           # into krml, through compiler-libs' Compression module.
@@ -39,9 +52,76 @@ jobs:
           cache-prefix: v3-macos${{ env.MACOSX_DEPLOYMENT_TARGET }}
 
       - name: Prepare
+        if: matrix.arch == 'arm64'
         run: |
           brew install opam bash gnu-getopt coreutils gnu-sed make
           echo "PATH=$HOME/bin:$PATH" >> $GITHUB_ENV
+
+      - name: Install Rosetta
+        if: matrix.arch == 'x86_64'
+        shell: bash -e {0}
+        run: |
+          sudo softwareupdate --install-rosetta --agree-to-license
+          test "$(arch -x86_64 /usr/bin/uname -m)" = x86_64
+
+      # Only x86_64 or universal programs on the PATH: ours, and macOS's.
+      - name: Set up x86_64 environment
+        if: matrix.arch == 'x86_64'
+        run: |
+          test "$(uname -m)" = x86_64
+          # pkg-config (Homebrew's, arm64) only answers queries.
+          mkdir -p ~/x86-pkg-config
+          ln -s "$(command -v pkg-config)" ~/x86-pkg-config/pkg-config
+          echo "PATH=$HOME/x86/bin:$HOME/x86-pkg-config:/usr/bin:/bin:/usr/sbin:/sbin" >> $GITHUB_ENV
+          echo "OPAMYES=1" >> $GITHUB_ENV
+          echo "OPAMCONFIRMLEVEL=unsafe-yes" >> $GITHUB_ENV
+
+      # x86_64 builds of GNU make and opam, the only tools needed beyond
+      # macOS's own (universal) ones.
+      - name: Cache x86_64 tools
+        if: matrix.arch == 'x86_64'
+        id: cache-x86-tools
+        uses: actions/cache@v5
+        with:
+          path: ~/x86
+          key: x86-tools-make-4.4.1-opam-2.6.1-macos${{ env.MACOSX_DEPLOYMENT_TARGET }}-v1
+
+      - name: Build x86_64 tools
+        if: matrix.arch == 'x86_64' && steps.cache-x86-tools.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p ~/x86/bin
+          OPAM_SHA256=c5bb19c813ae9a4317b5ff2845ba52a51c96648c08faa0ecc14900fb61b198c7
+          curl -sSfL --retry 3 -o ~/x86/bin/opam https://github.com/ocaml/opam/releases/download/2.6.1/opam-2.6.1-x86_64-macos
+          echo "$OPAM_SHA256  $HOME/x86/bin/opam" | shasum -a 256 -c
+          chmod +x ~/x86/bin/opam
+          MAKE=make-4.4.1
+          MAKE_SHA256=dd16fb1d67bfab79a72f5e8390735c49e3e8e70b4945a15ab1f81ddb78658fb3
+          for url in https://ftpmirror.gnu.org/gnu/make https://ftp.gnu.org/gnu/make; do
+            curl -sSfL --retry 2 --connect-timeout 15 -o "$RUNNER_TEMP/$MAKE.tar.gz" "$url/$MAKE.tar.gz" &&
+              echo "$MAKE_SHA256  $RUNNER_TEMP/$MAKE.tar.gz" | shasum -a 256 -c && break
+            rm -f "$RUNNER_TEMP/$MAKE.tar.gz"
+          done
+          tar xzf "$RUNNER_TEMP/$MAKE.tar.gz" -C "$RUNNER_TEMP"
+          (cd "$RUNNER_TEMP/$MAKE" && ./configure --prefix="$HOME/x86" --disable-nls >/dev/null && make -j$(sysctl -n hw.ncpu) >/dev/null && make install >/dev/null)
+          ln -s make ~/x86/bin/gmake
+
+      - name: Cache x86_64 opam switch
+        if: matrix.arch == 'x86_64'
+        id: cache-x86-opam
+        uses: actions/cache@v5
+        with:
+          path: ~/.opam
+          key: x86-opam-2.6.1-ocaml-5.3.0-nozstd-macos${{ env.MACOSX_DEPLOYMENT_TARGET }}-${{ hashFiles('fstar.opam') }}-v1
+
+      - name: Create x86_64 opam switch
+        if: matrix.arch == 'x86_64' && steps.cache-x86-opam.outputs.cache-hit != 'true'
+        run: |
+          test "$(uname -m)" = x86_64
+          opam init --bare --disable-sandboxing --no-setup
+          opam option --global depext=false
+          # Without zstd, as for arm64 above.
+          opam switch create default --packages=ocaml-variants.5.3.0+options,ocaml-option-no-compression
+          test "$(lipo -archs "$(opam var bin)/ocamlopt.opt")" = x86_64
 
       # krml links GMP (through Zarith).  Homebrew's is a shared library
       # built for the runner's macOS; build a static one for the target,
@@ -52,7 +132,7 @@ jobs:
         uses: actions/cache@v5
         with:
           path: ~/gmp
-          key: gmp-6.3.0-${{ runner.os }}-${{ runner.arch }}-macos${{ env.MACOSX_DEPLOYMENT_TARGET }}-v1
+          key: gmp-6.3.0-${{ runner.os }}-${{ matrix.arch }}-macos${{ env.MACOSX_DEPLOYMENT_TARGET }}-v2
 
       - name: Build GMP
         if: steps.cache-gmp.outputs.cache-hit != 'true'
@@ -72,7 +152,10 @@ jobs:
           done
           test -f "$RUNNER_TEMP/$GMP.tar.xz"
           tar xJf "$RUNNER_TEMP/$GMP.tar.xz" -C "$RUNNER_TEMP"
-          (cd "$RUNNER_TEMP/$GMP" && ./configure --prefix="$HOME/gmp" --disable-shared --enable-static --with-pic >/dev/null && make -j$(nproc) >/dev/null && make install >/dev/null)
+          # GMP otherwise tunes for the build machine's CPU; a fat x86_64
+          # library picks its code for the CPU it runs on.
+          FAT=$([ "$(uname -m)" = x86_64 ] && echo --enable-fat || true)
+          (cd "$RUNNER_TEMP/$GMP" && ./configure --prefix="$HOME/gmp" --disable-shared --enable-static --with-pic $FAT >/dev/null && make -j$(sysctl -n hw.ncpu) >/dev/null && make install >/dev/null)
 
       - name: Install dependencies
         run: |
@@ -104,19 +187,19 @@ jobs:
           KERNEL=$(uname -s)
           ARCH=$(uname -m)
           export FSTAR_TAG=-$KERNEL-$ARCH
-          gmake -skj$(nproc) package ADMIT=1
+          gmake -skj$(sysctl -n hw.ncpu) package ADMIT=1
 
       - name: Check macOS compatibility
         run: |
           mkdir pkgcheck
           tar xzf fstar-Darwin-$(uname -m).tar.gz -C pkgcheck
-          .scripts/check_macos_package.sh pkgcheck
+          MACOS_ARCH=${{ matrix.arch }} .scripts/check_macos_package.sh pkgcheck
           rm -rf pkgcheck
 
       - uses: actions/upload-artifact@v7
         with:
           path: fstar-*
-          name: package-mac-${{ matrix.os }}
+          name: package-mac-${{ matrix.arch }}
 
   smoke_test:
     needs: build
