@@ -9,7 +9,7 @@ full_install=false
 
 kernel="$(uname -s)"
 case "$kernel" in
-  CYGWIN*) kernel=Windows ;;
+  CYGWIN*|MINGW*|MSYS*) kernel=Windows ;;
 esac
 
 arch="$(uname -m)"

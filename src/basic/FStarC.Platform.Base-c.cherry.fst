@@ -15,14 +15,21 @@
 *)
 module FStarC.Platform.Base
 
-(* The Cherry implementation.  The C runtime is POSIX only. *)
+(* The Cherry implementation.  The C runtime is POSIX's, or Win32's
+   (MinGW-w64, doc/ref/cherry.md, Windows). *)
 
 open FStarC.Effect
+module U32 = FStar.UInt32
 
-let system = Unix
+(* In ulib/c/cherry.c: 1 on Windows, 0 elsewhere. *)
+[@@custard_extern "cherry_os_type"]
+private assume val c_os_type : unit -> U32.t
+
+let system = if c_os_type () = 1ul then Win32 else Unix
 
 (* In ulib/c/cherry.c: uname(2)'s sysname, which is what the uname command
-   prints, or "Unix" (OCaml's Sys.os_type) if it fails. *)
+   prints, or "Unix" (OCaml's Sys.os_type) if it fails; "Windows" on
+   Windows. *)
 [@@custard_extern "cherry_uname"]
 private assume val c_uname : unit -> ML string
 

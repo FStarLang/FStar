@@ -6,18 +6,20 @@
 
    mimalloc is release-built, whether or not NDEBUG is set, unless the build
    defines MI_DEBUG.  Under AddressSanitizer, which brings its own allocator,
-   this file is empty. */
+   this file is empty.  So it is on Windows: the C runtime is a DLL there,
+   whose own allocations (strdup, stdio's buffers, ...) a statically
+   overridden free would get, so the system allocator stays. */
 
 #if defined(__has_feature)
 #if __has_feature(address_sanitizer)
-#define CHERRY_MIMALLOC_ASAN
+#define CHERRY_MIMALLOC_OFF
 #endif
 #endif
-#if defined(__SANITIZE_ADDRESS__)
-#define CHERRY_MIMALLOC_ASAN
+#if defined(__SANITIZE_ADDRESS__) || defined(_WIN32)
+#define CHERRY_MIMALLOC_OFF
 #endif
 
-#ifndef CHERRY_MIMALLOC_ASAN
+#ifndef CHERRY_MIMALLOC_OFF
 #if !defined(MI_DEBUG) && !defined(MI_BUILD_RELEASE)
 #define MI_BUILD_RELEASE
 #endif

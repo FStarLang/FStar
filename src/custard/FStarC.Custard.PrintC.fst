@@ -200,6 +200,11 @@ let c_keywords = [
   "sizeof"; "static"; "struct"; "switch"; "typedef"; "union"; "unsigned";
   "void"; "volatile"; "while"; "_Bool"; "_Complex"; "_Imaginary"; "bool";
   "true"; "false"; "NULL"; "main";
+  (* Lower-case macros from the C library headers cherry.h includes.  On
+     MinGW <stdlib.h> defines [errno] as [( *_errno())], so a local called
+     [errno] does not compile there. *)
+  "errno"; "environ"; "alloca"; "offsetof"; "onexit_t"; "sys_errlist";
+  "sys_nerr"; "wcswcs"; "stdin"; "stdout"; "stderr"; "assert";
 ]
 
 (* Appends [ys] to an accumulator kept in reverse, which is read with
@@ -5023,6 +5028,11 @@ let kept_binders (l:dlet) : ML (list binder) =
   | Some flags -> filter_by flags l.dl_binders
   | None -> l.dl_binders
 
+(* Cherry: the calling convention of every generated function that can be
+   the target of a guaranteed tail call (cherry.h, [CHERRY_ABI]). *)
+let cherry_abi () : ML string =
+  if Options.custard_cherry () then "CHERRY_ABI " else ""
+
 (* The C signature of a definition, without the trailing [;] or body. *)
 let signature (l:dlet) : ML string =
   let args =
@@ -5030,7 +5040,7 @@ let signature (l:dlet) : ML string =
     | [] -> "void"
     | bs -> String.concat ", " (bs |> List.map (fun b -> decl_of b.b_ty (lookup_var b.b_name))) in
   let hd = c_name l.dl_name ^ "(" ^ args ^ ")" in
-  if TUnit? l.dl_ret then "void " ^ hd else decl_of l.dl_ret hd
+  cherry_abi () ^ (if TUnit? l.dl_ret then "void " ^ hd else decl_of l.dl_ret hd)
 
 (* A definition with no parameters is a C *variable*, not a function of no
    arguments, and C requires the initializer of one with static storage
@@ -5414,7 +5424,7 @@ let tail_group_decl (g:tail_group) : ML string =
             "static CHERRY_THREAD_LOCAL union {\n" ^ String.concat "" fields ^
             "} " ^ g.tg_args ^ ";\n" in
   let hd = g.tg_fn ^ "(int custard_entry)" in
-  buf ^ "static " ^ (if !void_ret then "void " ^ hd else decl_of l0.dl_ret hd) ^ " {\n" ^
+  buf ^ "static " ^ cherry_abi () ^ (if !void_ret then "void " ^ hd else decl_of l0.dl_ret hd) ^ " {\n" ^
   String.concat "" decls ^
   "  switch (custard_entry) {\n" ^ String.concat "" cases ^ "  }\n" ^
   String.concat "" bodies ^ "}\n"
@@ -6772,7 +6782,7 @@ let cherry_closure_helpers () : ML (list string & list string) =
     nonunit xs |> List.map fst in
   (* The type of a closure's entry point taking [ts], as a cast. *)
   let code_ty (ret:cty) (ts:list cty) : ML string =
-    "(" ^ decl_of ret ("(*)(cherry_fn" ^
+    "(" ^ decl_of ret ("(CHERRY_ABI *)(cherry_fn" ^
       String.concat "" (ts |> List.filter (fun t -> not (TUnit? t))
                            |> List.map (fun t -> ", " ^ decl_of t "")) ^ ")") ^ ")" in
   let on (op:string) (sel:string) (xs:list (string & cty)) : ML string =
@@ -6834,7 +6844,7 @@ let cherry_closure_helpers () : ML (list string & list string) =
     protos := rev_push !protos [
       "#define " ^ ctor ^ "_static(v, ...) static struct " ^ s ^ " v = { { { 0, CHERRY_TAG_CLOSURE }, (cherry_code)" ^
       entry ^ ", " ^ drop ^ ", " ^ mark ^ ", " ^ arity ^ " }, __VA_ARGS__ }\n"];
-    fn ("static inline CHERRY_UNUSED " ^ decl_of ret (entry ^ "(cherry_fn self" ^ params eparams ^ ")"))
+    fn ("static inline CHERRY_UNUSED CHERRY_ABI " ^ decl_of ret (entry ^ "(cherry_fn self" ^ params eparams ^ ")"))
        ("  struct " ^ s ^ " *env = (struct " ^ s ^ " *)self;\n  (void)env;\n" ^ body);
     protos := rev_push !protos [
       (match fields with
@@ -6885,7 +6895,7 @@ let cherry_closure_helpers () : ML (list string & list string) =
         else if void then "  " ^ call ^ ";\n" ^ on "dec" "" borrowed_ps ^ "  return " ^ unit_value ^ ";\n"
         else "  " ^ decl_of ret "r" ^ " = " ^ call ^ ";\n" ^ on "dec" "" borrowed_ps ^ "  return r;\n" in
       if k = 0 then begin
-        fn ("static inline CHERRY_UNUSED " ^ decl_of ret (entry ^ "(cherry_fn self" ^ params eparams ^ ")"))
+        fn ("static inline CHERRY_UNUSED CHERRY_ABI " ^ decl_of ret (entry ^ "(cherry_fn self" ^ params eparams ^ ")"))
            ("  (void)self;\n" ^ ret_of call ret void);
         protos := rev_push !protos ["CHERRY_STATIC_CLOSURE(" ^ static_clo_name n ^ ", " ^ entry ^
                              ", " ^ arity ^ ");\n"]
@@ -6941,7 +6951,7 @@ let cherry_closure_helpers () : ML (list string & list string) =
           "    case " ^ string_of_int m ^ ": cherry_inc(f); return " ^ papc_name t k m ^ "(" ^
           String.concat ", " ("f" :: names given) ^ ");\n"
         end) in
-      fn ("static inline CHERRY_UNUSED " ^ decl_of rk (apply_name t k ^ "(cherry_fn f" ^ params args ^ ")"))
+      fn ("static inline CHERRY_UNUSED CHERRY_ABI " ^ decl_of rk (apply_name t k ^ "(cherry_fn f" ^ params args ^ ")"))
          ("  switch (CHERRY_CLOSURE(f)->arity) {\n" ^
           (if kn > 0 then "    case CHERRY_ARITY_UNITS:\n" else "") ^
           String.concat "" under ^ exact ^ units ^ String.concat "" over ^

@@ -27,7 +27,9 @@ open FStarC.Effect
 [@@custard_extern "cherry_dynlink"]
 private assume val c_dynlink : string -> ML string
 
-let plugin_extension = ".so"
+(* On Windows the compiler cannot export its unit to a DLL (mk/cherry-exe.mk),
+   so a plugin there fails to load. *)
+let plugin_extension = if FStarC.Platform.windows then ".dll" else ".so"
 
 let plugin_codegen = "Cherry"
 

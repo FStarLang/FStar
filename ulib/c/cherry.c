@@ -16,22 +16,41 @@
 #include <stdio.h>
 #include <time.h>
 #include <dirent.h>
-#include <dlfcn.h>
 #include <errno.h>
 #include <fcntl.h>
 #include <limits.h>
+#include <signal.h>
+#include <sys/stat.h>
+#include <unistd.h>
+#ifdef _WIN32
+/* Windows (MinGW-w64): the Win32 API stands in for what POSIX provides
+   below (cherry.md, "Windows"). */
+#ifndef WIN32_LEAN_AND_MEAN
+#define WIN32_LEAN_AND_MEAN
+#endif
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <windows.h>
+#include <direct.h>
+#include <io.h>
+#include <process.h>
+#include <sys/utime.h>
+#else
+#include <dlfcn.h>
 #include <poll.h>
 #include <pthread.h>
-#include <signal.h>
 #include <spawn.h>
 #include <sys/mman.h>
 #include <sys/resource.h>
-#include <sys/stat.h>
 #include <sys/utsname.h>
 #include <sys/wait.h>
-#include <unistd.h>
+#endif
 #if defined(__APPLE__)
 #include <mach-o/dyld.h>
+#endif
+#ifndef O_BINARY
+#define O_BINARY 0
 #endif
 
 /* ------------------------------------------------------------------------
@@ -976,6 +995,14 @@ CHERRY_WEAK cherry_option_int FStar_Parse_int_of_string(cherry_string s) {
    Clock (FStarC.Timing). */
 
 uint64_t cherry_now_ns(void) {
+#ifdef _WIN32
+  static LARGE_INTEGER freq;
+  LARGE_INTEGER c;
+  if (freq.QuadPart == 0) QueryPerformanceFrequency(&freq);
+  QueryPerformanceCounter(&c);
+  return (uint64_t)(c.QuadPart / freq.QuadPart) * 1000000000u +
+         (uint64_t)(c.QuadPart % freq.QuadPart) * 1000000000u / (uint64_t)freq.QuadPart;
+#else
   struct timespec ts;
 #ifdef CLOCK_MONOTONIC
   clock_gettime(CLOCK_MONOTONIC, &ts);
@@ -983,6 +1010,7 @@ uint64_t cherry_now_ns(void) {
   timespec_get(&ts, TIME_UTC);
 #endif
   return (uint64_t)ts.tv_sec * 1000000000u + (uint64_t)ts.tv_nsec;
+#endif
 }
 
 uint64_t cherry_wall_ns(void) {
@@ -1006,7 +1034,24 @@ uint64_t cherry_file_mtime_ns(cherry_string path) {
 static int cherry_argc_;
 static char **cherry_argv_;
 
-void cherry_set_args(int argc, char **argv) { cherry_argc_ = argc; cherry_argv_ = argv; }
+#ifdef _WIN32
+/* The CRT reports a bad descriptor by terminating the process unless a
+   handler says otherwise; this one lets the call fail with EBADF, as POSIX
+   does ([cherry_chan_close_fd] closes a stream's descriptor before the
+   stream). */
+static void cherry_invalid_parameter(const wchar_t *e, const wchar_t *f,
+                                     const wchar_t *file, unsigned line, uintptr_t r) {
+  (void)e; (void)f; (void)file; (void)line; (void)r;
+}
+#endif
+
+void cherry_set_args(int argc, char **argv) {
+  cherry_argc_ = argc;
+  cherry_argv_ = argv;
+#ifdef _WIN32
+  _set_invalid_parameter_handler(cherry_invalid_parameter);
+#endif
+}
 
 /* With --custard_cherry_stack_mb, the program runs on a thread of its own
    with a stack of [mb] MiB: OCaml 5 lets the main fiber's stack grow to
@@ -1019,7 +1064,65 @@ void cherry_set_args(int argc, char **argv) { cherry_argc_ = argc; cherry_argv_ 
    The stack is mapped here, below it a guard region with no access, and a
    SIGSEGV handler running on an alternate stack reports a fault in the guard
    as a stack overflow, and exits with status 2, as OCaml does on an uncaught
-   Stack_overflow.  Any other fault is left to the default action. */
+   Stack_overflow.  Any other fault is left to the default action.
+
+   On Windows the thread's stack is reserved by CreateThread, which puts the
+   guard page below it, and a vectored exception handler reports the
+   overflow, on what SetThreadStackGuarantee keeps free for it. */
+#ifdef _WIN32
+typedef struct { int (*body)(void); int r; } cherry_main_job;
+
+static char cherry_overflow_msg[160];
+static DWORD cherry_overflow_len;
+
+static LONG WINAPI cherry_overflow_handler(EXCEPTION_POINTERS *e) {
+  if (e->ExceptionRecord->ExceptionCode == EXCEPTION_STACK_OVERFLOW) {
+    DWORD w;
+    WriteFile(GetStdHandle(STD_ERROR_HANDLE), cherry_overflow_msg, cherry_overflow_len, &w, NULL);
+    TerminateProcess(GetCurrentProcess(), 2);
+  }
+  return EXCEPTION_CONTINUE_SEARCH;
+}
+
+static DWORD WINAPI cherry_main_run(LPVOID arg) {
+  cherry_main_job *m = (cherry_main_job *)arg;
+  ULONG guarantee = 64 << 10;
+  SetThreadStackGuarantee(&guarantee);
+  m->r = m->body();
+  free(jobs);
+  jobs = NULL;
+  cap = 0;
+  return 0;
+}
+
+int cherry_run_main(int argc, char **argv, int (*body)(void), size_t mb) {
+  cherry_set_args(argc, argv);
+  const char *e = getenv("CHERRY_STACK_MB");
+  if (e != NULL && *e != '\0') mb = (size_t)strtoull(e, NULL, 10);
+  if (mb == 0) return body();
+  cherry_main_job m = { body, 0 };
+  void *h = AddVectoredExceptionHandler(1, cherry_overflow_handler);
+  HANDLE t = NULL;
+  for (; mb > 0; mb /= 2) {
+    int n = snprintf(cherry_overflow_msg, sizeof cherry_overflow_msg,
+                     "Stack overflow: the %zu MiB stack is exhausted "
+                     "(CHERRY_STACK_MB sets its size).\n", mb);
+    cherry_overflow_len = n < 0 ? 0 : (size_t)n < sizeof cherry_overflow_msg
+                                    ? (DWORD)n : (DWORD)sizeof cherry_overflow_msg - 1;
+    t = CreateThread(NULL, mb << 20, cherry_main_run, &m,
+                     STACK_SIZE_PARAM_IS_A_RESERVATION, NULL);
+    if (t != NULL) break;
+  }
+  if (t == NULL) {
+    if (h != NULL) RemoveVectoredExceptionHandler(h);
+    return body();
+  }
+  WaitForSingleObject(t, INFINITE);
+  CloseHandle(t);
+  if (h != NULL) RemoveVectoredExceptionHandler(h);
+  return m.r;
+}
+#else
 typedef struct { int (*body)(void); int r; } cherry_main_job;
 
 #define CHERRY_STACK_GUARD ((size_t)1 << 20)
@@ -1135,6 +1238,7 @@ int cherry_run_main(int argc, char **argv, int (*body)(void), size_t mb) {
   munmap(base, total);
   return m.r;
 }
+#endif
 
 cherry_int cherry_argc(void) { return cherry_int_of_i64(cherry_argc_); }
 
@@ -1176,7 +1280,12 @@ cherry_string cherry_io_error(void) {
    stdout and stderr.  [eof] says whether the last line read hit the end;
    [writing], whether a writer thread ([cherry_chan_output_async]) has yet
    to be joined. */
-typedef struct { FILE *f; bool eof; bool writing; pthread_t writer; } chan;
+#ifdef _WIN32
+typedef HANDLE cherry_thread;
+#else
+typedef pthread_t cherry_thread;
+#endif
+typedef struct { FILE *f; bool eof; bool writing; cherry_thread writer; } chan;
 static chan *chans;
 static size_t nchans, chans_cap;
 
@@ -1281,12 +1390,44 @@ static void *chan_writer_run(void *arg) {
   return (void *)(intptr_t)err;
 }
 
+#ifdef _WIN32
+static DWORD WINAPI chan_writer_thread(LPVOID arg) {
+  return (DWORD)(intptr_t)chan_writer_run(arg);
+}
+
+static bool chan_writer_start(cherry_thread *t, chan_job *j) {
+  *t = CreateThread(NULL, 0, chan_writer_thread, j, 0, NULL);
+  return *t != NULL;
+}
+
+static void *chan_writer_wait(cherry_thread t) {
+  DWORD r = 0;
+  WaitForSingleObject(t, INFINITE);
+  GetExitCodeThread(t, &r);
+  CloseHandle(t);
+  return (void *)(intptr_t)r;
+}
+
+static void chan_writer_detach(cherry_thread t) { CloseHandle(t); }
+#else
+static bool chan_writer_start(cherry_thread *t, chan_job *j) {
+  return pthread_create(t, NULL, chan_writer_run, j) == 0;
+}
+
+static void *chan_writer_wait(cherry_thread t) {
+  void *r;
+  pthread_join(t, &r);
+  return r;
+}
+
+static void chan_writer_detach(cherry_thread t) { pthread_detach(t); }
+#endif
+
 /* Waits for [h]'s writer, if any: false, with [errno] set, if it failed. */
 static bool chan_join(uint64_t h) {
   if (h >= nchans || !chans[h].writing) return true;
-  void *r;
   chans[h].writing = false;
-  pthread_join(chans[h].writer, &r);
+  void *r = chan_writer_wait(chans[h].writer);
   if (r != NULL) { errno = (int)(intptr_t)r; return false; }
   return true;
 }
@@ -1296,7 +1437,7 @@ static bool chan_join(uint64_t h) {
 static void chan_detach(uint64_t h) {
   if (h >= nchans || !chans[h].writing) return;
   chans[h].writing = false;
-  pthread_detach(chans[h].writer);
+  chan_writer_detach(chans[h].writer);
 }
 
 void cherry_chan_output_async(uint64_t h, cherry_string s) {
@@ -1310,7 +1451,7 @@ void cherry_chan_output_async(uint64_t h, cherry_string s) {
   memcpy(j->buf, cherry_str_data(s), n);
   j->fd = dup(fileno(f));
   if (j->fd < 0) { free(j); io_fail("dup"); return; }
-  if (pthread_create(&chans[h].writer, NULL, chan_writer_run, j) == 0) {
+  if (chan_writer_start(&chans[h].writer, j)) {
     chans[h].writing = true;
     return;
   }
@@ -1324,7 +1465,31 @@ void cherry_chan_output_join(uint64_t h) {
   if (!chan_join(h)) io_fail("output");
 }
 
-/* A line without its newline; at the end of input, "" and [eof] set. */
+/* A line without its newline; at the end of input, "" and [eof] set.  On
+   Windows a "\r" before the newline goes too, as OCaml's text-mode
+   channels drop it there. */
+#ifdef _WIN32
+static ssize_t getline(char **line, size_t *cap, FILE *f) {
+  size_t n = 0;
+  int c;
+  _lock_file(f);
+  while ((c = _getc_nolock(f)) != EOF) {
+    if (n + 2 > *cap) {
+      *cap = *cap < 64 ? 128 : 2 * *cap;
+      char *p = (char *)realloc(*line, *cap);
+      if (p == NULL) abort();
+      *line = p;
+    }
+    (*line)[n++] = (char)c;
+    if (c == '\n') break;
+  }
+  _unlock_file(f);
+  if (n == 0) return -1;
+  (*line)[n] = 0;
+  return (ssize_t)n;
+}
+#endif
+
 cherry_string cherry_chan_input_line(uint64_t h) {
   FILE *f = chan_get_or_fail(h);
   if (f == NULL) return str_of_c("");
@@ -1334,6 +1499,9 @@ cherry_string cherry_chan_input_line(uint64_t h) {
   chans[h].eof = n < 0;
   if (n < 0) { free(line); return str_of_c(""); }
   if (n > 0 && line[n - 1] == '\n') n--;
+#ifdef _WIN32
+  if (n > 0 && line[n - 1] == '\r') n--;
+#endif
   cherry_string r = cherry_str_of_bytes(line, (size_t)n);
   free(line);
   return r;
@@ -1368,6 +1536,19 @@ cherry_string cherry_chan_read(uint64_t h, uint64_t max) {
 }
 
 /* What can be read from [h]'s descriptor without blocking, up to [max]. */
+#ifdef _WIN32
+/* How many bytes [fd] has for us now: a pipe says, and anything else is
+   taken as ready, as poll takes a regular file. */
+static size_t fd_ready(int fd, size_t want) {
+  HANDLE hd = (HANDLE)_get_osfhandle(fd);
+  if (hd == INVALID_HANDLE_VALUE) return 0;
+  if (GetFileType(hd) != FILE_TYPE_PIPE) return want;
+  DWORD avail = 0;
+  if (!PeekNamedPipe(hd, NULL, 0, NULL, &avail, NULL)) return 0;
+  return avail < want ? (size_t)avail : want;
+}
+#endif
+
 cherry_string cherry_chan_read_nonblock(uint64_t h, uint64_t max) {
   FILE *f = chan_get(h);
   if (f == NULL) return str_of_c("");
@@ -1376,9 +1557,15 @@ cherry_string cherry_chan_read_nonblock(uint64_t h, uint64_t max) {
   char *buf = (char *)malloc(cap + 1);
   if (buf == NULL) abort();
   while (len < cap) {
+#ifdef _WIN32
+    size_t k = fd_ready(fd, cap - len);
+    if (k == 0) break;
+    int n = read(fd, buf + len, (unsigned)k);
+#else
     struct pollfd p = { fd, POLLIN, 0 };
     if (poll(&p, 1, 0) <= 0 || !(p.revents & (POLLIN | POLLHUP))) break;
     ssize_t n = read(fd, buf + len, cap - len);
+#endif
     if (n <= 0) break;
     len += (size_t)n;
   }
@@ -1388,21 +1575,50 @@ cherry_string cherry_chan_read_nonblock(uint64_t h, uint64_t max) {
 }
 
 bool cherry_poll_stdin(double secs) {
+#ifdef _WIN32
+  HANDLE hd = GetStdHandle(STD_INPUT_HANDLE);
+  DWORD ms = secs <= 0 ? 0 : (DWORD)(secs * 1000.0);
+  switch (GetFileType(hd)) {
+  case FILE_TYPE_PIPE: {
+    ULONGLONG end = GetTickCount64() + ms;
+    for (;;) {
+      DWORD avail = 0;
+      /* A pipe whose writer is gone is at its end, which reading reports. */
+      if (!PeekNamedPipe(hd, NULL, 0, NULL, &avail, NULL) || avail > 0) return true;
+      if (GetTickCount64() >= end) return false;
+      Sleep(10);
+    }
+  }
+  case FILE_TYPE_CHAR:
+    return WaitForSingleObject(hd, ms) == WAIT_OBJECT_0;
+  default:
+    return true;
+  }
+#else
   struct pollfd p = { 0, POLLIN, 0 };
   return poll(&p, 1, (int)(secs * 1000.0)) > 0;
+#endif
 }
 
 /* 0 if [path] was created, 1 if it exists already, 2 if its parent does
    not, 3 (with the error recorded) otherwise. */
 cherry_int cherry_mkdir(cherry_string path) {
+#ifdef _WIN32
+  if (_mkdir(cherry_str_data(path)) == 0) return CHERRY_INT_SMALL(0);
+#else
   if (mkdir(cherry_str_data(path), 0777) == 0) return CHERRY_INT_SMALL(0);
+#endif
   if (errno == EEXIST) return CHERRY_INT_SMALL(1);
   if (errno == ENOENT) return CHERRY_INT_SMALL(2);
   io_fail(cherry_str_data(path));
   return CHERRY_INT_SMALL(3);
 }
 
-void cherry_set_umask(void) { umask(002); }
+void cherry_set_umask(void) {
+#ifndef _WIN32
+  umask(002);
+#endif
+}
 
 void cherry_remove_all_in_dir(cherry_string path) {
   const char *d = cherry_str_data(path);
@@ -1432,33 +1648,63 @@ bool cherry_is_directory(cherry_string path) {
 }
 
 /* As OCaml's Filename.dirname and Filename.basename on Unix: trailing
-   slashes are not a component, and "" is ".". */
+   slashes are not a component, and "" is ".".  On Windows, as OCaml's
+   there: a backslash or a colon separates too, the root is "\", and a
+   drive ("C:") stays with the directory. */
+#ifdef _WIN32
+#define IS_DIR_SEP(c) ((c) == '/' || (c) == '\\' || (c) == ':')
+#define ROOT_DIR "\\"
+static size_t drive_len(const char *p, size_t n) {
+  return n >= 2 && p[1] == ':' &&
+         ((p[0] >= 'a' && p[0] <= 'z') || (p[0] >= 'A' && p[0] <= 'Z')) ? 2 : 0;
+}
+#else
+#define IS_DIR_SEP(c) ((c) == '/')
+#define ROOT_DIR "/"
+static size_t drive_len(const char *p, size_t n) { (void)p; (void)n; return 0; }
+#endif
+
+static cherry_string with_drive(const char *drive, size_t dn, const char *p, size_t n) {
+  if (dn == 0) return cherry_str_of_bytes(p, n);
+  char *b = (char *)malloc(dn + n + 1);
+  if (b == NULL) abort();
+  memcpy(b, drive, dn);
+  memcpy(b + dn, p, n);
+  cherry_string r = cherry_str_of_bytes(b, dn + n);
+  free(b);
+  return r;
+}
+
 cherry_string cherry_dirname(cherry_string path) {
-  const char *p = cherry_str_data(path);
-  size_t n = cherry_str_size(path);
-  while (n > 0 && p[n - 1] == '/') n--;
-  if (n == 0) return str_of_c(cherry_str_size(path) == 0 ? "." : "/");
-  while (n > 0 && p[n - 1] != '/') n--;
-  if (n == 0) return str_of_c(".");
-  while (n > 0 && p[n - 1] == '/') n--;
-  if (n == 0) return str_of_c("/");
-  return cherry_str_of_bytes(p, n);
+  const char *d = cherry_str_data(path);
+  size_t dn = drive_len(d, cherry_str_size(path));
+  const char *p = d + dn;
+  size_t n0 = cherry_str_size(path) - dn, n = n0;
+  while (n > 0 && IS_DIR_SEP(p[n - 1])) n--;
+  if (n == 0) return with_drive(d, dn, n0 == 0 ? "." : ROOT_DIR, 1);
+  while (n > 0 && !IS_DIR_SEP(p[n - 1])) n--;
+  if (n == 0) return with_drive(d, dn, ".", 1);
+  while (n > 0 && IS_DIR_SEP(p[n - 1])) n--;
+  if (n == 0) return with_drive(d, dn, ROOT_DIR, 1);
+  return with_drive(d, dn, p, n);
 }
 
 cherry_string cherry_basename(cherry_string path) {
-  const char *p = cherry_str_data(path);
-  size_t n = cherry_str_size(path);
-  while (n > 0 && p[n - 1] == '/') n--;
-  if (n == 0) return str_of_c(cherry_str_size(path) == 0 ? "." : "/");
+  const char *d = cherry_str_data(path);
+  size_t dn = drive_len(d, cherry_str_size(path));
+  const char *p = d + dn;
+  size_t n0 = cherry_str_size(path) - dn, n = n0;
+  while (n > 0 && IS_DIR_SEP(p[n - 1])) n--;
+  if (n == 0) return str_of_c(n0 == 0 ? "." : ROOT_DIR);
   size_t i = n;
-  while (i > 0 && p[i - 1] != '/') i--;
+  while (i > 0 && !IS_DIR_SEP(p[i - 1])) i--;
   return cherry_str_of_bytes(p + i, n - i);
 }
 
 void cherry_copy_file(cherry_string from, cherry_string to) {
-  int in = open(cherry_str_data(from), O_RDONLY);
+  int in = open(cherry_str_data(from), O_RDONLY | O_BINARY);
   if (in < 0) { io_fail(cherry_str_data(from)); return; }
-  int out = open(cherry_str_data(to), O_WRONLY | O_CREAT | O_TRUNC, 0666);
+  int out = open(cherry_str_data(to), O_WRONLY | O_CREAT | O_TRUNC | O_BINARY, 0666);
   if (out < 0) { io_fail(cherry_str_data(to)); close(in); return; }
   char buf[8192];
   ssize_t n;
@@ -1473,8 +1719,20 @@ void cherry_remove_file(cherry_string path) {
   if (remove(cherry_str_data(path)) != 0) io_fail(cherry_str_data(path));
 }
 
+/* Over an existing [to] as well, which Windows' rename refuses. */
+static int rename_over(const char *from, const char *to) {
+#ifdef _WIN32
+  if (MoveFileExA(from, to, MOVEFILE_REPLACE_EXISTING)) return 0;
+  errno = GetLastError() == ERROR_FILE_NOT_FOUND || GetLastError() == ERROR_PATH_NOT_FOUND
+          ? ENOENT : EACCES;
+  return -1;
+#else
+  return rename(from, to);
+#endif
+}
+
 void cherry_rename_file(cherry_string from, cherry_string to) {
-  if (rename(cherry_str_data(from), cherry_str_data(to)) != 0) io_fail(cherry_str_data(from));
+  if (rename_over(cherry_str_data(from), cherry_str_data(to)) != 0) io_fail(cherry_str_data(from));
 }
 
 cherry_string cherry_file_get_contents(cherry_string path) {
@@ -1487,7 +1745,7 @@ cherry_string cherry_file_get_contents(cherry_string path) {
 
 /* Up to [len] bytes of [path] from byte [off] on (fewer at its end). */
 cherry_string cherry_file_get_range(cherry_string path, uint64_t off, uint64_t len) {
-  int fd = open(cherry_str_data(path), O_RDONLY);
+  int fd = open(cherry_str_data(path), O_RDONLY | O_BINARY);
   if (fd < 0) { io_fail(cherry_str_data(path)); return str_of_c(""); }
   struct stat st;
   if (fstat(fd, &st) != 0) { io_fail(cherry_str_data(path)); close(fd); return str_of_c(""); }
@@ -1496,8 +1754,16 @@ cherry_string cherry_file_get_range(cherry_string path, uint64_t off, uint64_t l
   char *buf = (char *)malloc(n ? n : 1);
   if (buf == NULL) abort();
   uint64_t got = 0;
+#ifdef _WIN32
+  if (n > 0 && _lseeki64(fd, (long long)off, SEEK_SET) < 0) { io_fail(cherry_str_data(path)); n = 0; }
+#endif
   while (got < n) {
+#ifdef _WIN32
+    uint64_t want = n - got < 0x40000000u ? n - got : 0x40000000u;
+    int k = read(fd, buf + got, (unsigned)want);
+#else
     ssize_t k = pread(fd, buf + got, (size_t)(n - got), (off_t)(off + got));
+#endif
     if (k < 0 && errno == EINTR) continue;
     if (k <= 0) { io_fail(cherry_str_data(path)); break; }
     got += (uint64_t)k;
@@ -1517,17 +1783,27 @@ void cherry_write_file_atomic(cherry_string path, cherry_string contents) {
   if (tmp == NULL) abort();
   memcpy(tmp, p, pn);
   memcpy(tmp + pn, ".tmpXXXXXX", 11);
+#ifdef _WIN32
+  int fd = -1;
+  if (_mktemp_s(tmp, pn + 11) == 0)
+    fd = open(tmp, O_WRONLY | O_CREAT | O_EXCL | O_BINARY, 0666);
+#else
   int fd = mkstemp(tmp);
+#endif
   if (fd < 0) { io_fail(p); free(tmp); return; }
   const char *d = cherry_str_data(contents);
   size_t n = cherry_str_size(contents), done = 0;
   while (done < n) {
+#ifdef _WIN32
+    int k = write(fd, d + done, (unsigned)(n - done < 0x40000000u ? n - done : 0x40000000u));
+#else
     ssize_t k = write(fd, d + done, n - done);
+#endif
     if (k < 0 && errno == EINTR) continue;
     if (k <= 0) break;
     done += (size_t)k;
   }
-  if (close(fd) != 0 || done < n || rename(tmp, p) != 0) {
+  if (close(fd) != 0 || done < n || rename_over(tmp, p) != 0) {
     io_fail(p);
     unlink(tmp);
   }
@@ -1535,7 +1811,11 @@ void cherry_write_file_atomic(cherry_string path, cherry_string contents) {
 }
 
 void cherry_touch_file(cherry_string path) {
+#ifdef _WIN32
+  if (_utime(cherry_str_data(path), NULL) != 0) io_fail(cherry_str_data(path));
+#else
   if (utimensat(AT_FDCWD, cherry_str_data(path), NULL, 0) != 0) io_fail(cherry_str_data(path));
+#endif
 }
 
 cherry_string cherry_getcwd(void) {
@@ -1573,12 +1853,32 @@ cherry_string cherry_readdir(cherry_string path) {
 }
 
 /* Whether two paths name the same file (device and inode). */
+#ifdef _WIN32
+/* Windows has no inode in [stat]: the volume and the file index say. */
+static bool file_id(const char *p, BY_HANDLE_FILE_INFORMATION *fi) {
+  HANDLE h = CreateFileA(p, 0, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
+                         NULL, OPEN_EXISTING, FILE_FLAG_BACKUP_SEMANTICS, NULL);
+  if (h == INVALID_HANDLE_VALUE) { errno = ENOENT; io_fail(p); return false; }
+  bool ok = GetFileInformationByHandle(h, fi) != 0;
+  CloseHandle(h);
+  if (!ok) { errno = EACCES; io_fail(p); }
+  return ok;
+}
+
+bool cherry_same_file(cherry_string a, cherry_string b) {
+  BY_HANDLE_FILE_INFORMATION fa, fb;
+  if (!file_id(cherry_str_data(a), &fa) || !file_id(cherry_str_data(b), &fb)) return false;
+  return fa.dwVolumeSerialNumber == fb.dwVolumeSerialNumber &&
+         fa.nFileIndexHigh == fb.nFileIndexHigh && fa.nFileIndexLow == fb.nFileIndexLow;
+}
+#else
 bool cherry_same_file(cherry_string a, cherry_string b) {
   struct stat sa, sb;
   if (stat(cherry_str_data(a), &sa) != 0) { io_fail(cherry_str_data(a)); return false; }
   if (stat(cherry_str_data(b), &sb) != 0) { io_fail(cherry_str_data(b)); return false; }
   return sa.st_dev == sb.st_dev && sa.st_ino == sb.st_ino;
 }
+#endif
 
 bool cherry_isatty(uint64_t h) {
   FILE *f = chan_get(h);
@@ -1587,9 +1887,36 @@ bool cherry_isatty(uint64_t h) {
 
 /* What the uname command prints: the kernel's name. */
 cherry_string cherry_uname(void) {
+#ifdef _WIN32
+  return str_of_c("Windows");
+#else
   struct utsname u;
   return str_of_c(uname(&u) == 0 ? u.sysname : "Unix");
+#endif
 }
+
+/* 0 on Unix, 1 on Windows: FStarC.Platform.Base's [system]. */
+uint32_t cherry_os_type(void) {
+#ifdef _WIN32
+  return 1;
+#else
+  return 0;
+#endif
+}
+
+#ifdef _WIN32
+/* The message for GetLastError's code. */
+static cherry_string win_error(const char *what) {
+  char msg[512];
+  DWORD n = FormatMessageA(FORMAT_MESSAGE_FROM_SYSTEM | FORMAT_MESSAGE_IGNORE_INSERTS,
+                           NULL, GetLastError(), 0, msg, sizeof msg, NULL);
+  while (n > 0 && (msg[n - 1] == '\n' || msg[n - 1] == '\r' || msg[n - 1] == ' ')) n--;
+  msg[n] = 0;
+  char buf[1024];
+  snprintf(buf, sizeof buf, "%s: %s", what, n > 0 ? msg : "error");
+  return str_of_c(buf);
+}
+#endif
 
 /* A plugin is a shared object compiled from a Custard unit linked against
    the executable's own (--custard_link), which must therefore export its
@@ -1597,9 +1924,17 @@ cherry_string cherry_uname(void) {
    against resolves too.  The unit is named after the file, and its
    initializer -- [<unit>_init_globals], spelled as the C printer spells it
    -- registers what the plugin provides.  A unit without one has no globals
-   and registers nothing. */
+   and registers nothing.  On Windows the plugin is a DLL, loaded with
+   LoadLibrary: it cannot resolve symbols against the executable, so only a
+   self-contained one loads (cherry.md, "Windows"). */
 cherry_string cherry_dynlink(cherry_string path) {
   const char *p = cherry_str_data(path);
+#ifdef _WIN32
+  HMODULE h = LoadLibraryA(p);
+  if (h == NULL) return win_error(p);
+  const char *base = p;
+  for (const char *q = p; *q; q++) if (IS_DIR_SEP(*q)) base = q + 1;
+#else
   /* A name without a slash is a file here, as for OCaml's Dynlink, and not
      one for dlopen to search the library path for. */
   char *rel = NULL;
@@ -1617,6 +1952,7 @@ cherry_string cherry_dynlink(cherry_string path) {
   }
   const char *base = strrchr(p, '/');
   base = base != NULL ? base + 1 : p;
+#endif
   const char *dot = strrchr(base, '.');
   size_t n = dot != NULL ? (size_t)(dot - base) : strlen(base);
   static const char suffix[] = "_init_globals";
@@ -1631,7 +1967,11 @@ cherry_string cherry_dynlink(cherry_string path) {
     sym[j++] = ok ? c : '_';
   }
   memcpy(sym + j, suffix, sizeof suffix);
+#ifdef _WIN32
+  void (*init)(void) = (void (*)(void))(void *)GetProcAddress(h, sym);
+#else
   void (*init)(void) = (void (*)(void))dlsym(h, sym);
+#endif
   free(sym);
   if (init != NULL) init();
   return str_of_c("");
@@ -1648,6 +1988,13 @@ cherry_string cherry_build_info(cherry_string key) {
 
 /* The executable's resolved path; argv[0] where it cannot be found. */
 cherry_string cherry_exec_name(void) {
+#ifdef _WIN32
+  char buf[MAX_PATH * 4], full[MAX_PATH * 4];
+  const char *p = cherry_argc_ > 0 ? cherry_argv_[0] : "";
+  DWORD n = GetModuleFileNameA(NULL, buf, sizeof buf);
+  if (n > 0 && n < sizeof buf) p = buf;
+  return str_of_c(_fullpath(full, p, sizeof full) != NULL ? full : p);
+#else
   char buf[PATH_MAX];
   const char *p = cherry_argc_ > 0 ? cherry_argv_[0] : "";
 #if defined(__APPLE__)
@@ -1661,6 +2008,7 @@ cherry_string cherry_exec_name(void) {
   cherry_string s = str_of_c(r != NULL ? r : p);
   free(r);
   return s;
+#endif
 }
 
 bool cherry_has_env(cherry_string name) { return getenv(cherry_str_data(name)) != NULL; }
@@ -1671,7 +2019,11 @@ cherry_string cherry_getenv(cherry_string name) {
 }
 
 void cherry_setenv(cherry_string name, cherry_string value) {
+#ifdef _WIN32
+  if (_putenv_s(cherry_str_data(name), cherry_str_data(value)) != 0) io_fail("putenv");
+#else
   if (setenv(cherry_str_data(name), cherry_str_data(value), 1) != 0) io_fail("putenv");
+#endif
 }
 
 /* Processes.  The arguments are pushed one by one ([cherry_proc_arg]) and
@@ -1701,6 +2053,160 @@ static void pargs_clear(void) {
 
 static uint64_t spawned[3];
 
+#ifdef _WIN32
+/* Windows has no argv: a process gets one command line, which its C
+   runtime splits as CommandLineToArgvW does.  [a] quoted for that. */
+typedef struct { char *s; size_t n, cap; } sbuf;
+
+static void sb_put(sbuf *b, char c) {
+  if (b->n + 2 > b->cap) {
+    b->cap = b->cap < 64 ? 256 : 2 * b->cap;
+    b->s = (char *)realloc(b->s, b->cap);
+    if (b->s == NULL) abort();
+  }
+  b->s[b->n++] = c;
+  b->s[b->n] = 0;
+}
+
+static void sb_quote_arg(sbuf *b, const char *a) {
+  if (*a != 0 && strpbrk(a, " \t\n\v\"") == NULL) {
+    for (; *a; a++) sb_put(b, *a);
+    return;
+  }
+  sb_put(b, '"');
+  for (const char *p = a;; p++) {
+    size_t bs = 0;
+    while (*p == '\\') { p++; bs++; }
+    if (*p == 0) { for (size_t i = 0; i < 2 * bs; i++) sb_put(b, '\\'); break; }
+    if (*p == '"') {
+      for (size_t i = 0; i < 2 * bs + 1; i++) sb_put(b, '\\');
+    } else {
+      for (size_t i = 0; i < bs; i++) sb_put(b, '\\');
+    }
+    sb_put(b, *p);
+  }
+  sb_put(b, '"');
+}
+
+/* The processes spawned and not yet waited for: their ids and handles. */
+typedef struct { DWORD pid; HANDLE h; } proc_entry;
+static proc_entry *procs;
+static size_t nprocs, procs_cap;
+
+static HANDLE proc_handle(int64_t pid, bool take) {
+  for (size_t i = 0; i < nprocs; i++)
+    if ((int64_t)procs[i].pid == pid) {
+      HANDLE h = procs[i].h;
+      if (take) procs[i] = procs[--nprocs];
+      return h;
+    }
+  return NULL;
+}
+
+static void win_fail(const char *what) {
+  cherry_string m = win_error(what);
+  io_fail_msg(cherry_str_data(m));
+  cherry_dec(m);
+}
+
+/* As below; the child's ends of the pipes are the only handles it
+   inherits from us that it did not have already. */
+cherry_int cherry_spawn(cherry_string prog, bool piped) {
+  (void)prog;
+  sbuf cmd = { NULL, 0, 0 };
+  for (size_t i = 0; i < npargs; i++) {
+    if (i > 0) sb_put(&cmd, ' ');
+    sb_quote_arg(&cmd, pargs[i]);
+  }
+  if (cmd.s == NULL) sb_put(&cmd, 0);
+  pargs_clear();
+  SECURITY_ATTRIBUTES sa = { sizeof sa, NULL, TRUE };
+  /* [p][0] is the read end, [p][1] the write end; the child gets the read
+     end of 0 (its stdin) and the write ends of 1 and 2. */
+  HANDLE p[3][2] = { { NULL, NULL }, { NULL, NULL }, { NULL, NULL } };
+  STARTUPINFOA si;
+  memset(&si, 0, sizeof si);
+  si.cb = sizeof si;
+  si.dwFlags = STARTF_USESTDHANDLES;
+  if (piped) {
+    for (int i = 0; i < 3; i++) {
+      if (!CreatePipe(&p[i][0], &p[i][1], &sa, 0)) {
+        win_fail("pipe");
+        for (int j = 0; j < i; j++) { CloseHandle(p[j][0]); CloseHandle(p[j][1]); }
+        free(cmd.s);
+        return CHERRY_INT_SMALL(-1);
+      }
+      SetHandleInformation(p[i][i == 0 ? 1 : 0], HANDLE_FLAG_INHERIT, 0);
+    }
+    si.hStdInput = p[0][0];
+    si.hStdOutput = p[1][1];
+    si.hStdError = p[2][1];
+  } else {
+    si.hStdInput = GetStdHandle(STD_INPUT_HANDLE);
+    si.hStdOutput = GetStdHandle(STD_OUTPUT_HANDLE);
+    si.hStdError = GetStdHandle(STD_ERROR_HANDLE);
+    SetHandleInformation(si.hStdInput, HANDLE_FLAG_INHERIT, HANDLE_FLAG_INHERIT);
+    SetHandleInformation(si.hStdOutput, HANDLE_FLAG_INHERIT, HANDLE_FLAG_INHERIT);
+    SetHandleInformation(si.hStdError, HANDLE_FLAG_INHERIT, HANDLE_FLAG_INHERIT);
+  }
+  fflush(NULL);
+  PROCESS_INFORMATION pi;
+  BOOL ok = CreateProcessA(NULL, cmd.s, NULL, NULL, TRUE, 0, NULL, NULL, &si, &pi);
+  if (!ok) win_fail(cmd.s);
+  free(cmd.s);
+  if (piped) {
+    CloseHandle(p[0][0]);
+    CloseHandle(p[1][1]);
+    CloseHandle(p[2][1]);
+    if (!ok) { CloseHandle(p[0][1]); CloseHandle(p[1][0]); CloseHandle(p[2][0]); }
+  }
+  if (!ok) return CHERRY_INT_SMALL(-1);
+  CloseHandle(pi.hThread);
+  if (nprocs == procs_cap) {
+    procs_cap = procs_cap == 0 ? 16 : 2 * procs_cap;
+    procs = (proc_entry *)realloc(procs, procs_cap * sizeof(proc_entry));
+    if (procs == NULL) abort();
+  }
+  procs[nprocs].pid = pi.dwProcessId;
+  procs[nprocs].h = pi.hProcess;
+  nprocs++;
+  if (piped) {
+    int out = _open_osfhandle((intptr_t)p[1][0], _O_RDONLY | _O_BINARY);
+    int err = _open_osfhandle((intptr_t)p[2][0], _O_RDONLY | _O_BINARY);
+    int in = _open_osfhandle((intptr_t)p[0][1], _O_BINARY);
+    spawned[0] = chan_add(fdopen(out, "rb"));
+    spawned[1] = chan_add(fdopen(err, "rb"));
+    spawned[2] = chan_add(fdopen(in, "wb"));
+  }
+  return cherry_int_of_i64((int64_t)pi.dwProcessId);
+}
+
+uint64_t cherry_spawned_chan(uint32_t i) { return spawned[i < 3 ? i : 0]; }
+
+/* The process may be gone already. */
+void cherry_kill(cherry_int pid) {
+  HANDLE h = proc_handle(cherry_int_to_i64(pid), false);
+  if (h != NULL) TerminateProcess(h, 1);
+}
+
+/* The exit status; -1 with the error recorded. */
+cherry_int cherry_waitpid(cherry_int pid) {
+  HANDLE h = proc_handle(cherry_int_to_i64(pid), true);
+  if (h == NULL) { errno = ECHILD; io_fail("waitpid"); return CHERRY_INT_SMALL(-1); }
+  DWORD code = 255;
+  WaitForSingleObject(h, INFINITE);
+  GetExitCodeProcess(h, &code);
+  CloseHandle(h);
+  return cherry_int_of_i64((int64_t)code);
+}
+
+/* As OCaml's Sys.command: the exit status, or 255. */
+cherry_int cherry_system(cherry_string cmd) {
+  fflush(NULL);
+  int st = system(cherry_str_data(cmd));
+  return CHERRY_INT_SMALL(st == -1 ? 255 : st);
+}
+#else
 extern char **environ;
 
 /* Runs [prog] (searched in the PATH) with the pushed arguments as its argv.
@@ -1791,6 +2297,7 @@ cherry_int cherry_system(cherry_string cmd) {
   if (st != -1 && WIFEXITED(st)) return CHERRY_INT_SMALL(WEXITSTATUS(st));
   return CHERRY_INT_SMALL(255);
 }
+#endif
 
 /* 0: default, 1: ignore. */
 void cherry_set_sigint(uint32_t mode) { signal(SIGINT, mode == 1 ? SIG_IGN : SIG_DFL); }
@@ -1798,12 +2305,27 @@ void cherry_set_sigint(uint32_t mode) { signal(SIGINT, mode == 1 ? SIG_IGN : SIG
 void cherry_sleep_ms(cherry_int n) {
   int64_t ms = cherry_int_to_i64(n);
   if (ms <= 0) return;
+#ifdef _WIN32
+  Sleep(ms > 0xFFFFFFFEll ? 0xFFFFFFFEu : (DWORD)ms);
+#else
   struct timespec ts = { (time_t)(ms / 1000), (long)(ms % 1000) * 1000000L };
   while (nanosleep(&ts, &ts) != 0 && errno == EINTR) {}
+#endif
 }
 
 /* Processor time in seconds, as OCaml's Sys.time. */
-double cherry_cpu_time(void) { return (double)clock() / CLOCKS_PER_SEC; }
+double cherry_cpu_time(void) {
+#ifdef _WIN32
+  /* clock() is wall-clock time there. */
+  FILETIME c, e, k, u;
+  if (!GetProcessTimes(GetCurrentProcess(), &c, &e, &k, &u)) return 0.0;
+  uint64_t t = (((uint64_t)k.dwHighDateTime << 32) | k.dwLowDateTime) +
+               (((uint64_t)u.dwHighDateTime << 32) | u.dwLowDateTime);
+  return (double)t / 1e7;
+#else
+  return (double)clock() / CLOCKS_PER_SEC;
+#endif
+}
 
 /* As OCaml's string_of_float: "%.12g", with a "." if it reads as an integer. */
 cherry_string cherry_string_of_float(double d) {

@@ -33,6 +33,17 @@ CHERRY_EXE_CFLAGS ?= -O2 $(CHERRY_LTO)
 CHERRY_EXE_LDFLAGS ?= -O2 $(CHERRY_LTO)
 CHERRY_EXE_GEN_CFLAGS := -std=c11 $(CHERRY_EXE_CFLAGS) -w -I$(CHERRY_INC)
 
+# On Windows (MinGW-w64, doc/ref/cherry.md, Windows) the runtime uses Win32
+# directly, and an executable cannot export its symbols to a DLL, so there
+# are no native plugins.  -static leaves only system DLLs to find.
+ifeq ($(OS),Windows_NT)
+CHERRY_EXE_LIBS :=
+CHERRY_EXE_SYSLIBS := -static
+else
+CHERRY_EXE_LIBS := -rdynamic
+CHERRY_EXE_SYSLIBS := -lm -pthread -ldl
+endif
+
 .DELETE_ON_ERROR:
 
 OBJS :=
@@ -101,7 +112,7 @@ OBJS += $(OBJDIR)/build_info.o
 
 $(EXE): $(OBJS)
 	@mkdir -p $(dir $@)
-	$(CHERRY_CC) $(CHERRY_EXE_LDFLAGS) -rdynamic $^ -lm -pthread -ldl -o $@
+	$(CHERRY_CC) $(CHERRY_EXE_LDFLAGS) $(CHERRY_EXE_LIBS) $^ $(CHERRY_EXE_SYSLIBS) -o $@
 
 .PHONY: .force
 .force:

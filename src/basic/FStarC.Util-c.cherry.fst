@@ -312,10 +312,14 @@ let file_get_lines f =
 
 let mkdir clean mkparents nm = mkdir' clean mkparents nm
 
-(* As OCaml's Filename.concat. *)
+(* As OCaml's Filename.concat, whose separators on Windows are also '\' and
+   ':'. *)
 let concat_dir_filename d f =
   let n = blen d in
-  if n = 0 || byte d (n - 1) = 47 then d ^ f else d ^ "/" ^ f
+  if n = 0 then d ^ f else
+  let c = byte d (n - 1) in
+  if c = 47 || (FStarC.Platform.windows && (c = 92 || c = 58)) then d ^ f
+  else d ^ "/" ^ f
 
 type stream_reader = U64.t
 
