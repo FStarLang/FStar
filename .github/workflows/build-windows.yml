@@ -116,7 +116,6 @@ jobs:
           export PATH=~/bin:$PATH
           export FSTAR_TAG=-Windows_NT-$(uname -m)
           make -skj$(nproc) package ADMIT=1
-          ./out/bin/fstar.exe --version
 
       - uses: actions/upload-artifact@v7
         with:
