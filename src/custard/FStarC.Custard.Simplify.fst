@@ -715,13 +715,17 @@ let droppable (e:expr) : ML bool =
    it past other reads is free.  The use may not sit under a
    branch, a loop or a lambda, where it would run some other number of
    times.  None if [v] occurs anywhere else. *)
-(* Only a read: a pure computation the programmer named keeps its name.  Not
-   under Cherry, which peeks rather than counts a value read into a [let]
-   that [peek_ok] approves, and has no such rule for a read in an operand. *)
+(* Only a read: a pure computation the programmer named keeps its name.  Under
+   Cherry, only a read of a machine number: Cherry peeks rather than counts a
+   counted value read into a [let] that [peek_ok] approves, and has no such
+   rule for a read in an operand, while a number is not counted at all.  Nor
+   out of an ML reference, which Cherry reads with a call it names again. *)
 let is_read (e:expr) : ML bool =
-  Options.codegen_name () <> "Cherry" &&
+  let cherry = Options.codegen_name () = "Cherry" in
+  (not cherry || TInt? e.ty || TFloat? e.ty) &&
   (match e.e with
-   | EOp ({ po_op = BufRead }, _) -> is_droppable e
+   | EOp ({ po_op = BufRead }, r :: _) ->
+     not (cherry && (match r.ty with TRef (RGc, _) -> true | _ -> false)) && is_droppable e
    | _ -> false)
 
 let rec sink (v:string) (e1:expr) (e2:expr) : ML (option expr) =
@@ -2884,8 +2888,19 @@ let rec depat (tbl:HashTable.t string ctor_info) (x:expr) : ML expr =
 
   | _ -> map_children g x
 
-let depat_decls (prog:program) : ML program =
+let depat_decls (vd:verdicts) (prog:program) : ML program =
   let tbl = ctor_infos (with_imports prog) in
+  (* An imported type that became a record arrives as the [TRecord] its unit
+     printed, keyed on the type, while the use sites here still match on its
+     constructor -- [records] has not run yet.  The verdict names the
+     constructor; with no plan, its fields are the record's, in order. *)
+  HashTable.keys vd.vd_records |> List.iter (fun cn ->
+    match HashTable.try_find tbl cn, HashTable.try_find vd.vd_records cn with
+    | None, Some tn when None? (HashTable.try_find vd.vd_plans cn) ->
+      (match HashTable.try_find tbl (string_of_name tn) with
+       | Some ci -> HashTable.add tbl cn ci
+       | None -> ())
+    | _ -> ());
   prog |> List.map (fun d ->
     match d with
     | DLet dl -> DLet { dl with dl_body = depat tbl dl.dl_body }
@@ -4707,7 +4722,7 @@ let run (imports:list decl) (vd:verdicts) (prog:program) : ML program =
   (* Before [depat]: dropping a branch can leave a match with a single
      irrefutable one, which is exactly what [depat] removes entirely. *)
   let prog = pass "prune" prune_decls prog in
-  let prog = pass "depat" depat_decls prog in
+  let prog = pass "depat" (depat_decls vd) prog in
   (* After [depat]: a field of the record being inlined is read with an
      [EProj] only once [depat] has run, and that is what tells the pass a
      reconstructed value will never actually be built.  Neither this pass nor
