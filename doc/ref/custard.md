@@ -6686,7 +6686,7 @@ compiles `M.c` into `M.so` itself when the `.so` is missing, as it compiles
 `M.ml` into `M.cmxs`.
 
 `Platform.Base.build_info` reads a table of key/value strings
-(`cherry_build_info_table`, a weak symbol in `cherry.h`) that the link of the
+(through `cherry_build_info_table`, a weak symbol in `cherry.h`) that the link of the
 compiler may define; `Options` takes the version, platform, compiler, date
 and commit that `--version` prints from it.  It is empty for the OCaml build,
 which sets those from a generated module.  `mk/plugin.mk` asks `--version`

@@ -898,9 +898,12 @@ cherry_string cherry_exec_name(void);
 /* What the build recorded about the executable, as pairs of a key and its
    value ending in a NULL key: defined by the link (the F* compiler's records
    its version and the C compiler that built it); cherry.c's weak default is
-   empty.
+   NULL, for none.  It is a pointer rather than the array itself, so that the
+   link's definition has the same type as the default whatever its length
+   (which LTO checks); and not a const one, whose weak default's value GCC
+   would fold into cherry.c.
    [cherry_build_info] looks a key up, and is "" for one not recorded. */
-extern const char *const cherry_build_info_table[] __attribute__((weak));
+extern const char *const *cherry_build_info_table;
 cherry_string cherry_build_info(cherry_string key);
 bool cherry_has_env(cherry_string name);
 cherry_string cherry_getenv(cherry_string name);

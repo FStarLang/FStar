@@ -1988,7 +1988,7 @@ cherry_string cherry_dynlink(cherry_string path) {
 /* Weak defaults for what a link may define (cherry.h).  They are definitions
    rather than weak references left undefined, which Mach-O's linker rejects. */
 __attribute__((weak)) void cherry_link_units_init(void) {}
-__attribute__((weak)) const char *const cherry_build_info_table[] = { NULL };
+__attribute__((weak)) const char *const *cherry_build_info_table = NULL;
 
 cherry_string cherry_build_info(cherry_string key) {
   const char *k = cherry_str_data(key);

@@ -109,9 +109,10 @@ BUILD_INFO := \
 $(OBJDIR)/build_info.c: .force
 	@mkdir -p $(dir $@)
 	printf '%s\n' '#include <stddef.h>' \
-	  'const char *const cherry_build_info_table[] = {' > $@.tmp
+	  'static const char *const table[] = {' > $@.tmp
 	printf '  "%s", "%s",\n' $(BUILD_INFO) >> $@.tmp
-	printf '%s\n' '  NULL };' >> $@.tmp
+	printf '%s\n' '  NULL };' \
+	  'const char *const *cherry_build_info_table = table;' >> $@.tmp
 	cmp -s $@.tmp $@ || mv $@.tmp $@
 	rm -f $@.tmp
 $(OBJDIR)/build_info.o: $(OBJDIR)/build_info.c
