@@ -36,6 +36,7 @@ rsync -r --copy-links                   \
   --filter="- /out"                     \
   --filter="- /.gitignore"              \
   --filter="- /.fstarlock"              \
+  --filter="- /dune-lib"                \
   "${BROOT}/" "${PREFIX}/"
 
 # Of the mimalloc submodule, only its sources and license (and no .git file).
