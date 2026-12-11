@@ -708,6 +708,59 @@ let droppable (e:expr) : ML bool =
     | EOp ({ po_op = BufCreate _ }, args) -> List.for_all is_droppable args
     | _ -> false))
 
+(* [e1] in place of the one use of [v] in [e2], when [e1] can get there
+   without passing an effect: every term evaluated alongside the use, before
+   it, or in place of it is droppable, so the order -- which C and OCaml leave
+   unspecified among operands -- does not matter.  [e1] is a read, so moving
+   it past other reads is free.  The use may not sit under a
+   branch, a loop or a lambda, where it would run some other number of
+   times.  None if [v] occurs anywhere else. *)
+(* Only a read: a pure computation the programmer named keeps its name.  Not
+   under Cherry, which peeks rather than counts a value read into a [let]
+   that [peek_ok] approves, and has no such rule for a read in an operand. *)
+let is_read (e:expr) : ML bool =
+  Options.codegen_name () <> "Cherry" &&
+  (match e.e with
+   | EOp ({ po_op = BufRead }, _) -> is_droppable e
+   | _ -> false)
+
+let rec sink (v:string) (e1:expr) (e2:expr) : ML (option expr) =
+  let alone (a:expr) : ML bool = not (occurs v a) && is_droppable a in
+  let rec among (es:list expr) : ML (option (list expr)) =
+    match es with
+    | [] -> None
+    | a :: rest ->
+      if occurs v a then
+        (if List.for_all alone rest
+         then (match sink v e1 a with Some a -> Some (a :: rest) | None -> None)
+         else None)
+      else if is_droppable a then
+        (match among rest with Some rest -> Some (a :: rest) | None -> None)
+      else None in
+  match e2.e with
+  | EVar w when w = v -> Some e1
+  | EOp (o, args) ->
+    (match among args with Some args -> Some { e2 with e = EOp (o, args) } | None -> None)
+  | EApp (hd, args) when EQual? hd.e ->
+    (match among args with Some args -> Some { e2 with e = EApp (hd, args) } | None -> None)
+  | ECast (a, t) ->
+    (match sink v e1 a with Some a -> Some { e2 with e = ECast (a, t) } | None -> None)
+  | EProj (a, n, f) ->
+    (match sink v e1 a with Some a -> Some { e2 with e = EProj (a, n, f) } | None -> None)
+  | ELet (y, t, a, b) ->
+    if occurs v a then
+      (if occurs v b then None else
+       match sink v e1 a with Some a -> Some { e2 with e = ELet (y, t, a, b) } | None -> None)
+    else if is_droppable a then
+      (match sink v e1 b with Some b -> Some { e2 with e = ELet (y, t, a, b) } | None -> None)
+    else None
+  | EIf (c, t, f) when not (occurs v t || occurs v f) ->
+    (match sink v e1 c with Some c -> Some { e2 with e = EIf (c, t, f) } | None -> None)
+  | EMatch (sc, brs) when not (brs |> List.existsb (fun (_, g, b) ->
+                                 occurs v b || (match g with Some g -> occurs v g | None -> false))) ->
+    (match sink v e1 sc with Some sc -> Some { e2 with e = EMatch (sc, brs) } | None -> None)
+  | _ -> None
+
 let rec simpl (x:expr) : ML expr =
   match x.e with
   | ELet (v, ty, e1, e2) ->
@@ -752,6 +805,9 @@ let rec simpl (x:expr) : ML expr =
     else if used && (TUnit? ty || TUnit? e1.ty) then
       let e2 = subst_const v TUnit CUnit e2 in
       if droppable e1 then e2 else { x with e = ESeq (e1, e2) }
+    (* A read named once and used straight away is the read in place: the
+       loop condition Pulse writes as [let vi = !i in vi < n]. *)
+    else if used && is_read e1 && Some? (sink v e1 e2) then Some?.v (sink v e1 e2)
     else if used then { x with e = ELet (v, ty, e1, e2) }
     (* Section 7.3: an unused binding may only be deleted if evaluating it is
        unobservable; otherwise it becomes a statement, which keeps its effect

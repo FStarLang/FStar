@@ -18,15 +18,13 @@ size_t Goto_find_zero(int32_t *a, size_t sz) {
       _ct1 = (i < sz);
     }
     if (!(_ct1)) { break; }
-    size_t __anf0 = i;
-    int32_t __anf1 = a[__anf0];
+    int32_t __anf1 = a[i];
     if (__anf1 == 0) {
       _return = i;
       _return1 = true;
     }
     if (!(_return1)) {
-      size_t __anf01 = i;
-      i = (__anf01 + 1);
+      i = (i + 1);
     }
   }
   if (!(_return1)) {
