@@ -8,14 +8,20 @@ on:
         type: string
         default: ''
 
+# The package runs on macOS 13.3 and later: everything it ships is built for
+# that version (MACOSX_DEPLOYMENT_TARGET, which clang and so OCaml honour),
+# whatever the runner's macOS and Xcode.  The bundled Z3 5.3.0 needs 13.3.
+env:
+  MACOSX_DEPLOYMENT_TARGET: "13.3"
+
 jobs:
   build:
     strategy:
       fail-fast: false
       matrix:
         os:
-          - macos-15
-          - macos-15-intel
+          - macos-26
+          - macos-26-intel
     runs-on: ${{ matrix.os }}
 
     steps:
@@ -26,12 +32,52 @@ jobs:
 
       - uses: ocaml/setup-ocaml@v3
         with:
-          ocaml-compiler: 5.3.0
+          # Without zstd: the runner's (Homebrew's) would otherwise be linked
+          # into krml, through compiler-libs' Compression module.
+          ocaml-compiler: ocaml-variants.5.3.0+options,ocaml-option-no-compression
+          # The cached switch is built for MACOSX_DEPLOYMENT_TARGET.
+          cache-prefix: v3-macos${{ env.MACOSX_DEPLOYMENT_TARGET }}
 
       - name: Prepare
         run: |
           brew install opam bash gnu-getopt coreutils gnu-sed make
           echo "PATH=$HOME/bin:$PATH" >> $GITHUB_ENV
+
+      # krml links GMP (through Zarith).  Homebrew's is a shared library
+      # built for the runner's macOS; build a static one for the target,
+      # which Zarith finds first through pkg-config.  It is cached, since
+      # the download sites are often unreachable from the runners.
+      - name: Cache GMP
+        id: cache-gmp
+        uses: actions/cache@v5
+        with:
+          path: ~/gmp
+          key: gmp-6.3.0-${{ runner.os }}-${{ runner.arch }}-macos${{ env.MACOSX_DEPLOYMENT_TARGET }}-v1
+
+      - name: Build GMP
+        if: steps.cache-gmp.outputs.cache-hit != 'true'
+        run: |
+          GMP=gmp-6.3.0
+          GMP_SHA256=a3c2b80201b89e68616f4ad30bc66aee4927c3ce50e33929ca819d5c43538898
+          GMP_SHA512=e85a0dab5195889948a3462189f0e0598d331d3457612e2d3350799dba2e244316d256f8161df5219538eb003e4b5343f989aaa00f96321559063ed8c8f29fd2
+          # The checksum is what matters: any copy of the release tarball will do.
+          for url in \
+              https://ftpmirror.gnu.org/gnu/gmp/$GMP.tar.xz \
+              https://src.fedoraproject.org/repo/pkgs/gmp/$GMP.tar.xz/sha512/$GMP_SHA512/$GMP.tar.xz \
+              https://ftp.gnu.org/gnu/gmp/$GMP.tar.xz \
+              https://gmplib.org/download/gmp/$GMP.tar.xz; do
+            curl -sSfL --retry 2 --connect-timeout 15 -o "$RUNNER_TEMP/$GMP.tar.xz" "$url" &&
+              echo "$GMP_SHA256  $RUNNER_TEMP/$GMP.tar.xz" | shasum -a 256 -c && break
+            rm -f "$RUNNER_TEMP/$GMP.tar.xz"
+          done
+          test -f "$RUNNER_TEMP/$GMP.tar.xz"
+          tar xJf "$RUNNER_TEMP/$GMP.tar.xz" -C "$RUNNER_TEMP"
+          (cd "$RUNNER_TEMP/$GMP" && ./configure --prefix="$HOME/gmp" --disable-shared --enable-static --with-pic >/dev/null && make -j$(nproc) >/dev/null && make install >/dev/null)
+
+      - name: Install dependencies
+        run: |
+          export PKG_CONFIG_PATH="$HOME/gmp/lib/pkgconfig"
+          echo "PKG_CONFIG_PATH=$PKG_CONFIG_PATH" >> $GITHUB_ENV
           opam install --deps-only ./fstar.opam
 
       - name: Set version
@@ -60,6 +106,13 @@ jobs:
           export FSTAR_TAG=-$KERNEL-$ARCH
           gmake -skj$(nproc) package ADMIT=1
 
+      - name: Check macOS compatibility
+        run: |
+          mkdir pkgcheck
+          tar xzf fstar-Darwin-$(uname -m).tar.gz -C pkgcheck
+          .scripts/check_macos_package.sh pkgcheck
+          rm -rf pkgcheck
+
       - uses: actions/upload-artifact@v7
         with:
           path: fstar-*
@@ -72,8 +125,9 @@ jobs:
       matrix:
         os:
           - macos-15
-          - macos-latest
           - macos-15-intel
+          - macos-26
+          - macos-26-intel
     runs-on: ${{ matrix.os }}
     steps:
       - name: Get fstar package

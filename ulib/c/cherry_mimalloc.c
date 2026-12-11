@@ -26,6 +26,14 @@
 #ifndef MI_MALLOC_OVERRIDE
 #define MI_MALLOC_OVERRIDE 1
 #endif
+/* On macOS, defining malloc and free here replaces them only in this
+   executable: libSystem keeps allocating from its own zone, and a pointer it
+   returns (realpath's, say) would reach mimalloc's free.  Making mimalloc the
+   default malloc zone, as mimalloc's own macOS build does, sends libSystem's
+   allocations to mimalloc too. */
+#if defined(__APPLE__) && !defined(MI_OSX_ZONE)
+#define MI_OSX_ZONE 1
+#endif
 #include "mimalloc/src/static.c"
 #else
 typedef int cherry_mimalloc_unused; /* ISO C forbids an empty unit */

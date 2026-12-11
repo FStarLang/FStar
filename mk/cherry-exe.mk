@@ -32,6 +32,14 @@ endif
 CHERRY_EXE_CFLAGS ?= -O2 $(CHERRY_LTO)
 CHERRY_EXE_LDFLAGS ?= -O2 $(CHERRY_LTO)
 CHERRY_EXE_GEN_CFLAGS := -std=c11 $(CHERRY_EXE_CFLAGS) -w -I$(CHERRY_INC)
+# On macOS, the runtime must not call, unchecked, an API newer than the macOS
+# it is built for (MACOSX_DEPLOYMENT_TARGET, which a binary package sets).
+CHERRY_RUNTIME_CFLAGS :=
+ifeq ($(shell uname),Darwin)
+ifneq ($(findstring clang,$(shell $(CHERRY_CC) --version 2>/dev/null)),)
+CHERRY_RUNTIME_CFLAGS += -Werror=unguarded-availability
+endif
+endif
 
 # On Windows (MinGW-w64, doc/ref/cherry.md, Windows) the runtime uses Win32
 # directly, and an executable cannot export its symbols to a DLL, so there
@@ -59,18 +67,18 @@ $(foreach d,$(UNIT_DIRS),$(eval $(call unit_rules,$(d))))
 
 $(OBJDIR)/cherry.o: $(CHERRY_INC)/cherry.c $(CHERRY_INC)/cherry.h
 	@mkdir -p $(dir $@)
-	$(CHERRY_CC) -std=c11 $(CHERRY_EXE_CFLAGS) -I$(CHERRY_INC) -c $< -o $@
+	$(CHERRY_CC) -std=c11 $(CHERRY_EXE_CFLAGS) $(CHERRY_RUNTIME_CFLAGS) -I$(CHERRY_INC) -c $< -o $@
 
 $(OBJDIR)/cherry_mimalloc.o: $(CHERRY_INC)/cherry_mimalloc.c
 	@mkdir -p $(dir $@)
-	$(CHERRY_CC) $(CHERRY_EXE_CFLAGS) -I$(CHERRY_INC)/mimalloc/include -pthread -c $< -o $@
+	$(CHERRY_CC) $(CHERRY_EXE_CFLAGS) $(CHERRY_RUNTIME_CFLAGS) -I$(CHERRY_INC)/mimalloc/include -pthread -c $< -o $@
 
 OBJS += $(OBJDIR)/cherry.o $(OBJDIR)/cherry_mimalloc.o
 
 # FSTAR_MEM_REPORT, as src/ml/FStarC_MemReport.ml for the OCaml build.
 $(OBJDIR)/FStarC_MemReport.o: $(FSTAR_ROOT)/src/c/FStarC_MemReport.c
 	@mkdir -p $(dir $@)
-	$(CHERRY_CC) -std=c11 $(CHERRY_EXE_CFLAGS) -I$(CHERRY_INC)/mimalloc/include -c $< -o $@
+	$(CHERRY_CC) -std=c11 $(CHERRY_EXE_CFLAGS) $(CHERRY_RUNTIME_CFLAGS) -I$(CHERRY_INC)/mimalloc/include -c $< -o $@
 OBJS += $(OBJDIR)/FStarC_MemReport.o
 
 ifneq ($(LINK_INITS),)
