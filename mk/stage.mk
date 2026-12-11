@@ -100,8 +100,9 @@ install: # NOTE: no deps, dune figures it out and rebuilds if needed
 	@# The compiler's link unit: a plugin is extracted against it
 	@# (--custard_link, doc/ref/custard.md section 13), so it is part of
 	@# what the compiler installs, exactly as the checked files are.
+ifeq ($(CHERRY_EXE),)
 	cp -f fstarc.ml/fstarc.cui $(PREFIX)/lib/fstar/fstarc/fstarc.cui
-ifneq ($(CHERRY_EXE),)
+else
 	@# CHERRY=1 (top-level Makefile): the compiler is the Cherry one, and so
 	@# is the link unit that plugins are extracted against, and whose
 	@# header they are compiled against (fstar.exe --cc_plugin).
