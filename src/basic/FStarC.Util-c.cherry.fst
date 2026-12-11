@@ -950,7 +950,7 @@ let file_get_range fn off len =
 
 let write_file_atomic fn contents =
   create_parent fn;
-  c_write_file_atomic fn contents;
+  c_write_file_atomic fn (contents ^ "\n");
   check ()
 
 let print_exn e = exn_message e

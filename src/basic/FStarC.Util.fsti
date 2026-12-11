@@ -200,7 +200,8 @@ val load_2values_from_file: string -> ML (option ('a & 'b))
 (* Up to [len] bytes of the file [fn] from byte [off] on: fewer at its end. *)
 val file_get_range: fn:string -> off:int -> len:int -> ML string
 (* Writes [fn] atomically, through a temporary file renamed over it, so that
-   concurrent readers see either its old or its new contents in full. *)
+   concurrent readers see either its old or its new contents in full.  As
+   [write_file], it writes [contents] followed by a newline. *)
 val write_file_atomic: fn:string -> contents:string -> ML unit
 val print_exn: exn -> ML string
 val digest_of_file: string -> ML string
