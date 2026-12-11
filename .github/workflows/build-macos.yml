@@ -190,9 +190,11 @@ jobs:
           gmake -skj$(sysctl -n hw.ncpu) package ADMIT=1
 
       - name: Check macOS compatibility
+        # Natively: under Rosetta this takes minutes.
+        shell: bash -e {0}
         run: |
           mkdir pkgcheck
-          tar xzf fstar-Darwin-$(uname -m).tar.gz -C pkgcheck
+          tar xzf fstar-Darwin-${{ matrix.arch }}.tar.gz -C pkgcheck
           MACOS_ARCH=${{ matrix.arch }} .scripts/check_macos_package.sh pkgcheck
           rm -rf pkgcheck
 
