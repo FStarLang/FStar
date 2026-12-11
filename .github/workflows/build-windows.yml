@@ -162,5 +162,5 @@ jobs:
       - name: Check that karamel is there
         shell: bash
         run: |
-          cd fstar-*
+          cd fstar-*/
           ./fstar/bin/krml -version
