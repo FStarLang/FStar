@@ -67,6 +67,14 @@ GREP_EmptyMatch += "empty match"
 CUSTARD_TESTS += UnitArms
 NOGREP_UnitArms += "then ()" "-> ()" " with"
 
+# Simplify merges a run of two or more [()] arms ending a match into one
+# wildcard arm, which the C backend then drops from its [if] chain.
+CUSTARD_TESTS += UnitTail
+GREP_UnitTail += "| _ -> ()" "| UnitTail_Y -> ()"
+NOGREP_UnitTail += "| UnitTail_C (" "| UnitTail_C _" "| UnitTail_D ->"
+CUSTARD_TESTS += LetPath
+NOGREP_LetPath += "let g =" "let u ="
+
 # Section 31.4: [FStar.Attributes.rename_let] on a local [let] must reach the
 # emitted name.  The rename is applied to the [bv] rather than to the [ELet],
 # so the binder and every use of it agree; and because the [bv]'s index is
@@ -441,6 +449,11 @@ FS_TESTS += BytesFS
 FSGREP_BytesFS = "(b : byte[])" "(FStar_Bytes.bytes_of_int16 (4660us))"
 FSNOGREP_BytesFS = "(b : string)"
 
+# FStar.IO.read_line decodes its input as UTF-8, replacing an ill-formed
+# sequence with U+FFFD, since an F* string is UTF-8.  IOUtf8.txt holds the
+# invalid bytes.
+CUSTARD_TESTS += IOUtf8
+
 # Section 122.11.1, FStarLang/FStar#4623.  A point-free polymorphic definition
 # of function type is eta-expanded rather than refused, even when a use
 # passes it instead of applying it.
@@ -451,6 +464,10 @@ FSGREP_FsPointFree += "(fsPointFree_twice fsPointFree_small v)"
 # Section 122.2.2, FStarLang/FStar#4622.  A [match] as a record field's value
 # is printed at the column past its label; the build is the check (FS0058).
 FS_TESTS += FsRecMatch
+
+# FStarLang/FStar#4982.  [/] and [%] on Prims.int are Euclidean, which
+# .NET's BigInteger operators are not.
+FS_TESTS += FsEuclid
 
 # Section 95.6, FStarLang/FStar#4624.  --custard_sizet_width 32 on the F# leg.
 # The pins are the type, the literal suffix, and a conversion to
@@ -4493,11 +4510,12 @@ all: $(addprefix $(CHERRY_DIR)/, $(addsuffix .chran, \
 
 # The tests run on OCaml run on Cherry too, against the same expected output.
 # Skipped: what only OCaml has -- functors (FunctorHashtbl, FunctorClass),
-# realizations written for OCaml (Externs, KeyNames, BytesFS, ExnName), reify
+# realizations written for OCaml (Externs, KeyNames, BytesFS, ExnName), file
+# input (IOUtf8), reify
 # (Reify), an impure effect whose box is a function (Effects), and a
 # constructor matched out of any at an instance only its uses say (AnyPat).
 CHERRY_OCAML_SKIP = Externs KeyNames FunctorHashtbl FunctorClass Reify \
-  BytesFS ExnName Effects AnyPat
+  BytesFS ExnName Effects AnyPat IOUtf8
 
 $(CHERRY_DIR)/%.chdiff: $(CHERRY_DIR)/%.chexe %.out.expected
 	$(call msg, "DIFF-ASAN", $(basename $(notdir $@)))

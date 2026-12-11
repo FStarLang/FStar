@@ -1341,16 +1341,14 @@ and base_ty (t:cty) : ML string =
 (* The abstract declarator: a type as a cast or a compound literal spells it. *)
 let ty (t:cty) : ML string = decl_of t ""
 
-(* Cherry: how the C of a call in tail position of the definition being
-   printed starts -- the name of the function it calls, or for a closure the
-   prefix of every apply helper -- when the call can be a guaranteed tail call: a definition,
-   given all its arguments, or a closure through its apply helper, whose C
-   signature passes everything in registers and returns what the caller
-   returns.  [None] for anything else, which stays an ordinary call.  The
-   flag says whether the callee's prototype is the caller's, parameter for
+(* Cherry: whether a call in tail position of the definition being printed
+   can be a guaranteed tail call: a definition, given all its arguments, or a
+   closure through its apply helper, whose C signature passes everything in
+   registers and returns what the caller returns.  [None] for anything else,
+   which stays an ordinary call.  The flag says whether the callee's prototype is the caller's, parameter for
    parameter, which is what clang needs to guarantee the call as well as GCC
    (cherry.md, "Tail calls"). *)
-let musttail_head (hd:expr) (args:list expr) (ret:cty) : ML (option (string & bool)) =
+let musttail_head (hd:expr) (args:list expr) (ret:cty) : ML (option bool) =
   if not !musttail_ok then None else
   let caller_ret = match !cur_ret with Some t -> decl_of t "" | None -> "" in
   let nonunit (ts:list cty) = List.filter (fun t -> not (TUnit? t)) ts in
@@ -1366,7 +1364,7 @@ let musttail_head (hd:expr) (args:list expr) (ret:cty) : ML (option (string & bo
            let ht, k = apply_target hd args in
            let doms, rk = arrow_take k ht in
            let proto = "cherry_fn" :: (nonunit doms |> List.map (fun t -> decl_of t "")) in
-           Some ("cherry_apply_", decl_of rk "" = caller_ret && !cur_params = Some proto)
+           Some (decl_of rk "" = caller_ret && !cur_params = Some proto)
          end else None)
   else
     match hd.e with
@@ -1384,8 +1382,7 @@ let musttail_head (hd:expr) (args:list expr) (ret:cty) : ML (option (string & bo
          if void <> !void_ret then None
          else if not void && decl_of fret "" <> caller_ret then None
          else if musttail_sig_ok tys (if void then None else Some fret)
-         then Some (c_name n ^ "(",
-                    !cur_params = Some (List.map (fun t -> decl_of t "") kept))
+         then Some (!cur_params = Some (List.map (fun t -> decl_of t "") kept))
          else None)
     | _ -> None
 
@@ -2232,15 +2229,6 @@ let rec body_empty (b:c_body) : ML bool =
   | CAppend (a, b) -> body_empty a && body_empty b
   | _ -> false
 
-let rec body_text (b:c_body) : ML (option string) =
-  match b with
-  | CText s -> Some s
-  | CAppend (a, b) ->
-    (match body_text a, body_text b with
-     | Some a, Some b -> Some (a ^ b)
-     | _ -> None)
-  | _ -> None
-
 (* Into a buffer: a body is a long chain of appends, and joining it with
    [^] copies the text before each statement once per statement after it. *)
 let render_body (b:c_body) : ML string =
@@ -2968,80 +2956,6 @@ let rec has_trmc_site (ret:cty) (e:expr) : ML bool =
   | EMatch (_, brs) -> brs |> List.existsb (fun (_, _, b) -> has_trmc_site ret b)
   | _ -> false
 
-(* Section 19.8.  A cell that is written and never read.  Pulse's loop measure
-   is one: [fn while] carries a decreasing value the checker needs and the
-   program does not, so it arrives as a [let mut] whose type has erased to
-   [custard_unit] and whose writes assign a constant.  C says
-   -Wunused-but-set-variable and C is right.
-
-   [cell_dead] is the side condition, and it has to be stricter than "never
-   read".  Every occurrence of the name must be the cell operand of a write,
-   which rules out the two ways a cell can be used without being read: an
-   address taken and passed somewhere, and a read the surrounding term does
-   something else with.  The written values must be pure as well, since
-   dropping the write drops them, and the index must be too.  For the measure
-   all of this is trivially true; the point of checking is that nothing else
-   is quietly caught by it. *)
-let rec cell_dead (x:string) (e:expr) : ML bool =
-  let all (es:list expr) : ML bool = List.for_all (cell_dead x) es in
-  match e.e with
-  | EVar y -> y <> x
-  | EOp ({ po_op = BufWrite }, [{ e = EVar y }; i; v]) when y = x ->
-    is_droppable i && is_droppable v
-  | EConst _ | EQual _ | EAny | EAbort _ | EUnreachable _ -> true
-  | ELet (_, _, a, b) | ESeq (a, b) | EWhile (a, b) -> cell_dead x a && cell_dead x b
-  | EApp (h, es) -> cell_dead x h && all es
-  | EFun (_, b) | ERaise b -> cell_dead x b
-  | EMatch (sc, brs) -> cell_dead x sc && List.for_all (cell_dead_branch x) brs
-  | ETry (a, brs) -> cell_dead x a && List.for_all (cell_dead_branch x) brs
-  | EIf (a, b, c) -> cell_dead x a && cell_dead x b && cell_dead x c
-  | ECtor (_, es) | ETuple es | EOp (_, es) -> all es
-  | ERecord (_, fs) -> List.for_all (fun (_, e) -> cell_dead x e) fs
-  | EProj (a, _, _) | EDiscrim (a, _) | ECast (a, _)
-  | ECoerce (a, _) -> cell_dead x a
-
-and cell_dead_branch (x:string) (br:branch) : ML bool =
-  let _, g, b = br in
-  (match g with Some g -> cell_dead x g | None -> true) && cell_dead x b
-
-(* The writes [cell_dead] licensed, replaced by the unit they evaluate to.
-   Nothing else in the term mentions the cell, so this is the whole of it. *)
-let rec drop_writes (x:string) (e:expr) : ML expr =
-  let go (e:expr) : ML expr = drop_writes x e in
-  let go_branch (br:branch) : ML branch =
-    let p, g, b = br in
-    (p, (match g with Some g -> Some (go g) | None -> None), go b) in
-  let e' =
-    match e.e with
-    | EOp ({ po_op = BufWrite }, [{ e = EVar y }; _; _]) when y = x -> EConst CUnit
-    | EConst _ | EVar _ | EQual _ | EAny | EAbort _ | EUnreachable _ -> e.e
-    | ELet (n, t, a, b) -> ELet (n, t, go a, go b)
-    | ESeq (a, b) -> ESeq (go a, go b)
-    | EWhile (a, b) -> EWhile (go a, go b)
-    | EApp (h, es) -> EApp (go h, List.map go es)
-    | EFun (bs, b) -> EFun (bs, go b)
-    | ERaise a -> ERaise (go a)
-    | EMatch (sc, brs) -> EMatch (go sc, List.map go_branch brs)
-    | ETry (a, brs) -> ETry (go a, List.map go_branch brs)
-    | EIf (a, b, c) -> EIf (go a, go b, go c)
-    | ECtor (n, es) -> ECtor (n, List.map go es)
-    | ETuple es -> ETuple (List.map go es)
-    | EOp (o, es) -> EOp (o, List.map go es)
-    | ERecord (n, fs) -> ERecord (n, List.map (fun (f, e) -> (f, go e)) fs)
-    | EProj (a, n, f) -> EProj (go a, n, f)
-    | EDiscrim (a, n) -> EDiscrim (go a, n)
-    | ECast (a, t) -> ECast (go a, t)
-    | ECoerce (a, t) -> ECoerce (go a, t) in
-  (* Dropping a write can leave an arm that does nothing, which Simplify
-     would have removed had it seen it (section 19.8 runs after it). *)
-  match e' with
-  | EIf (a, b, c) -> Simplify.mk_if e a b c
-  | EMatch (sc, brs) ->
-    (match Simplify.unit_match e sc brs with
-     | Some r -> r
-     | None -> { e with e = e' })
-  | _ -> { e with e = e' }
-
 (* A [BufCreate] of exactly one cell: what Pulse emits for [let mut]. *)
 (* Section 94.  The number of cells past which a repeated non-zero fill is
    written as a loop rather than as an initializer list.  A round number and
@@ -3253,100 +3167,8 @@ and c_expr_doc (out:ref c_body) (ind:string) (e:expr) : ML c_expression =
        let ht, k = apply_target hd eargs in
        clo_request (ReqApply (ht, k));
        c_postfix (apply_name ht k ^ "(" ^ String.concat ", " (f :: args) ^ ")"))
-  | EApp (hd, args) ->
-    (* Drop the arguments that correspond to dropped parameters.  ANF has made
-       every operand pure, so nothing is lost by not evaluating them. *)
-    (* Section 53.1.  Through a *variable* of function-pointer type there is
-       no name to look up, but there is no need for one: the parameter is
-       dropped exactly when its type is [unit], so the argument is dropped
-       exactly when its type is, and both ends read the same arrow. *)
-    let args =
-      match hd.e with
-      | EQual (n, _) ->
-        (match HashTable.try_find !keeps (string_of_name n) with
-         | Some flags -> filter_by flags args
-         | None -> args)
-      | _ -> args |> List.filter (fun (a:expr) -> not (TUnit? a.ty)) in
-    (* Before printing, because a mismatch here is not something the C
-       compiler will describe in terms the reader can act on: it reports "too
-       few arguments" against a generated prototype. *)
-    (match hd.e with
-     | EQual (n, _) ->
-       (match HashTable.try_find !arities (string_of_name n) with
-        | Some a when a <> List.length args ->
-          let got = string_of_int (List.length args) in
-          let want = string_of_int a in
-          if List.length args < a
-          then reject ("the partial application of " ^ string_of_name n)
-                 ["It is applied to " ^ got ^ " of its " ^ want ^ " arguments.";
-                  "The result is a closure over the arguments it did get, and \
-                   C has no closures.";
-                  "A top-level definition is eta-expanded to full arity \
-                   automatically (section 25), so this is either a local \
-                   partial application -- name it as a top-level function \
-                   taking every argument -- or a definition whose body is too \
-                   costly to re-evaluate at each call (section 25.3)."]
-          else reject_ir ("an over-application of " ^ string_of_name n)
-                 ["It takes " ^ want ^ " arguments and is applied to " ^ got ^ ".";
-                  "Applying a call's result is a separate application node."]
-        | _ -> ())
-     | _ -> ());
-    (* Section 59.5.  An argument is converted to the parameter type as if by
-       assignment, so a literal argument's cast is redundant -- but only
-       where a prototype says what that type is.  For a call this backend
-       generates one, and for a call through a function pointer the pointer's
-       type is the prototype.  **An extern is the exception and keeps its
-       casts**: its declaration is in a header this backend does not write,
-       and it may not be a function at all.  Kuiper's shared-memory
-       primitives are macros, where nothing is converted because nothing is
-       passed -- the token is substituted, and [sizeof] or a concatenation
-       inside the macro would see a different thing. *)
-    let cast_free_args =
-      match hd.e with
-      | EQual (n, _) -> None? (HashTable.try_find !externs (string_of_name n))
-      | _ -> true in
-    (* The head names the function, which is not the same as using it as a
-       value: under Cherry that is a closure. *)
-    let head =
-      match hd.e with
-      | EQual (n, _) ->
-        (match HashTable.try_find !externs (string_of_name n) with
-         | Some t -> t
-         | None -> c_name n)
-      | _ -> postfix_text (c_expr_doc out ind hd) in
-    let call = head ^ "(" ^
-               String.concat ", "
-                 (args |> List.map (fun (a:expr) ->
-                    if cast_free_args then c_rvalue out ind a.ty a
-                    else c_expr out ind a)) ^ ")" in
-    (* Section 57.1.  An extern returning a pointer is cast to its declared
-       type at the call site.  In C the cast is a no-op -- a [void *] converts
-       to any object pointer implicitly, which is why this was invisible --
-       but **CUDA is C++**, where that conversion is a hard error, and
-       Kuiper's shared-memory primitive is exactly the shape: a macro
-       expanding to a [void] pointer, assigned to a [uint8_t] pointer.
-       Custard cannot know a macro's own C type and has to trust the
-       declaration -- but it *knows* the declared type, so it can spell it,
-       and karamel already does.  The generated header emits
-       [extern "C"] guards, so a C++ consumer is an intended use.
-
-       Only a pointer result and only an extern: a cast on an ordinary call
-       is noise, and Custard's own definitions are already spelled with the
-       type the call site expects.  Both pointer spellings -- [TBuf] and
-       [TRef], which print alike -- since covering one and not the other is
-       the mistake these rounds keep turning up. *)
-    let call =
-      match hd.e with
-      | EQual (n, _) when Some? (HashTable.try_find !externs (string_of_name n))
-                          && None? (HashTable.try_find !void_fns (string_of_name n)) ->
-        (* Group the expansion, not the head: function-like macros must still
-           be invoked, and a pointer cast must cover their whole result. *)
-        if is_foreign_token e.ty then c_opaque call else
-        let call = "(" ^ call ^ ")" in
-        if TBuf? e.ty || TRef? e.ty
-        then c_unary ("(" ^ ty e.ty ^ ")" ^ call)
-        else c_postfix call
-      | _ -> c_postfix call in
+  | EApp (hd, _) ->
+    let call = app_call out ind e in
     (* A [void] call is a statement, not an operand.  It runs here and stands
        for the unit value, which is what the caller was going to do with it. *)
     (match hd.e with
@@ -3614,6 +3436,107 @@ and c_expr_doc (out:ref c_body) (ind:string) (e:expr) : ML c_expression =
       ["C has no exceptions."]
   | _ -> reject "this term" []
 
+(* The C of an ordinary call, as an expression.  A [void] one too: whether
+   it then stands alone as a statement is the caller's business. *)
+and app_call (out:ref c_body) (ind:string) (e:expr) : ML c_expression =
+  match e.e with
+  | EApp (hd, args) ->
+    (* Drop the arguments that correspond to dropped parameters.  ANF has made
+       every operand pure, so nothing is lost by not evaluating them. *)
+    (* Section 53.1.  Through a *variable* of function-pointer type there is
+       no name to look up, but there is no need for one: the parameter is
+       dropped exactly when its type is [unit], so the argument is dropped
+       exactly when its type is, and both ends read the same arrow. *)
+    let args =
+      match hd.e with
+      | EQual (n, _) ->
+        (match HashTable.try_find !keeps (string_of_name n) with
+         | Some flags -> filter_by flags args
+         | None -> args)
+      | _ -> args |> List.filter (fun (a:expr) -> not (TUnit? a.ty)) in
+    (* Before printing, because a mismatch here is not something the C
+       compiler will describe in terms the reader can act on: it reports "too
+       few arguments" against a generated prototype. *)
+    (match hd.e with
+     | EQual (n, _) ->
+       (match HashTable.try_find !arities (string_of_name n) with
+        | Some a when a <> List.length args ->
+          let got = string_of_int (List.length args) in
+          let want = string_of_int a in
+          if List.length args < a
+          then reject ("the partial application of " ^ string_of_name n)
+                 ["It is applied to " ^ got ^ " of its " ^ want ^ " arguments.";
+                  "The result is a closure over the arguments it did get, and \
+                   C has no closures.";
+                  "A top-level definition is eta-expanded to full arity \
+                   automatically (section 25), so this is either a local \
+                   partial application -- name it as a top-level function \
+                   taking every argument -- or a definition whose body is too \
+                   costly to re-evaluate at each call (section 25.3)."]
+          else reject_ir ("an over-application of " ^ string_of_name n)
+                 ["It takes " ^ want ^ " arguments and is applied to " ^ got ^ ".";
+                  "Applying a call's result is a separate application node."]
+        | _ -> ())
+     | _ -> ());
+    (* Section 59.5.  An argument is converted to the parameter type as if by
+       assignment, so a literal argument's cast is redundant -- but only
+       where a prototype says what that type is.  For a call this backend
+       generates one, and for a call through a function pointer the pointer's
+       type is the prototype.  **An extern is the exception and keeps its
+       casts**: its declaration is in a header this backend does not write,
+       and it may not be a function at all.  Kuiper's shared-memory
+       primitives are macros, where nothing is converted because nothing is
+       passed -- the token is substituted, and [sizeof] or a concatenation
+       inside the macro would see a different thing. *)
+    let cast_free_args =
+      match hd.e with
+      | EQual (n, _) -> None? (HashTable.try_find !externs (string_of_name n))
+      | _ -> true in
+    (* The head names the function, which is not the same as using it as a
+       value: under Cherry that is a closure. *)
+    let head =
+      match hd.e with
+      | EQual (n, _) ->
+        (match HashTable.try_find !externs (string_of_name n) with
+         | Some t -> t
+         | None -> c_name n)
+      | _ -> postfix_text (c_expr_doc out ind hd) in
+    let call = head ^ "(" ^
+               String.concat ", "
+                 (args |> List.map (fun (a:expr) ->
+                    if cast_free_args then c_rvalue out ind a.ty a
+                    else c_expr out ind a)) ^ ")" in
+    (* Section 57.1.  An extern returning a pointer is cast to its declared
+       type at the call site.  In C the cast is a no-op -- a [void *] converts
+       to any object pointer implicitly, which is why this was invisible --
+       but **CUDA is C++**, where that conversion is a hard error, and
+       Kuiper's shared-memory primitive is exactly the shape: a macro
+       expanding to a [void] pointer, assigned to a [uint8_t] pointer.
+       Custard cannot know a macro's own C type and has to trust the
+       declaration -- but it *knows* the declared type, so it can spell it,
+       and karamel already does.  The generated header emits
+       [extern "C"] guards, so a C++ consumer is an intended use.
+
+       Only a pointer result and only an extern: a cast on an ordinary call
+       is noise, and Custard's own definitions are already spelled with the
+       type the call site expects.  Both pointer spellings -- [TBuf] and
+       [TRef], which print alike -- since covering one and not the other is
+       the mistake these rounds keep turning up. *)
+    let call =
+      match hd.e with
+      | EQual (n, _) when Some? (HashTable.try_find !externs (string_of_name n))
+                          && None? (HashTable.try_find !void_fns (string_of_name n)) ->
+        (* Group the expansion, not the head: function-like macros must still
+           be invoked, and a pointer cast must cover their whole result. *)
+        if is_foreign_token e.ty then c_opaque call else
+        let call = "(" ^ call ^ ")" in
+        if TBuf? e.ty || TRef? e.ty
+        then c_unary ("(" ^ ty e.ty ^ ")" ^ call)
+        else c_postfix call
+      | _ -> c_postfix call in
+    call
+  | _ -> failwith "app_call: not an application"
+
 (* Statement-shaped, and needed as a value: give it a name.  This is what makes
    [let x = if ... ] and an allocation work in an operand position; ANF has
    already removed most of the reasons for it to trigger. *)
@@ -3621,16 +3544,7 @@ and hoist (out:ref c_body) (ind:string) (e:expr) : ML c_expression =
   if TUnit? e.ty then (out := !out ++ emit ind D_Ignore e; c_postfix unit_value) else
   let x = fresh "t" in
   let body = emit ind (D_Assign x) e in
-  (* If the whole thing came out as a single assignment to the temporary, and
-     evaluating it does nothing, then the temporary was only ever going to hold
-     the right-hand side: use that instead.  This is what turns a record
-     projection -- which reaches the backend as a one-branch match -- back into
-     the projection it was. *)
-  match Option.map (String.split ['\n']) (body_text body) with
-  | Some [l; ""] when is_pure e && starts_with l (ind ^ x ^ " = ") ->
-    c_opaque (String.substring l (String.length ind + String.length x + 3)
-                     (String.length l - String.length ind - String.length x - 4))
-  | _ -> out := !out ++ typed_local ind e.ty x None ++ body; c_postfix x
+  out := !out ++ typed_local ind e.ty x None ++ body; c_postfix x
 
 (* The C spelling of field [f] of a value of type [t].  A single-constructor
    variant is a plain struct, so its fields are reached directly; a record's
@@ -3821,18 +3735,6 @@ and emit (ind:string) (d:dest) (e:expr) : ML c_body =
      | None -> failwith "impossible")
   (* [e1] is elaborated before [x] is bound: the IR scopes [x] over [e2] only,
      and a name reused between the two must not capture. *)
-  (* A [unit] binding names the only value of its type, so there is nothing to
-     store: the right-hand side runs for its effect and the variable becomes an
-     alias for the constant.  Without this a [void] call would be assigned to a
-     variable that C would then warn about. *)
-  | ELet (x, TUnit, e1, e2) ->
-    let saved = !scope in
-    let s1 = emit ind D_Ignore e1 in
-    bind_alias x (c_postfix unit_value);
-    let s2 = emit ind d e2 in
-    scope := saved;
-    s1 ++ s2
-
   (* Pulse's [let mut] is a stack allocation of one cell (section 7.4), and a
      one-cell array is just a variable: reads and writes of the cell become
      uses and assignments of it, and the uses that want a pointer take its
@@ -3851,29 +3753,6 @@ and emit (ind:string) (d:dest) (e:expr) : ML c_body =
     let s2 = emit ind d e2 in
     scope := saved;
     s2
-
-  (* Section 19.10.  [let x = <stable expr> in e2] declares a second name for
-     a value the backend never assigns to, and a second name is not worth a
-     variable: [x] can be bound to the path itself, which is what [emit_match]
-     already does for a stable scrutinee and for every pattern binding.  The
-     rule below it, which drops a binding nothing reads, does not reach these
-     -- the [_letpattern] of a match *is* read, by the match -- so a match
-     that ends up emitting no read of its scrutinee left the declaration
-     behind with no users at all, which C refuses. *)
-  | ELet (x, _, e1, e2) when is_stable e1 ->
-    let out = mk_ref empty_body in
-    let path = c_expr_doc out ind e1 in
-    let saved = !scope in
-    bind_alias x path;
-    let s2 = emit ind d e2 in
-    scope := saved;
-    !out ++ s2
-
-  (* Section 19.8: written, never read.  The writes go with the cell. *)
-  | ELet (x, TRef (RManual, t), { e = EOp ({ po_op = BufCreate LStack }, [init; len]) }, e2)
-  | ELet (x, TBuf t, { e = EOp ({ po_op = BufCreate LStack }, [init; len]) }, e2)
-      when is_one len && is_droppable init && cell_dead x e2 ->
-    emit ind d (drop_writes x e2)
 
   | ELet (x, TRef (RManual, t), { e = EOp ({ po_op = BufCreate LStack }, [init; len]) }, e2)
   | ELet (x, TBuf t, { e = EOp ({ po_op = BufCreate LStack }, [init; len]) }, e2)
@@ -3919,24 +3798,6 @@ and emit (ind:string) (d:dest) (e:expr) : ML c_body =
     scope := saved;
     s1 ++ s2
 
-  (* A binding nothing reads.  A pattern match that names no field it uses
-     leaves one behind -- [let _letpattern = x in ...] -- and C, told
-     [-Werror=unused-variable], refuses the file over it.  [vars_of]
-     over-approximates the uses, so this only fires when the name is
-     definitely dead.
-
-     What licenses dropping the initializer with it is not [is_pure] but
-     something weaker, and the difference matters: [is_pure] answers "can this
-     be *moved*", and a read of a collapsed cell cannot, since a later write
-     changes it.  Dropping is not moving.  A read whose result nothing wants
-     can always go, because reading a cell that Pulse has established is live
-     does nothing observable -- which is exactly the case the report hit,
-     [_letpattern] bound to a cell.  So: no calls, no writes, no allocation,
-     no loops, and reads are free. *)
-  | ELet (x, _, e1, e2) when is_droppable e1 && not (List.mem x (vars_of e2)) &&
-                             not (List.mem x !trmc_pinned) ->
-    emit ind d e2
-
   | ELet (x, t, e1, e2) ->
     let saved = !scope in
     let s1 =
@@ -3947,15 +3808,7 @@ and emit (ind:string) (d:dest) (e:expr) : ML c_body =
               scope := saved;
               let s = emit ind (D_Assign x) e1 in
               scope := saved'; s in
-            (* A declaration and its only assignment, next to each other, are
-               one definition.  Nothing moves, so this needs no purity side
-               condition. *)
-            match Option.map (String.split ['\n']) (body_text body) with
-            | Some [l; ""] when starts_with l (ind ^ x ^ " = ") ->
-              let v = String.substring l (String.length ind + String.length x + 3)
-                        (String.length l - String.length ind - String.length x - 4) in
-              typed_local ind t x (Some v)
-            | _ -> typed_local ind t x None ++ body)
+            typed_local ind t x None ++ body)
       else (let out = mk_ref empty_body in
             let v = c_rvalue out ind t e1 in
             let x = bind_var x in
@@ -4311,25 +4164,18 @@ and emit (ind:string) (d:dest) (e:expr) : ML c_body =
     ind ^ "return " ^ trmc_result ^ ";\n")
 
   | EApp (hd, args) when D_Return? d && Some? (musttail_head hd args e.ty) ->
-    let head, exact = Some?.v (musttail_head hd args e.ty) in
+    let exact = Some?.v (musttail_head hd args e.ty) in
     let sfx = if exact then "" else "_ANYSIG" in
     let out = mk_ref empty_body in
-    let s = c_rvalue out ind e.ty e in
+    (* [musttail_head] only answers for a call to a definition or to an apply
+       helper, which print as the call itself: nothing wraps it. *)
     if !void_ret then begin
-      (* The [void] call has gone into [out] as the last statement. *)
-      let o = render_body !out in
-      let call_start = ind ^ head in
-      let lines = String.split ['\n'] o in
-      match List.rev lines with
-      | "" :: last :: rest when starts_with last call_start ->
-        let call = String.substring last (String.length ind)
-                     (String.length last - String.length ind - 1) in
-        CText (String.concat "\n" (List.rev rest) ^ (if Nil? rest then "" else "\n") ^
-        ind ^ "CHERRY_TAILCALL_VOID" ^ sfx ^ "(" ^ call ^ ");\n")
-      | _ -> !out ++ finish ind d s
+      let call = (app_call out ind e).c_text in
+      !out ++ CText (ind ^ "CHERRY_TAILCALL_VOID" ^ sfx ^ "(" ^ call ^ ");\n")
+    end else begin
+      let s = c_rvalue out ind e.ty e in
+      !out ++ CText (ind ^ "CHERRY_MUSTTAIL" ^ sfx ^ " return " ^ s ^ ";\n")
     end
-    else if starts_with s head then !out ++ CText (ind ^ "CHERRY_MUSTTAIL" ^ sfx ^ " return " ^ s ^ ";\n")
-    else !out ++ finish ind d s
 
   | _ ->
     let out = mk_ref empty_body in
@@ -4611,10 +4457,6 @@ and pat_tests (path:c_expression) (t:cty) (p:pat)
 and brace (ind:string) (body:c_body) : ML c_body =
   if body_empty body then CText " { }\n" else CBlock (" {\n", body, ind ^ "}\n")
 
-and starts_with (s:string) (pre:string) : ML bool =
-  String.length s >= String.length pre &&
-  String.substring s 0 (String.length pre) = pre
-
 and guard_rejected (#a:Type) () : ML a =
   reject "a pattern guard"
     ["Rewrite the guard as an 'if' in the branch body."]
@@ -4665,47 +4507,29 @@ and emit_match (ind:string) (d:dest) (scrut:expr) (brs:list branch) : ML c_body 
     let body = emit bi d b in
     scope := saved;
     List.fold_left ( ++ ) empty_body pre ++ body in
-  (* A branch whose body emits nothing is an empty block, which is worth
-     removing for the same reason [EIf] already removes an empty arm.  Two
-     things make it less free than it looks.  It is sound only at the *end* of
-     the chain: dropping an empty [else if (c) {}] from the middle would let
-     the inputs that satisfied [c] fall through to a later arm.  And the arm
-     that becomes last has to keep its test, because it is no longer the arm
-     that runs when nothing else did -- it is one of several, with the
-     do-nothing cases now falling off the end.
+  (* A branch whose body is [()] is an empty block, which is worth removing
+     for the same reason [EIf] already removes an empty arm.  Two things make
+     it less free than it looks.  It is sound only at the *end* of the chain:
+     dropping an empty [else if (c) {}] from the middle would let the inputs
+     that satisfied [c] fall through to a later arm.  And the arm that becomes
+     last has to keep its test, because it is no longer the arm that runs when
+     nothing else did -- it is one of several, with the do-nothing cases now
+     falling off the end.
 
      A unit-valued match with several unit branches is where these come from,
      and Pulse writes them all the time: only one case of a session state does
-     anything, and the rest return [()]. *)
-  (* Whether a body emits anything is easiest to answer by emitting it, but a
-     trial emission must leave nothing behind: [fresh] and the name allocator
-     are counters, and letting them run would renumber the variables of the
-     branch that is kept ([ns] would come out as [ns_3]).  [scope] is already
-     saved by [branch_body]; these two are saved here. *)
+     anything, and the rest return [()].  Simplify has already merged a run of
+     them into one wildcard arm, and removed the writes to dead cells that
+     would otherwise have left an arm doing nothing without being [()]. *)
   (* Only a destination that discards the value can receive nothing: one that
-     assigns or returns it always gets a statement.  The trial emission is
-     skipped there, and not only to save the work: the branch kept is
-     emitted again, so trying every match's last branch is exponential in
-     how deeply such matches nest. *)
+     assigns or returns it always gets a statement. *)
   let discards =
     (match d with
      | D_Ignore -> true
      | D_Return -> !void_ret
      | _ -> false) in
-  let emits_nothing (p:pat) (b:expr) : ML bool =
-    discards &&
-    begin
-    let saved_ctr = !ctr in
-    let saved_declared = HashTable.copy !declared in
-    let saved_used = !early_used in
-    let saved_flat = !early_flat in
-    let s = branch_body ind' p b in
-    ctr := saved_ctr;
-    declared := saved_declared;
-    early_used := saved_used;
-    early_flat := saved_flat;
-    body_empty s
-    end in
+  let emits_nothing (_:pat) (b:expr) : ML bool =
+    discards && (match b.e with EConst CUnit -> true | _ -> false) in
   let rec trim (rbs:list branch) : ML (list branch) =
     match rbs with
     | (p, _, b) :: rest when emits_nothing p b -> trim rest

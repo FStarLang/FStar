@@ -52,8 +52,7 @@ static FStar_Pervasives_Native_tuple2__ht_t_uintsize_data_option_uintsize Pulse_
     if (voff == ht.sz) {
       _break = true;
     }
-    bool _break1 = _break;
-    if (!(_break1)) {
+    if (!(_break)) {
       size_t sum = (cidx + voff);
       size_t idx = Pulse_Lib_HashTable_size_t_mod(sum, ht.sz);
       Pulse_Lib_HashTable_Spec_cell__uintsize_data y = contents[idx];

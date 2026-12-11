@@ -3,18 +3,14 @@
 
 int32_t BangBang_modify_nested_ptr(int32_t **x) {
   int32_t *__anf2 = x[0];
-  int32_t *__anf0 = x[0];
-  int32_t __anf1 = __anf0[0];
+  int32_t __anf1 = x[0][0];
   __anf2[0] = (__anf1 + 2);
-  int32_t *__anf01 = x[0];
-  int32_t __anf11 = __anf01[0];
-  return (__anf11 + 1);
+  return (x[0][0] + 1);
 }
 
 void BangBang_decr_uint(void) {
   uint32_t x = 1;
-  uint32_t __anf0 = x;
-  x = (__anf0 - 1);
+  x = (x - 1);
 }
 
 

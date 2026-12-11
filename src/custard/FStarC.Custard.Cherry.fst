@@ -867,7 +867,9 @@ and unguard_node (e:expr) : ML expr =
         let after = go scv rest in
         let irrefutable = (match p with PVar _ | PWild -> true | _ -> false) in
         let test =
-          if irrefutable then mk (EMatch (scv, [(p, None, g)])) g.ty g.eff
+          (* A guard that does not look at what the pattern binds is itself. *)
+          if PWild? p || (PVar? p && not (occurs (PVar?._0 p) g)) then g
+          else if irrefutable then mk (EMatch (scv, [(p, None, g)])) g.ty g.eff
           else mk (EMatch (scv, [(p, None, g);
                                  (PWild, None, mk (EConst (CBool false)) g.ty E_Pure)])) g.ty g.eff in
         let hit =
@@ -934,8 +936,19 @@ let decs (o:owned) (e:expr) : ML expr =
 let incs (o:owned) (e:expr) : ML expr =
   List.fold_right (fun (x, t) e -> seq (rc_op RcInc x t) e) o e
 
-let let_ (x:string) (t:cty) (e1 e2:expr) : expr =
-  mk (ELet (x, t, e1, e2)) e2.ty (join_eff e1.eff e2.eff)
+let rec unit_for (x:string) (e:expr) : ML expr =
+  match e.e with
+  | EVar y when y = x -> { e with e = EConst CUnit }
+  | _ -> map_children (unit_for x) e
+
+(* A [unit] binding names the only value of its type, so it is a statement
+   and [()] for the variable -- most often the [let r = e in release; r] that
+   holds a result across the releases. *)
+let let_ (x:string) (t:cty) (e1 e2:expr) : ML expr =
+  if TUnit? t then
+    let e2 = unit_for x e2 in
+    (match e1.e with EConst CUnit -> e2 | _ -> seq e1 e2)
+  else mk (ELet (x, t, e1, e2)) e2.ty (join_eff e1.eff e2.eff)
 
 (* An operand that can stay where it is: a variable, or something whose
    evaluation neither involves a counted value nor does anything. *)
@@ -2530,6 +2543,25 @@ let type_stats (p:program) : ML unit =
     FStarC.Format.print5 "%s\t%s\t%s\t%s\t%s\n" (string_of_int c) (string_of_int w) (string_of_int n)
       (match cell with Some (cc, cw) -> "boxed " ^ string_of_int cc ^ "/" ^ string_of_int cw | None -> "-") k)
 
+(* A match that only takes one field out of a single-constructor value is the
+   field.  Only once reference counting is done: before, the match is what
+   moves the fields out, while a projection borrows and would add a count.
+   After, every count is written out, so when nothing else is in the branch
+   the two read the same memory and do nothing else. *)
+let rec proj_matches (single:HashTable.t string unit) (e:expr) : ML expr =
+  let e = map_children (proj_matches single) e in
+  match e.e with
+  | EMatch (sc, [(PCtor (cn, ps), None, { e = EVar x })])
+      when HashTable.mem single (string_of_name cn) &&
+           ps |> List.for_all (fun p -> PVar? p || PWild? p) ->
+    (match HashTable.try_find !ctor_tbl (string_of_name cn) with
+     | Some fs when List.length fs = List.length ps ->
+       (match List.tryFind (fun (p, _) -> p = PVar x) (List.zip ps fs) with
+        | Some (_, (f, _)) -> { e with e = EProj (sc, cn, f) }
+        | None -> e)
+     | _ -> e)
+  | _ -> e
+
 let run (p:program) : ML program =
   co_counter := 0;
   let p = raise_failures p in
@@ -2613,9 +2645,14 @@ let run (p:program) : ML program =
   infer_borrows p pinned;
   infer_raises p;
   counter := 0;
+  let single = HashTable.create 50 in
+  p |> List.iter (fun d ->
+    match d with
+    | DType ({ dt_body = TVariant [(c, _)] }) -> HashTable.add single (string_of_name c) ()
+    | _ -> ());
   p |> List.map (fun d ->
     match d with
-    | DLet l -> DLet (run_let l)
+    | DLet l -> let l = run_let l in DLet { l with dl_body = proj_matches single l.dl_body }
     | DExternal x ->
       (match List.tryFind (fun (n, _, _) -> n = string_of_name x.dx_name)
                           runtime_externals with

@@ -552,6 +552,40 @@ let keeps_unused_named_lets () : ML bool =
   | "KrmlC" | "KrmlRust" -> true
   | _ -> false
 
+(* Section 8.2's realizations are hand-written OCaml (and F#) declarations.
+   C prints every type from its IR declaration, so a realized type is a
+   struct like any other there.  Not Cherry: a match on a dying tuple moves
+   its fields out, where projections would borrow and count them. *)
+let projects_realized () : ML bool = Options.codegen_name () = "C"
+
+let gc_target () : ML bool =
+  match Options.codegen_name () with
+  | "OCaml" | "FSharp" -> true
+  | _ -> false
+
+(* A chain of projections out of a variable: a path to a value that never
+   changes, so naming it costs a copy and repeating it costs nothing.  Not
+   under Cherry, which reads a field out of a counted value because the value
+   may be released before the field is used. *)
+let rec is_path (e:expr) : ML bool =
+  match e.e with
+  | EVar _ -> true
+  | EProj (a, _, _) -> is_path a
+  | _ -> false
+
+let propagable_path (e:expr) : ML bool =
+  Options.codegen_name () <> "Cherry" &&
+  (match e.e with EProj _ -> is_path e | _ -> false)
+
+(* [path] for [v], keeping each use node's recorded type, as [rename_var] and
+   [subst_const] do. *)
+let rec subst_path (v:string) (path:expr) (x:expr) : ML expr =
+  match x.e with
+  | EVar u ->
+    if u = v then { x with e = path.e; ty = (match x.ty with TAny -> path.ty | t -> t) }
+    else x
+  | _ -> map_children (subst_path v path) x
+
 let is_programmer_name (v:string) : ML bool =
   let b = base_name v in
   not (b = "" || b = "_" || (String.length b >= 4 && String.substring b 0 4 = "uu__"))
@@ -587,18 +621,156 @@ let mk_if (x:expr) (c:expr) (a:expr) (b:expr) : ML expr =
   if is_unit_const a && is_unit_const b then only_effect x c
   else { x with e = EIf (c, a, b) }
 
-let all_unit_branches (brs:list branch) : ML bool =
-  Cons? brs &&
-  brs |> List.for_all (fun (_, g, b) ->
-    is_unit_const b && (match g with None -> true | Some g -> is_droppable g))
+let unit_branch (br:branch) : ML bool =
+  let _, g, b = br in
+  is_unit_const b && (match g with None -> true | Some g -> is_droppable g)
 
-let unit_match (x:expr) (sc:expr) (brs:list branch) : ML (option expr) =
-  if all_unit_branches brs then Some (only_effect x sc) else None
+let all_unit_branches (brs:list branch) : ML bool =
+  Cons? brs && List.for_all unit_branch brs
+
+(* The arms at the end of a match that do nothing run for whatever values the
+   arms before them did not take, so one wildcard arm says the same.  Only a
+   run of two or more is merged: [| B -> ()] is clearer than [| _ -> ()].  A
+   backend that can leave a match without a default arm -- C's [if] chain --
+   drops the one that is left (see [PrintC.emit_match]). *)
+let merge_unit_tail (brs:list branch) : ML (list branch) =
+  let rec split (acc:list branch) (rbs:list branch) : ML (list branch & list branch) =
+    match rbs with
+    | br :: rest when unit_branch br -> split (br :: acc) rest
+    | _ -> (rbs, acc) in
+  let rrest, tail = split [] (List.rev brs) in
+  match tail with
+  | (_, _, b) :: _ :: _ -> List.rev rrest @ [(PWild, None, b)]
+  | _ -> brs
+
+(* Section 19.8.  A cell that is written and never read.  Pulse's loop measure
+   is one: [fn while] carries a decreasing value the checker needs and the
+   program does not, so it arrives as a [let mut] whose type has erased to
+   [custard_unit] and whose writes assign a constant.  Pulse's [goto]
+   elimination leaves another, a flag for a label nothing jumps back to.  C
+   says -Wunused-but-set-variable, Rust says unused_assignments, and both are
+   right.
+
+   [cell_dead] is the side condition, and it has to be stricter than "never
+   read".  Every occurrence of the name must be the cell operand of a write,
+   which rules out the two ways a cell can be used without being read: an
+   address taken and passed somewhere, and a read the surrounding term does
+   something else with.  The written values must be droppable as well, since
+   dropping the write drops them, and the index must be too.  A binder that
+   reuses the name makes the answer [false]: [drop_writes] does not track
+   scope, and a write to the inner variable is not ours to drop.
+
+   This used to be done while printing C, after this pass.  An arm whose only
+   effect was such a write then became [()] too late for [simpl] to remove
+   the conditional around it. *)
+let rec pat_binds (x:string) (p:pat) : ML bool =
+  match p with
+  | PVar v -> v = x
+  | PWild | PConst _ -> false
+  | PCtor (_, ps) | PTuple ps | POr ps -> List.existsb (pat_binds x) ps
+  | PRecord (_, fs) -> List.existsb (fun (_, p) -> pat_binds x p) fs
+
+let rec cell_dead (x:string) (e:expr) : ML bool =
+  match e.e with
+  | EVar y -> y <> x
+  | EOp ({ po_op = BufWrite }, [{ e = EVar y }; i; v]) when y = x ->
+    is_droppable i && is_droppable v && cell_dead x i && cell_dead x v
+  | ELet (y, _, a, b) -> cell_dead x a && y <> x && cell_dead x b
+  | EFun (bs, b) -> not (List.existsb (fun (b:binder) -> b.b_name = x) bs) && cell_dead x b
+  | EMatch (sc, brs) -> cell_dead x sc && List.for_all (cell_dead_branch x) brs
+  | ETry (a, brs) -> cell_dead x a && List.for_all (cell_dead_branch x) brs
+  | _ -> for_all_children (cell_dead x) e
+
+and cell_dead_branch (x:string) (br:branch) : ML bool =
+  let p, g, b = br in
+  not (pat_binds x p) &&
+  (match g with Some g -> cell_dead x g | None -> true) && cell_dead x b
+
+(* The writes [cell_dead] licensed, replaced by the unit they evaluate to. *)
+let rec drop_writes (x:string) (e:expr) : ML expr =
+  match e.e with
+  | EOp ({ po_op = BufWrite }, [{ e = EVar y }; _; _]) when y = x -> { e with e = EConst CUnit }
+  | _ -> map_children (drop_writes x) e
+
+let dead_cell (x:string) (e1:expr) (e2:expr) : ML bool =
+  match e1.e with
+  | EOp ({ po_op = BufCreate LStack }, [init; { e = EConst (CInt (1, _, _)) }]) ->
+    is_droppable init && cell_dead x e2
+  | _ -> false
+
+(* A garbage-collected target never frees an allocation, so one nothing uses
+   can be deleted like any other value -- provided computing its size and
+   fill can be. *)
+let droppable (e:expr) : ML bool =
+  is_droppable e ||
+  (gc_target () &&
+   (match e.e with
+    | EOp ({ po_op = BufCreate _ }, args) -> List.for_all is_droppable args
+    | _ -> false))
+
+(* [e1] in place of the one use of [v] in [e2], when [e1] can get there
+   without passing an effect: every term evaluated alongside the use, before
+   it, or in place of it is droppable, so the order -- which C and OCaml leave
+   unspecified among operands -- does not matter.  [e1] is a read, so moving
+   it past other reads is free.  The use may not sit under a
+   branch, a loop or a lambda, where it would run some other number of
+   times.  None if [v] occurs anywhere else. *)
+(* Only a read: a pure computation the programmer named keeps its name.  Under
+   Cherry, only a read of a machine number: Cherry peeks rather than counts a
+   counted value read into a [let] that [peek_ok] approves, and has no such
+   rule for a read in an operand, while a number is not counted at all.  Nor
+   out of an ML reference, which Cherry reads with a call it names again. *)
+let is_read (e:expr) : ML bool =
+  let cherry = Options.codegen_name () = "Cherry" in
+  (not cherry || TInt? e.ty || TFloat? e.ty) &&
+  (match e.e with
+   | EOp ({ po_op = BufRead }, r :: _) ->
+     not (cherry && (match r.ty with TRef (RGc, _) -> true | _ -> false)) && is_droppable e
+   | _ -> false)
+
+let rec sink (v:string) (e1:expr) (e2:expr) : ML (option expr) =
+  let alone (a:expr) : ML bool = not (occurs v a) && is_droppable a in
+  let rec among (es:list expr) : ML (option (list expr)) =
+    match es with
+    | [] -> None
+    | a :: rest ->
+      if occurs v a then
+        (if List.for_all alone rest
+         then (match sink v e1 a with Some a -> Some (a :: rest) | None -> None)
+         else None)
+      else if is_droppable a then
+        (match among rest with Some rest -> Some (a :: rest) | None -> None)
+      else None in
+  match e2.e with
+  | EVar w when w = v -> Some e1
+  | EOp (o, args) ->
+    (match among args with Some args -> Some { e2 with e = EOp (o, args) } | None -> None)
+  | EApp (hd, args) when EQual? hd.e ->
+    (match among args with Some args -> Some { e2 with e = EApp (hd, args) } | None -> None)
+  | ECast (a, t) ->
+    (match sink v e1 a with Some a -> Some { e2 with e = ECast (a, t) } | None -> None)
+  | EProj (a, n, f) ->
+    (match sink v e1 a with Some a -> Some { e2 with e = EProj (a, n, f) } | None -> None)
+  | ELet (y, t, a, b) ->
+    if occurs v a then
+      (if occurs v b then None else
+       match sink v e1 a with Some a -> Some { e2 with e = ELet (y, t, a, b) } | None -> None)
+    else if is_droppable a then
+      (match sink v e1 b with Some b -> Some { e2 with e = ELet (y, t, a, b) } | None -> None)
+    else None
+  | EIf (c, t, f) when not (occurs v t || occurs v f) ->
+    (match sink v e1 c with Some c -> Some { e2 with e = EIf (c, t, f) } | None -> None)
+  | EMatch (sc, brs) when not (brs |> List.existsb (fun (_, g, b) ->
+                                 occurs v b || (match g with Some g -> occurs v g | None -> false))) ->
+    (match sink v e1 sc with Some sc -> Some { e2 with e = EMatch (sc, brs) } | None -> None)
+  | _ -> None
 
 let rec simpl (x:expr) : ML expr =
   match x.e with
   | ELet (v, ty, e1, e2) ->
     let e2 = simpl e2 in
+    (* After [e2] is simplified: deleting a read can leave a cell write-only. *)
+    if dead_cell v e1 e2 then simpl (drop_writes v e2) else
     let used = occurs v e2 in
     let keep = used || (keeps_unused_named_lets () && is_programmer_name v) in
     let e1 = simpl (if keep then e1 else discard_value e1) in
@@ -629,13 +801,24 @@ let rec simpl (x:expr) : ML expr =
        source happened to bind the literal. *)
     else if Some? (propagable_const e1) then
       subst_const v ty (Some?.v (propagable_const e1)) e2
+    (* Section 19.10.  A path is propagated for the same reason a variable is:
+       the copy is dead weight, and on C it is a struct copy. *)
+    else if propagable_path e1 then subst_path v e1 e2
+    (* A [unit] binding names the only value of its type: the right-hand side
+       runs for its effect, and the variable is the constant. *)
+    else if used && (TUnit? ty || TUnit? e1.ty) then
+      let e2 = subst_const v TUnit CUnit e2 in
+      if droppable e1 then e2 else { x with e = ESeq (e1, e2) }
+    (* A read named once and used straight away is the read in place: the
+       loop condition Pulse writes as [let vi = !i in vi < n]. *)
+    else if used && is_read e1 && Some? (sink v e1 e2) then Some?.v (sink v e1 e2)
     else if used then { x with e = ELet (v, ty, e1, e2) }
     (* Section 7.3: an unused binding may only be deleted if evaluating it is
        unobservable; otherwise it becomes a statement, which keeps its effect
        and its position.  Section 99: the question here is deletion and not
        motion, so the test is [is_droppable] and not [is_pure] -- a read whose
        value nothing wants goes, rather than becoming a [(void)] of itself. *)
-    else if is_droppable e1 then e2
+    else if droppable e1 then e2
     (* karamel keeps an unused binding the programmer named, as a variable
        marked unused, and turns one it may inline -- a [uu__] name -- into a
        discarded expression; an [ESeq] would lose the name and so the
@@ -650,7 +833,7 @@ let rec simpl (x:expr) : ML expr =
     float_lets x e1 (fun e1 ->
       (* Section 99.  The same question, and the same answer: a sequenced term
          is there for its effect, and a read has none worth a statement. *)
-      if is_droppable e1 then e2 else { x with e = ESeq (e1, e2) })
+      if droppable e1 then e2 else { x with e = ESeq (e1, e2) })
 
   | EMatch (s, brs) ->
     let s = simpl s in
@@ -661,7 +844,7 @@ let rec simpl (x:expr) : ML expr =
      | None ->
     match as_if brs with
      | Some (t, f) -> mk_if x s t f
-     | None -> { x with e = EMatch (s, brs) })
+     | None -> { x with e = EMatch (s, merge_unit_tail brs) })
   | EIf (c, a, b) -> mk_if x (simpl c) (simpl a) (simpl b)
   | ECtor (n, es) ->
     let r = { x with e = ECtor (n, es |> List.map simpl) } in
@@ -706,6 +889,10 @@ let rec simpl (x:expr) : ML expr =
      | ECtor (m, []), ECtor (n, []) ->
        { x with e = EConst (CBool ((string_of_name m = string_of_name n) = Eq? o.po_op)) }
      | _ -> { x with e = EOp (o, [a; b]) })
+  (* A garbage-collected target has nothing to free, so it prints a [free] as
+     [()]; deleting it here instead lets the [if] or [match] it was the only
+     effect of collapse as well. *)
+  | EOp ({ po_op = BufFree }, [b]) when gc_target () -> only_effect x (simpl b)
   | _ -> map_children simpl x
 
 and simpl_branch (br:branch) : ML branch =
@@ -2627,16 +2814,19 @@ let irrefutable (tbl:HashTable.t string ctor_info) (p:pat) (body:expr)
      have.  A realized type the source wrote as a record is not one of these:
      its realization is an OCaml record, [records] does convert it, and its
      labels are exactly the source's.  C and Cherry have no realizations: a
-     tuple is a struct with fields [_1], [_2], ..., and projecting one out of
-     a borrowed tuple, as [fst] does, does not copy the others.  A pattern
-     whose [body] uses several components stays a match there, which Cherry
-     turns into moving them out of a dying owned tuple (cherry.md, "Calling
-     convention"); projections would count each of them instead. *)
+     tuple is a struct with fields [_1], [_2], ..., and its one-arm match is
+     a projection like any other on C (see [projects_realized]).  On Cherry,
+     projecting one component out of a borrowed tuple, as [fst] does, does
+     not copy the others; but a pattern whose [body] uses several components
+     stays a match, which Cherry turns into moving them out of a dying owned
+     tuple (cherry.md, "Calling convention"); projections would count each of
+     them instead. *)
   | PCtor (cn, ps) ->
     let binds_one =
       List.length (List.filter (fun q -> match q with PVar v -> occurs v body | _ -> false) ps) <= 1 in
     (match single_ctor tbl cn with
-     | Some ci when (not ci.ci_realized || (Options.codegen_c () && binds_one))
+     | Some ci when (not ci.ci_realized || projects_realized ()
+                     || (Options.codegen_c () && binds_one))
                  && List.length ps = List.length ci.ci_fields && plain ps ->
        Some (cn, List.zip ci.ci_fields ps)
      | _ -> None)
@@ -2698,8 +2888,19 @@ let rec depat (tbl:HashTable.t string ctor_info) (x:expr) : ML expr =
 
   | _ -> map_children g x
 
-let depat_decls (prog:program) : ML program =
+let depat_decls (vd:verdicts) (prog:program) : ML program =
   let tbl = ctor_infos (with_imports prog) in
+  (* An imported type that became a record arrives as the [TRecord] its unit
+     printed, keyed on the type, while the use sites here still match on its
+     constructor -- [records] has not run yet.  The verdict names the
+     constructor; with no plan, its fields are the record's, in order. *)
+  HashTable.keys vd.vd_records |> List.iter (fun cn ->
+    match HashTable.try_find tbl cn, HashTable.try_find vd.vd_records cn with
+    | None, Some tn when None? (HashTable.try_find vd.vd_plans cn) ->
+      (match HashTable.try_find tbl (string_of_name tn) with
+       | Some ci -> HashTable.add tbl cn ci
+       | None -> ())
+    | _ -> ());
   prog |> List.map (fun d ->
     match d with
     | DLet dl -> DLet { dl with dl_body = depat tbl dl.dl_body }
@@ -4521,7 +4722,7 @@ let run (imports:list decl) (vd:verdicts) (prog:program) : ML program =
   (* Before [depat]: dropping a branch can leave a match with a single
      irrefutable one, which is exactly what [depat] removes entirely. *)
   let prog = pass "prune" prune_decls prog in
-  let prog = pass "depat" depat_decls prog in
+  let prog = pass "depat" (depat_decls vd) prog in
   (* After [depat]: a field of the record being inlined is read with an
      [EProj] only once [depat] has run, and that is what tells the pass a
      reconstructed value will never actually be built.  Neither this pass nor

@@ -14,7 +14,6 @@ void ANF_test(void)
   r = Prims_op_Addition(__anf01, 1);
   krml_checked_int_t __anf02 = r;
   r = Prims_op_Addition(__anf02, 1);
-  krml_checked_int_t __anf03 = r;
-  r = Prims_op_Addition(__anf03, 1);
+  r = Prims_op_Addition(r, 1);
 }
 
