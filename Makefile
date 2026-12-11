@@ -87,46 +87,11 @@ TESTS1_EXE                := stage1/dune/_build/default/tests/fstarc1_tests.exe
 
 # CHERRY=1 (the default): the fstar.exe of stages 2 and 3 is the compiler
 # built with the Cherry backend (doc/ref/cherry.md, "The compiler") rather
-# than OCaml.  The OCaml build still runs: it provides the OCaml libraries
-# that F* installs for extracted programs and OCaml plugins.  Stage 2 checks
-# ulib, and stage 3 the Pulse library, with the Cherry executable.  CHERRY=0
-# builds the OCaml compiler only.
-#
-# Cherry needs GCC 15 or later, or clang (cherry.h checks).  Clang (with
-# ThinLTO, mk/cherry-exe.mk) gives the fastest compiler, so unless CHERRY_CC
-# is set, the first that compiles cherry.h of $(CC) if it is set, clang,
-# clang-22 down to clang-18, gcc-16, gcc-15 and cc is used.  Without one, and
-# on Windows, the default is CHERRY=0.
-ifeq ($(OS),Windows_NT)
-CHERRY ?= 0
-endif
-ifneq ($(CHERRY),0)
-ifeq ($(CHERRY_CC),)
-CHERRY_CC := $(shell for c in $(if $(filter-out default,$(origin CC)),$(CC)) \
-  clang clang-22 clang-21 clang-20 clang-19 clang-18 gcc-16 gcc-15 $(CC); do \
-  $$c -std=c11 -fsyntax-only -Iulib/c -include cherry.h -x c /dev/null \
-    >/dev/null 2>&1 && { echo $$c; break; }; done)
-ifneq ($(CHERRY_CC),)
-CHERRY_CXX ?= $(if $(filter $(CC),$(CHERRY_CC)),$(CXX),\
-  $(patsubst gcc%,g++%,$(patsubst clang%,clang++%,$(CHERRY_CC))))
-endif
-endif
-ifeq ($(CHERRY_CC),)
-ifeq ($(CHERRY),1)
-$(error CHERRY=1 needs a C compiler that Cherry supports (GCC 15 or later, or clang); set CHERRY_CC)
-endif
-$(warning No C compiler that Cherry supports (GCC 15 or later, or clang) was found: building the OCaml compiler only.  Set CHERRY_CC, or CHERRY=0 to silence this.)
-CHERRY := 0
-endif
-endif
-CHERRY ?= 1
-export CHERRY
-ifneq ($(CHERRY_CC),)
-export CHERRY_CC
-endif
-ifneq ($(CHERRY_CXX),)
-export CHERRY_CXX
-endif
+# than OCaml.  The OCaml build still runs: stage 1 is OCaml, and F* installs
+# the OCaml library for extracted programs (fstar.lib).  Stage 2 checks ulib,
+# and stage 3 the Pulse library, with the Cherry executable.  CHERRY=0
+# builds the OCaml compiler only.  mk/cherry-cc.mk picks the C compiler.
+include mk/cherry-cc.mk
 #
 # The flags every Cherry extraction of the compiler (and of Pulse, which is
 # linked into it) uses.
@@ -379,16 +344,19 @@ endif
 .stage2-for-bump.src.touch: .bare2.src.touch .src.ml.touch
 	touch $@
 
-# With CHERRY=1, the installed stage 2 has the Cherry compiler's link unit,
-# and Pulse is extracted twice: against it, to C (pulse/build/plugin.c), for
-# the Cherry stage 3, and against the OCaml one, for the OCaml stage 3.
+# Pulse is extracted twice: against the OCaml compiler's link unit, for the
+# OCaml stage 3 (and the source package), and against the Cherry one, to C
+# (pulse/build/plugin.c), for the Cherry stage 3 (and the source package).
+# (Neither touches its stamp: pulse/Makefile knows what is up to date.  The
+# C one runs after the OCaml one, so the two never share pulse/ at once.)
 .pulse-plugin.src.touch: stage2
 	$(MAKE) -C pulse plugin.src FSTAR_EXE=$(abspath $(INSTALLED_FSTAR2_FULL_EXE)) \
-	  $(if $(filter 1,$(CHERRY)),FSTARC_CUI=$(abspath stage2/fstarc.ml/fstarc.cui))
-ifeq ($(CHERRY),1)
+	  FSTARC_CUI=$(abspath stage2/fstarc.ml/fstarc.cui)
+
+.pulse-plugin-c.src.touch: .pulse-plugin.src.touch .cherry2.src.touch
 	$(MAKE) -C pulse plugin.src FSTAR_EXE=$(abspath $(INSTALLED_FSTAR2_FULL_EXE)) \
+	  FSTARC_CUI=$(abspath stage2/fstarc.c/fstarc.cui) \
 	  PULSE_PLUGIN_CODEGEN="$(CHERRY_CUSTARD_CODEGEN)" PULSE_PLUGIN_DIR=build/plugin.c
-endif
 
 # F* executable with baked-in Pulse.
 .stage3.exe.touch: $(FSTAR3_BUILD_EXE)
@@ -399,7 +367,7 @@ $(FSTAR3_FULL_EXE): .pulse-plugin.src.touch
 
 # The Cherry one: the compiler's unit with Pulse's linked in, whose globals
 # the compiler's main sets up through cherry_link_units_init (cherry.h).
-$(FSTAR3_CHERRY_EXE): .pulse-plugin.src.touch $(FSTAR2_CHERRY_EXE) .force
+$(FSTAR3_CHERRY_EXE): .pulse-plugin-c.src.touch $(FSTAR2_CHERRY_EXE) .force
 	$(call bold_msg, "BUILD", "STAGE 3 (PULSE, CHERRY)")
 	+$(MAKE) -f mk/cherry-exe.mk UNIT_DIRS="stage2/fstarc.c pulse/build/plugin.c" \
 	  LINK_INITS=Pulse_init_globals OBJDIR=stage3/cherry/obj EXE=$@
@@ -420,7 +388,7 @@ $(FSTAR3_CHERRY_EXE): .pulse-plugin.src.touch $(FSTAR2_CHERRY_EXE) .force
 	$(call bold_msg, "CHECK", "PULSE LIB")
 	$(MAKE) -C pulse/ -f mk/lib-pulse.mk FSTAR_EXE=$(abspath $(FSTAR3_BUILD_EXE))
 
-.stage3.src.touch: .stage2.src.touch .pulse-plugin.src.touch .pulse-core.touch .pulse-lib.touch
+.stage3.src.touch: .stage2.src.touch .pulse-plugin.src.touch $(if $(filter 1,$(CHERRY)),.pulse-plugin-c.src.touch) .pulse-core.touch .pulse-lib.touch
 	touch $@
 
 define install-stage
@@ -503,6 +471,12 @@ ifeq ($(PULSE_EXTRA),1)
 	cp -H -p -r pulse/lib/common               $(PKGTMP)/fstar/pulse/common
 	cp -H -p -r pulse/lib/pulse                $(PKGTMP)/fstar/pulse/pulse
 endif
+	@# The C of the Cherry compiler's units (SRC=DEST pairs): sources,
+	@# headers and unit interfaces, but not the objects built beside them.
+	for u in $(CHERRY_SRC); do \
+	  dst="$(PKGTMP)/fstar/$${u#*=}" && mkdir -p "$$dst" && \
+	  cp -p "$${u%%=*}"/*.c "$${u%%=*}"/*.h "$${u%%=*}"/*.cui "$$dst"/ || exit 1; \
+	done
 	.scripts/mk-package.sh "$(PKGTMP)" "$(ARCHIVE)"
 	rm -rf $(PKGTMP)
 
@@ -541,20 +515,25 @@ package-src-1: .stage1.src.touch .tests1.src.touch .force
 	  ARCHIVE=fstar$(FSTAR_TAG)-stage1-src \
 	  $(MAKE) __do-src-archive
 
-package-src-2: .stage2.src.touch .tests2.src.touch .force
+# The source packages of stages 2 and 3 carry the compiler's C as well as
+# its OCaml, and build the Cherry compiler from it when they find a C
+# compiler that Cherry supports (mk/src_package_mk.mk).
+package-src-2: .stage2.src.touch .tests2.src.touch .cherry2.src.touch .force
 	env \
 	  PKGTMP=_srcpak2 \
 	  BROOT=stage2/ \
 	  ARCHIVE=fstar$(FSTAR_TAG)-src \
+	  CHERRY_SRC="stage2/fstarc.c=fstarc.c" \
 	  $(MAKE) __do-src-archive
 
 # tests2.src is good for stage3
-package-src-3: .stage3.src.touch .tests2.src.touch .force
+package-src-3: .stage3.src.touch .tests2.src.touch .cherry2.src.touch .pulse-plugin-c.src.touch .force
 	env \
 	  PKGTMP=_srcpak3 \
 	  BROOT=stage3/ \
 	  ARCHIVE=fstar$(FSTAR_TAG)-src \
 	  PULSE_EXTRA=1 \
+	  CHERRY_SRC="stage2/fstarc.c=fstarc.c pulse/build/plugin.c=pulse-plugin.c" \
 	  $(MAKE) __do-src-archive
 
 package: package-3
