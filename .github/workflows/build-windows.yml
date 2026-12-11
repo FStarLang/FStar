@@ -51,11 +51,14 @@ jobs:
             mingw-w64-clang-x86_64-lld
             mingw-w64-clang-x86_64-gmp
             mingw-w64-clang-x86_64-pkgconf
+            mingw-w64-x86_64-gcc
+            mingw-w64-x86_64-gmp
+            mingw-w64-x86_64-zstd
 
+      # In /usr/bin, which stays in the PATH that opam env computes.
       - name: Install opam
         run: |
-          mkdir -p /usr/local/bin
-          curl -fsSL -o /usr/local/bin/opam.exe \
+          curl -fsSL -o /usr/bin/opam.exe \
             https://github.com/ocaml/opam/releases/download/2.6.1/opam-2.6.1-x86_64-windows.exe
           opam --version
 
@@ -63,12 +66,14 @@ jobs:
         uses: actions/cache@v5
         with:
           path: ~\AppData\Local\opam
-          key: opam-windows-clang64-5.3.0-${{ hashFiles('fstar.opam') }}
+          key: opam-windows-msys2-5.3.0-${{ hashFiles('fstar.opam') }}
 
+      # Without --cygwin-location, opam -y would install its own Cygwin
+      # instead of using MSYS2 (pacman) for system packages.
       - name: Prepare
         run: |
           if ! opam switch list -s 2>/dev/null | grep -qx fstar; then
-            opam init --bare -y
+            opam init --bare -y --cygwin-local-install --cygwin-location="$(cygpath -w /)"
             opam switch create fstar 5.3.0 -y
           fi
           eval $(opam env --switch=fstar --set-switch)

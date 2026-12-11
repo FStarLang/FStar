@@ -171,11 +171,12 @@ which provides `make`, a shell, and the clang that the Cherry build of
 
 2. Install [opam](https://opam.ocaml.org/doc/Install.html) 2.2 or later
    (for instance its Windows binary, in `/usr/local/bin`) and create a
-   switch from the CLANG64 shell. opam uses MSYS2 for system packages and
-   installs the MinGW-w64 port of OCaml, with its gcc, which only the OCaml
-   stages use:
+   switch from the CLANG64 shell. Pointing `opam init` at the MSYS2 root
+   makes opam use MSYS2 (rather than an internal Cygwin) for system
+   packages; the switch is the MinGW-w64 port of OCaml, with its gcc, which
+   only the OCaml stages use:
   ```sh
-  $ opam init --bare -y
+  $ opam init --bare -y --cygwin-local-install --cygwin-location="$(cygpath -w /)"
   $ opam switch create fstar 5.3.0
   $ eval $(opam env --switch=fstar --set-switch)
   ```
