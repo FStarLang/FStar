@@ -3844,10 +3844,10 @@ CHERRY_RUN_MutualTail = ulimit -s 1024 &&
 # optimizes (cherry.md, "Tail calls").
 CHERRY_CFLAGS_MutualTail = -O2
 $(CHERRY_DIR)/MutualTail.chgrep: $(CHERRY_DIR)/MutualTail.chc
-	$(Q)for p in 'static cherry_int MutualTail_p[io]ng__tail\(int custard_entry\)' \
-	    'static void MutualTail_t[io]ck__tail\(int custard_entry\)' \
+	$(Q)for p in 'static CHERRY_ABI cherry_int MutualTail_p[io]ng__tail\(int custard_entry\)' \
+	    'static CHERRY_ABI void MutualTail_t[io]ck__tail\(int custard_entry\)' \
 	    'goto custard_tail_[01];' \
-	    'static cherry_int MutualTail_walk(__fallback)?__tail\(int custard_entry\)' \
+	    'static CHERRY_ABI cherry_int MutualTail_walk(__fallback)?__tail\(int custard_entry\)' \
 	    'CHERRY_MUSTTAIL(_ANYSIG)? return cherry_apply_'; do \
 	  grep -qE -- "$$p" $< \
 	    || { echo "ERROR: MutualTail's C output is missing $$p"; exit 1; }; done
@@ -4005,7 +4005,7 @@ all: $(CHERRY_DIR)/CherryProjInline.chgrep
 # wrapper, it is now inlined away; if it survives it has both parameters.)
 CHERRY_TESTS += CherryEtaValue
 $(CHERRY_DIR)/CherryEtaValue.chgrep: $(CHERRY_DIR)/CherryEtaValue.chc
-	$(Q)! grep -q '^static cherry_int CherryEtaValue_cmp(cherry_string [a-z0-9_]*) {$$' $< \
+	$(Q)! grep -q '^static CHERRY_ABI cherry_int CherryEtaValue_cmp(cherry_string [a-z0-9_]*) {$$' $< \
 	  || { echo "ERROR: CherryEtaValue_cmp lost a parameter"; exit 1; }
 	$(Q)touch $@
 all: $(CHERRY_DIR)/CherryEtaValue.chgrep
@@ -4014,7 +4014,7 @@ all: $(CHERRY_DIR)/CherryEtaValue.chgrep
 # application of a callee whose other arguments compute.
 CHERRY_TESTS += CherryEtaAtomic
 $(CHERRY_DIR)/CherryEtaAtomic.chgrep: $(CHERRY_DIR)/CherryEtaAtomic.chc
-	$(Q)grep -q '^static CherryEtaAtomic_cell CherryEtaAtomic_wrap(.*, cherry_int k) {$$' $< \
+	$(Q)grep -q '^static CHERRY_ABI CherryEtaAtomic_cell CherryEtaAtomic_wrap(.*, cherry_int k) {$$' $< \
 	  || { echo "ERROR: CherryEtaAtomic_wrap lost a parameter"; exit 1; }
 	$(Q)! grep -q 'cherry_pap_CherryEtaAtomic_mk_node' $< \
 	  || { echo "ERROR: CherryEtaAtomic_wrap builds a partial application"; exit 1; }
@@ -4177,7 +4177,7 @@ CHERRY_CFLAGS_CherryInitScope = -O2
 # type: it stays a closure returning [p].
 CHERRY_TESTS += CherryLiftMatch
 $(CHERRY_DIR)/CherryLiftMatch.chgrep: $(CHERRY_DIR)/CherryLiftMatch.chc
-	$(Q)grep -qE '^static cherry_string CherryLiftMatch_main__[a-z]+\(cherry_int src\)' $< \
+	$(Q)grep -qE '^static CHERRY_ABI cherry_string CherryLiftMatch_main__[a-z]+\(cherry_int src\)' $< \
 	  || { echo "ERROR: CherryLiftMatch's local has the wrong signature"; exit 1; }
 	$(Q)touch $@
 all: $(CHERRY_DIR)/CherryLiftMatch.chgrep

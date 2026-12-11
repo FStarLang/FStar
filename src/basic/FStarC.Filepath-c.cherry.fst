@@ -45,6 +45,12 @@ private assume val c_file_exists : string -> bool
 [@@custard_extern "cherry_is_directory"]
 private assume val c_is_directory : string -> bool
 
+(* 1 on Windows, 0 elsewhere (as FStarC.Platform.Base, which this does not
+   depend on, so that tests/custard can extract it on its own). *)
+[@@custard_extern "cherry_os_type"]
+private assume val c_os_type : unit -> FStar.UInt32.t
+private let windows : bool = c_os_type () = 1ul
+
 (* Raises the error the last external recorded, if any. *)
 private let check () : ML unit =
   let e = io_error () in
@@ -62,7 +68,7 @@ let get_file_extension fn =
 
 private
 let is_sep (c:I.t) : bool =
-  c = I.of_char '/' || (FStarC.Platform.windows && c = I.of_char '\\')
+  c = I.of_char '/' || (windows && c = I.of_char '\\')
 
 private
 let is_ascii_letter (c:I.t) : bool =
@@ -71,7 +77,7 @@ let is_ascii_letter (c:I.t) : bool =
 (* Whether [s] starts with a drive, on Windows. *)
 private
 let has_drive (s:string) : bool =
-  FStarC.Platform.windows &&
+  windows &&
   is_ascii_letter (S.byte_at s I.zero) &&
   S.byte_at s I.one = I.of_char ':' &&
   (let c = S.byte_at s (I.of_int 2) in c = I.of_int (-1) || is_sep c)
@@ -90,7 +96,7 @@ let is_path_absolute s = Some? (root s)
 private
 let components (s:string) : list string =
   let s = if has_drive s then S.byte_substring s (I.of_int 2) (S.byte_length s) else s in
-  let pieces = if FStarC.Platform.windows then S.split ['/'; '\\'] s else S.split_on_string s "/" in
+  let pieces = if windows then S.split ['/'; '\\'] s else S.split_on_string s "/" in
   List.Tot.filter (fun c -> c <> "") pieces
 
 private

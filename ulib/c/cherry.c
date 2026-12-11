@@ -1631,7 +1631,15 @@ void cherry_remove_all_in_dir(cherry_string path) {
     char *p = (char *)malloc(n);
     if (p == NULL) abort();
     snprintf(p, n, "%s/%s", d, e->d_name);
+    /* POSIX remove() also deletes empty directories; the CRT's does not. */
+#ifdef _WIN32
+    if (remove(p) != 0) {
+      int err = errno;
+      if (_rmdir(p) != 0) { errno = err; io_fail(p); free(p); break; }
+    }
+#else
     if (remove(p) != 0) { io_fail(p); free(p); break; }
+#endif
     free(p);
   }
   closedir(dir);
