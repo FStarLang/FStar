@@ -92,15 +92,18 @@ TESTS1_EXE                := stage1/dune/_build/default/tests/fstarc1_tests.exe
 # ulib, and stage 3 the Pulse library, with the Cherry executable.  CHERRY=0
 # builds the OCaml compiler only.
 #
-# Cherry needs GCC 15 or later, or clang (cherry.h checks).  Unless CHERRY_CC
-# is set, the first of $(CC), gcc-16, gcc-15 and clang that compiles cherry.h
-# is used.  Without one, and on Windows, the default is CHERRY=0.
+# Cherry needs GCC 15 or later, or clang (cherry.h checks).  Clang (with
+# ThinLTO, mk/cherry-exe.mk) gives the fastest compiler, so unless CHERRY_CC
+# is set, the first that compiles cherry.h of $(CC) if it is set, clang,
+# clang-22 down to clang-18, gcc-16, gcc-15 and cc is used.  Without one, and
+# on Windows, the default is CHERRY=0.
 ifeq ($(OS),Windows_NT)
 CHERRY ?= 0
 endif
 ifneq ($(CHERRY),0)
 ifeq ($(CHERRY_CC),)
-CHERRY_CC := $(shell for c in $(CC) gcc-16 gcc-15 clang; do \
+CHERRY_CC := $(shell for c in $(if $(filter-out default,$(origin CC)),$(CC)) \
+  clang clang-22 clang-21 clang-20 clang-19 clang-18 gcc-16 gcc-15 $(CC); do \
   $$c -std=c11 -fsyntax-only -Iulib/c -include cherry.h -x c /dev/null \
     >/dev/null 2>&1 && { echo $$c; break; }; done)
 ifneq ($(CHERRY_CC),)

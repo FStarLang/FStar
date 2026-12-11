@@ -1729,13 +1729,17 @@ CHERRY_INC = $(shell $(FSTAR_EXE) --locate_lib)/ulib/c
 # CHERRY_DEBUG= builds the tests the way a release build is.
 CHERRY_DEBUG ?= -DCHERRY_DEBUG
 
+# The C++ check of Cherry's output.  Its variable-length arrays are a GNU
+# extension in C++, which clang warns about.
+CHERRY_CXXCHECK_FLAGS = -std=c++17 -Wall -Werror -Wno-vla-extension
+
 $(CHERRY_DIR)/%.chexe: $(CHERRY_DIR)/%.chc $$(CEXTRA_$$*)
 	$(call msg, "CC-ASAN", $(basename $(notdir $@)))
 	$(Q)$(CHERRY_CC) -std=c11 -Wall -Wextra -Werror -g $(CHERRY_DEBUG) -fsanitize=address,undefined \
 	  -fno-sanitize-recover=undefined $(CHERRY_CFLAGS_$*) \
 	  -I$(CURDIR) -I$(CHERRY_DIR) -I$(CHERRY_INC) \
 	  -x c $< $(CHERRY_INC)/cherry.c $(CEXTRA_$*) -o $@
-	$(Q)$(CHERRY_CXX) -std=c++17 -Wall -Werror -I$(CURDIR) -I$(CHERRY_DIR) -I$(CHERRY_INC) \
+	$(Q)$(CHERRY_CXX) $(CHERRY_CXXCHECK_FLAGS) -I$(CURDIR) -I$(CHERRY_DIR) -I$(CHERRY_INC) \
 	  -fsyntax-only -x c++ $<
 
 $(CHERRY_DIR)/%.chran: $(CHERRY_DIR)/%.chexe
@@ -3836,6 +3840,9 @@ all: $(CHERRY_DIR)/LocalFunDup.chonce
 # the closure call is CHERRY_MUSTTAIL_ANYSIG.
 CUSTARD_TESTS += MutualTail
 CHERRY_RUN_MutualTail = ulimit -s 1024 &&
+# Clang turns the CHERRY_MUSTTAIL_ANYSIG call into a jump only when it
+# optimizes (cherry.md, "Tail calls").
+CHERRY_CFLAGS_MutualTail = -O2
 $(CHERRY_DIR)/MutualTail.chgrep: $(CHERRY_DIR)/MutualTail.chc
 	$(Q)for p in 'static cherry_int MutualTail_p[io]ng__tail\(int custard_entry\)' \
 	    'static void MutualTail_t[io]ck__tail\(int custard_entry\)' \
@@ -4244,7 +4251,7 @@ $(CHERRY_DIR)/CherrySepApp.chran: $(CHERRY_DIR)/CherrySepLib.c $(CHERRY_DIR)/Che
 	  $(CHERRY_DIR)/CherrySepLib.c $(CHERRY_DIR)/CherrySepApp.c $(CHERRY_INC)/cherry.c \
 	  -o $(CHERRY_DIR)/CherrySepApp.chexe
 	$(Q)for f in CherrySepLib CherrySepApp; do \
-	  $(CHERRY_CXX) -std=c++17 -Wall -Werror -I$(CHERRY_DIR) -I$(CHERRY_INC) \
+	  $(CHERRY_CXX) $(CHERRY_CXXCHECK_FLAGS) -I$(CHERRY_DIR) -I$(CHERRY_INC) \
 	    -fsyntax-only -x c++ $(CHERRY_DIR)/$$f.c || exit 1; done
 	$(call msg, "RUN-ASAN", CherrySepApp)
 	$(Q)ASAN_OPTIONS=detect_leaks=1 $(CHERRY_DIR)/CherrySepApp.chexe
@@ -4298,7 +4305,7 @@ $(CHERRY_UNIT_DIR)/CherryUnitApp.chran: $(CHERRY_UNIT_DIR)/CherryUnitApp.c Cherr
 	  -fno-sanitize-recover=undefined -I$(CURDIR) -I$(CHERRY_UNIT_DIR) -I$(CHERRY_INC) \
 	  $(CHERRY_UNIT_DIR)/*.c $(CHERRY_INC)/cherry.c -o $(CHERRY_UNIT_DIR)/CherryUnitApp.chexe
 	$(Q)for f in $(CHERRY_UNIT_DIR)/*.c; do \
-	  $(CHERRY_CXX) -std=c++17 -Wall -Werror -I$(CURDIR) -I$(CHERRY_UNIT_DIR) -I$(CHERRY_INC) \
+	  $(CHERRY_CXX) $(CHERRY_CXXCHECK_FLAGS) -I$(CURDIR) -I$(CHERRY_UNIT_DIR) -I$(CHERRY_INC) \
 	    -fsyntax-only -x c++ $$f || exit 1; done
 	$(call msg, "RUN-ASAN", CherryUnitApp)
 	$(Q)ASAN_OPTIONS=detect_leaks=1 $(CHERRY_UNIT_DIR)/CherryUnitApp.chexe
@@ -4321,7 +4328,7 @@ $(CHERRY_SPLIT_DIR)/%.chsplit: $(CACHE_DIR)/%.fst.checked %.out.expected $(FSTAR
 	$(Q)test -f $(CHERRY_SPLIT_DIR)/$*/$*.$*.c \
 	  || { echo "ERROR: $*'s C output was not split"; exit 1; }
 	$(Q)$(CHERRY_CC) -std=c11 -Wall -Wextra -Werror -g $(CHERRY_DEBUG) -fsanitize=address,undefined \
-	  -fno-sanitize-recover=undefined -I$(CHERRY_SPLIT_DIR)/$* -I$(CHERRY_INC) \
+	  -fno-sanitize-recover=undefined $(CHERRY_CFLAGS_$*) -I$(CHERRY_SPLIT_DIR)/$* -I$(CHERRY_INC) \
 	  $(CHERRY_SPLIT_DIR)/$*/*.c $(CHERRY_INC)/cherry.c -o $(CHERRY_SPLIT_DIR)/$*/$*.chexe
 	$(Q)$(CHERRY_RUN_$*) ASAN_OPTIONS=detect_leaks=1 $(CHERRY_SPLIT_DIR)/$*/$*.chexe \
 	  > $(CHERRY_SPLIT_DIR)/$*/$*.chout
