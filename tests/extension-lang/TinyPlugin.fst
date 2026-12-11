@@ -67,7 +67,7 @@ let parse_tiny_decls (contents: string) (r: Range.t) : ML (either FPAU.error_mes
     | l :: ls ->
       match parse_line l r with
       | Inl e -> Inl e
-      | Inr decls -> go (acc @ decls) ls
+      | Inr decls -> go (List.append acc decls) ls
   in
   go [] (BU.split contents "\n")
 
