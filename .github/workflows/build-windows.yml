@@ -21,6 +21,8 @@ defaults:
 env:
   # ln -s makes native symlinks rather than copies.
   MSYS: winsymlinks:native
+  # Let opam install missing system packages with pacman.
+  OPAMCONFIRMLEVEL: unsafe-yes
 
 jobs:
   build:
@@ -53,6 +55,7 @@ jobs:
             mingw-w64-clang-x86_64-pkgconf
             mingw-w64-x86_64-gcc
             mingw-w64-x86_64-gmp
+            mingw-w64-x86_64-pkgconf
             mingw-w64-x86_64-zstd
 
       # In /usr/bin, which stays in the PATH that opam env computes.
