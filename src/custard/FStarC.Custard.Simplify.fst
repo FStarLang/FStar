@@ -2799,7 +2799,7 @@ let rec psub (sm:subst) (x:expr) : ML expr =
    The result names the key an [EProj] on the scrutinee has to carry -- the
    constructor for a variant, the type for a record -- and pairs each field
    with the pattern standing for it. *)
-let irrefutable (tbl:HashTable.t string ctor_info) (p:pat)
+let irrefutable (tbl:HashTable.t string ctor_info) (p:pat) (body:expr)
   : ML (option (name & list ((string & cty) & pat))) =
   let plain (ps:list pat) : ML bool = ps |> List.for_all (fun p -> PVar? p || PWild? p) in
   match p with
@@ -2809,13 +2809,20 @@ let irrefutable (tbl:HashTable.t string ctor_info) (p:pat)
      [match] into an [EProj] here would name a label the realization does not
      have.  A realized type the source wrote as a record is not one of these:
      its realization is an OCaml record, [records] does convert it, and its
-     labels are exactly the source's.  None of this applies on C, which has
-     no realizations: a realized tuple is a struct with fields [_1], [_2], and
-     its one-arm match is a projection like any other (see
-     [projects_realized]). *)
+     labels are exactly the source's.  C and Cherry have no realizations: a
+     tuple is a struct with fields [_1], [_2], ..., and its one-arm match is
+     a projection like any other on C (see [projects_realized]).  On Cherry,
+     projecting one component out of a borrowed tuple, as [fst] does, does
+     not copy the others; but a pattern whose [body] uses several components
+     stays a match, which Cherry turns into moving them out of a dying owned
+     tuple (cherry.md, "Calling convention"); projections would count each of
+     them instead. *)
   | PCtor (cn, ps) ->
+    let binds_one =
+      List.length (List.filter (fun q -> match q with PVar v -> occurs v body | _ -> false) ps) <= 1 in
     (match single_ctor tbl cn with
-     | Some ci when not (ci.ci_realized && not (projects_realized ()))
+     | Some ci when (not ci.ci_realized || projects_realized ()
+                     || (Options.codegen_c () && binds_one))
                  && List.length ps = List.length ci.ci_fields && plain ps ->
        Some (cn, List.zip ci.ci_fields ps)
      | _ -> None)
@@ -2837,7 +2844,7 @@ let rec depat (tbl:HashTable.t string ctor_info) (x:expr) : ML expr =
   | EMatch (s, [(p, None, body)]) ->
     let s = g s in
     let body = g body in
-    (match irrefutable tbl p with
+    (match irrefutable tbl p body with
      | Some (cn, fps) ->
        (* Re-reading the scrutinee for every field is what makes the match
           disappear entirely; when that is not free, one [let] stands in. *)
