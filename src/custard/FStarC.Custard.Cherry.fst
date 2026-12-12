@@ -250,6 +250,9 @@ let run_boxed_types () : ML (list string) = HashTable.keys !boxed_tbl
 let run_nonplain_types () : ML (list string) = HashTable.keys !np_tbl
 let ctor_tbl : ref (HashTable.t string (list (string & cty))) = mk_ref (HashTable.create 0)
 let record_tbl : ref (HashTable.t string (list (string & cty))) = mk_ref (HashTable.create 0)
+(* The boxed types with a single constructor, which has fields (a boxed
+   record, after [derecord]): that constructor and its fields. *)
+let single_tbl : ref (HashTable.t string (name & list (string & cty))) = mk_ref (HashTable.create 0)
 (* For each external, which of its arguments it takes ownership of. *)
 let extern_tbl : ref (HashTable.t string (list bool)) = mk_ref (HashTable.create 0)
 (* The functions this program defines: their parameters and result. *)
@@ -1027,6 +1030,35 @@ let rec dies_building (y:string) (t:cty) (e:expr) : ML bool =
                          not (List.mem y (pat_vars p)) && dies_building y t b)
   | _ -> false
 
+(* [dies_building] for a boxed record [y]: a projection of it, or of one
+   of these, is borrowed from it ([rc_live]), so [y] lives on while any of
+   [ys], the variables bound to one, is still needed. *)
+let rec record_dies_building (ys:list string) (t:cty) (e:expr) : ML bool =
+  let needed (e:expr) : ML bool = List.existsb (fun y -> List.mem y (fv e)) ys in
+  let rec rooted (a:expr) : bool =
+    match a.e with
+    | EVar z -> List.mem z ys
+    | EProj (b, _, _) -> rooted b
+    | _ -> false in
+  if not (needed e) then builds t e else
+  match e.e with
+  (* The arguments are evaluated first, so one that only reads [y] is done
+     with it when the cell is built. *)
+  | ECtor (_, args) when Cons? args && same_boxed e.ty t ->
+    not (args |> List.existsb (fun (a:expr) -> match a.e with EVar z -> List.mem z ys | _ -> false))
+  | ELet (z, _, a, b) ->
+    let ys' = if rooted a then z :: ys else List.filter (fun y -> y <> z) ys in
+    if List.existsb (fun y -> List.mem y (fv b)) ys' then record_dies_building ys' t b
+    else record_dies_building ys t a
+  | ESeq (a, b) ->
+    if needed b then record_dies_building ys t b else record_dies_building ys t a
+  | EIf (_, a, b) -> record_dies_building ys t a || record_dies_building ys t b
+  | EMatch (_, brs) -> brs |> List.existsb (fun (p, _, b) ->
+                         let vs = pat_vars p in
+                         not (List.existsb (fun y -> List.mem y vs) ys) &&
+                         record_dies_building ys t b)
+  | _ -> false
+
 (* A record type whose values are unboxed and counted. *)
 let unboxed_record (t:cty) : ML bool =
   match t with
@@ -1373,6 +1405,13 @@ let infer_borrows (p:program) (pinned:dlet -> ML (option (list bool))) : ML unit
          | None -> ())
       | EVar y when tail && List.existsb (fun (z, _) -> z = y) !fields_of -> own_arg e
       | _ -> () in
+    (* A boxed record parameter that dies before a record of its type is
+       built is owned, so that the record can be reused ([reuse_singles]). *)
+    l.dl_binders |> List.iteri (fun i (b:binder) ->
+      match b.b_ty with
+      | TApp (n, []) when HashTable.mem !single_tbl (string_of_name n) &&
+                          record_dies_building [b.b_name] b.b_ty l.dl_body -> own me i
+      | _ -> ());
     go' [] true l.dl_body in
   let rec loop (fuel:int) : ML unit =
     if !changed && fuel > 0 then begin
@@ -2185,6 +2224,71 @@ and rc_branch (o:owned) (sc:option (string & bool)) (st:cty) (br:branch) : ML br
         | None -> plain ())
      | _ -> plain ()))
 
+(* [e], with reference counting already made explicit, where an owned
+   variable of a boxed type with a single constructor (a boxed record) is
+   released just before code that builds a cell of its type: the release
+   becomes a reset whose token that code reuses (cherry.md, "Heap cell
+   reuse").  With one constructor, the cell's shape is known without a
+   match.  Everything the code still uses of the variable was counted
+   before the release, so the reset keeps none of its fields. *)
+let single_dec (d:expr) : ML bool =
+  match d.e with
+  | EOp ({ po_op = RcDec }, [{ e = EVar _; ty = TApp (n, []) }]) ->
+    HashTable.mem !single_tbl (string_of_name n)
+  | _ -> false
+
+(* Whether such a release starts [e], past the bindings that start it, or
+   starts what one of them binds. *)
+let rec starts_single_dec (e:expr) : ML bool =
+  match e.e with
+  | ESeq (a, b) -> single_dec a || starts_single_dec b
+  | ELet (_, _, a, b) -> starts_single_dec a || starts_single_dec b
+  | _ -> false
+
+(* [let x = e1 in e2] with what starts [e1] -- releases and bindings, where
+   this captures nothing of [e2] -- moved before it, so that a release in
+   [e1] is seen to come before what [e2] builds. *)
+let rec float_let (x:string) (t:cty) (e1 e2:expr) (ty:cty) (eff:eff) : ML expr =
+  match e1.e with
+  | ESeq (a, b) -> mk (ESeq (a, float_let x t b e2 ty eff)) ty eff
+  | ELet (z, zt, a, b) when z <> x && not (List.mem z (fv e2)) ->
+    mk (ELet (z, zt, a, float_let x t b e2 ty eff)) ty eff
+  | _ -> mk (ELet (x, t, e1, e2)) ty eff
+
+let rec reuse_singles (e:expr) : ML expr =
+  match e.e with
+  | ELet (x, t, e1, e2) when starts_single_dec e1 ->
+    let f = float_let x t e1 e2 e.ty e.eff in
+    (match f.e with
+     | ELet (y, _, _, _) when y = x -> map_children reuse_singles e
+     | _ -> reuse_singles f)
+  (* An argument of a cell, in which the record dies: the arguments are
+     bound first, in order, so that the release comes before the cell. *)
+  | ECtor (c, args) when List.existsb starts_single_dec args ->
+    let xs = args |> List.map (fun (a:expr) -> (fresh (), a)) in
+    let cell = { e with e = ECtor (c, xs |> List.map (fun (x, (a:expr)) -> var x a.ty)) } in
+    reuse_singles (List.fold_right (fun (x, (a:expr)) b -> mk (ELet (x, a.ty, a, b)) e.ty
+                                      (join_eff a.eff b.eff)) xs cell)
+  | ESeq (d, rest) when (match d.e with
+                         | EOp ({ po_op = RcDec }, [{ e = EVar _ }]) -> true
+                         | _ -> false) ->
+    let EOp (_, [{ e = EVar y; ty = yt }]) = d.e in
+    let rest = reuse_singles rest in
+    (match yt with
+     | TApp (n, []) ->
+       (match HashTable.try_find !single_tbl (string_of_name n) with
+        | Some (c, fs) ->
+          let w = fresh () in
+          (match reuse_in w yt c rest with
+           | Some rest' ->
+             let kept = List.map (fun _ -> false) fs in
+             let reset = mk (EOp ({ po_op = Reset (c, kept); po_ty = None }, [var y yt])) yt E_Impure in
+             let_ w yt reset rest'
+           | None -> { e with e = ESeq (d, rest) })
+        | None -> { e with e = ESeq (d, rest) })
+     | _ -> { e with e = ESeq (d, rest) })
+  | _ -> map_children reuse_singles e
+
 let run_let (l:dlet) : ML dlet =
   current := string_of_name l.dl_name;
   counter := 0;
@@ -2198,7 +2302,7 @@ let run_let (l:dlet) : ML dlet =
   (* A global's initializer has no caller to test for it. *)
   tail := Cons? l.dl_binders;
   if Nil? o && not (touches l.dl_body) && not (HashTable.mem !raise_tbl (string_of_name l.dl_name)) then l else
-  let body = rc o l.dl_body in
+  let body = reuse_singles (rc o l.dl_body) in
   { l with dl_body = body; dl_eff = join_eff l.dl_eff body.eff }
 
 (* [failwith s] raises [Failure s] (cherry.md, "Exceptions"), so that it can
@@ -2643,6 +2747,14 @@ let run (p:program) : ML program =
     match List.tryFind CherryConv? l.dl_flags with
     | Some (CherryConv fl) -> Some fl
     | _ -> Some (List.map (fun _ -> true) l.dl_binders) in
+  let st = HashTable.create 50 in
+  p |> List.iter (fun d ->
+    match d with
+    | DType ({ dt_name = n; dt_body = TVariant [(c, fs)] })
+        when Cons? fs && HashTable.mem !boxed_tbl (string_of_name n) ->
+      HashTable.add st (string_of_name n) (c, fs)
+    | _ -> ());
+  single_tbl := st;
   infer_borrows p pinned;
   infer_raises p;
   counter := 0;

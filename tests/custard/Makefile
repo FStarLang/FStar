@@ -4019,6 +4019,8 @@ all: $(CHERRY_DIR)/CherryTypeStats.stats
 $(CHERRY_DIR)/CherryReuse.chgrep: $(CHERRY_DIR)/CherryReuse.chc
 	$(Q)sed -n '/^static .* CherryReuse_add_new(.*{$$/,/^}/p' $< | grep -q 'cherry_reuse_' \
 	  || { echo "ERROR: CherryReuse_add_new does not reuse its cell"; exit 1; }
+	$(Q)sed -n '/^static .* CherryReuse_relabel(.*{$$/,/^}/p' $< | grep -q 'cherry_reuse_' \
+	  || { echo "ERROR: CherryReuse_relabel does not reuse its record"; exit 1; }
 	$(Q)touch $@
 all: $(CHERRY_DIR)/CherryReuse.chgrep
 
