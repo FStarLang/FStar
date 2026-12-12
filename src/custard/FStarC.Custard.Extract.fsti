@@ -181,6 +181,12 @@ val loaded_digests : state -> ML (list (string & string))
     adopt.  Extends what {!imports} answers, so read that again afterwards. *)
 val adopt_type_clones : state -> program -> ML program
 
+(** Import every type an imported type's fields mention, transitively, unless
+    the program declares it.  A unit emits its own helpers (counting, freeing)
+    for the types it uses, and those for a type need those for its fields.
+    Extends what {!imports} answers, so read that again afterwards. *)
+val close_type_imports : state -> program -> ML unit
+
 (** Section 13.8.  The instantiation names the linked units chose, to seed
     [Monomorphize.run] with. *)
 val link_mono_names : state -> ML (list (string & name & list cty & name))
