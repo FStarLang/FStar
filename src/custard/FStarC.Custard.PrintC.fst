@@ -633,6 +633,15 @@ let boxed_tbl : ref (HashTable.t string bool) = mk_ref (HashTable.create 0)
 let nonplain_tbl : ref (HashTable.t string bool) = mk_ref (HashTable.create 0)
 
 let is_boxed_name (n:name) : ML bool = HashTable.mem !boxed_tbl (string_of_name n)
+(* A boxed type none of whose constructors is a constant, so that its values
+   are always pointers to cells ([CHERRY_SCALAR] makes the constants), and
+   counting them or reading their tag needs no test for a scalar. *)
+let never_scalar_name (n:name) : ML bool =
+  is_boxed_name n &&
+  (match HashTable.try_find !types (string_of_name n) with
+   | Some { dt_body = TVariant cs } -> Cons? cs && cs |> List.for_all (fun (_, fs) -> Cons? fs)
+   | Some { dt_body = TRecord fs } -> Cons? fs
+   | _ -> false)
 let is_boxed (d:dtype) : ML bool = is_boxed_name d.dt_name
 let is_boxed_ty (t:cty) : ML bool =
   match t with TApp (n, _) -> is_boxed_name n | _ -> false
@@ -754,15 +763,16 @@ let rc_fn (op:string) (t:cty) : ML string =
   match t with
   | TAny -> "cherry_any_" ^ op
   | TRef (RGc, v) ->
-    if op = "inc" then "cherry_inc" else ref_prefix v ^ "_" ^ op
+    if op = "inc" then "cherry_inc_ptr" else ref_prefix v ^ "_" ^ op
   | TApp ({ ns = ["FStar"; "ImmutableArray"; "Base"]; id = "t"; spec = None }, [v]) ->
     if op = "inc" then "cherry_inc" else iarr_prefix v ^ "_" ^ op
-  | TApp (n, _) when op = "inc" && is_boxed_name n -> "cherry_inc"
+  | TApp (n, _) when op = "inc" && is_boxed_name n ->
+    if never_scalar_name n then "cherry_inc_ptr" else "cherry_inc"
   (* The runtime's own cells (ulib/c/cherry.h) have no counted fields, so the
      generic operations are the whole story. *)
   | TApp (n, _) when Options.custard_cherry () && is_runtime_name n -> "cherry_" ^ op
   | TApp (n, _) -> "cherry_" ^ op ^ "_" ^ c_name n
-  | TArrow _ -> if op = "inc" then "cherry_inc" else "cherry_" ^ op ^ "_fn"
+  | TArrow _ -> if op = "inc" then "cherry_inc_ptr" else "cherry_" ^ op ^ "_fn"
   | TExn -> if op = "inc" then "cherry_inc" else "cherry_exn_" ^ op
   | _ -> failwith "Custard: reference counting at a plain type"
 
@@ -3586,7 +3596,7 @@ and proj (v:string) (t:cty) (f:string) : ML string =
   | _ -> reject ("the field " ^ f) ["Its owner is not a declared type."]
 
 and tag_of (v:string) (d:dtype) : ML string =
-  if is_boxed d then "cherry_tag(" ^ v ^ ")"
+  if is_boxed d then (if never_scalar_name d.dt_name then "cherry_tag_ptr(" else "cherry_tag(") ^ v ^ ")"
   else if is_enum d then v else v ^ ".tag"
 
 (* A constructor application.  Three shapes, and each is the natural C for the
@@ -3703,7 +3713,7 @@ and in_early_branch (f:unit -> ML c_body) : ML c_body =
 and trmc_unwind (ind:string) : ML string =
   match !cur_ret with
   | Some t ->
-    ind ^ "*" ^ trmc_dst ^ " = (" ^ ty t ^ ")CHERRY_SCALAR(0);\n" ^
+    ind ^ "*" ^ trmc_dst ^ " = (" ^ ty t ^ ")&cherry_hole;\n" ^
     ind ^ rc_call "dec" t trmc_result ^ ";\n"
   | None -> ""
 
@@ -6225,9 +6235,10 @@ let cherry_helpers (p:program) : ML (list string & list string & list (string & 
               "        break;\n      }\n"])) ^
            "      default: break;\n    }\n" in
          let counted = cs |> List.existsb (fun (_, fs) -> has_counted fs) in
+         let dec_with = if never_scalar_name dt.dt_name then "cherry_dec_with_ptr" else "cherry_dec_with" in
          if not counted then begin
            fn ("static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_" ^ n ^ "(" ^ n ^ " x)")
-              "  cherry_dec_with(x, NULL);\n";
+              ("  " ^ dec_with ^ "(x, NULL);\n");
            fn ("static inline CHERRY_UNUSED void cherry_mark_" ^ n ^ "(" ^ n ^ " x, int m)")
               "  (void)cherry_mark_ref(x, m);\n"
          end else begin
@@ -6240,7 +6251,7 @@ let cherry_helpers (p:program) : ML (list string & list string & list (string & 
                cases "mark" ^
                "    if (!cherry_mark_ref(next, m)) return;\n    x = next;\n  }\n");
            fn ("static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_" ^ n ^ "(" ^ n ^ " x)")
-              ("  cherry_dec_with(x, cherry_free_" ^ n ^ ");\n");
+              ("  " ^ dec_with ^ "(x, cherry_free_" ^ n ^ ");\n");
            fn_out home ("void cherry_mark_" ^ n ^ "(" ^ n ^ " x, int m)")
               ("  if (cherry_mark_ref(x, m)) cherry_defer(x, cherry_markf_" ^ n ^ ", m);\n")
          end
@@ -6319,8 +6330,8 @@ let cherry_ref_helpers () : ML (list string & list string) =
         "  cherry_ref_lock(r);\n" ^
         when_counted ("  old = c->v;\n") ^
         "  c->v = v;\n  cherry_ref_unlock(r);\n" ^ op "dec" "old";
-        (if counted then "  cherry_dec_with(r, " ^ p ^ "_free);\n"
-         else "  cherry_dec_with(r, NULL);\n");
+        (if counted then "  cherry_dec_with_ptr(r, " ^ p ^ "_free);\n"
+         else "  cherry_dec_with_ptr(r, NULL);\n");
         (* Persisting a reference leaves its value counted: the reference
            holds it, and a later write frees it like any other.  Otherwise a
            global's mutable state (say a hash table's initial buckets) would

@@ -29,12 +29,22 @@ typedef struct cherry_obj { int32_t rc; uint32_t tag; } cherry_obj;
 
 #define CHERRY_SCALAR(t) ((cherry_obj *)(((uintptr_t)(t) << 1) | 1u))
 
+/* A persistent cell (count 0, so counting it does nothing) that stands in
+   for a value that needs no release, where the type may have no constant
+   (a tail-recursive constructor's hole left on an exception). */
+extern cherry_obj cherry_hole;
+
 static inline bool cherry_is_scalar(const cherry_obj *o) {
   return ((uintptr_t)o & 1u) != 0;
 }
 
 static inline uint32_t cherry_tag(const cherry_obj *o) {
   return cherry_is_scalar(o) ? (uint32_t)((uintptr_t)o >> 1) : o->tag;
+}
+
+/* The tag of a cell of a type none of whose constructors is a constant. */
+static inline uint32_t cherry_tag_ptr(const cherry_obj *o) {
+  return o->tag;
 }
 
 /* Guaranteed tail calls (cherry.md, "Tail calls").  ML code loops by
@@ -212,11 +222,17 @@ static CHERRY_NOINLINE void cherry_inc_slow(cherry_obj *o) {
   __atomic_fetch_sub(&o->rc, 1, __ATOMIC_RELAXED);
 }
 
-static CHERRY_ALWAYS_INLINE void cherry_inc(cherry_obj *o) {
-  if (cherry_is_scalar(o)) return;
+/* [cherry_inc] of a value that is never a scalar: a cell of a type none of
+   whose constructors is a constant, a closure, or a reference. */
+static CHERRY_ALWAYS_INLINE void cherry_inc_ptr(cherry_obj *o) {
   int32_t rc = cherry_rc_load(o);
   if (CHERRY_LIKELY(rc > 0)) cherry_rc_store(o, rc + 1);
   else if (rc < 0) cherry_inc_slow(o);
+}
+
+static CHERRY_ALWAYS_INLINE void cherry_inc(cherry_obj *o) {
+  if (cherry_is_scalar(o)) return;
+  cherry_inc_ptr(o);
 }
 
 static CHERRY_NOINLINE bool cherry_dec_ref_slow(cherry_obj *o) {
@@ -239,11 +255,15 @@ static CHERRY_ALWAYS_INLINE bool cherry_dec_ref(cherry_obj *o) {
    keeps the code of every drop small enough to inline everywhere. */
 typedef void (*cherry_work_fn)(cherry_obj *, int);
 void cherry_dec_last(cherry_obj *o, int32_t rc, cherry_work_fn f);
-static CHERRY_ALWAYS_INLINE void cherry_dec_with(cherry_obj *o, cherry_work_fn f) {
-  if (cherry_is_scalar(o)) return;
+static CHERRY_ALWAYS_INLINE void cherry_dec_with_ptr(cherry_obj *o, cherry_work_fn f) {
   int32_t rc = cherry_rc_load(o);
   if (CHERRY_LIKELY(rc > 1)) cherry_rc_store(o, rc - 1);
   else cherry_dec_last(o, rc, f);
+}
+
+static CHERRY_ALWAYS_INLINE void cherry_dec_with(cherry_obj *o, cherry_work_fn f) {
+  if (cherry_is_scalar(o)) return;
+  cherry_dec_with_ptr(o, f);
 }
 
 /* Marking walks everything a value reaches, in one of two modes: making it
@@ -757,7 +777,7 @@ typedef struct cherry_closure {
 void cherry_free_closure(cherry_obj *f, int mode);
 
 static CHERRY_ALWAYS_INLINE void cherry_dec_fn(cherry_fn f) {
-  cherry_dec_with(f, cherry_free_closure);
+  cherry_dec_with_ptr(f, cherry_free_closure);
 }
 
 static inline void cherry_mark_fn(cherry_fn f, int mode) {
