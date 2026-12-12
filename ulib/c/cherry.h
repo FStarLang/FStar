@@ -54,6 +54,21 @@ static inline uint32_t cherry_tag(const cherry_obj *o) {
    CHERRY_ALLOW_UNGUARANTEED_TAILCALLS to build with another compiler
    anyway, with every mark empty, or define the four macros to override the
    choice. */
+/* The calling convention of the generated functions that take part in tail
+   calls.  The code generator marks a call only when its arguments fit the
+   registers of the System V x86-64 ABI, where a 16-byte struct is passed in
+   two registers; the Windows x64 ABI passes such a struct by reference to a
+   copy in the caller's frame, which a tail call frees, and has fewer
+   argument registers.  On Windows the generated functions use the System V
+   convention instead (clang, the only compiler accepted there below). */
+#ifndef CHERRY_ABI
+#if defined(_WIN32) && defined(__x86_64__)
+#define CHERRY_ABI __attribute__((sysv_abi))
+#else
+#define CHERRY_ABI
+#endif
+#endif
+
 /* A [void] function's tail call: [return] with an expression is what the
    attribute applies to, and in a [void] function ISO C only allows it as an
    extension, so the pedantic warning is silenced for just this statement. */
@@ -540,6 +555,15 @@ bool cherry_str_contains(cherry_string s, cherry_string sub);
 bool cherry_str_matches_at64(cherry_string s, cherry_string sub, int64_t i);
 /* The one-byte string of [b] < 256, which need not be UTF-8. */
 cherry_string cherry_str_of_byte(uint32_t b);
+/* Appends the byte [b] < 256 to [s], which it takes owned: a uniquely
+   referenced [s] is extended in place (FStarC.ByteBuffer). */
+cherry_string cherry_str_push_byte(cherry_string s, uint64_t b);
+/* The identity, converting between FStarC.SmallInt.t and FStar.UInt64.t,
+   which are both a uint64_t. */
+uint64_t cherry_u64_id(uint64_t x);
+/* Conversions between FStarC.SmallInt.t (an int64_t) and FStar.UInt64.t. */
+static inline uint64_t cherry_i64_to_u64(int64_t x) { return (uint64_t)x; }
+static inline int64_t cherry_u64_to_i64(uint64_t x) { return (int64_t)x; }
 /* ASCII case mapping; other bytes are unchanged. */
 cherry_string cherry_str_lowercase_ascii(cherry_string s);
 cherry_string cherry_str_uppercase_ascii(cherry_string s);
@@ -776,7 +800,7 @@ typedef uint8_t custard_unit;
 static inline void cherry_call_thunk(cherry_fn f) {
   uint32_t a = CHERRY_CLOSURE(f)->arity;
   if (a != 0 && a != CHERRY_ARITY_UNITS) abort();
-  (void)((custard_unit (*)(cherry_fn))CHERRY_CLOSURE(f)->fn)(f);
+  (void)((custard_unit (CHERRY_ABI *)(cherry_fn))CHERRY_CLOSURE(f)->fn)(f);
   if (CHERRY_EXN_PENDING()) cherry_exn_uncaught();
 }
 
@@ -831,8 +855,10 @@ static inline void cherry_ref_unlock(cherry_ref r) {
 void cherry_set_args(int argc, char **argv);
 /* Defined by a link that adds units after the one holding the entry point
    (Pulse into the F* compiler), to set up their globals: the generated main
-   calls it, if defined, after its own unit's. */
-void cherry_link_units_init(void) __attribute__((weak));
+   calls it after its own unit's.  cherry.c defines a weak no-op, so this
+   declaration is not weak: with ThinLTO for ARM64 Windows, clang reads the
+   address of a function declared weak from the function's code. */
+void cherry_link_units_init(void);
 int cherry_run_main(int argc, char **argv, int (*body)(void), size_t mb);
 cherry_int cherry_argc(void);
 cherry_string cherry_argv(cherry_int i);
@@ -860,20 +886,28 @@ void cherry_copy_file(cherry_string from, cherry_string to);
 void cherry_remove_file(cherry_string path);
 void cherry_rename_file(cherry_string from, cherry_string to);
 cherry_string cherry_file_get_contents(cherry_string path);
+cherry_string cherry_file_get_range(cherry_string path, uint64_t off, uint64_t len);
+void cherry_write_file_atomic(cherry_string path, cherry_string contents);
 void cherry_touch_file(cherry_string path);
 cherry_string cherry_getcwd(void);
 cherry_string cherry_readdir(cherry_string path);
 bool cherry_same_file(cherry_string a, cherry_string b);
 bool cherry_isatty(uint64_t h);
 cherry_string cherry_uname(void);
+/* 0 on Unix, 1 on Windows. */
+uint32_t cherry_os_type(void);
 /* Loads a plugin: the error message, or "" on success. */
 cherry_string cherry_dynlink(cherry_string path);
 cherry_string cherry_exec_name(void);
 /* What the build recorded about the executable, as pairs of a key and its
    value ending in a NULL key: defined by the link (the F* compiler's records
-   its version and the C compiler that built it), if at all.
+   its version and the C compiler that built it); cherry.c's weak default is
+   NULL, for none.  It is a pointer rather than the array itself, so that the
+   link's definition has the same type as the default whatever its length
+   (which LTO checks); and not a const one, whose weak default's value GCC
+   would fold into cherry.c.
    [cherry_build_info] looks a key up, and is "" for one not recorded. */
-extern const char *const cherry_build_info_table[] __attribute__((weak));
+extern const char *const *cherry_build_info_table;
 cherry_string cherry_build_info(cherry_string key);
 bool cherry_has_env(cherry_string name);
 cherry_string cherry_getenv(cherry_string name);

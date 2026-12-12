@@ -9,9 +9,11 @@ on:
   workflow_dispatch:
 
 jobs:
-  # Windows build call this as a substep
-  # src:
-  #   uses: ./.github/workflows/build-src.yml
+  # The source package. (The Windows build used to start from it.)
+  src:
+    uses: ./.github/workflows/build-src.yml
+    with:
+      ref: ${{ inputs.ref || '' }}
 
   linux:
     uses: ./.github/workflows/build-linux.yml

@@ -6,6 +6,7 @@
 FSTAR_ROOT ?= ../../..
 FSTAR_EXE ?= $(FSTAR_ROOT)/out/bin/fstar.exe
 FSTAR_EXE := $(abspath $(FSTAR_EXE))
+include $(FSTAR_ROOT)/mk/plugin.mk
 
 CACHE_DIR := _cache
 OUTPUT_DIR := _output
@@ -20,7 +21,7 @@ verify:
 	$(FSTAR) --cache_checked_modules Tac.fsti
 	$(FSTAR) --cache_checked_modules Tac-ocaml.fst
 	$(FSTAR) --codegen Plugin Tac-ocaml.fst
-	$(FSTAR_EXE) --ocamlopt_plugin -o $(OUTPUT_DIR)/Tac.cmxs $(OUTPUT_DIR)/Tac.ml
+	$(FSTAR_EXE) $(PLUGIN_COMPILE) -o $(OUTPUT_DIR)/Tac.$(PLUGIN_LIB) $(OUTPUT_DIR)/Tac.$(PLUGIN_SRC)
 	$(FSTAR) --load_cmxs Tac UseTac.fst
 
 accept depend:

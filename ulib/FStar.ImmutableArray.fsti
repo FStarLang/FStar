@@ -102,3 +102,15 @@ val push (#a:Type u#a) (s:t a) (v:a)
 val to_list_push (#a:Type u#a) (s:t a) (v:a)
   : Lemma (to_list (push s v) == FStar.List.Tot.append (to_list s) [v])
           [SMTPat (to_list (push s v))]
+
+(* The array of [n] copies of [v]. *)
+val make (#a:Type u#a) (n:nat) (v:a)
+  : Tot (t a)
+
+val length_make (#a:Type u#a) (n:nat) (v:a)
+  : Lemma (length (make n v) == n)
+          [SMTPat (length (make n v))]
+
+val index_make (#a:Type u#a) (n:nat) (v:a) (i:nat{ i < length (make n v) })
+  : Lemma (index (make n v) i == v)
+          [SMTPat (index (make n v) i)]

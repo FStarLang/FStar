@@ -84,7 +84,76 @@ INSTALLED_FSTAR2_FULL_EXE := stage2/out/bin/fstar.exe
 FSTAR3_FULL_EXE           := stage3/dune/_build/default/fstarc-full/fstarc3_full.exe
 INSTALLED_FSTAR3_FULL_EXE := stage3/out/bin/fstar.exe
 TESTS1_EXE                := stage1/dune/_build/default/tests/fstarc1_tests.exe
-TESTS2_EXE                := stage2/dune/_build/default/tests/fstarc2_tests.exe
+
+ifeq ($(OS),Windows_NT)
+ifeq ($(MAKELEVEL),0)
+# Some checked-in symlinks point to directories the build creates
+# (.scripts/windows-dir-symlinks.sh).
+$(shell .scripts/windows-dir-symlinks.sh)
+endif
+endif
+
+# CHERRY=1 (the default): the fstar.exe of stages 2 and 3 is the compiler
+# built with the Cherry backend (doc/ref/cherry.md, "The compiler") rather
+# than OCaml.  F* installs the OCaml library for extracted programs
+# (fstar.lib), but stages 2 and 3 are extracted to C only: the compiler,
+# Pulse, and the compiler's unit tests.  Stage 2 checks ulib, and stage 3 the
+# Pulse library, with the Cherry executable.  CHERRY=0 builds the OCaml
+# compiler only.  mk/cherry-cc.mk picks the C compiler.
+#
+# Stage 0 is the Cherry compiler's C when it has fstarc.c/ (a bump with
+# CHERRY=1, see bump-stage0 below), and the OCaml compiler's otherwise.  A
+# Cherry stage 0 is built with a C compiler, so it needs one (CHERRY=1 by
+# default), and with CHERRY=1 it extracts stage 1 to C too (CHERRY1): no
+# OCaml compiler is built at all.  Otherwise, stage 1 is OCaml.
+STAGE0_CHERRY := $(if $(wildcard stage0/fstarc.c),1,0)
+ifeq ($(STAGE0_CHERRY),1)
+CHERRY ?= 1
+endif
+include mk/cherry-cc.mk
+CHERRY1 := $(if $(filter 1,$(CHERRY)),$(STAGE0_CHERRY),0)
+#
+# The flags every Cherry extraction of the compiler (and of Pulse, which is
+# linked into it) uses.
+CHERRY_CUSTARD_CODEGEN := --codegen Cherry --custard_monomorphize_types true
+# Those of the compiler's own (stages 1 and 2), whose stack is as deep as
+# OCaml 5 lets the OCaml compiler recurse, 1 GiB (doc/ref/cherry.md, "The
+# stack").
+CHERRY2_CUSTARD_CODEGEN := $(CHERRY_CUSTARD_CODEGEN) --custard_cherry_stack_mb 8192
+FSTAR2_CHERRY_EXE         := stage2/cherry/bin/fstar.exe
+FSTAR3_CHERRY_EXE         := stage3/cherry/bin/fstar.exe
+TESTS2_OCAML_EXE          := stage2/dune/_build/default/tests/fstarc2_tests.exe
+TESTS2_CHERRY_EXE         := stage2/cherry/bin/fstarc2_tests.exe
+ifeq ($(CHERRY),1)
+FSTAR2_BUILD_EXE          := $(FSTAR2_CHERRY_EXE)
+FSTAR3_BUILD_EXE          := $(FSTAR3_CHERRY_EXE)
+# What Pulse's makefiles (pulse/mk/fstar-tree.mk) check and test with.
+export FSTAR3_EXE         := $(abspath $(FSTAR3_CHERRY_EXE))
+CHERRY_INSTALL_2          := CHERRY_EXE=$(abspath $(FSTAR2_CHERRY_EXE)) CHERRY_CUI=$(abspath stage2/fstarc.c/fstarc.cui)
+CHERRY_INSTALL_3          := CHERRY_EXE=$(abspath $(FSTAR3_CHERRY_EXE)) CHERRY_CUI=$(abspath stage2/fstarc.c/fstarc.cui)
+TESTS2_EXE                := $(TESTS2_CHERRY_EXE)
+else
+FSTAR2_BUILD_EXE          := $(FSTAR2_FULL_EXE)
+FSTAR3_BUILD_EXE          := $(FSTAR3_FULL_EXE)
+TESTS2_EXE                := $(TESTS2_OCAML_EXE)
+endif
+
+# A Cherry stage 1 (CHERRY1): the compiler that stage 0 extracts to C, built
+# against the Cherry runtime in CHERRY1_INC, the tree's.  As for the OCaml
+# stage 1, built against the tree's ulib/ml/app: a change to the runtime
+# that the C of the stage 0 compiler does not build against may point it
+# elsewhere (say a copy of stage0/ulib/c, the runtime stage 0 was built
+# with) until the next bump.
+CHERRY1_INC ?= $(abspath ulib/c)
+ifeq ($(CHERRY1),1)
+FSTAR1_FULL_EXE           := stage1/cherry/bin/fstar.exe
+TESTS1_EXE                := stage1/cherry/bin/fstarc1_tests.exe
+FSTAR1_SRC_DIR            := fstarc.c
+CHERRY_INSTALL_1          := CHERRY_EXE=$(abspath $(FSTAR1_FULL_EXE)) CHERRY_CUI=$(abspath stage1/fstarc.c/fstarc.cui)
+else
+FSTAR1_SRC_DIR            := fstarc.ml
+CHERRY_INSTALL_1          :=
+endif
 
 .PHONY: .force
 .force:
@@ -123,6 +192,8 @@ build: 3
 	find stage0/ \
 	  \( -path stage0/dune/_build -prune -exec false \; \) -o \
 	  \( -path stage0/out -prune -exec false \; \) -o \
+	  \( -path stage0/cherry -prune -exec false \; \) -o \
+	  \( -name '*.o' -exec false \; \) -o \
 	  -type f -newer $@ -exec touch $@ \; -quit
 
 stage0/out/bin/fstar.exe: .stage0.touch
@@ -142,9 +213,10 @@ stage0/out/bin/fstar.exe: .stage0.touch
 	  FSTAR_EXE=$(FSTAR0_EXE) \
 	  FSTAR_LIB=$(abspath ulib) \
 	  CACHE_DIR=stage1/fstarc.checked/ \
-	  OUTPUT_DIR=stage1/fstarc.ml/ \
+	  OUTPUT_DIR=stage1/$(FSTAR1_SRC_DIR)/ \
 	  TAG=fstarc \
 	  TOUCH=$@ \
+	  $(if $(filter 1,$(CHERRY1)),CUSTARD_CODEGEN="$(CHERRY2_CUSTARD_CODEGEN) --custard_main FStarC.Main.main") \
 	  $(MAKE) -f mk/fstar-01.mk custard
 
 .tests1.src.touch: .bare1.src.touch $(FSTAR0_EXE) .force
@@ -154,9 +226,10 @@ stage0/out/bin/fstar.exe: .stage0.touch
 	  FSTAR_EXE=$(FSTAR0_EXE) \
 	  FSTAR_LIB=$(abspath ulib) \
 	  CACHE_DIR=stage1/tests.checked/ \
-	  OUTPUT_DIR=stage1/tests.ml/ \
+	  OUTPUT_DIR=stage1/$(if $(filter 1,$(CHERRY1)),tests.c,tests.ml)/ \
 	  TAG=fstarc \
 	  TOUCH=$@ \
+	  $(if $(filter 1,$(CHERRY1)),TESTS_CHERRY=1 CUSTARD_CODEGEN="$(CHERRY2_CUSTARD_CODEGEN)") \
 	  $(MAKE) -f mk/tests-1.mk custard
 
 # These files are regenerated as soon as *any* ml file reachable from
@@ -166,18 +239,32 @@ stage0/out/bin/fstar.exe: .stage0.touch
 	[ -e $@ ] || touch $@
 	find -L src/ml -newer $@ -exec touch $@ \; -quit
 
+ifeq ($(CHERRY1),1)
+$(TESTS1_EXE): .tests1.src.touch .force
+	$(call bold_msg, "BUILD", "STAGE 1 TESTS (CHERRY)")
+	+$(MAKE) -f mk/cherry-exe.mk UNIT_DIRS=stage1/tests.c OBJDIR=stage1/cherry/tests-obj \
+	  CHERRY_INC=$(CHERRY1_INC) EXE=$@
+else
 $(TESTS1_EXE): .tests1.src.touch .src.ml.touch $(MAYBEFORCE)
 	$(call bold_msg, "BUILD", "STAGE 1 TESTS")
 	$(MAKE) -C stage1 tests BUILD_FSTAR_OCAML_TESTS=true
 	touch -c $@
+endif
 
 stage1-unit-tests: $(TESTS1_EXE)
 	FSTAR_LIB=$(CURDIR)/ulib $(TESTS1_EXE)
 
+ifeq ($(CHERRY1),1)
+$(FSTAR1_FULL_EXE): .bare1.src.touch .force
+	$(call bold_msg, "BUILD", "STAGE 1 FSTARC (CHERRY)")
+	+$(MAKE) -f mk/cherry-exe.mk UNIT_DIRS=stage1/fstarc.c OBJDIR=stage1/cherry/obj \
+	  CHERRY_INC=$(CHERRY1_INC) EXE=$@
+else
 $(FSTAR1_FULL_EXE): .bare1.src.touch .src.ml.touch $(MAYBEFORCE)
 	$(call bold_msg, "BUILD", "STAGE 1 FSTARC")
 	$(MAKE) -C stage1 fstarc-full
 	touch -c $@
+endif
 
 .alib1.src.touch: $(FSTAR1_FULL_EXE) .force
 	$(call bold_msg, "CHECK", "STAGE 1 LIB")
@@ -222,7 +309,7 @@ $(FSTAR1_FULL_EXE): .bare1.src.touch .src.ml.touch $(MAYBEFORCE)
 	  TOUCH=$@ \
 	  $(MAKE) -f mk/tests-2.mk custard
 
-$(TESTS2_EXE): .tests2.src.touch .src.ml.touch $(MAYBEFORCE)
+$(TESTS2_OCAML_EXE): .tests2.src.touch .src.ml.touch $(MAYBEFORCE)
 	$(call bold_msg, "BUILD", "STAGE 2 TESTS")
 	$(MAKE) -C stage2 tests BUILD_FSTAR_OCAML_TESTS=true
 	touch -c $@
@@ -235,11 +322,59 @@ $(FSTAR2_FULL_EXE): .bare2.src.touch .src.ml.touch $(MAYBEFORCE)
 	$(MAKE) -C stage2 fstarc-full
 	touch -c $@
 
-.alib2.src.touch: $(FSTAR2_FULL_EXE) .force
+# The Cherry compiler: the same checked files and entry points as the OCaml
+# one, extracted by the stage 1 compiler to C.
+.cherry2.src.touch: $(FSTAR1_FULL_EXE) .force
+	$(call bold_msg, "EXTRACT", "STAGE 2 FSTARC (CHERRY)")
+	env \
+	  SRC=src/ \
+	  FSTAR_LIB=$(abspath ulib) \
+	  FSTAR_EXE=$(FSTAR1_FULL_EXE) \
+	  CACHE_DIR=stage2/fstarc.checked/ \
+	  OUTPUT_DIR=stage2/fstarc.c/ \
+	  TAG=fstarc \
+	  TOUCH=$@ \
+	  CUSTARD_CODEGEN="$(CHERRY2_CUSTARD_CODEGEN) --custard_main FStarC.Main.main" \
+	  $(MAKE) -f mk/fstar-12.mk custard
+
+# The two extractions check into the same stage2/fstarc.checked/, so they
+# must not run at once.
+ifeq ($(CHERRY),1)
+.bare2.src.touch: .cherry2.src.touch
+else
+.cherry2.src.touch: .bare2.src.touch
+endif
+
+$(FSTAR2_CHERRY_EXE): .cherry2.src.touch .force
+	$(call bold_msg, "BUILD", "STAGE 2 FSTARC (CHERRY)")
+	+$(MAKE) -f mk/cherry-exe.mk UNIT_DIRS=stage2/fstarc.c OBJDIR=stage2/cherry/obj EXE=$@
+
+# The Cherry unit tests.  A Cherry unit that another is linked into has the
+# program's main, so the tests are not a second unit, as for OCaml, but one
+# whole program with the compiler, whose main is the tests' (mk/tests-2.mk).
+.cherrytests2.src.touch: .cherry2.src.touch $(FSTAR1_FULL_EXE) .force
+	$(call bold_msg, "EXTRACT", "STAGE 2 TESTS (CHERRY)")
+	env \
+	  SRC=src/ \
+	  FSTAR_EXE=$(FSTAR1_FULL_EXE) \
+	  FSTAR_LIB=$(abspath ulib) \
+	  CACHE_DIR=stage2/tests.checked/ \
+	  OUTPUT_DIR=stage2/tests.c/ \
+	  TAG=fstarc \
+	  TOUCH=$@ \
+	  TESTS_CHERRY=1 \
+	  CUSTARD_CODEGEN="$(CHERRY2_CUSTARD_CODEGEN)" \
+	  $(MAKE) -f mk/tests-2.mk custard
+
+$(TESTS2_CHERRY_EXE): .cherrytests2.src.touch .force
+	$(call bold_msg, "BUILD", "STAGE 2 TESTS (CHERRY)")
+	+$(MAKE) -f mk/cherry-exe.mk UNIT_DIRS=stage2/tests.c OBJDIR=stage2/cherry/tests-obj EXE=$@
+
+.alib2.src.touch: $(FSTAR2_BUILD_EXE) .force
 	$(call bold_msg, "CHECK", "STAGE 2 LIB")
 	env \
 	  SRC=ulib/ \
-	  FSTAR_EXE=$(FSTAR2_FULL_EXE) \
+	  FSTAR_EXE=$(FSTAR2_BUILD_EXE) \
 	  CACHE_DIR=stage2/ulib.checked/ \
 	  OUTPUT_DIR=stage2/ulib.ml/ \
 	  TAG=lib \
@@ -258,28 +393,37 @@ fsharp-test: stage3 .force
 	+$(MAKE) -C fsharp test FSTAR_EXE=$(FSTAR_EXE)
 
 # Stage 2+1 is different, we don't build it, we just check that the
-# extracted OCaml files coincide exactly with stage2. We also do not
-# extract the plugins, as if stage2/fstarc and boot-diff/fstarc coincide,
-# then they are exactly the same compiler and will extract the plugins
-# in the same way.
+# extracted files coincide exactly with stage2's: the C with CHERRY=1, the
+# OCaml otherwise. We also do not extract the plugins, as if stage2/fstarc
+# and boot-diff/fstarc coincide, then they are exactly the same compiler
+# and will extract the plugins in the same way.
+ifeq ($(CHERRY),1)
+BOOT_DIFF_DIR := fstarc.c
+BOOT_DIFF_CODEGEN := CUSTARD_CODEGEN="$(CHERRY2_CUSTARD_CODEGEN) --custard_main FStarC.Main.main"
+else
+BOOT_DIFF_DIR := fstarc.ml
+BOOT_DIFF_CODEGEN :=
+endif
 
-boot-src-bare: $(FSTAR2_FULL_EXE) .force
+boot-src-bare: $(FSTAR2_BUILD_EXE) .force
 	$(call bold_msg, "EXTRACT", "STAGE 2+1 FSTARC")
 	# NOTE: see the explanation for FSTAR_LIB near top of file.
-	# Uses the same whole-program pass as .bare2 so the diff matches.
+	# Uses the same whole-program pass as .bare2/.cherry2 so the diff matches.
 	env \
 	  SRC=src/ \
-	  FSTAR_EXE=$(FSTAR2_FULL_EXE) \
+	  FSTAR_EXE=$(FSTAR2_BUILD_EXE) \
 	  FSTAR_LIB=$(abspath ulib) \
 	  CACHE_DIR=boot-diff/fstarc.checked/ \
-	  OUTPUT_DIR=boot-diff/fstarc.ml/ \
+	  OUTPUT_DIR=boot-diff/$(BOOT_DIFF_DIR)/ \
 	  TAG=fstarc \
+	  $(BOOT_DIFF_CODEGEN) \
 	  $(MAKE) -f mk/fstar-12.mk custard
 
 boot-diff: boot-src-bare .force
 	$(call bold_msg, "DIFF", "STAGE 2 vs STAGE 2+1")
-	@# Ignore ramon files, if any, and the extraction's own stamp file.
-	diff -r -x '*.ramon' -x '.custard.touch' stage2/fstarc.ml boot-diff/fstarc.ml
+	@# Ignore ramon files, if any, the extraction's own stamp file, and
+	@# the objects the Cherry build puts beside the C.
+	diff -r -x '*.ramon' -x '.custard.touch' -x '*.o' stage2/$(BOOT_DIFF_DIR) boot-diff/$(BOOT_DIFF_DIR)
 
 ifeq ($(shell uname),Linux)
 LINK_OK=1
@@ -290,42 +434,74 @@ endif
 .stage1.src.touch: .bare1.src.touch .alib1.src.touch .src.ml.touch
 	touch $@
 
-.stage2.src.touch: .bare2.src.touch .alib2.src.touch .src.ml.touch
+.stage2.src.touch: $(if $(filter 1,$(CHERRY)),.cherry2.src.touch,.bare2.src.touch) .alib2.src.touch .src.ml.touch
 	touch $@
 
 .stage1-for-bump.src.touch: .bare1.src.touch .src.ml.touch
 	touch $@
 
-.stage2-for-bump.src.touch: .bare2.src.touch .src.ml.touch
+.stage2-for-bump.src.touch: $(if $(filter 1,$(CHERRY)),.cherry2.src.touch,.bare2.src.touch) .src.ml.touch
 	touch $@
 
+# Pulse is extracted against the compiler's link unit: to C
+# (pulse/build/plugin.c) for the Cherry stage 3 (and the source package),
+# and, with CHERRY=0, to OCaml for the OCaml one.  (Neither touches its
+# stamp: pulse/Makefile knows what is up to date.  With CHERRY=0, the C one
+# runs after the OCaml one, so the two never share pulse/ at once.)
 .pulse-plugin.src.touch: stage2
-	$(MAKE) -C pulse plugin.src FSTAR_EXE=$(abspath $(INSTALLED_FSTAR2_FULL_EXE))
+	$(MAKE) -C pulse plugin.src FSTAR_EXE=$(abspath $(INSTALLED_FSTAR2_FULL_EXE)) \
+	  FSTARC_CUI=$(abspath stage2/fstarc.ml/fstarc.cui)
+
+.pulse-plugin-c.src.touch: stage2 .cherry2.src.touch $(if $(filter 1,$(CHERRY)),,.pulse-plugin.src.touch)
+	$(MAKE) -C pulse plugin.src FSTAR_EXE=$(abspath $(INSTALLED_FSTAR2_FULL_EXE)) \
+	  FSTARC_CUI=$(abspath stage2/fstarc.c/fstarc.cui) \
+	  PULSE_PLUGIN_CODEGEN="$(CHERRY_CUSTARD_CODEGEN)" PULSE_PLUGIN_DIR=build/plugin.c
 
 # F* executable with baked-in Pulse.
-.stage3.exe.touch: $(FSTAR3_FULL_EXE)
+.stage3.exe.touch: $(FSTAR3_BUILD_EXE)
 $(FSTAR3_FULL_EXE): .pulse-plugin.src.touch
 	$(call bold_msg, "BUILD", "STAGE 3 (PULSE)")
 	$(MAKE) -C stage3 fstarc-full FSTAR_DUNE_RELEASE=1
 	touch $@
 
+# The Cherry one: the compiler's unit with Pulse's linked in, whose globals
+# the compiler's main sets up through cherry_link_units_init (cherry.h).
+$(FSTAR3_CHERRY_EXE): .pulse-plugin-c.src.touch $(FSTAR2_CHERRY_EXE) .force
+	$(call bold_msg, "BUILD", "STAGE 3 (PULSE, CHERRY)")
+	+$(MAKE) -f mk/cherry-exe.mk UNIT_DIRS="stage2/fstarc.c pulse/build/plugin.c" \
+	  LINK_INITS=Pulse_init_globals OBJDIR=stage3/cherry/obj EXE=$@
+
+# The same, compiled for another target by CHERRY_CROSS_CC (e.g. "clang
+# -arch x86_64" on an arm64 Mac).  The checked files do not depend on the
+# target, so a package for it needs only this compiler and the OCaml parts
+# (krml, fstar.lib) built there; see .github/workflows/build-macos.yml.
+FSTAR3_CHERRY_CROSS_EXE := stage3/cherry/cross/bin/fstar.exe
+$(FSTAR3_CHERRY_CROSS_EXE): $(FSTAR3_CHERRY_EXE) .force
+	$(if $(CHERRY_CROSS_CC),,$(error Set CHERRY_CROSS_CC to the C compiler for the target))
+	$(call bold_msg, "BUILD", "STAGE 3 (PULSE, CHERRY, $(CHERRY_CROSS_CC))")
+	+$(MAKE) -f mk/cherry-exe.mk UNIT_DIRS="stage2/fstarc.c pulse/build/plugin.c" \
+	  LINK_INITS=Pulse_init_globals CHERRY_CC="$(CHERRY_CROSS_CC)" \
+	  OBJDIR=stage3/cherry/cross/obj UNIT_OBJDIR=stage3/cherry/cross/obj EXE=$@
+.PHONY: cherry-cross-3
+cherry-cross-3: $(FSTAR3_CHERRY_CROSS_EXE)
+
 # NB: We pass FSTAR_EXE explicitly since we must use the freshly-built,
 # but not-yet-installed, stage3 compiler. The other variables
 # (FSTAR_LIB, INCLUDE_PATHS, STAGE3) are set by the pulse makefiles
 # themselves, deriving them from the exported FSTAR_ROOT.
-.pulse-common.touch: $(FSTAR3_FULL_EXE)
+.pulse-common.touch: $(FSTAR3_BUILD_EXE)
 	$(call bold_msg, "CHECK", "PULSE CORE")
-	$(MAKE) -C pulse/ -f mk/lib-common.mk FSTAR_EXE=$(abspath $(FSTAR3_FULL_EXE))
+	$(MAKE) -C pulse/ -f mk/lib-common.mk FSTAR_EXE=$(abspath $(FSTAR3_BUILD_EXE))
 
-.pulse-core.touch: $(FSTAR3_FULL_EXE) .pulse-common.touch
+.pulse-core.touch: $(FSTAR3_BUILD_EXE) .pulse-common.touch
 	$(call bold_msg, "CHECK", "PULSE CORE IMPL")
-	$(MAKE) -C pulse/ -f mk/lib-core.mk FSTAR_EXE=$(abspath $(FSTAR3_FULL_EXE))
+	$(MAKE) -C pulse/ -f mk/lib-core.mk FSTAR_EXE=$(abspath $(FSTAR3_BUILD_EXE))
 
-.pulse-lib.touch: $(FSTAR3_FULL_EXE) .pulse-common.touch
+.pulse-lib.touch: $(FSTAR3_BUILD_EXE) .pulse-common.touch
 	$(call bold_msg, "CHECK", "PULSE LIB")
-	$(MAKE) -C pulse/ -f mk/lib-pulse.mk FSTAR_EXE=$(abspath $(FSTAR3_FULL_EXE))
+	$(MAKE) -C pulse/ -f mk/lib-pulse.mk FSTAR_EXE=$(abspath $(FSTAR3_BUILD_EXE))
 
-.stage3.src.touch: .stage2.src.touch .pulse-plugin.src.touch .pulse-core.touch .pulse-lib.touch
+.stage3.src.touch: .stage2.src.touch $(if $(filter 1,$(CHERRY)),.pulse-plugin-c.src.touch,.pulse-plugin.src.touch) .pulse-core.touch .pulse-lib.touch
 	touch $@
 
 define install-stage
@@ -338,16 +514,16 @@ define install-stage
 endef
 
 .install-stage1.touch: export FSTAR_LINK_LIBDIRS=$(LINK_OK)
-.install-stage1.touch: .stage1.src.touch karamel $(MAYBEFORCE)
-	$(call install-stage,1)
+.install-stage1.touch: .stage1.src.touch karamel $(if $(filter 1,$(CHERRY1)),$(FSTAR1_FULL_EXE)) $(MAYBEFORCE)
+	$(call install-stage,1,$(CHERRY_INSTALL_1))
 
 .install-stage2.touch: export FSTAR_LINK_LIBDIRS=$(LINK_OK)
-.install-stage2.touch: .stage2.src.touch karamel $(MAYBEFORCE)
-	$(call install-stage,2)
+.install-stage2.touch: .stage2.src.touch karamel $(FSTAR2_BUILD_EXE) $(MAYBEFORCE)
+	$(call install-stage,2,$(CHERRY_INSTALL_2))
 
 .install-stage3.touch: export FSTAR_LINK_LIBDIRS=$(LINK_OK)
-.install-stage3.touch: .stage3.src.touch karamel $(MAYBEFORCE)
-	$(call install-stage,3,FSTAR_DUNE_RELEASE=1)
+.install-stage3.touch: .stage3.src.touch karamel $(FSTAR3_BUILD_EXE) $(MAYBEFORCE)
+	$(call install-stage,3,FSTAR_DUNE_RELEASE=1 $(CHERRY_INSTALL_3))
 
 setlink-%:
 	if [ -e out ] && ! [ -h out ]; then echo "ERROR: out/ exists and is not a symbolic link, please remove it"; false; fi
@@ -380,13 +556,13 @@ install:
 
 __do-install-stage1:
 	$(call bold_msg, "INSTALL", "STAGE 1")
-	$(MAKE) -C stage1 install
+	$(MAKE) -C stage1 install $(CHERRY_INSTALL_1)
 __do-install-stage2:
 	$(call bold_msg, "INSTALL", "STAGE 2")
-	$(MAKE) -C stage2 install FSTAR_DUNE_RELEASE=1
+	$(MAKE) -C stage2 install FSTAR_DUNE_RELEASE=1 $(CHERRY_INSTALL_2)
 __do-install-stage3:
 	$(call bold_msg, "INSTALL", "STAGE 3")
-	$(MAKE) -C stage3 install FSTAR_DUNE_RELEASE=1
+	$(MAKE) -C stage3 install FSTAR_DUNE_RELEASE=1 $(CHERRY_INSTALL_3)
 
 __do-archive: .force
 	rm -rf $(PKGTMP)
@@ -401,13 +577,25 @@ __do-archive: .force
 __do-src-archive: .force
 	rm -rf $(PKGTMP) # change the name, this is safe (its overriden) but scary
 	$(call bold_msg, "SRC PACKAGE", $(ARCHIVE))
-	.scripts/src-install.sh "$(BROOT)" "$(PKGTMP)/fstar"
+	SRC_INSTALL_CHERRY=$(if $(CHERRY_SRC),1) .scripts/src-install.sh "$(BROOT)" "$(PKGTMP)/fstar"
 ifeq ($(PULSE_EXTRA),1)
 	# Copy pulse library sources into the source package
 	mkdir -p $(PKGTMP)/fstar/pulse
 	cp -H -p -r pulse/lib/common               $(PKGTMP)/fstar/pulse/common
 	cp -H -p -r pulse/lib/pulse                $(PKGTMP)/fstar/pulse/pulse
 endif
+ifneq ($(CHERRY_SRC),)
+	@# The package builds the Cherry compiler: of the OCaml side, it has
+	@# only the library for programs extracted to OCaml (fstar.lib), in
+	@# the stage's dune-lib/ project.
+	rsync -r --copy-links --filter="- _build" $(BROOT)/dune-lib/ $(PKGTMP)/fstar/dune-lib/
+endif
+	@# The C of the Cherry compiler's units (SRC=DEST pairs): sources,
+	@# headers and unit interfaces, but not the objects built beside them.
+	for u in $(CHERRY_SRC); do \
+	  dst="$(PKGTMP)/fstar/$${u#*=}" && mkdir -p "$$dst" && \
+	  cp -p "$${u%%=*}"/*.c "$${u%%=*}"/*.h "$${u%%=*}"/*.cui "$$dst"/ || exit 1; \
+	done
 	.scripts/mk-package.sh "$(PKGTMP)" "$(ARCHIVE)"
 	rm -rf $(PKGTMP)
 
@@ -415,7 +603,7 @@ endif
 # FSTAR_TAG is set (possibly empty)
 FSTAR_TAG ?= -v$(shell cat version.txt)
 
-package-1: .stage1.src.touch .force
+package-1: .stage1.src.touch $(if $(filter 1,$(CHERRY1)),$(FSTAR1_FULL_EXE)) .force
 	env \
 	  PKGTMP=_pak1 \
 	  BROOT=stage1/ \
@@ -423,7 +611,7 @@ package-1: .stage1.src.touch .force
 	  INSTALL_RULE=__do-install-stage1 \
 	  $(MAKE) __do-archive
 
-package-2: .stage2.src.touch .force
+package-2: .stage2.src.touch $(if $(filter 1,$(CHERRY)),$(FSTAR2_CHERRY_EXE)) .force
 	env \
 	  PKGTMP=_pak2 \
 	  BROOT=stage2/ \
@@ -431,7 +619,13 @@ package-2: .stage2.src.touch .force
 	  INSTALL_RULE=__do-install-stage2 \
 	  $(MAKE) __do-archive
 
-package-3: .stage3.src.touch .force
+package-3: .stage3.src.touch $(if $(filter 1,$(CHERRY)),$(FSTAR3_CHERRY_EXE)) .force
+	$(MAKE) __package-3
+
+# Packages what stage 3 built, building only the OCaml parts (krml,
+# fstar.lib): also for a compiler and checked files built elsewhere
+# ($(FSTAR3_CHERRY_CROSS_EXE)).
+__package-3: .force
 	env \
 	  PKGTMP=_pak3 \
 	  BROOT=stage3/ \
@@ -439,27 +633,32 @@ package-3: .stage3.src.touch .force
 	  INSTALL_RULE=__do-install-stage3 \
 	  $(MAKE) __do-archive
 
-package-src-1: .stage1.src.touch .tests1.src.touch .force
+# That of stage 1 carries its compiler's OCaml, or its C with CHERRY1.
+package-src-1: .stage1.src.touch $(if $(filter 1,$(CHERRY1)),,.tests1.src.touch) .force
 	env \
 	  PKGTMP=_srcpak1 \
 	  BROOT=stage1/ \
 	  ARCHIVE=fstar$(FSTAR_TAG)-stage1-src \
+	  $(if $(filter 1,$(CHERRY1)),CHERRY_SRC="stage1/fstarc.c=fstarc.c") \
 	  $(MAKE) __do-src-archive
 
-package-src-2: .stage2.src.touch .tests2.src.touch .force
+# The source packages of stages 2 and 3 carry the compiler's C, not its
+# OCaml, and build the Cherry compiler from it (mk/src_package_mk.mk).
+package-src-2: .stage2.src.touch .cherry2.src.touch .force
 	env \
 	  PKGTMP=_srcpak2 \
 	  BROOT=stage2/ \
 	  ARCHIVE=fstar$(FSTAR_TAG)-src \
+	  CHERRY_SRC="stage2/fstarc.c=fstarc.c" \
 	  $(MAKE) __do-src-archive
 
-# tests2.src is good for stage3
-package-src-3: .stage3.src.touch .tests2.src.touch .force
+package-src-3: .stage3.src.touch .cherry2.src.touch .pulse-plugin-c.src.touch .force
 	env \
 	  PKGTMP=_srcpak3 \
 	  BROOT=stage3/ \
 	  ARCHIVE=fstar$(FSTAR_TAG)-src \
 	  PULSE_EXTRA=1 \
+	  CHERRY_SRC="stage2/fstarc.c=fstarc.c pulse/build/plugin.c=pulse-plugin.c" \
 	  $(MAKE) __do-src-archive
 
 package: package-3
@@ -568,8 +767,38 @@ ci: .force
 
 save: stage0_new
 
-# Shared logic for creating a stage0 snapshot from a given stage.
-define do-stage0-snapshot
+# Shared logic for creating a stage0 snapshot from a given stage: with
+# CHERRY=1, of its Cherry compiler's C (do-stage0-snapshot-cherry), and of
+# its OCaml otherwise.
+ifeq ($(CHERRY),1)
+do-stage0-snapshot = $(call do-stage0-snapshot-cherry,$(1))
+else
+do-stage0-snapshot = $(call do-stage0-snapshot-ocaml,$(1))
+endif
+
+# A Cherry stage 0 is the compiler's C (without its 12MB unit interface,
+# which only plugins need, and it loads none), and the Cherry runtime it is
+# built with, which ulib/c may later move away from; the stage 0 Makefile
+# (mk/src_package_mk.mk) builds it with cherry-exe.mk.  Stage 1 is Cherry
+# only once stage 0 is, so the first such bump is of stage 2 (bump-stage0).
+define do-stage0-snapshot-cherry
+	$(call bold_msg, "SNAPSHOT", "$(TO) (CHERRY)")
+	@if ! [ -d "$(1)/fstarc.c" ]; then \
+	  echo "$(1) is not a Cherry compiler; with an OCaml stage 0, a Cherry one is a bump of stage 2 (make bump-stage0)" >&2; \
+	  false; fi
+	rm -rf "$(TO)"
+	SRC_INSTALL_CHERRY=1 .scripts/src-install.sh "$(1)" "$(TO)"
+	mkdir "$(TO)/fstarc.c"
+	cp -p "$(1)"/fstarc.c/*.c "$(1)"/fstarc.c/*.h "$(TO)/fstarc.c/"
+	# Of the compiler's sources, only its hand-written C.
+	mv "$(TO)/src/c" "$(TO)/.keep" && rm -rf "$(TO)/src" && mkdir "$(TO)/src" && mv "$(TO)/.keep" "$(TO)/src/c"
+	# Of ulib, only the runtime.
+	mv "$(TO)/ulib/c" "$(TO)/.keep" && rm -rf "$(TO)/ulib"* && mkdir "$(TO)/ulib" && mv "$(TO)/.keep" "$(TO)/ulib/c"
+	rm -rf "$(TO)/karamel"        # only needed in source packages
+	rm -f "$(TO)"/fstarc.c/.custard.touch
+endef
+
+define do-stage0-snapshot-ocaml
 	$(call bold_msg, "SNAPSHOT", "$(TO)")
 	rm -rf "$(TO)"
 	.scripts/src-install.sh "$(1)" "$(TO)"
@@ -586,6 +815,8 @@ define do-stage0-snapshot
 	rm -f "$(TO)"/dune/fstar-guts/*/*.cui
 endef
 
+# Phony: the directory is no evidence that a snapshot finished.
+.PHONY: stage0_new stage0_new_from_stage1
 stage0_new: TO=stage0_new
 stage0_new: .stage2-for-bump.src.touch
 	$(call do-stage0-snapshot,stage2)
@@ -602,6 +833,8 @@ define do-bump-stage0
 	rm -rf stage0
 	mv stage0_new stage0
 	echo 'out' >> stage0/.gitignore
+	echo 'cherry' >> stage0/.gitignore
+	echo '*.o' >> stage0/.gitignore
 	echo '** -diff -merge linguist-generated=true' >> stage0/.gitattributes
 	# Now that stage0 supports all features, we can return to a clean state
 	# where the 01 makefile is equal to the 12 makefile.
@@ -656,6 +889,7 @@ define clean-stage
 	rm -f stage$(1)/.fstarlock
 	rm -rf stage$(1)/fstarc.checked
 	rm -rf stage$(1)/fstarc.ml
+	rm -rf stage$(1)/fstarc.c stage$(1)/tests.c stage$(1)/cherry
 	rm -rf stage$(1)/ulib.checked
 	rm -rf stage$(1)/ulib.ml
 	rm -rf stage$(1)/ulib.pluginml
@@ -676,8 +910,9 @@ clean-3: .force
 	@# the next `make' fail in `install' with no fstarc.cui to copy.
 	rm -rf stage3/ulib.ml
 	rm -rf stage3/ulib.pluginml
+	rm -rf stage3/cherry
 	rm -rf pulse/build/checker.checked pulse/build/checker.ml
-	rm -rf pulse/build/plugin.checked pulse/build/plugin.ml
+	rm -rf pulse/build/plugin.checked pulse/build/plugin.ml pulse/build/plugin.c
 	rm -rf pulse/build/lib.pulse.checked pulse/build/lib.pulse.ml
 	rm -rf pulse/build/lib.core.checked pulse/build/lib.core.ml
 	rm -rf pulse/build/lib.common.checked pulse/build/lib.common.ml
@@ -707,7 +942,7 @@ help:
 	echo "  build              build the compiler and libraries, and install it in out/"
 	echo "  test               run internal tests and examples (implies build)"
 	echo "  package            build a binary package"
-	echo "  package-src        build an OCaml source package"
+	echo "  package-src        build a source package (the compiler as C)"
 	echo "  clean              clean everything except built packages"
 	echo "  install            install F* into your system (by default to /usr/local, set PREFIX to change this)"
 	echo
@@ -729,8 +964,8 @@ help:
 	echo "  package-2          create a binary tar.gz for the stage 2 build"
 	echo "  package-3          create a binary tar.gz for the stage 3 build (= package)"
 	echo "  package-src-1      create an OCaml source distribution for the stage 1 build"
-	echo "  package-src-2      create an OCaml source distribution for the stage 2 build"
-	echo "  package-src-3      create an OCaml source distribution for the stage 3 build (= package-src)"
+	echo "  package-src-2      create a source distribution (C) for the stage 2 build"
+	echo "  package-src-3      create a source distribution (C) for the stage 3 build (= package-src)"
 	echo "  all-packages       build the four previous rules"
 	echo "  clean-depend       remove all .depend files, useful when files change name"
 	echo "  trim               clean some buildfiles, but retain any installed F* in out"

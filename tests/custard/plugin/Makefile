@@ -38,6 +38,7 @@ FSTAR_ARGS += --already_cached Prims,FStar,FStarC
 FSTAR_ARGS += --warn_error -272-274
 
 include $(FSTAR_ROOT)/mk/test.mk
+include $(FSTAR_ROOT)/mk/plugin.mk
 
 CC ?= cc
 
@@ -49,19 +50,19 @@ PLUGIN_ROOTS := CustardPlugin.fst CustardPluginAux.fst CustardRulePlugin.fst
 
 # --ext fly_deps=false: fly_deps allows only one file on the command line,
 # and a plugin with three roots has three.
-$(OUTPUT_DIR)/CustardPlugin.ml: $(PLUGIN_ROOTS) | $(ALL_CHECKED_FILES)
+$(OUTPUT_DIR)/CustardPlugin.$(PLUGIN_SRC): $(PLUGIN_ROOTS) | $(ALL_CHECKED_FILES)
 	$(call msg, "EXTRACT PLUGIN", CustardPlugin)
 	$(FSTAR) --codegen Plugin --ext fly_deps=false $(PLUGIN_ROOTS)
 
-$(OUTPUT_DIR)/CustardPlugin.cmxs: $(OUTPUT_DIR)/CustardPlugin.ml
-	$(call msg, "OCAMLOPT", $(notdir $<))
-	$(FSTAR_EXE) --ocamlopt_plugin -o $@ $<
+$(OUTPUT_DIR)/CustardPlugin.$(PLUGIN_LIB): $(OUTPUT_DIR)/CustardPlugin.$(PLUGIN_SRC)
+	$(call msg, "COMPILE PLUGIN", $(notdir $<))
+	$(FSTAR_EXE) $(PLUGIN_COMPILE) -o $@ $<
 
 PLUGIN := $(abspath $(OUTPUT_DIR))/CustardPlugin
 
 # The definitions the test reduces are irreducible, so this fails unless the
 # native steps the plugin registered are the ones answering.
-$(OUTPUT_DIR)/plugin.test: $(OUTPUT_DIR)/CustardPlugin.cmxs CustardPluginTest.fst
+$(OUTPUT_DIR)/plugin.test: $(OUTPUT_DIR)/CustardPlugin.$(PLUGIN_LIB) CustardPluginTest.fst
 	$(call msg, "CHECK NATIVE", CustardPluginTest)
 	$(FSTAR) --load_cmxs $(PLUGIN) CustardPluginTest.fst
 	touch $@
@@ -74,7 +75,7 @@ all: $(OUTPUT_DIR)/plugin.test
 # descriptor stores a type -- so reaching the C at all is already the test;
 # running it checks that the rule read the descriptor correctly rather than
 # merely having been consulted.
-$(OUTPUT_DIR)/CustardRuleTest.c: $(OUTPUT_DIR)/CustardPlugin.cmxs \
+$(OUTPUT_DIR)/CustardRuleTest.c: $(OUTPUT_DIR)/CustardPlugin.$(PLUGIN_LIB) \
                                  $(CACHE_DIR)/CustardRuleTest.fst.checked
 	$(call msg, "EXTRACT C", CustardRuleTest)
 	$(FSTAR) --load_cmxs $(PLUGIN) \
@@ -145,7 +146,7 @@ all: $(OUTPUT_DIR)/CustardRuleTest.ran
 # at arity 1 against three retained arguments, so its result is applied to
 # the two left over.  Extracted for the diagnostic; the C is expected not to
 # compile and is not compiled.
-$(OUTPUT_DIR)/CustardRuleArity.diag: $(OUTPUT_DIR)/CustardPlugin.cmxs \
+$(OUTPUT_DIR)/CustardRuleArity.diag: $(OUTPUT_DIR)/CustardPlugin.$(PLUGIN_LIB) \
                                      $(CACHE_DIR)/CustardRuleArity.fst.checked
 	$(call msg, "RULE DIAG", CustardRuleArity)
 	$(Q)$(FSTAR) --load_cmxs $(PLUGIN) \
@@ -165,7 +166,7 @@ $(OUTPUT_DIR)/CustardRuleArity.diag: $(OUTPUT_DIR)/CustardPlugin.cmxs \
 # possible -- an EQual built without the argument's type.  Nothing else records
 # the instantiation, so the reference would name a symbol that does not exist;
 # 388 says so here instead of the linker saying it about generated code.
-$(OUTPUT_DIR)/CustardRuleBare.diag: $(OUTPUT_DIR)/CustardPlugin.cmxs \
+$(OUTPUT_DIR)/CustardRuleBare.diag: $(OUTPUT_DIR)/CustardPlugin.$(PLUGIN_LIB) \
                                     $(CACHE_DIR)/CustardRuleBare.fst.checked
 	$(call msg, "RULE DIAG", CustardRuleBare)
 	$(Q)$(FSTAR) --load_cmxs $(PLUGIN) \
@@ -182,7 +183,7 @@ $(OUTPUT_DIR)/CustardRuleBare.diag: $(OUTPUT_DIR)/CustardPlugin.cmxs \
 # The rule for CustardRuleOverArity.store is registered at arity 3 against two
 # retained arguments, and the declaration's codomain is not a function, so this
 # is an error and not warning 381.
-$(OUTPUT_DIR)/CustardRuleOverArity.diag: $(OUTPUT_DIR)/CustardPlugin.cmxs \
+$(OUTPUT_DIR)/CustardRuleOverArity.diag: $(OUTPUT_DIR)/CustardPlugin.$(PLUGIN_LIB) \
                                          $(CACHE_DIR)/CustardRuleOverArity.fst.checked
 	$(call msg, "RULE DIAG", CustardRuleOverArity)
 	$(Q)$(FSTAR) --load_cmxs $(PLUGIN) \
@@ -200,6 +201,11 @@ $(OUTPUT_DIR)/CustardRuleOverArity.diag: $(OUTPUT_DIR)/CustardPlugin.cmxs \
 all: $(OUTPUT_DIR)/CustardRuleArity.diag
 all: $(OUTPUT_DIR)/CustardRuleBare.diag
 all: $(OUTPUT_DIR)/CustardRuleOverArity.diag
+
+# The sections below test how an OCaml split unit links against the OCaml
+# compiler (module names, functor generativity, ocamlfind); a Cherry compiler
+# loads a single C unit instead (section 13.8).
+ifeq ($(FSTAR_IS_CHERRY),)
 
 # ------------------------------------------------------- norm steps, split
 
@@ -338,3 +344,5 @@ $(EMB_DIR)/test: $(EMB_DIR)/CustardEmbB.cmxs CustardEmbTest.fst
 	touch $@
 
 all: $(EMB_DIR)/test
+
+endif

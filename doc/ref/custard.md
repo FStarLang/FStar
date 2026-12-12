@@ -6668,7 +6668,10 @@ slash is a file in the current directory, as for OCaml's `Dynlink`, not a
 library for `dlopen` to search for) and calls
 `<stem>_init_globals`, where `<stem>` is the file name without its
 extension, spelled as the C printer spells a unit name.  That initializer
-runs the plugin's registrations.  The plugin file extension is `.so`
+runs the plugin's registrations.  It must exist: the plugin's unit must be
+named after its file and extracted with `--custard_init_globals`, which
+`--codegen Plugin` arranges, and a shared object without it is a load error
+(§139) rather than a plugin that silently registers nothing.  The plugin file extension is `.so`
 (`FStarC.Plugins.Base.plugin_extension`; `.cmxs` for the OCaml build), for
 `--load`, `--load_cmxs`, `--use_native_tactics` and autoloading alike.
 
@@ -6686,7 +6689,7 @@ compiles `M.c` into `M.so` itself when the `.so` is missing, as it compiles
 `M.ml` into `M.cmxs`.
 
 `Platform.Base.build_info` reads a table of key/value strings
-(`cherry_build_info_table`, a weak symbol in `cherry.h`) that the link of the
+(through `cherry_build_info_table`, a weak symbol in `cherry.h`) that the link of the
 compiler may define; `Options` takes the version, platform, compiler, date
 and commit that `--version` prints from it.  It is empty for the OCaml build,
 which sets those from a generated module.  `mk/plugin.mk` asks `--version`
@@ -6888,7 +6891,10 @@ program embedding the translation unit has to call itself.  This is what
 karamel's `krmlinit_globals` does, for the same reason.  The order is
 declaration order, which the SCC pass has already made a topological one.  A
 program with no globals gets no `custard_init_globals` at all, and no call to
-it; see section 14.11 for how that omission came to be noticed.  Section 17.1
+it; see section 14.11 for how that omission came to be noticed.  Section 139
+makes the obligation explicit: without a generated `main` such a global is an
+error unless `--custard_init_globals` is given, which also makes the
+initializer exist unconditionally.  Section 17.1
 narrows this to the globals that actually need it.
 
 ### 14.7 A let-bound lambda that is only called
@@ -12268,7 +12274,8 @@ void U_init_globals(void) {
 which makes calling it twice harmless and makes a unit free to call its own
 dependencies' initializers later, if it ever needs to. The guard is not
 emitted in whole-program mode: there is exactly one caller there and the
-branch would be noise in output meant to be read.
+branch would be noise in output meant to be read. (Section 139: under `--custard_init_globals` the initializer always
+exists, is always guarded, and the `.cui` always names it.)
 
 ## 42.4 Two fields, and a version bump
 
@@ -24800,6 +24807,65 @@ abbreviations with no template, in which every level mentions three distinct
 applications of the one below.  The old scan reached 3^10 distinct
 applications per definition, for 147,659 normalizations and 16 seconds.  It
 now takes 39 normalizations, and the suite asserts fewer than 1,000.
+
+# 139 The global initializer is a contract: `--custard_init_globals`
+
+FStarLang/FStar#4796.  A global whose value is not a C constant initializer
+(§14.6, §17.1, §76.2) is declared without one and assigned at run time by the
+unit's initializer, `<unit>_init_globals` under `--custard_unit` and
+`custard_init_globals` without it (§42.3).  A generated `main` calls it.
+Code that *embeds* the generated C -- a library, a plugin loader -- has to
+call it itself, and until this section nothing made sure it did:
+
+* **The function came and went with the program.**  It existed only while
+  some global needed it, so an unrelated change -- a value computed from a
+  typeclass method, a record built by a function call -- could add it, and
+  no consumer would know it now had something to call.
+* **Not calling it was not an error.**  The globals keep their zero-filled
+  storage, so the program runs with a length of 0 or an offset of 0 and
+  gives wrong answers rather than crashing.  Verification assumes each global
+  holds its defined value, so it cannot catch this either.
+
+hacl-pulse hit both: a BLAKE2 offset length and a record-valued parameter
+block were silently 0 because nothing called `Hacl_init_globals`.  The Cherry
+plugin loader had the mirror-image problem: `cherry_dynlink` (§13.8) looked up
+`<stem>_init_globals` and, if it was absent, assumed the plugin had nothing to
+register -- so a plugin extracted under a unit name other than its file name
+loaded without error and registered nothing.
+
+The contract is now explicit.
+
+* **`--custard_init_globals`** makes the initializer part of the unit's
+  interface: it is always emitted and always declared in the unit's header,
+  and the `.cui` always records it (so a downstream `main` always calls it).
+  When no global needs initializing at run time it is a function that does
+  nothing but set its guard.  The re-entry guard of §42.3 is emitted under
+  this option even without `--custard_unit`, since an embedding program may
+  call it more than once.  The option is ignored by the OCaml, F# and
+  karamel backends and under `--custard_static_header`, where there is no
+  linkage to give a function.
+* **Without the option**, a global that needs run-time initialization is
+  `Error_CustardUncalledInitializer` (401), naming the globals (the first
+  ten) and suggesting the option -- unless the output has a generated `main`
+  (an `Entrypoint`, or `--custard_main M` naming this unit), which calls the
+  initializer before anything else and so discharges the obligation.  A
+  program with only constant globals still gets no initializer at all and
+  needs nothing.
+* **`cherry_dynlink`** fails when the plugin does not define
+  `<stem>_init_globals`, saying that the plugin's unit must be named after
+  its file (`--custard_unit <stem>`) and extracted with
+  `--custard_init_globals`.  `--codegen Plugin` does both
+  (`Options.desugar_plugin_codegen`).
+* **F\*'s own builds** pass the option wherever a unit is embedded rather
+  than run: `mk/custard-extract.mk` (as `CUSTARD_INIT_GLOBALS`, which
+  `mk/generic-0.mk` empties until stage0 knows the option) and
+  `pulse/mk/custard-extract.mk`.
+
+`tests/custard` pins both halves: `InitGlobalsErr` is a library with a
+computed global, which fails without the option with error 401 naming the
+global, and `InitGlobalsAlways` is a unit with no computed global, whose
+header and source declare and define `InitGlobalsAlways_init_globals` under
+the option.
 
 | M | Deliverable | Notes |
 | --- | --- | --- |

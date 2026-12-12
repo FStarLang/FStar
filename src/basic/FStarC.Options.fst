@@ -230,6 +230,7 @@ let defaults = [
   ("custard_sizet_width"                       , String "native");
   ("custard_split"                             , Bool false);
   ("custard_unit"                              , Unset);
+  ("custard_init_globals"                      , Bool false);
   ("custard_link"                              , List []);
   ("custard_extern_type"                       , List []);
   ("custard_krml_model"                        , List []);
@@ -530,6 +531,7 @@ let get_custard_int128          ()      = lookup_opt "custard_int128"           
 let get_custard_sizet_width     ()      = lookup_opt "custard_sizet_width"      as_string
 let get_custard_split           ()      = lookup_opt "custard_split"           as_bool
 let get_custard_unit            ()      = lookup_opt "custard_unit"            (as_option as_string)
+let get_custard_init_globals    ()      = lookup_opt "custard_init_globals"    as_bool
 let get_custard_link            ()      = lookup_opt "custard_link"            (as_list as_string)
 let get_custard_extern_type     ()      = lookup_opt "custard_extern_type"     (as_list as_string)
 let get_custard_krml_model      ()      = lookup_opt "custard_krml_model"      (as_list as_string)
@@ -1175,6 +1177,19 @@ parallel.");
 generated source. Downstream units pass that file to --custard_link to reuse \
 this unit's code instead of compiling it again. Omit it to build a \
 self-contained whole program.");
+
+  ( noshort,
+    "custard_init_globals",
+    Const (Bool true),
+    text "C and Cherry only. Always emit the unit's global initializer, \
+<unit>_init_globals (custard_init_globals without --custard_unit), and \
+always declare it in the generated header, even when no global of the unit \
+needs initializing at run time; it is then a function that does nothing. \
+The initializer is guarded, so calling it more than once is harmless. Code \
+that embeds the generated C in a larger program, or loads it as a plugin, \
+must call the initializer before using the unit. Without this option, a \
+global whose value cannot be a C constant initializer is an error unless the \
+output contains a generated main, which calls the initializer itself.");
 
   ( noshort,
     "custard_link",
@@ -2192,6 +2207,11 @@ let desugar_plugin_codegen () : ML unit =
       (match mods with
        | m :: _ -> set_option' ("custard_unit", String (Util.replace_chars m '.' "_"))
        | [] -> ());
+    (* A Cherry plugin is a shared object, and the loader (cherry_dynlink in
+       ulib/c/cherry.c) registers what it provides by calling the unit's
+       initializer, which therefore has to exist whether or not any global
+       needs one.  The OCaml backend ignores the option. *)
+    set_option' ("custard_init_globals", Bool true);
     let add k xs =
       set_option' (k, List (as_list' (get_option k) @ List.map String xs))
     in
@@ -2446,6 +2466,7 @@ let codegen_c                    () = match codegen () with
 let custard_cherry               () = codegen () = Some Cherry
 let custard_split                () = get_custard_split ()
 let custard_unit                 () = get_custard_unit ()
+let custard_init_globals         () = get_custard_init_globals ()
 let custard_links                () = get_custard_link ()
 let custard_extern_types         () = get_custard_extern_type ()
 let custard_krml_models          () = get_custard_krml_model ()

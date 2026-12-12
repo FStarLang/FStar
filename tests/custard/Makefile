@@ -1746,13 +1746,17 @@ CHERRY_INC = $(shell $(FSTAR_EXE) --locate_lib)/ulib/c
 # CHERRY_DEBUG= builds the tests the way a release build is.
 CHERRY_DEBUG ?= -DCHERRY_DEBUG
 
+# The C++ check of Cherry's output.  Its variable-length arrays are a GNU
+# extension in C++, which clang warns about.
+CHERRY_CXXCHECK_FLAGS = -std=c++17 -Wall -Werror -Wno-vla-extension
+
 $(CHERRY_DIR)/%.chexe: $(CHERRY_DIR)/%.chc $$(CEXTRA_$$*)
 	$(call msg, "CC-ASAN", $(basename $(notdir $@)))
 	$(Q)$(CHERRY_CC) -std=c11 -Wall -Wextra -Werror -g $(CHERRY_DEBUG) -fsanitize=address,undefined \
 	  -fno-sanitize-recover=undefined $(CHERRY_CFLAGS_$*) \
 	  -I$(CURDIR) -I$(CHERRY_DIR) -I$(CHERRY_INC) \
 	  -x c $< $(CHERRY_INC)/cherry.c $(CEXTRA_$*) -o $@
-	$(Q)$(CHERRY_CXX) -std=c++17 -Wall -Werror -I$(CURDIR) -I$(CHERRY_DIR) -I$(CHERRY_INC) \
+	$(Q)$(CHERRY_CXX) $(CHERRY_CXXCHECK_FLAGS) -I$(CURDIR) -I$(CHERRY_DIR) -I$(CHERRY_INC) \
 	  -fsyntax-only -x c++ $<
 
 $(CHERRY_DIR)/%.chran: $(CHERRY_DIR)/%.chexe
@@ -1856,7 +1860,7 @@ $(OUTPUT_DIR)/SepLibC.cui: $(CACHE_DIR)/SepLibC.fst.checked $(FSTAR_EXE)
 	$(call msg, "CUSTARD-UNIT-C", SepLibC)
 	@mkdir -p $(OUTPUT_DIR)
 	$(FSTAR) --codegen C $(WARN_ANY) \
-	  --custard_unit SepLibC \
+	  --custard_unit SepLibC --custard_init_globals \
 	  --custard_entry SepLibC.scale --custard_entry SepLibC.manhattan \
 	  --custard_entry SepLibC.origin --odir $(OUTPUT_DIR) SepLibC.fst
 
@@ -2027,14 +2031,14 @@ $(OUTPUT_DIR)/InitBase.cui: $(CACHE_DIR)/InitBase.fst.checked $(FSTAR_EXE)
 	$(call msg, "CUSTARD-UNIT-C", InitBase)
 	@mkdir -p $(OUTPUT_DIR)
 	$(FSTAR) --codegen C $(WARN_ANY) \
-	  --custard_unit InitBase \
+	  --custard_unit InitBase --custard_init_globals \
 	  --custard_entry InitBase.sum --odir $(OUTPUT_DIR) InitBase.fst
 
 $(OUTPUT_DIR)/InitMiddle.cui: $(CACHE_DIR)/InitMiddle.fst.checked \
                               $(OUTPUT_DIR)/InitBase.cui $(FSTAR_EXE)
 	$(call msg, "CUSTARD-UNIT-C", InitMiddle)
 	$(FSTAR) --codegen C $(WARN_ANY) \
-	  --custard_unit InitMiddle \
+	  --custard_unit InitMiddle --custard_init_globals \
 	  --custard_link $(OUTPUT_DIR)/InitBase.cui \
 	  --custard_entry InitMiddle.read --odir $(OUTPUT_DIR) InitMiddle.fst
 
@@ -2061,6 +2065,48 @@ $(OUTPUT_DIR)/InitApp.ran: $(OUTPUT_DIR)/InitApp.c
 	$(Q)touch $@
 
 all: $(OUTPUT_DIR)/InitApp.ran
+
+# Section 139 (issue #4796).  A unit embedded in a hand-written program has to
+# have its initializer called, so a global assigned at run time is an error
+# unless --custard_init_globals says the embedder knows that -- and then the
+# initializer is always there, even for a unit with nothing to initialize.
+$(OUTPUT_DIR)/InitGlobalsErr.rejected: $(CACHE_DIR)/InitGlobalsErr.fst.checked $(FSTAR_EXE)
+	$(call msg, "REJECT", InitGlobalsErr)
+	@mkdir -p $(OUTPUT_DIR)
+	$(Q)! $(FSTAR) --message_format human --codegen C $(WARN_ANY) \
+	  --custard_unit InitGlobalsErr --custard_entry_module InitGlobalsErr \
+	  InitGlobalsErr.fst -o $(OUTPUT_DIR)/InitGlobalsErr_rej.c \
+	  > $(OUTPUT_DIR)/InitGlobalsErr.err 2>&1 \
+	  || { echo "ERROR: InitGlobalsErr was extracted without --custard_init_globals"; exit 1; }
+	$(Q)for p in "Error 401" "InitGlobalsErr.g" "InitGlobalsErr_init_globals" \
+	             "--custard_init_globals"; do \
+	  grep -qF -- "$$p" $(OUTPUT_DIR)/InitGlobalsErr.err \
+	    || { echo "ERROR: InitGlobalsErr diagnostic is missing $$p"; \
+	         cat $(OUTPUT_DIR)/InitGlobalsErr.err; exit 1; }; done
+	$(Q)touch $@
+
+all: $(OUTPUT_DIR)/InitGlobalsErr.rejected
+
+$(OUTPUT_DIR)/InitGlobals%.c: $(CACHE_DIR)/InitGlobals%.fst.checked $(FSTAR_EXE)
+	$(call msg, "CUSTARD-UNIT-C", InitGlobals$*)
+	@mkdir -p $(OUTPUT_DIR)
+	$(FSTAR) --codegen C $(WARN_ANY) --custard_init_globals \
+	  --custard_unit InitGlobals$* --custard_entry_module InitGlobals$* \
+	  InitGlobals$*.fst -o $@
+	$(Q)grep -qF "void InitGlobals$*_init_globals(void);" $(basename $@).h \
+	  || { echo "ERROR: InitGlobals$*.h does not declare its initializer"; exit 1; }
+	$(Q)grep -qF "void InitGlobals$*_init_globals(void) {" $@ \
+	  || { echo "ERROR: InitGlobals$*.c does not define its initializer"; exit 1; }
+
+$(OUTPUT_DIR)/InitGlobals%.ran: $(OUTPUT_DIR)/InitGlobals%.c InitGlobals%_driver.c
+	$(call msg, "CC", InitGlobals$*)
+	$(Q)$(CC) -std=c11 -Wall -Wextra -Werror -I$(OUTPUT_DIR) \
+	  $< InitGlobals$*_driver.c -o $(OUTPUT_DIR)/InitGlobals$*.exe
+	$(call msg, "RUN-C", InitGlobals$*)
+	$(Q)$(OUTPUT_DIR)/InitGlobals$*.exe
+	$(Q)touch $@
+
+all: $(OUTPUT_DIR)/InitGlobalsErr.ran $(OUTPUT_DIR)/InitGlobalsAlways.ran
 
 # Section 116.  A monomorphized type crossing a unit boundary.  The consumer
 # used to emit its own [struct PolyLib_duo__uint32_s] after including the
@@ -3853,11 +3899,14 @@ all: $(CHERRY_DIR)/LocalFunDup.chonce
 # the closure call is CHERRY_MUSTTAIL_ANYSIG.
 CUSTARD_TESTS += MutualTail
 CHERRY_RUN_MutualTail = ulimit -s 1024 &&
+# Clang turns the CHERRY_MUSTTAIL_ANYSIG call into a jump only when it
+# optimizes (cherry.md, "Tail calls").
+CHERRY_CFLAGS_MutualTail = -O2
 $(CHERRY_DIR)/MutualTail.chgrep: $(CHERRY_DIR)/MutualTail.chc
-	$(Q)for p in 'static cherry_int MutualTail_p[io]ng__tail\(int custard_entry\)' \
-	    'static void MutualTail_t[io]ck__tail\(int custard_entry\)' \
+	$(Q)for p in 'static CHERRY_ABI cherry_int MutualTail_p[io]ng__tail\(int custard_entry\)' \
+	    'static CHERRY_ABI void MutualTail_t[io]ck__tail\(int custard_entry\)' \
 	    'goto custard_tail_[01];' \
-	    'static cherry_int MutualTail_walk(__fallback)?__tail\(int custard_entry\)' \
+	    'static CHERRY_ABI cherry_int MutualTail_walk(__fallback)?__tail\(int custard_entry\)' \
 	    'CHERRY_MUSTTAIL(_ANYSIG)? return cherry_apply_'; do \
 	  grep -qE -- "$$p" $< \
 	    || { echo "ERROR: MutualTail's C output is missing $$p"; exit 1; }; done
@@ -4015,7 +4064,7 @@ all: $(CHERRY_DIR)/CherryProjInline.chgrep
 # wrapper, it is now inlined away; if it survives it has both parameters.)
 CHERRY_TESTS += CherryEtaValue
 $(CHERRY_DIR)/CherryEtaValue.chgrep: $(CHERRY_DIR)/CherryEtaValue.chc
-	$(Q)! grep -q '^static cherry_int CherryEtaValue_cmp(cherry_string [a-z0-9_]*) {$$' $< \
+	$(Q)! grep -q '^static CHERRY_ABI cherry_int CherryEtaValue_cmp(cherry_string [a-z0-9_]*) {$$' $< \
 	  || { echo "ERROR: CherryEtaValue_cmp lost a parameter"; exit 1; }
 	$(Q)touch $@
 all: $(CHERRY_DIR)/CherryEtaValue.chgrep
@@ -4024,7 +4073,7 @@ all: $(CHERRY_DIR)/CherryEtaValue.chgrep
 # application of a callee whose other arguments compute.
 CHERRY_TESTS += CherryEtaAtomic
 $(CHERRY_DIR)/CherryEtaAtomic.chgrep: $(CHERRY_DIR)/CherryEtaAtomic.chc
-	$(Q)grep -q '^static CherryEtaAtomic_cell CherryEtaAtomic_wrap(.*, cherry_int k) {$$' $< \
+	$(Q)grep -q '^static CHERRY_ABI CherryEtaAtomic_cell CherryEtaAtomic_wrap(.*, cherry_int k) {$$' $< \
 	  || { echo "ERROR: CherryEtaAtomic_wrap lost a parameter"; exit 1; }
 	$(Q)! grep -q 'cherry_pap_CherryEtaAtomic_mk_node' $< \
 	  || { echo "ERROR: CherryEtaAtomic_wrap builds a partial application"; exit 1; }
@@ -4187,7 +4236,7 @@ CHERRY_CFLAGS_CherryInitScope = -O2
 # type: it stays a closure returning [p].
 CHERRY_TESTS += CherryLiftMatch
 $(CHERRY_DIR)/CherryLiftMatch.chgrep: $(CHERRY_DIR)/CherryLiftMatch.chc
-	$(Q)grep -qE '^static cherry_string CherryLiftMatch_main__[a-z]+\(cherry_int src\)' $< \
+	$(Q)grep -qE '^static CHERRY_ABI cherry_string CherryLiftMatch_main__[a-z]+\(cherry_int src\)' $< \
 	  || { echo "ERROR: CherryLiftMatch's local has the wrong signature"; exit 1; }
 	$(Q)touch $@
 all: $(CHERRY_DIR)/CherryLiftMatch.chgrep
@@ -4240,7 +4289,7 @@ $(CHERRY_DIR)/CherrySepLib.cui: $(CACHE_DIR)/CherrySepLib.fst.checked $(FSTAR_EX
 	$(call msg, "CHERRY-UNIT", CherrySepLib)
 	@mkdir -p $(CHERRY_DIR)
 	$(FSTAR) $(WARN_ANY) --warn_error -377 --codegen Cherry \
-	  --custard_unit CherrySepLib \
+	  --custard_unit CherrySepLib --custard_init_globals \
 	  $(foreach e,mk g gd boom wrap map protect adder cell arr same count append keep peek,--custard_entry CherrySepLib.$(e)) \
 	  --odir $(CHERRY_DIR) CherrySepLib.fst
 
@@ -4261,7 +4310,7 @@ $(CHERRY_DIR)/CherrySepApp.chran: $(CHERRY_DIR)/CherrySepLib.c $(CHERRY_DIR)/Che
 	  $(CHERRY_DIR)/CherrySepLib.c $(CHERRY_DIR)/CherrySepApp.c $(CHERRY_INC)/cherry.c \
 	  -o $(CHERRY_DIR)/CherrySepApp.chexe
 	$(Q)for f in CherrySepLib CherrySepApp; do \
-	  $(CHERRY_CXX) -std=c++17 -Wall -Werror -I$(CHERRY_DIR) -I$(CHERRY_INC) \
+	  $(CHERRY_CXX) $(CHERRY_CXXCHECK_FLAGS) -I$(CHERRY_DIR) -I$(CHERRY_INC) \
 	    -fsyntax-only -x c++ $(CHERRY_DIR)/$$f.c || exit 1; done
 	$(call msg, "RUN-ASAN", CherrySepApp)
 	$(Q)ASAN_OPTIONS=detect_leaks=1 $(CHERRY_DIR)/CherrySepApp.chexe
@@ -4317,7 +4366,7 @@ $(CHERRY_UNIT_DIR)/CherryUnitApp.chran: $(CHERRY_UNIT_DIR)/CherryUnitApp.c Cherr
 	  -fno-sanitize-recover=undefined -I$(CURDIR) -I$(CHERRY_UNIT_DIR) -I$(CHERRY_INC) \
 	  $(CHERRY_UNIT_DIR)/*.c $(CHERRY_INC)/cherry.c -o $(CHERRY_UNIT_DIR)/CherryUnitApp.chexe
 	$(Q)for f in $(CHERRY_UNIT_DIR)/*.c; do \
-	  $(CHERRY_CXX) -std=c++17 -Wall -Werror -I$(CURDIR) -I$(CHERRY_UNIT_DIR) -I$(CHERRY_INC) \
+	  $(CHERRY_CXX) $(CHERRY_CXXCHECK_FLAGS) -I$(CURDIR) -I$(CHERRY_UNIT_DIR) -I$(CHERRY_INC) \
 	    -fsyntax-only -x c++ $$f || exit 1; done
 	$(call msg, "RUN-ASAN", CherryUnitApp)
 	$(Q)ASAN_OPTIONS=detect_leaks=1 $(CHERRY_UNIT_DIR)/CherryUnitApp.chexe
@@ -4340,7 +4389,7 @@ $(CHERRY_SPLIT_DIR)/%.chsplit: $(CACHE_DIR)/%.fst.checked %.out.expected $(FSTAR
 	$(Q)test -f $(CHERRY_SPLIT_DIR)/$*/$*.$*.c \
 	  || { echo "ERROR: $*'s C output was not split"; exit 1; }
 	$(Q)$(CHERRY_CC) -std=c11 -Wall -Wextra -Werror -g $(CHERRY_DEBUG) -fsanitize=address,undefined \
-	  -fno-sanitize-recover=undefined -I$(CHERRY_SPLIT_DIR)/$* -I$(CHERRY_INC) \
+	  -fno-sanitize-recover=undefined $(CHERRY_CFLAGS_$*) -I$(CHERRY_SPLIT_DIR)/$* -I$(CHERRY_INC) \
 	  $(CHERRY_SPLIT_DIR)/$*/*.c $(CHERRY_INC)/cherry.c -o $(CHERRY_SPLIT_DIR)/$*/$*.chexe
 	$(Q)$(CHERRY_RUN_$*) ASAN_OPTIONS=detect_leaks=1 $(CHERRY_SPLIT_DIR)/$*/$*.chexe \
 	  > $(CHERRY_SPLIT_DIR)/$*/$*.chout

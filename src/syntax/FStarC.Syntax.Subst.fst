@@ -526,14 +526,21 @@ let compress_subst (t:term) : ML term =
       non-trivial change to it, it would be wise to uncomment the check
       below and run a full regression build.
 *)
-let rec compress_slow (t:term) : ML _ =
+(* [compress_slow] loops by itself rather than through [compress], so that
+   [compress] is not part of a recursive group and its fast path can be
+   inlined into callers. *)
+let rec compress_slow (t:term) : ML term =
     let t = force_uvar t in
     match t.n with
     | Tm_delayed {tm=t'; substs=s} ->
-        compress (push_subst s t')
+        let t = push_subst s t' in
+        (match t.n with
+         | Tm_delayed _ | Tm_uvar _ -> compress_slow t
+         | _ -> t)
     | _ ->
         t
-and compress (t:term) : ML term =
+
+let compress (t:term) : ML term =
   match t.n with
     | Tm_delayed _ | Tm_uvar _ ->
         let r = compress_slow t in

@@ -20,12 +20,21 @@
 #   CUSTARD_DEPS     -- extra files the extraction depends on
 #   CUSTARD_CODEGEN  -- the flags selecting the OCaml backend, for a
 #                       stage0 that spells them differently
+#   CUSTARD_INIT_GLOBALS -- --custard_init_globals, or empty for a stage0
+#                       that does not know the option
 
 CUSTARD_FLAGS += --lax
 CUSTARD_CODEGEN ?= --codegen OCaml
 CUSTARD_FLAGS += $(CUSTARD_CODEGEN)
 CUSTARD_FLAGS += --custard_split
 CUSTARD_FLAGS += --custard_unit $(CUSTARD_UNIT)
+# Always emit the unit's <unit>_init_globals and declare it in its header, so
+# that a C/Cherry unit embedded in another program (the compiler's plugins,
+# Pulse linked into the compiler) can be initialized without knowing whether
+# it has globals to set up (doc/ref/custard.md, --custard_init_globals).  The
+# OCaml backend ignores it.
+CUSTARD_INIT_GLOBALS ?= --custard_init_globals
+CUSTARD_FLAGS += $(CUSTARD_INIT_GLOBALS)
 CUSTARD_FLAGS += $(CUSTARD_ENTRIES)
 CUSTARD_FLAGS += $(patsubst %,--custard_link %,$(CUSTARD_LINK))
 # -321 unused warning about interface-less modules, -274 deprecation,

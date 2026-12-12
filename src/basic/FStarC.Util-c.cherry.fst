@@ -312,10 +312,19 @@ let file_get_lines f =
 
 let mkdir clean mkparents nm = mkdir' clean mkparents nm
 
-(* As OCaml's Filename.concat. *)
+(* 1 on Windows, 0 elsewhere (as FStarC.Platform.Base, which this does not
+   depend on, so that tests/custard can extract it on its own). *)
+[@@custard_extern "cherry_os_type"]
+private assume val c_os_type : unit -> U32.t
+
+(* As OCaml's Filename.concat, whose separators on Windows are also '\' and
+   ':'. *)
 let concat_dir_filename d f =
   let n = blen d in
-  if n = 0 || byte d (n - 1) = 47 then d ^ f else d ^ "/" ^ f
+  if n = 0 then d ^ f else
+  let c = byte d (n - 1) in
+  if c = 47 || (c_os_type () = 1ul && (c = 92 || c = 58)) then d ^ f
+  else d ^ "/" ^ f
 
 type stream_reader = U64.t
 
@@ -928,13 +937,21 @@ let save_2values_to_file _ _ _ = unsupported "save_2values_to_file"
 
 let load_2values_from_file _ = None
 
-let save_3values_to_file _ _ _ _ = unsupported "save_3values_to_file"
+[@@custard_extern "cherry_file_get_range"]
+private assume val c_file_get_range : string -> U64.t -> U64.t -> ML string
+[@@custard_extern "cherry_write_file_atomic"]
+private assume val c_write_file_atomic : string -> string -> ML unit
 
-let load_1value_from_file3 _ = None
+let file_get_range fn off len =
+  if off < 0 || len < 0 then failwith "file_get_range: negative offset or length";
+  let s = c_file_get_range fn (U64.uint_to_t off) (U64.uint_to_t len) in
+  check ();
+  s
 
-let load_2values_from_file3 _ = None
-
-let load_3rd_value_from_file3 _ = None
+let write_file_atomic fn contents =
+  create_parent fn;
+  c_write_file_atomic fn (contents ^ "\n");
+  check ()
 
 let print_exn e = exn_message e
 

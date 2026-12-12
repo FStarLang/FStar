@@ -22,12 +22,23 @@ module FStarC.Plugins.Base
 open FStarC.Effect
 
 (* In ulib/c/cherry.c: dlopen(3) the file, then run the unit initializer its
-   name implies, which registers the plugin's primitive steps.  The error
-   message, or "" on success. *)
+   name implies, [<stem>_init_globals], which registers the plugin's
+   primitive steps.  The plugin must be a unit named after its file
+   (--custard_unit <stem>) extracted with --custard_init_globals, so that the
+   initializer exists even when there is nothing to register;
+   [Options.desugar_plugin_codegen] sets both for --codegen Plugin.  A file
+   that does not define it is an error.  The error message, or "" on
+   success. *)
 [@@custard_extern "cherry_dynlink"]
 private assume val c_dynlink : string -> ML string
 
-let plugin_extension = ".so"
+(* 1 on Windows, 0 elsewhere (as FStarC.Platform.Base). *)
+[@@custard_extern "cherry_os_type"]
+private assume val c_os_type : unit -> FStar.UInt32.t
+
+(* On Windows the compiler cannot export its unit to a DLL (mk/cherry-exe.mk),
+   so a plugin there fails to load. *)
+let plugin_extension = if c_os_type () = 1ul then ".dll" else ".so"
 
 let plugin_codegen = "Cherry"
 
