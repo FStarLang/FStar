@@ -30,25 +30,18 @@ module S = FStarC.Syntax.Syntax
 // A few utility functions for working with lists of parallel substitutions
 ///////////////////////////////////////////////////////////////////////////
 
-(* apply_until_some f s
-      applies f to each element of s until it returns (Some t)
-*)
-let rec apply_until_some (f : 'a -> ML (option 'b)) (s : list 'a) : ML (option (list 'a & 'b)) =
+(* apply_until_some f k s
+      applies [f k] to each element of s until it returns (Some t), and
+      returns it with the elements after it.  [f] is a top-level function
+      and [k] its first argument, rather than a closure over [k], since this
+      runs for every variable a substitution meets. *)
+let rec apply_until_some (f : 'k -> 'a -> ML (option 'b)) (k : 'k) (s : list 'a) : ML (option (list 'a & 'b)) =
   match s with
   | [] -> None
   | s0::rest ->
-      match f s0 with
-      | None -> apply_until_some f rest
+      match f k s0 with
+      | None -> apply_until_some f k rest
       | Some st -> Some (rest, st)
-
-let map_some_curry (f : 'a -> 'b -> ML 'c) (x : 'c) : option ('a & 'b) -> ML 'c =
-  function
-  | None -> x
-  | Some (a, b) -> f a b
-
-let apply_until_some_then_map (f : 'a -> ML (option 'b)) (s : list 'a) (g : list 'a -> 'b -> ML 'c) (t : 'c) : ML 'c =
-    apply_until_some f s
-    |> map_some_curry g t
 /////////////////////////////////////////////////////////////////////////
 
 
@@ -118,31 +111,42 @@ let rec compress_univ u : ML _ = match u with
 (********************************************************************************)
 
 //Lookup a bound var or a name in a parallel substitution
-let subst_bv a s = U.find_map s (function
-    | DB (i, x) when (i=a.index) ->
-      Some (bv_to_name (Syntax.set_range_of_bv x (Syntax.range_of_bv a)))
-    | DT (i, t) when (i=a.index) ->
-      Some t
-    | _ -> None)
-let subst_nm a s = U.find_map s (function
-    | NM (x, i) when bv_eq a x -> Some (bv_to_tm ({a with index=i}))
-    | NT (x, t) when bv_eq a x -> Some t
-    | _ -> None)
-let subst_univ_bv x s = U.find_map s (function
-    | UN(y, t) when (x=y) -> Some t
-    | _ -> None)
-let subst_univ_nm (x:univ_name) s = U.find_map s (function
-    | UD(y, i) when (ident_equals x y) -> Some (U_bvar i)
-    | _ -> None)
+let rec subst_bv (a:bv) (s:list subst_elt) : ML (option term) =
+  match s with
+  | [] -> None
+  | DB (i, x) :: _ when i = a.index ->
+    Some (bv_to_name (Syntax.set_range_of_bv x (Syntax.range_of_bv a)))
+  | DT (i, t) :: _ when i = a.index -> Some t
+  | _ :: s -> subst_bv a s
+let rec subst_nm (a:bv) (s:list subst_elt) : ML (option term) =
+  match s with
+  | [] -> None
+  | NM (x, i) :: _ when bv_eq a x -> Some (bv_to_tm ({a with index=i}))
+  | NT (x, t) :: _ when bv_eq a x -> Some t
+  | _ :: s -> subst_nm a s
+let rec subst_univ_bv (x:int) (s:list subst_elt) : ML (option universe) =
+  match s with
+  | [] -> None
+  | UN (y, t) :: _ when x = y -> Some t
+  | _ :: s -> subst_univ_bv x s
+let rec subst_univ_nm (x:univ_name) (s:list subst_elt) : ML (option universe) =
+  match s with
+  | [] -> None
+  | UD (y, i) :: _ when ident_equals x y -> Some (U_bvar i)
+  | _ :: s -> subst_univ_nm x s
 
 let rec subst_univ s u : ML _ =
     let u = compress_univ u in
     match u with
       | U_bvar x ->
-        apply_until_some_then_map (subst_univ_bv x) s subst_univ u
+        (match apply_until_some subst_univ_bv x s with
+         | Some (rest, u') -> subst_univ rest u'
+         | None -> u)
 
       | U_name  x ->
-        apply_until_some_then_map (subst_univ_nm x) s subst_univ u
+        (match apply_until_some subst_univ_nm x s with
+         | Some (rest, u') -> subst_univ rest u'
+         | None -> u)
 
       | U_zero
       | U_unknown
@@ -186,7 +190,6 @@ let mk_range r (s:subst_ts) =
      immediately if it is a variable
      or builds a delayed node otherwise *)
 let rec subst' (s:subst_ts) (t:term) : ML term =
-  let subst_tail (tl:list (list subst_elt)) = subst' { s with subst_lists = tl } in
   match s with
   | { subst_lists = []; subst_use_range = NoUseRange }
   | { subst_lists = [[]]; subst_use_range = NoUseRange } -> t
@@ -205,10 +208,14 @@ let rec subst' (s:subst_ts) (t:term) : ML term =
         mk_Tm_delayed (t', compose_subst s' s) t.pos
 
     | Tm_bvar a ->
-        apply_until_some_then_map (subst_bv a) s.subst_lists subst_tail t0
+        (match apply_until_some subst_bv a s.subst_lists with
+         | Some (rest, t') -> subst' { s with subst_lists = rest } t'
+         | None -> t0)
 
     | Tm_name a ->
-        apply_until_some_then_map (subst_nm a) s.subst_lists subst_tail t0
+        (match apply_until_some subst_nm a s.subst_lists with
+         | Some (rest, t') -> subst' { s with subst_lists = rest } t'
+         | None -> t0)
 
     | Tm_type u ->
         mk (Tm_type (subst_univ s.subst_lists u)) (mk_range t0.pos s)

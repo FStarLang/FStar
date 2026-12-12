@@ -485,32 +485,39 @@ type stack_elt =
  | Let      of env & binders & letbinding & Range.t
 type stack = list stack_elt
 
-let push_args_env (cfg:cfg) (r:Range.t)
-                  (args:list (arg & env)) (st:stack) : ML stack =
-  List.fold_right
-    (fun ((a, aq), env) stack ->
-      let a =
-        if ((Cfg.cfg_env cfg).erase_erasable_args ||
-            cfg.steps.for_extraction ||
-            cfg.debug.erase_erasable_args)
-           && U.aqual_is_erasable aq
-        then U.exp_unit
-        else a
-      in
-      let env =
-        match (Subst.compress a).n with
-        | Tm_name _
-        | Tm_constant _
-        | Tm_lazy _
-        | Tm_fvar _ -> empty_env
-        | _ -> env
-      in
-      Arg (Clos (env, a, fresh_cfg_memo (), false), aq, r) :: stack)
-    args st
+let push_arg (cfg:cfg) (r:Range.t) (env:env) (arg:arg) (st:stack) : ML stack =
+  let a, aq = arg in
+  let a =
+    if ((Cfg.cfg_env cfg).erase_erasable_args ||
+        cfg.steps.for_extraction ||
+        cfg.debug.erase_erasable_args)
+       && U.aqual_is_erasable aq
+    then U.exp_unit
+    else a
+  in
+  let env =
+    match (Subst.compress a).n with
+    | Tm_name _
+    | Tm_constant _
+    | Tm_lazy _
+    | Tm_fvar _ -> empty_env
+    | _ -> env
+  in
+  Arg (Clos (env, a, fresh_cfg_memo (), false), aq, r) :: st
 
-let push_args (cfg:cfg) (r:Range.t) (env:env)
+(* Direct recursion rather than a fold with a closure over [cfg] and [r]:
+   this runs for every application the normalizer meets. *)
+let rec push_args_env (cfg:cfg) (r:Range.t)
+                  (args:list (arg & env)) (st:stack) : ML stack =
+  match args with
+  | [] -> st
+  | (a, env) :: args -> push_arg cfg r env a (push_args_env cfg r args st)
+
+let rec push_args (cfg:cfg) (r:Range.t) (env:env)
               (args:args) (st:stack) : ML stack =
-  push_args_env cfg r (args |> List.map (fun a -> (a, env))) st
+  match args with
+  | [] -> st
+  | a :: args -> push_arg cfg r env a (push_args cfg r env args st)
 
 let head_of t = let hd, _ = U.head_and_args_full t in hd
 
@@ -851,7 +858,9 @@ let is_shadow_app (fv:fv) (prim_step:PO.primitive_step) (reduced:term) : ML bool
 (* Boolean indicates whether further normalization of the result is
 required. It is usually false, unless we call into a 'renorm' primitive
 step. *)
-let reduce_primops norm_cb cfg (env:env) tm : ML (term & bool) =
+(* [norm_cb cb_cfg] is the callback a primitive step gets.  It is built
+   only when a step runs: most terms have none. *)
+let reduce_primops (norm_cb:cfg -> EMB.norm_cb) (cb_cfg:cfg) cfg (env:env) tm : ML (term & bool) =
     if not cfg.steps.primops
     then tm, false
     else begin
@@ -888,11 +897,11 @@ let reduce_primops norm_cb cfg (env:env) tm : ML (term & bool) =
                   } in
                   let r =
                       if false
-                      then begin let (r, ns) = Timing.record_ns (fun () -> prim_step.interpretation psc norm_cb universes args_1) in
+                      then begin let (r, ns) = Timing.record_ns (fun () -> prim_step.interpretation psc (norm_cb cb_cfg) universes args_1) in
                                  primop_time_count (show fv.fv_name) ns;
                                  r
                            end
-                      else prim_step.interpretation psc norm_cb universes args_1
+                      else prim_step.interpretation psc (norm_cb cb_cfg) universes args_1
                   in
                   match r with
                   | None ->
@@ -949,7 +958,7 @@ let reduce_primops norm_cb cfg (env:env) tm : ML (term & bool) =
    end
 
 let reduce_equality norm_cb cfg tm =
-    reduce_primops norm_cb ({cfg with steps = { default_steps with primops = true };
+    reduce_primops norm_cb cfg ({cfg with steps = { default_steps with primops = true };
                               primitive_steps=simplification_steps;
                               env_dependent_steps=PO.simplification_env_op}) tm
 
@@ -1606,7 +1615,9 @@ let rec norm : cfg -> env -> stack -> term -> ML term =
             (* Each argument is pushed together with the environment it lives
                in: they are usually all under [env], but a scrutinee that we
                have already reduced (see below) is closed. *)
-            let push_args_env = push_args_env cfg t.pos in
+            let push_args_env args stack =
+              push_args_env cfg t.pos args stack
+            in
             let push_args env args stack =
               push_args cfg t.pos env args stack
             in
@@ -1688,7 +1699,10 @@ let rec norm : cfg -> env -> stack -> term -> ML term =
                     let _, rest = BU.first_N (n_indexed + 1) args in
                     let stack = push_args env rest stack in
                     norm cfg empty_env stack field)
-             | _ -> fallback (args |> List.map (fun a -> (a, env))))
+             | _ ->
+               let stack = push_args env args stack in
+               log cfg (fun () -> Format.print1 "\tPushed %s arguments\n" (show <| List.length args));
+               norm cfg env stack head)
 
           | Tm_refine {b=x}
               when cfg.steps.for_extraction
@@ -2541,7 +2555,7 @@ and norm_cb cfg : EMB.norm_cb = function
 (* The boolean indicates whether further normalization is required. *)
 (*******************************************************************)
 and maybe_simplify_aux (cfg:cfg) (env:env) (stack:stack) (tm:term) : ML (term & bool) =
-    let tm, renorm = reduce_primops (norm_cb cfg) cfg env tm in
+    let tm, renorm = reduce_primops norm_cb cfg cfg env tm in
     if not <| cfg.steps.simplify then tm, renorm
     else
     let w t = {t with pos=tm.pos} in
@@ -2737,7 +2751,7 @@ and maybe_simplify_aux (cfg:cfg) (env:env) (stack:stack) (tm:term) : ML (term & 
           else tm, false
         end
         else
-          reduce_equality (norm_cb cfg) cfg env tm
+          reduce_equality norm_cb cfg env tm
       | _ -> tm, false
       end
     | Tm_refine {b=bv; phi=t} ->
