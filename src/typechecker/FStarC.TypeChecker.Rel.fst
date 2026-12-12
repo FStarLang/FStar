@@ -252,7 +252,7 @@ let new_uvar reason wl r gamma binders k should_check meta : ML (ctx_uvar & term
          ctx_uvar_meta=meta;
        } in
     check_uvar_ctx_invariant reason r true gamma binders;
-    let t = mk (Tm_uvar (ctx_uvar, {subst_lists=[]; subst_use_range=NoUseRange})) r in
+    let t = mk (Tm_uvar (ctx_uvar, {subst_lists=[]; subst_shift=0; subst_use_range=NoUseRange})) r in
     let imp = { imp_reason = reason
               ; imp_tm     = t
               ; imp_uvar   = ctx_uvar
@@ -410,7 +410,7 @@ let term_to_string t : ML _
     | Tm_uvar (u, s) ->
       Format.fmt3 "%s%s %s"
             (show u)
-            ("@" ^ show s.subst_lists)
+            ("@" ^ show (SS.subst_lists_of s))
             (show args)
     | _ -> show t
 

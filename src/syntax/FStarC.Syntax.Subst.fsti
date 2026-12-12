@@ -20,9 +20,12 @@ open FStarC
 open FStarC.Syntax
 open FStarC.Syntax.Syntax
 
+val shift_subst:        int -> subst_t -> ML subst_t
+(* The parallel substitutions of a delayed substitution, with its shift
+   applied to them. *)
+val subst_lists_of:     subst_ts -> ML (list (list subst_elt))
 val compress_univ:      universe -> ML universe
 val subst':             subst_ts -> term -> ML term
-val shift_subst:        int -> subst_t -> ML subst_t
 val subst_binder:       list subst_elt -> binder -> ML binder
 val subst_binders:      list subst_elt -> binders -> ML binders
 
