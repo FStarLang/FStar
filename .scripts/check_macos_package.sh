@@ -2,7 +2,8 @@
 # Checks that the Mach-O files under a directory (an unpacked binary package)
 # run on macOS $MACOSX_DEPLOYMENT_TARGET (default 13.0) and later: none
 # requires a newer macOS, and none loads a library from outside the system
-# (e.g. Homebrew's GMP).
+# (e.g. Homebrew's GMP).  Also checks that they (and static libraries) are
+# all for architecture $MACOS_ARCH (default: that of uname -m).
 #
 # Usage: check_macos_package.sh <dir>
 
@@ -10,6 +11,7 @@ set -euo pipefail
 
 dir=${1:?usage: check_macos_package.sh <dir>}
 target=${MACOSX_DEPLOYMENT_TARGET:-13.0}
+arch=${MACOS_ARCH:-$(uname -m)}
 
 # Whether version $1 is newer than version $2.
 newer() {
@@ -19,8 +21,21 @@ newer() {
 fail=0
 n=0
 while IFS= read -r -d '' f; do
-  file -b "$f" | grep -q '^Mach-O' || continue
+  kind=$(file -b "$f")
+  case "$kind" in
+    Mach-O*) ;;
+    *ar\ archive*) case "$f" in *.a) ;; *) continue ;; esac ;;
+    *) continue ;;
+  esac
   n=$((n + 1))
+  archs=$(lipo -archs "$f" 2>/dev/null || echo unknown)
+  # Z3 4.8.5 has no arm64 build: on arm64 it runs under Rosetta.
+  if [ "$archs" != "$arch" ] && ! { [ "$arch" = arm64 ] && [ "$archs" = x86_64 ] \
+       && [[ "$f" == */z3-4.8.5/* ]]; }; then
+    echo "$f: built for $archs, not $arch"
+    fail=1
+  fi
+  case "$kind" in Mach-O*) ;; *) continue ;; esac
   # LC_BUILD_VERSION has "minos", the older LC_VERSION_MIN_MACOSX "version".
   minos=$(otool -l "$f" | awk '
     /cmd LC_BUILD_VERSION/ || /cmd LC_VERSION_MIN_MACOSX/ { m = 1; next }
@@ -44,7 +59,7 @@ while IFS= read -r -d '' f; do
 done < <(find "$dir" -type f -print0)
 
 if [ "$fail" -ne 0 ]; then
-  echo "check_macos_package: some binaries do not run on macOS $target" >&2
+  echo "check_macos_package: some binaries do not run on $arch macOS $target" >&2
   exit 1
 fi
-echo "check_macos_package: $n Mach-O files run on macOS $target and later"
+echo "check_macos_package: $n Mach-O files run on $arch macOS $target and later"

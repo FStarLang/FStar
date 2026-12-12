@@ -471,6 +471,20 @@ $(FSTAR3_CHERRY_EXE): .pulse-plugin-c.src.touch $(FSTAR2_CHERRY_EXE) .force
 	+$(MAKE) -f mk/cherry-exe.mk UNIT_DIRS="stage2/fstarc.c pulse/build/plugin.c" \
 	  LINK_INITS=Pulse_init_globals OBJDIR=stage3/cherry/obj EXE=$@
 
+# The same, compiled for another target by CHERRY_CROSS_CC (e.g. "clang
+# -arch x86_64" on an arm64 Mac).  The checked files do not depend on the
+# target, so a package for it needs only this compiler and the OCaml parts
+# (krml, fstar.lib) built there; see .github/workflows/build-macos.yml.
+FSTAR3_CHERRY_CROSS_EXE := stage3/cherry/cross/bin/fstar.exe
+$(FSTAR3_CHERRY_CROSS_EXE): $(FSTAR3_CHERRY_EXE) .force
+	$(if $(CHERRY_CROSS_CC),,$(error Set CHERRY_CROSS_CC to the C compiler for the target))
+	$(call bold_msg, "BUILD", "STAGE 3 (PULSE, CHERRY, $(CHERRY_CROSS_CC))")
+	+$(MAKE) -f mk/cherry-exe.mk UNIT_DIRS="stage2/fstarc.c pulse/build/plugin.c" \
+	  LINK_INITS=Pulse_init_globals CHERRY_CC="$(CHERRY_CROSS_CC)" \
+	  OBJDIR=stage3/cherry/cross/obj UNIT_OBJDIR=stage3/cherry/cross/obj EXE=$@
+.PHONY: cherry-cross-3
+cherry-cross-3: $(FSTAR3_CHERRY_CROSS_EXE)
+
 # NB: We pass FSTAR_EXE explicitly since we must use the freshly-built,
 # but not-yet-installed, stage3 compiler. The other variables
 # (FSTAR_LIB, INCLUDE_PATHS, STAGE3) are set by the pulse makefiles
@@ -606,6 +620,12 @@ package-2: .stage2.src.touch $(if $(filter 1,$(CHERRY)),$(FSTAR2_CHERRY_EXE)) .f
 	  $(MAKE) __do-archive
 
 package-3: .stage3.src.touch $(if $(filter 1,$(CHERRY)),$(FSTAR3_CHERRY_EXE)) .force
+	$(MAKE) __package-3
+
+# Packages what stage 3 built, building only the OCaml parts (krml,
+# fstar.lib): also for a compiler and checked files built elsewhere
+# ($(FSTAR3_CHERRY_CROSS_EXE)).
+__package-3: .force
 	env \
 	  PKGTMP=_pak3 \
 	  BROOT=stage3/ \
