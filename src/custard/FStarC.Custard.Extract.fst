@@ -7650,6 +7650,34 @@ let adopt_type_clones (st:state) (prog:program) : ML program =
        | None -> [d])
     | _ -> [d])
 
+let close_type_imports (st:state) (prog:program) : ML unit =
+  if Unit.is_empty st.links then () else
+  let known : HashTable.t string bool = HashTable.create 1000 in
+  let note (d:decl) : ML unit =
+    match d with
+    | DType dt -> HashTable.add known (string_of_name dt.dt_name) true
+    | _ -> () in
+  prog |> List.iter note;
+  !st.imports |> List.iter (fun (d, _) -> note d);
+  let rec go (todo:list decl) : ML unit =
+    match todo with
+    | [] -> ()
+    | d :: rest ->
+      let fresh = type_names_of_decl d |> List.collect (fun k ->
+        if HashTable.mem known k then [] else
+        match Unit.lookup_type_name st.links k with
+        | Some (u, e) ->
+          (match e.ue_decl with
+           | DType dt ->
+             let d' = DType { dt with dt_flags = Imported (u, e.ue_home) :: dt.dt_flags } in
+             HashTable.add known k true;
+             st.imports := (d', e.ue_type) :: !st.imports;
+             [d']
+           | _ -> [])
+        | None -> []) in
+      go (fresh @ rest) in
+  go (!st.imports |> List.collect (fun (d, _) -> match d with DType _ -> [d] | _ -> []))
+
 let link_mono_names (st:state) : ML (list (string & name & list cty & name)) =
   Unit.link_mono_names st.links
 

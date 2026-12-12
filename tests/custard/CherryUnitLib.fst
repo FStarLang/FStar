@@ -35,3 +35,13 @@ let wrap_int (n:int) : dyn = mkdyn n
 let unwrap_int (d:dyn) : ML int =
   assume (dyn_has_ty d int);
   undyn d
+
+(* A boxed type whose constructor holds a record payload of another counted
+   type, as [FStarC.Syntax.Syntax.Tm_delayed] does.  A consumer that only
+   ever sees [tm] still frees it, and so needs the payload's types too. *)
+noeq type subs = { names: list string; depth: int }
+noeq type tm =
+  | Var of string
+  | Delayed { body: tm; subs: subs }
+
+let delayed (s:string) : tm = Delayed { body = Var s; subs = { names = [s; s]; depth = 1 } }

@@ -518,6 +518,7 @@ let run_phases (deps:Dep.deps) (env:TcEnv.env) : ML unit =
              else prog, [] in
   (* Section 116.  After the clones exist and before anything reads them. *)
   let prog = phase "adopt" (fun () -> Extract.adopt_type_clones st prog) in
+  phase "close-imports" (fun () -> Extract.close_type_imports st prog);
   let imports = Extract.imports st in
   (* Phase 3/4: erasure, newtype collapse and cast elimination (section 5). *)
   let prog, infos, vd =
