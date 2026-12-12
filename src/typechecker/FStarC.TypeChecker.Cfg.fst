@@ -269,7 +269,7 @@ let prim_from_list (l : list primitive_step) : ML prim_step_set =
 
 (* Turn the lists into psmap sets, for efficiency of lookup *)
 let built_in_primitive_steps = prim_from_list built_in_primitive_steps_list
-let simplification_steps env : ML (PSMap.t primitive_step) = prim_from_list (simplification_ops_list env)
+let simplification_steps = prim_from_list simplification_ops_list
 
 instance showable_cfg : showable cfg = {
   show = (fun cfg ->
@@ -285,7 +285,7 @@ let cfg_env cfg = cfg.tcenv
 let find_prim_step cfg fv : ML (option primitive_step) =
     let r =
       match PSMap.try_find cfg.primitive_steps (I.string_of_lid fv.fv_name) with
-      | None when cfg.env_dependent_steps -> Primops.env_dependent_op cfg.tcenv fv.fv_name
+      | None -> cfg.env_dependent_steps cfg.tcenv fv.fv_name
       | r -> r
     in
     match r with
@@ -454,7 +454,7 @@ let config' psteps s e : ML cfg =
       steps = steps;
       delta_level = d;
       primitive_steps = psteps;
-      env_dependent_steps = true;
+      env_dependent_steps = Primops.env_dependent_op;
       strong = false;
       memoize_lazy = true;
       normalize_pure_lets = (not steps.pure_subterms_within_computations) || Options.normalize_pure_terms_for_extraction();
