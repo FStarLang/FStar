@@ -195,7 +195,8 @@ reject("karamel", "StaticHeaderReject.apply", "requires --codegen C", codegen="K
 
 # A header-only unit cannot silently inherit an initialization obligation.
 extract("StaticHeaderReject", ["StaticHeaderReject.computed"],
-        "--custard_unit", "StaticState", static=False, output="StaticState.c")
+        "--custard_unit", "StaticState", "--custard_init_globals",
+        static=False, output="StaticState.c")
 reject("linked-init", "StaticHeaderReject.apply", "unit with runtime initialization",
        "--custard_link", str(out / "StaticState.cui"))
 
