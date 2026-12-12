@@ -77,4 +77,7 @@ all-checked: $(ALL_CHECKED_FILES)
 
 # Extraction: a single whole-program Custard pass.  Included last, because its rule's prerequisite is the list of
 # checked files the .depend above defines.
+# stage0 does not know --custard_init_globals yet.  Bumping stage0 replaces
+# this file with generic-1.mk, which drops the override.
+CUSTARD_INIT_GLOBALS :=
 include mk/custard-extract.mk

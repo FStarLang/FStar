@@ -57,6 +57,17 @@ Guidelines for the changelog:
   * The F# library (`fsharp/base`, `ulibfs`) and Pulse's `pulse2rust` are
     removed. The F# backend still exists (`--codegen FSharp`).
 
+  * `--codegen C`/`Cherry`: a global that must be assigned at run time (by
+    the generated `<unit>_init_globals`, or `custard_init_globals` without
+    `--custard_unit`) is now an error (401) when the output has no generated
+    `main` to call the initializer (issue #4796). Pass the new option
+    `--custard_init_globals` to acknowledge that the embedding code calls
+    it; the initializer is then always emitted and declared in the header,
+    even when it has nothing to do. Cherry plugins (`cherry_dynlink`) now
+    fail to load, rather than silently registering nothing, when the shared
+    object does not define `<stem>_init_globals`; `--codegen Plugin` passes
+    the option and names the unit after the file.
+
   * The attributes `FStar.Attributes.CNoInline` and
     `FStar.Tactics.Effect.postprocess_for_extraction_with` are removed;
     Custard silently ignored both (issues #4867, #4901). Use

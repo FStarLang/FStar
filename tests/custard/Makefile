@@ -1860,7 +1860,7 @@ $(OUTPUT_DIR)/SepLibC.cui: $(CACHE_DIR)/SepLibC.fst.checked $(FSTAR_EXE)
 	$(call msg, "CUSTARD-UNIT-C", SepLibC)
 	@mkdir -p $(OUTPUT_DIR)
 	$(FSTAR) --codegen C $(WARN_ANY) \
-	  --custard_unit SepLibC \
+	  --custard_unit SepLibC --custard_init_globals \
 	  --custard_entry SepLibC.scale --custard_entry SepLibC.manhattan \
 	  --custard_entry SepLibC.origin --odir $(OUTPUT_DIR) SepLibC.fst
 
@@ -2031,14 +2031,14 @@ $(OUTPUT_DIR)/InitBase.cui: $(CACHE_DIR)/InitBase.fst.checked $(FSTAR_EXE)
 	$(call msg, "CUSTARD-UNIT-C", InitBase)
 	@mkdir -p $(OUTPUT_DIR)
 	$(FSTAR) --codegen C $(WARN_ANY) \
-	  --custard_unit InitBase \
+	  --custard_unit InitBase --custard_init_globals \
 	  --custard_entry InitBase.sum --odir $(OUTPUT_DIR) InitBase.fst
 
 $(OUTPUT_DIR)/InitMiddle.cui: $(CACHE_DIR)/InitMiddle.fst.checked \
                               $(OUTPUT_DIR)/InitBase.cui $(FSTAR_EXE)
 	$(call msg, "CUSTARD-UNIT-C", InitMiddle)
 	$(FSTAR) --codegen C $(WARN_ANY) \
-	  --custard_unit InitMiddle \
+	  --custard_unit InitMiddle --custard_init_globals \
 	  --custard_link $(OUTPUT_DIR)/InitBase.cui \
 	  --custard_entry InitMiddle.read --odir $(OUTPUT_DIR) InitMiddle.fst
 
@@ -2065,6 +2065,48 @@ $(OUTPUT_DIR)/InitApp.ran: $(OUTPUT_DIR)/InitApp.c
 	$(Q)touch $@
 
 all: $(OUTPUT_DIR)/InitApp.ran
+
+# Section 139 (issue #4796).  A unit embedded in a hand-written program has to
+# have its initializer called, so a global assigned at run time is an error
+# unless --custard_init_globals says the embedder knows that -- and then the
+# initializer is always there, even for a unit with nothing to initialize.
+$(OUTPUT_DIR)/InitGlobalsErr.rejected: $(CACHE_DIR)/InitGlobalsErr.fst.checked $(FSTAR_EXE)
+	$(call msg, "REJECT", InitGlobalsErr)
+	@mkdir -p $(OUTPUT_DIR)
+	$(Q)! $(FSTAR) --message_format human --codegen C $(WARN_ANY) \
+	  --custard_unit InitGlobalsErr --custard_entry_module InitGlobalsErr \
+	  InitGlobalsErr.fst -o $(OUTPUT_DIR)/InitGlobalsErr_rej.c \
+	  > $(OUTPUT_DIR)/InitGlobalsErr.err 2>&1 \
+	  || { echo "ERROR: InitGlobalsErr was extracted without --custard_init_globals"; exit 1; }
+	$(Q)for p in "Error 401" "InitGlobalsErr.g" "InitGlobalsErr_init_globals" \
+	             "--custard_init_globals"; do \
+	  grep -qF -- "$$p" $(OUTPUT_DIR)/InitGlobalsErr.err \
+	    || { echo "ERROR: InitGlobalsErr diagnostic is missing $$p"; \
+	         cat $(OUTPUT_DIR)/InitGlobalsErr.err; exit 1; }; done
+	$(Q)touch $@
+
+all: $(OUTPUT_DIR)/InitGlobalsErr.rejected
+
+$(OUTPUT_DIR)/InitGlobals%.c: $(CACHE_DIR)/InitGlobals%.fst.checked $(FSTAR_EXE)
+	$(call msg, "CUSTARD-UNIT-C", InitGlobals$*)
+	@mkdir -p $(OUTPUT_DIR)
+	$(FSTAR) --codegen C $(WARN_ANY) --custard_init_globals \
+	  --custard_unit InitGlobals$* --custard_entry_module InitGlobals$* \
+	  InitGlobals$*.fst -o $@
+	$(Q)grep -qF "void InitGlobals$*_init_globals(void);" $(basename $@).h \
+	  || { echo "ERROR: InitGlobals$*.h does not declare its initializer"; exit 1; }
+	$(Q)grep -qF "void InitGlobals$*_init_globals(void) {" $@ \
+	  || { echo "ERROR: InitGlobals$*.c does not define its initializer"; exit 1; }
+
+$(OUTPUT_DIR)/InitGlobals%.ran: $(OUTPUT_DIR)/InitGlobals%.c InitGlobals%_driver.c
+	$(call msg, "CC", InitGlobals$*)
+	$(Q)$(CC) -std=c11 -Wall -Wextra -Werror -I$(OUTPUT_DIR) \
+	  $< InitGlobals$*_driver.c -o $(OUTPUT_DIR)/InitGlobals$*.exe
+	$(call msg, "RUN-C", InitGlobals$*)
+	$(Q)$(OUTPUT_DIR)/InitGlobals$*.exe
+	$(Q)touch $@
+
+all: $(OUTPUT_DIR)/InitGlobalsErr.ran $(OUTPUT_DIR)/InitGlobalsAlways.ran
 
 # Section 116.  A monomorphized type crossing a unit boundary.  The consumer
 # used to emit its own [struct PolyLib_duo__uint32_s] after including the
@@ -4247,7 +4289,7 @@ $(CHERRY_DIR)/CherrySepLib.cui: $(CACHE_DIR)/CherrySepLib.fst.checked $(FSTAR_EX
 	$(call msg, "CHERRY-UNIT", CherrySepLib)
 	@mkdir -p $(CHERRY_DIR)
 	$(FSTAR) $(WARN_ANY) --warn_error -377 --codegen Cherry \
-	  --custard_unit CherrySepLib \
+	  --custard_unit CherrySepLib --custard_init_globals \
 	  $(foreach e,mk g gd boom wrap map protect adder cell arr same count append keep peek,--custard_entry CherrySepLib.$(e)) \
 	  --odir $(CHERRY_DIR) CherrySepLib.fst
 
