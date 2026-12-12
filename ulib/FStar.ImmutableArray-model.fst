@@ -28,3 +28,14 @@ let length_upd _ _ _ = ()
 let index_upd s i v j = index_upd_list (A?.l s) i v j
 let push s v = A (L.append (A?.l s) [v])
 let to_list_push _ _ = ()
+
+let rec replicate (#a:Type) (n:nat) (v:a) : Tot (l:list a{L.length l == n}) =
+  if n = 0 then [] else v :: replicate (n - 1) v
+
+let rec index_replicate (#a:Type) (n:nat) (v:a) (i:nat{i < n})
+  : Lemma (L.index (replicate n v) i == v)
+  = if i = 0 then () else index_replicate (n - 1) v (i - 1)
+
+let make n v = A (replicate n v)
+let length_make _ _ = ()
+let index_make n v i = index_replicate n v i

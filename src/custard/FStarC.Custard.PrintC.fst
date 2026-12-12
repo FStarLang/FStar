@@ -3250,6 +3250,7 @@ and c_expr_doc (out:ref c_body) (ind:string) (e:expr) : ML c_expression =
      | "length", _ -> "cherry_iarray_length(" ^ String.concat ", " vals ^ ")"
      | "of_list", [l] -> let v = elt e.ty in iarr_list v l.ty; call (iarr_prefix v)
      | "to_list", [a] -> let v = elt a.ty in iarr_list v e.ty; call (iarr_prefix v)
+     | "make", _ -> call (iarr_prefix (elt e.ty))
      | _, a :: _ -> call (iarr_prefix (elt a.ty))
      | _ -> failwith "Cherry: an immutable array operation without operands")
   | EOp ({ po_op = Reuse (old, cn) }, w :: args) ->
@@ -6539,6 +6540,15 @@ let cherry_iarr_helpers () : ML (list string & list string) =
         "    if (c == NULL) abort();\n" ^
         "    c->h.cap = cap;\n  }\n" ^
         "  c->data[n] = v;\n  c->h.size = n + 1;\n  return (cherry_iarray)c;\n");
+    (* [n] copies of [v], which is owned and gives one of the references. *)
+    fn ("static inline CHERRY_UNUSED cherry_iarray " ^ p ^ "_make(cherry_int n, " ^ decl_of t "v" ^ ")")
+       ("  if (!cherry_is_scalar(n)) abort();\n" ^
+        "  size_t k = cherry_iarray_pos(n);\n" ^
+        "  if (k == 0) {" ^ (if counted then " " ^ op "dec" "v" else "") ^ " return cherry_iarray_empty; }\n" ^
+        "  " ^ cell "c" ^ " = (" ^ s ^ " *)" ^ p ^ "_alloc(k, k);\n" ^
+        "  for (size_t j = 0; j < k; j++) c->data[j] = v;\n" ^
+        (if counted then "  for (size_t j = 1; j < k; j++) " ^ op "inc" "v" ^ "\n" else "") ^
+        "  return (cherry_iarray)c;\n");
     (* Conversions from and to the list type, when one was used. *)
     (match List.tryFind (fun (j, _) -> j = i) !iarr_lists with
      | Some (_, lt) ->

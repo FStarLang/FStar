@@ -95,4 +95,11 @@ let main () : ML U32.t =
   let cur = tbl_get () in
   let ok4 = tbl_count snap 0 0 = k && tbl_count cur 0 0 = k + 1 &&
             cat (at cur 0) = "wv" && cat (at snap 0) = "v" in
-  if ok1 && ok2 && ok3 && ok4 then 0ul else 1ul
+  (* [make] shares its counted element among the copies; updating one
+     leaves the others. *)
+  let mk = A.make (hide 3) (hide ["m"; "n"]) in
+  let mk2 = set mk 1 ["o"] in
+  let e : A.t int = A.make (hide 0) 7 in
+  let ok5 = cats (A.to_list mk) = "mn;mn;mn;" && cats (A.to_list mk2) = "mn;o;mn;" &&
+            A.length e = 0 && sum (A.make (hide n) 2) 0 0 = 2 * n in
+  if ok1 && ok2 && ok3 && ok4 && ok5 then 0ul else 1ul
