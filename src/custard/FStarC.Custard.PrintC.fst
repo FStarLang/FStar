@@ -6275,10 +6275,15 @@ let cherry_ref_helpers () : ML (list string & list string) =
         "  c->v = v;\n  cherry_ref_unlock(r);\n" ^ op "dec" "old";
         (if counted then "  cherry_dec_with(r, " ^ p ^ "_free);\n"
          else "  cherry_dec_with(r, NULL);\n");
+        (* Persisting a reference leaves its value counted: the reference
+           holds it, and a later write frees it like any other.  Otherwise a
+           global's mutable state (say a hash table's initial buckets) would
+           never be freed, and the first update would have to copy it.
+           [cherry_start_threads] shares the value. *)
         (if counted then
            "  if (cherry_mark_ref(r, m)) {\n" ^
            "    if (m == CHERRY_PERSIST) cherry_note_global_ref(r, " ^ p ^ "_markf);\n" ^
-           "    cherry_defer(r, " ^ p ^ "_markf, m);\n  }\n"
+           "    else cherry_defer(r, " ^ p ^ "_markf, m);\n  }\n"
          else "  (void)cherry_mark_ref(r, m);\n");
         "  (void)m;\n" ^ (if counted then cell ^ op "dec" "c->v" else "") ^ "  free(r);\n";
         "  (void)r; (void)m;\n" ^

@@ -264,7 +264,9 @@ static CHERRY_ALWAYS_INLINE void cherry_dec_with(cherry_obj *o, cherry_work_fn f
 /* Marking walks everything a value reaches, in one of two modes: making it
    shared between threads (a negative reference count, updated atomically),
    or making it persistent (a reference count of zero: never updated and
-   never freed), which is what a global's value is once it is computed. */
+   never freed), which is what a global's value is once it is computed.
+   Persisting stops at an ML reference: its value stays counted, so that
+   writing the reference frees the old one (see the references below). */
 #define CHERRY_SHARE 0
 #define CHERRY_PERSIST 1
 
