@@ -64,9 +64,11 @@ krml: $(OUT)/DPE.krml
 # Type monomorphization is what makes a C struct per instantiation; without it
 # the hash table over sessions would still be polymorphic, and C has no
 # representation for a type variable.
+# DPE is a library: its session table DPE.gst is computed at run time, so the
+# program embedding it has to call custard_init_globals, and says so.
 $(OUT)/DPE.c: dpe/DPE.fst
 	@mkdir -p $(OUT)
-	$(FSTAR) --codegen C \
+	$(FSTAR) --codegen C --custard_init_globals \
 	  $(foreach t,$(EXTERN_TYPES),--custard_extern_type '$(t)@dice_externs.h') \
 	  dpe/DPE.fst -o $@
 

@@ -4866,7 +4866,9 @@ let signature (l:dlet) : ML string =
    [.data] or [.rodata] and nothing runs before [main]; anything else is
    declared uninitialized and assigned by [custard_init_globals], which the
    generated [main] calls before anything else and which a program embedding
-   this translation unit has to call itself.  This is what karamel's
+   this translation unit has to call itself -- and has to be told to, with
+   [--custard_init_globals], or extraction fails ({!check_init_globals}).
+   This is what karamel's
    [krmlinit_globals] does, for the same reason -- karamel just always takes
    the second road.
 
@@ -5422,8 +5424,62 @@ let global_inits_of (p:program) : ML (list dlet) =
                   not (has_static_init l) && not (is_static_array l) -> [l]
     | _ -> [])
 
+(* Whether the unit has an initializer.  Normally only when there is
+   something to initialize, but [--custard_init_globals] makes it part of
+   every unit's interface, so that code embedding the unit -- a plugin
+   loader, a library's own startup -- can call it without first finding out
+   whether it exists.  A static header has no linkage to give it. *)
+let emits_init (p:program) : ML bool =
+  not (Options.custard_static_header ()) &&
+  (Options.custard_init_globals () || Cons? (global_inits_of p))
+
 let init_globals_name (cu:unit_info) (p:program) : ML (option string) =
-  if Cons? (global_inits_of p) then Some (init_name cu) else None
+  if emits_init p then Some (init_name cu) else None
+
+(* Whether this output has a generated [main], which is what calls the
+   initializer when nobody else will.  The same conditions under which
+   {!print_program} emits one. *)
+let has_generated_main (cu:unit_info) (p:program) : ML bool =
+  p |> List.existsb (fun d ->
+         local d &&
+         (match d with
+          | DLet l -> l.dl_flags |> List.existsb Entrypoint?
+          | _ -> false)) ||
+  (match Options.custard_main () with
+   | Some m -> cu.cu_name = None || cu.cu_name = Some m
+   | None -> false)
+
+(* Issue #4796.  A global that has to be assigned at run time is assigned by
+   the initializer, and code that embeds the unit has to call it -- but the
+   initializer exists only while some global needs it, so it comes and goes
+   with unrelated changes to the program, and forgetting to call it is not an
+   error anywhere: the globals keep their zero-filled storage and the program
+   computes with them.  So it is an error here unless the obligation is
+   discharged by a generated [main], or acknowledged with
+   [--custard_init_globals], which also makes the initializer a stable part
+   of the unit's interface. *)
+let check_init_globals (cu:unit_info) (p:program) : ML unit =
+  if Options.custard_init_globals () || Options.custard_static_header () then () else
+  match global_inits_of p with
+  | [] -> ()
+  | ls ->
+    if has_generated_main cu p then () else
+    let names = ls |> List.map (fun l -> string_of_name l.dl_name) in
+    let shown, rest =
+      if List.length names <= 10 then names, 0
+      else fst (List.splitAt 10 names), List.length names - 10 in
+    E.raise_error0 E.Error_CustardUncalledInitializer [
+      text ("Custard: " ^
+            (if List.length names = 1 then "this global needs" else "these globals need") ^
+            " to be initialized at run time, by the generated function " ^
+            init_name cu ^ ":");
+      text (String.concat ", " shown ^
+            (if rest > 0 then ", and " ^ show rest ^ " more" else "") ^ ".");
+      text ("The output has no generated main to call it, so the code that \
+             uses this unit has to.  Pass --custard_init_globals to always \
+             emit " ^ init_name cu ^ " and declare it in the header, and call \
+             it before using the unit; otherwise these globals are read \
+             uninitialized.") ]
 
 let is_public (l:dlet) : ML bool =
   l.dl_flags |> List.existsb Root? &&
@@ -5972,9 +6028,8 @@ let check_emitted_names (init_name:string) (reserved:list (string & string)) (p:
          else []))
     | _ -> HashTable.add seen nm (who, ext) in
   reserved |> List.iter (fun (who, nm) -> claim nm who false);
-  (* Only when there is one: the initializer is emitted only for a unit that
-     has a global to set up, and a name nothing prints cannot collide. *)
-  if Cons? (global_inits_of p) then
+  (* Only when there is one: a name nothing prints cannot collide. *)
+  if emits_init p then
     claim init_name "the generated initializer" false;
   p |> List.iter (fun d ->
     let n = name_of_decl d in
@@ -7173,6 +7228,7 @@ let print_program (base:string) (cu:unit_info) (p:program)
   FStarC.Custard.Prof.timed "c.checks" (fun () ->
   check_interface_names p;
   check_emitted_names init_name (header_names cu) p;
+  check_init_globals cu p;
   check_reference_copies p);
   arities := at;
   if Options.custard_cherry () then FStarC.Custard.Prof.timed "c.tail_groups" (fun () -> build_tail_groups p);
@@ -7374,27 +7430,32 @@ let print_program (base:string) (cu:unit_info) (p:program)
   (* A program with no globals has nothing to initialize, and an empty
      function that [main] calls anyway is two lines of noise plus a block
      that says nothing.  It is also part of this file's interface, so it is
-     emitted whenever there is anything to do and omitted otherwise -- a
-     caller that has to know which is a caller that can read the header. *)
+     emitted whenever there is anything to do and omitted otherwise, unless
+     [--custard_init_globals] asks for it always ({!emits_init}).  Without
+     that option and without a generated [main], a global to initialize is
+     an error ({!check_init_globals}, issue #4796): an initializer that comes
+     and goes with the program is one that an embedding program forgets. *)
   (* The re-entry guard is emitted only under [--custard_unit].  There it is
      load-bearing: [--custard_link] order is the user's and need not be a
      topological one, so an initializer may be reached twice.  In whole-program
      mode there is exactly one caller and the branch would be noise in output
      meant to be read. *)
+  (* Under [--custard_init_globals] the initializer is part of the unit's
+     interface whether or not a [main] calls it, and an embedding program may
+     well call it more than once, so it is guarded there too. *)
+  let have_init = emits_init p in
   let init_guard =
     match cu.cu_name with
-    | None   -> ""
-    | Some _ -> "  static " ^ c_bool_type () ^ " custard_initialized = " ^ c_bool_lit false ^ ";\n" ^
+    | None when not (Options.custard_init_globals ()) -> ""
+    | _ -> "  static " ^ c_bool_type () ^ " custard_initialized = " ^ c_bool_lit false ^ ";\n" ^
                 "  if (custard_initialized) return;\n" ^
                 "  custard_initialized = " ^ c_bool_lit true ^ ";\n" in
-  let init_fn = match inits with
-                | [] -> ""
-                | _ -> "void " ^ init_name ^ "(void) {\n" ^
-                       function_body (CText init_guard ++
-                         List.fold_left ( ++ ) empty_body inits) ^ "}\n" in
-  let init_proto = match inits with
-                   | [] -> ""
-                   | _ -> "void " ^ init_name ^ "(void);\n" in
+  let init_fn = if not have_init then "" else
+                "void " ^ init_name ^ "(void) {\n" ^
+                function_body (CText init_guard ++
+                  List.fold_left ( ++ ) empty_body inits) ^ "}\n" in
+  let init_proto = if not have_init then "" else
+                   "void " ^ init_name ^ "(void);\n" in
 
   (* Custard compiles standalone programs (section 4.4).  An entry point
      returning a machine integer is the process exit status, which is what a C
@@ -7424,7 +7485,7 @@ let print_program (base:string) (cu:unit_info) (p:program)
          one's, in [--custard_link] order; their prototypes come from the
          headers included above. *)
       let calls = (cu.cu_inits |> List.map (fun i -> "  " ^ i ^ "();\n")) @
-                  (match inits with [] -> [] | _ -> ["  " ^ init_name ^ "();\n"]) in
+                  (if have_init then ["  " ^ init_name ^ "();\n"] else []) in
       (* Cherry: units linked in after this one, which holds the entry point
          (Pulse into the F* compiler), set up their globals through
          [cherry_link_units_init] when the link defines it (cherry.h). *)
@@ -7451,7 +7512,7 @@ let print_program (base:string) (cu:unit_info) (p:program)
     match mains, Options.custard_main () with
     | [], Some m when cu.cu_name = None || cu.cu_name = Some m ->
       let calls = (cu.cu_inits |> List.map (fun i -> "  " ^ i ^ "();\n")) @
-                  (match inits with [] -> [] | _ -> ["  " ^ init_name ^ "();\n"]) in
+                  (if have_init then ["  " ^ init_name ^ "();\n"] else []) in
       let chk = if Options.custard_cherry ()
                 then "  if (cherry_exn_slot) cherry_exn_uncaught();\n" else "" in
       [main_head () ^ String.concat "" calls ^ chk ^ "  return 0;\n}\n"]
@@ -7490,7 +7551,7 @@ let print_program (base:string) (cu:unit_info) (p:program)
   String.concat "" tys ^ (match tys with [] -> "" | _ -> "\n") ^
   String.concat "" header_exts ^ (match header_exts with [] -> "" | _ -> "\n") ^
   String.concat "" pub_decls ^ (match pub_decls with [] -> "" | _ -> "\n") ^
-  init_proto ^ (match inits with [] -> "" | _ -> "\n") in
+  init_proto ^ (if have_init then "\n" else "") in
 
   let lits = !string_lit_defs in
   let fn_defs, inline_defs =
@@ -7511,7 +7572,7 @@ let print_program (base:string) (cu:unit_info) (p:program)
       String.concat sep xs ^ (match xs with [] -> "" | _ -> "\n"))) in
   let support_body = FStarC.Custard.Prof.timed "c.render" (fun () -> render_groups support_groups) in
   let tail_body =
-    (match inits with [] -> "" | _ -> init_fn) ^
+    init_fn ^
     (match mains with [] -> "" | _ -> "\n" ^ String.concat "\n" mains) in
   let src_body = support_body ^ String.concat "\n" fn_defs ^ "\n" ^ tail_body in
 
@@ -7600,9 +7661,8 @@ let print_program (base:string) (cu:unit_info) (p:program)
              function_body (List.fold_left ( ++ ) empty_body (List.rev is)) ^ "}\n");
       nm) in
     let piece_protos = pieces |> List.map (fun nm -> "void " ^ nm ^ "(void);\n") in
-    let init_fn = match inits with
-      | [] -> ""
-      | _ -> "void " ^ init_name ^ "(void) {\n" ^ init_guard ^
+    let init_fn = if not have_init then "" else
+      "void " ^ init_name ^ "(void) {\n" ^ init_guard ^
              String.concat "" (pieces |> List.map (fun nm -> "  " ^ nm ^ "();\n")) ^
              "}\n" in
     let tail_body =

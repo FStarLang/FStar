@@ -1509,8 +1509,12 @@ cherry_string cherry_uname(void) {
    symbols (-rdynamic).  RTLD_GLOBAL, so that a plugin a later one links
    against resolves too.  The unit is named after the file, and its
    initializer -- [<unit>_init_globals], spelled as the C printer spells it
-   -- registers what the plugin provides.  A unit without one has no globals
-   and registers nothing. */
+   -- registers what the plugin provides.  The plugin must therefore have
+   been extracted with --custard_unit <stem> (the file name without its
+   extension) and with --custard_init_globals, which makes Custard emit the
+   initializer even for a unit with no globals; --codegen Plugin does both.
+   A missing initializer is an error rather than a plugin that silently
+   registers nothing (issue #4796). */
 cherry_string cherry_dynlink(cherry_string path) {
   const char *p = cherry_str_data(path);
   /* A name without a slash is a file here, as for OCaml's Dynlink, and not
@@ -1545,8 +1549,22 @@ cherry_string cherry_dynlink(cherry_string path) {
   }
   memcpy(sym + j, suffix, sizeof suffix);
   void (*init)(void) = (void (*)(void))dlsym(h, sym);
+  if (init == NULL) {
+    static const char fmt[] =
+      "%s does not define %s. A Cherry plugin's Custard unit must be named "
+      "after its file (--custard_unit %.*s) and extracted with "
+      "--custard_init_globals, as --codegen Plugin does.";
+    int len = snprintf(NULL, 0, fmt, p, sym, (int)n, base);
+    char *msg = len >= 0 ? malloc((size_t)len + 1) : NULL;
+    if (msg == NULL) { free(sym); return str_of_c("out of memory"); }
+    snprintf(msg, (size_t)len + 1, fmt, p, sym, (int)n, base);
+    free(sym);
+    cherry_string r = str_of_c(msg);
+    free(msg);
+    return r;
+  }
   free(sym);
-  if (init != NULL) init();
+  init();
   return str_of_c("");
 }
 
