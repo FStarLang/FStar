@@ -100,6 +100,8 @@ static CHERRY_ALWAYS_INLINE void defer(cherry_obj *o, cherry_work_fn f, int mode
   jobs[njobs++] = (job){ o, f, mode };
 }
 
+cherry_obj cherry_hole = { 0, 0 };
+
 /* The rest of [cherry_dec_with]: a persistent cell stays, a shared one is
    counted atomically, and the last reference frees the cell.  A closure
    without counted fields has no [drop] to defer to. */
