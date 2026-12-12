@@ -154,6 +154,9 @@ val load_links : list string -> ML links
 val lookup : links -> string -> ML (option (string & entry))
 
 (** A separate lookup: a hit does not mean the symbol has been implemented. *)
+(** The type declaration a linked unit emitted under this name, if any. *)
+val lookup_type_name : links -> string -> ML (option (string & entry))
+
 val lookup_foreign : links -> string -> ML (option (string & foreign_binding))
 
 val is_empty : links -> ML bool

@@ -20,6 +20,7 @@ let main () : ML U32.t =
   let s = M.unwrap_str (M.wrap_str (hide "hi")) in
   let b = M.unwrap_bool (M.wrap_bool (hide true)) in
   let n = M.count_names (hide "n") in
+  let d = M.is_delayed (hide "d") in
   if e0 = 5 && e1 = 3 && e2 = 7 && e3 = 2 && t1 = 7ul && t2 = 7ul && i = 42 &&
-     s = "hi" && b && n = 2
+     s = "hi" && b && n = 2 && d
   then 0ul else 1ul

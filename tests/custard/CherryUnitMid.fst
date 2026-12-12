@@ -37,3 +37,8 @@ let unwrap_bool (d:dyn) : ML bool =
   undyn d
 
 let count_names (s:string) : int = List.length (L.names s)
+
+let is_delayed (s:string) : ML bool =
+  match L.delayed s with
+  | L.Delayed _ -> true
+  | L.Var _ -> false

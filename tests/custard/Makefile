@@ -4277,6 +4277,8 @@ all: $(CHERRY_DIR)/CherrySepApp.chran
 # (a consumer declares it extern, without free/mark helpers that would be
 # unused there), and each unit's any type has its own name, so the three link
 # into one program.  With @377, neither consumer warns about Lib's interface.
+# Mid frees a value of Lib's [tm] whose payload types it never names, which
+# leaks unless Mid imports those types along with [tm].
 CHERRY_UNIT_DIR = $(CHERRY_DIR)/units
 CHERRY_UNIT_FLAGS = $(WARN_ANY) --codegen Cherry --custard_split --odir $(CHERRY_UNIT_DIR)
 
@@ -4284,7 +4286,7 @@ $(CHERRY_UNIT_DIR)/CherryUnitLib.cui: $(CACHE_DIR)/CherryUnitLib.fst.checked $(F
 	$(call msg, "CHERRY-UNIT", CherryUnitLib)
 	$(Q)rm -rf $(CHERRY_UNIT_DIR) && mkdir -p $(CHERRY_UNIT_DIR)
 	$(FSTAR) $(CHERRY_UNIT_FLAGS) --warn_error -377 --custard_unit CherryUnitLib \
-	  $(foreach e,fail_msg fail_list fail_pair names tag_of wrap_int unwrap_int,--custard_entry CherryUnitLib.$(e)) \
+	  $(foreach e,fail_msg fail_list fail_pair names tag_of wrap_int unwrap_int delayed,--custard_entry CherryUnitLib.$(e)) \
 	  CherryUnitLib.fst
 
 $(CHERRY_UNIT_DIR)/CherryUnitMid.cui: $(CACHE_DIR)/CherryUnitMid.fst.checked \
@@ -4292,7 +4294,7 @@ $(CHERRY_UNIT_DIR)/CherryUnitMid.cui: $(CACHE_DIR)/CherryUnitMid.fst.checked \
 	$(call msg, "CHERRY-UNIT", CherryUnitMid)
 	$(FSTAR) $(CHERRY_UNIT_FLAGS) --warn_error @377 --custard_unit CherryUnitMid \
 	  --custard_link $(CHERRY_UNIT_DIR)/CherryUnitLib.cui \
-	  $(foreach e,msg_len errs_len located mid_tag wrap_str unwrap_str wrap_bool unwrap_bool count_names,--custard_entry CherryUnitMid.$(e)) \
+	  $(foreach e,msg_len errs_len located mid_tag wrap_str unwrap_str wrap_bool unwrap_bool count_names is_delayed,--custard_entry CherryUnitMid.$(e)) \
 	  CherryUnitMid.fst
 
 $(CHERRY_UNIT_DIR)/CherryUnitApp.c: $(CACHE_DIR)/CherryUnitApp.fst.checked \

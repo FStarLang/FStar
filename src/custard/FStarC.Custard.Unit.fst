@@ -254,15 +254,19 @@ type links = {
   lk_foreign: HashTable.t string (string & foreign_binding);
   lk_units: list unit_ref;   (* in --custard_link order *)
   lk_mono:  list (string & name & list cty & name);
+  (* The type declarations, by the name they were emitted under. *)
+  lk_types: HashTable.t string (string & entry);
 }
 
 let empty_links : links =
-  { lk_tbl = HashTable.create 1; lk_foreign = HashTable.create 1; lk_units = []; lk_mono = [] }
+  { lk_tbl = HashTable.create 1; lk_foreign = HashTable.create 1; lk_units = []; lk_mono = [];
+    lk_types = HashTable.create 1 }
 
 let load_links (fns:list string) : ML links =
   let tbl : HashTable.t string (string & entry) = HashTable.create 1000 in
   let foreign : HashTable.t string (string & foreign_binding) = HashTable.create 100 in
   let c_names : HashTable.t string (string & string) = HashTable.create 100 in
+  let types : HashTable.t string (string & entry) = HashTable.create 1000 in
   (* [List.map] rather than a reference, so that [lk_units] comes out in
      --custard_link order without a reversal to get wrong. *)
   let units = fns |> List.map (fun fn ->
@@ -292,6 +296,12 @@ let load_links (fns:list string) : ML links =
           text "Link only one of them, or merge the two units."
         ]
       | _ -> HashTable.add tbl e.ue_key (u, e));
+    i.ui_entries |> List.iter (fun e ->
+      match e.ue_decl with
+      | DType dt ->
+        let k = string_of_name dt.dt_name in
+        if not (HashTable.mem types k) then HashTable.add types k (u, e)
+      | _ -> ());
     i.ui_foreign |> List.iter (fun b ->
       match HashTable.try_find foreign b.uf_key with
       | Some (u', b') ->
@@ -321,10 +331,13 @@ let load_links (fns:list string) : ML links =
   if O.custard_dump_cui () && fns <> [] then
     BU.print1 "Custard: linked %s specializations.\n" (show (List.length (HashTable.keys tbl)));
   { lk_tbl = tbl; lk_foreign = foreign; lk_units = List.map fst units;
-    lk_mono = List.collect snd units }
+    lk_mono = List.collect snd units; lk_types = types }
 
 let lookup (l:links) (k:string) : ML (option (string & entry)) =
   HashTable.try_find l.lk_tbl k
+
+let lookup_type_name (l:links) (n:string) : ML (option (string & entry)) =
+  HashTable.try_find l.lk_types n
 
 let lookup_foreign (l:links) (k:string) : ML (option (string & foreign_binding)) =
   HashTable.try_find l.lk_foreign k
