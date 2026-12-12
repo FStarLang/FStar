@@ -504,19 +504,6 @@ instance st_monad: monad st = {
 }
 
 // When a trigger as reached, mark it, removing it from the trigger map
-let mark_trigger_reached (x:sym)
-: ML (st unit)
-= let! ctxt = get in
-  put {ctxt with p=trigger_reached ctxt.p x.sym_name }
-
-// All assumptions that are waiting on a trigger
-let find_assumptions_waiting_on_trigger (x:sym)
-: ML (st (list passumption))
-= let! ctxt = get in
-  match PSMap.try_find ctxt.p.trigger_to_assumption x.sym_name with
-  | None -> return []
-  | Some l -> return l
-
 // Mark an assumption as reached, to include in the resulting pruned set
 // Remove it from the assumption map, so that we don't scan it again
 let reached_assumption (aname:string)
@@ -526,39 +513,48 @@ let reached_assumption (aname:string)
   put {ctxt with reached=add aname ctxt.reached }
 
 // Remove trigger x from assumption a, and return true if a is now eligible
-let remove_trigger_for (trig:sym) (a:passumption)
-: ML (st (bool & list sym))
-= let! ctxt = get in
-  let p, eligible, already_triggered = remove_trigger_for_assumption ctxt.p trig a.pa_name in
-  put {ctxt with p} ;!
-  return (eligible, already_triggered)
-
 // Check if an assumption has already been reached 
 let already_reached (aname:string)
 : ML (st bool)
 = let! ctxt = get in
   return (mem aname ctxt.reached)
 
+// Remove [trig] from the triggers of each of [assumptions], adding those
+// that become eligible to [acc]
+let rec remove_trigger_for (trig:sym) (assumptions:list passumption)
+  (p:pruning_state) (acc:list triggered_assumption)
+: ML (pruning_state & list triggered_assumption)
+= match assumptions with
+  | [] -> p, acc
+  | assumption :: rest ->
+    let p, eligible, triggered_by = remove_trigger_for_assumption p trig assumption.pa_name in
+    let acc = if eligible then {assumption; triggered_by}::acc else acc in
+    remove_trigger_for trig rest p acc
+
+// Mark each of [lids] as reached, adding the assumptions that this makes
+// eligible to [acc].  A plain loop over the pruning state rather than a fold
+// in the state monad, since it runs for every symbol of every assumption.
+let rec trigger_pending_in (lids:list sym) (p:pruning_state) (acc:list triggered_assumption)
+: ML (pruning_state & list triggered_assumption)
+= match lids with
+  | [] -> p, acc
+  | lid :: lids ->
+    match PSMap.try_find p.trigger_to_assumption lid.sym_name with
+    | None
+    | Some [] -> trigger_pending_in lids p acc
+    | Some assumptions ->
+      // debug (fun _ -> Format.print2 "Found assumptions waiting on trigger %s: %s\n" lid (show <| List.map (fun a -> a.assumption_name) assumptions));
+      let p = trigger_reached p lid.sym_name in
+      let p, acc = remove_trigger_for lid assumptions p acc in
+      trigger_pending_in lids p acc
+
 // All assumptions that are now eligible given lids are reached
 let trigger_pending_assumptions (lids:list sym)
 : ML (st (list triggered_assumption))
-= foldM_left
-    (fun acc lid ->
-      match! find_assumptions_waiting_on_trigger lid with
-      | [] -> return acc
-      | assumptions ->
-        // debug (fun _ -> Format.print2 "Found assumptions waiting on trigger %s: %s\n" lid (show <| List.map (fun a -> a.assumption_name) assumptions));
-        mark_trigger_reached lid ;!
-        foldM_left
-          (fun acc assumption ->
-            let! eligible, triggered_by = remove_trigger_for lid assumption in
-            if eligible
-            then return ({assumption; triggered_by}::acc)
-            else return acc)
-          acc
-          assumptions)
-  []
-  lids
+= let! ctxt = get in
+  let p, acc = trigger_pending_in lids ctxt.p [] in
+  put {ctxt with p} ;!
+  return acc
 
 // The main scanning loop
 let rec scan (ds:list passumption)
