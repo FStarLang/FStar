@@ -2472,7 +2472,7 @@ and spec_arg_replacements (cfg:cfg) (fv:fv) : ML (list (option term)) =
       match Env.try_lookup_lid cfg.tcenv l with
       | None -> []
       | Some ((_, ty), _) ->
-        let bs, _ = U.arrow_formals_comp ty in
+        let bs, res_c = U.arrow_formals_comp ty in
         let env' = Env.push_binders cfg.tcenv bs in
         let cfg' = Cfg.config [UnfoldUntil delta_constant;
                                AllowUnboundUniverses; EraseUniverses;
@@ -2488,6 +2488,23 @@ and spec_arg_replacements (cfg:cfg) (fv:fv) : ML (list (option term)) =
             let _, c = U.arrow_formals_comp t in
             is_arity (U.comp_result c)
           | _ -> false in
+        (* A type-level function -- [conc (d:shape n) : Type] matching on an
+           erasable [d] -- needs its value arguments: they are what computes
+           the type that backends compile.  So do the functions and
+           constructors that build those arguments ([ICons w tl], itself of
+           the erasable [shape]).  Keep them all.  A non-informative result
+           only survives where such a function kept it: in a computationally
+           relevant position the enclosing application replaces it whole.
+           Abstract types ([stt a pre post]) cannot compute anything from
+           their arguments, and their specifications are what #4828 is about,
+           so they are not exempt. *)
+        let res = norm cfg' [] [] (U.comp_result res_c) in
+        let has_def () =
+          Some? (Env.lookup_definition [Env.Unfold delta_constant] cfg.tcenv l) in
+        if (is_arity res && has_def ())
+           || (not (U.is_exactly_unit res) && not (is_arity res)
+               && Env.non_informative cfg.tcenv res)
+        then [] else
         bs |> List.map (fun (b:binder) ->
           let sort = b.binder_bv.sort in
           let pbs, c = U.arrow_formals_comp sort in

@@ -491,6 +491,10 @@ EGREP_FSPun = "which .NET cannot express"
 # backend has no polymorphism to fall back on, so it always runs with type
 # monomorphization (section 5.0.1).
 C_TESTS += KrmlBasic CExtern IndexedSquash CDeadLet CFunPtr
+# Issue #4828: the erasable arguments of a type-level function, and of the
+# functions building them, are kept, so the type it computes is not [any].
+C_TESTS += SpecArgTypeFun
+CGREP_SpecArgTypeFun = "FStar_Pervasives_Native_tuple2__uint32_tuple2_uint32_unit c"
 C_TESTS += CExternGrouping
 FLAGS_CExternGrouping = --custard_entry_module CExternGrouping
 CGREP_CExternGrouping = "(CG_NUMBER) * 3" "(CG_FALSE) && (CG_FLAG)" \
