@@ -197,6 +197,7 @@ let iarr_owns (f:string) : list bool =
   match f with
   | "upd" -> [true; false; true]
   | "push" -> [true; true]
+  | "make" -> [false; true]
   | _ -> []
 
 (* The operands a Pulse container operation (Syntax.PBuf) takes owned: the
