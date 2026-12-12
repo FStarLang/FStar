@@ -109,7 +109,7 @@ type cfg = {
      debug: debug_switches;
      delta_level: list Env.delta_level;  // Controls how much unfolding of definitions should be performed
      primitive_steps:PSMap.t primitive_step;
-     env_dependent_steps:bool;            // also use [Primops.env_dependent_ops tcenv], below [primitive_steps]
+     env_dependent_steps:Env.env -> Ident.lident -> ML (option primitive_step); // looked up when [primitive_steps] has no entry
      strong : bool;                       // under a binder
      memoize_lazy : bool;     (* What exactly is this? Seems to be always true now. *)
      normalize_pure_lets: bool;
@@ -117,7 +117,7 @@ type cfg = {
      compat_memo_ignore_cfg:bool; (* See #2155, #2161, #2986 *)
 }
 
-val simplification_steps (env:Env.env_t): ML (PSMap.t primitive_step)
+val simplification_steps : PSMap.t primitive_step
 
 instance val showable_cfg : showable cfg
 
