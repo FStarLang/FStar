@@ -16,6 +16,11 @@ arch="$(uname -m)"
 case "$arch" in
   arm64) arch=aarch64 ;;
 esac
+# MSYS2's own tools are x86_64 even on ARM64 Windows, where they run
+# emulated: its environment (CLANGARM64) names the native architecture.
+if [ "$kernel" = Windows ] && [ -n "${MSYSTEM_CARCH:-}" ]; then
+  arch="$MSYSTEM_CARCH"
+fi
 
 release_url=(
   "Linux-x86_64-4.8.5":"https://github.com/Z3Prover/z3/releases/download/Z3-4.8.5/z3-4.8.5-x64-ubuntu-16.04.zip"
@@ -26,17 +31,20 @@ release_url=(
   "Darwin-x86_64-4.13.3":"https://github.com/Z3Prover/z3/releases/download/z3-4.13.3/z3-4.13.3-x64-osx-13.7.zip"
   "Darwin-aarch64-4.13.3":"https://github.com/Z3Prover/z3/releases/download/z3-4.13.3/z3-4.13.3-arm64-osx-13.7.zip"
   "Windows-x86_64-4.13.3":"https://github.com/Z3Prover/z3/releases/download/z3-4.13.3/z3-4.13.3-x64-win.zip"
+  "Windows-aarch64-4.13.3":"https://github.com/Z3Prover/z3/releases/download/z3-4.13.3/z3-4.13.3-arm64-win.zip"
   "Linux-x86_64-4.15.3":"https://github.com/Z3Prover/z3/releases/download/z3-4.15.3/z3-4.15.3-x64-glibc-2.39.zip"
   "Linux-aarch64-4.15.3":"https://github.com/Z3Prover/z3/releases/download/z3-4.15.3/z3-4.15.3-arm64-glibc-2.34.zip"
   "Darwin-x86_64-4.15.3":"https://github.com/Z3Prover/z3/releases/download/z3-4.15.3/z3-4.15.3-x64-osx-13.7.6.zip"
   "Darwin-aarch64-4.15.3":"https://github.com/Z3Prover/z3/releases/download/z3-4.15.3/z3-4.15.3-arm64-osx-13.7.6.zip"
   "Windows-x86_64-4.15.3":"https://github.com/Z3Prover/z3/releases/download/z3-4.15.3/z3-4.15.3-x64-win.zip"
+  "Windows-aarch64-4.15.3":"https://github.com/Z3Prover/z3/releases/download/z3-4.15.3/z3-4.15.3-arm64-win.zip"
   # The standalone binary in the official wheel also runs on Ubuntu 22.04.
   "Linux-x86_64-5.3.0":"https://github.com/Z3Prover/z3/releases/download/z3-5.3.0/z3_solver-5.3.0.0-py3-none-manylinux_2_27_x86_64.whl"
   "Linux-aarch64-5.3.0":"https://github.com/Z3Prover/z3/releases/download/z3-5.3.0/z3-5.3.0-arm64-glibc-2.38.zip"
   "Darwin-x86_64-5.3.0":"https://github.com/Z3Prover/z3/releases/download/z3-5.3.0/z3-5.3.0-x64-osx-13.3.zip"
   "Darwin-aarch64-5.3.0":"https://github.com/Z3Prover/z3/releases/download/z3-5.3.0/z3-5.3.0-arm64-osx-13.3.zip"
   "Windows-x86_64-5.3.0":"https://github.com/Z3Prover/z3/releases/download/z3-5.3.0/z3-5.3.0-x64-win.zip"
+  "Windows-aarch64-5.3.0":"https://github.com/Z3Prover/z3/releases/download/z3-5.3.0/z3-5.3.0-arm64-win.zip"
 )
 
 get_url() {
@@ -187,6 +195,10 @@ for z3_ver in 4.8.5 4.13.3 4.15.3 5.3.0; do
         ;;
       Darwin-aarch64-4.8.5)
         echo ">>> Z3 4.8.5 is not available for aarch64, downloading x86_64 version.  You need to install Rosetta 2 to execute it."
+        key="$kernel-x86_64-$z3_ver"
+        ;;
+      Windows-aarch64-4.8.5)
+        echo ">>> Z3 4.8.5 is not available for aarch64, downloading x86_64 version, which Windows runs emulated."
         key="$kernel-x86_64-$z3_ver"
         ;;
     esac

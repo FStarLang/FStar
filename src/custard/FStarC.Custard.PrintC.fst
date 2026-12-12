@@ -7437,9 +7437,10 @@ let print_program (base:string) (cu:unit_info) (p:program)
                   (match inits with [] -> [] | _ -> ["  " ^ init_name ^ "();\n"]) in
       (* Cherry: units linked in after this one, which holds the entry point
          (Pulse into the F* compiler), set up their globals through
-         [cherry_link_units_init] when the link defines it (cherry.h). *)
+         [cherry_link_units_init], which the runtime defines as a no-op
+         unless the link does (cherry.h). *)
       let calls = if Options.custard_cherry ()
-                  then calls @ ["  if (cherry_link_units_init) cherry_link_units_init();\n"]
+                  then calls @ ["  cherry_link_units_init();\n"]
                   else calls in
       let pre = main_head () ^ String.concat "" calls in
       (* Cherry: an exception the program let escape. *)

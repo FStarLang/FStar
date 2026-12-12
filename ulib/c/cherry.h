@@ -853,8 +853,10 @@ static inline void cherry_ref_unlock(cherry_ref r) {
 void cherry_set_args(int argc, char **argv);
 /* Defined by a link that adds units after the one holding the entry point
    (Pulse into the F* compiler), to set up their globals: the generated main
-   calls it after its own unit's.  cherry.c defines a weak no-op. */
-void cherry_link_units_init(void) __attribute__((weak));
+   calls it after its own unit's.  cherry.c defines a weak no-op, so this
+   declaration is not weak: with ThinLTO for ARM64 Windows, clang reads the
+   address of a function declared weak from the function's code. */
+void cherry_link_units_init(void);
 int cherry_run_main(int argc, char **argv, int (*body)(void), size_t mb);
 cherry_int cherry_argc(void);
 cherry_string cherry_argv(cherry_int i);

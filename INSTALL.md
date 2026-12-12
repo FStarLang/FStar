@@ -162,6 +162,12 @@ F\* builds natively on Windows (the binaries do not depend on
 which provides `make`, a shell, and the clang that the Cherry build of
 `fstar.exe` needs (see `doc/ref/cherry.md`, "Windows").
 
+On ARM64 Windows, use the *CLANGARM64* environment instead, and
+`mingw-w64-clang-aarch64-` in place of `mingw-w64-clang-x86_64-` below:
+the Cherry `fstar.exe` is then a native ARM64 binary. OCaml has no
+Windows ARM64 port, so the OCaml switch (and `krml`) stays x86_64, which
+Windows runs emulated; set `OPAMVAR_arch=x86_64` before step 2.
+
 1. Install MSYS2, open its *CLANG64* shell, and install the tools:
   ```sh
   $ pacman -S --needed make git diffutils unzip zip rsync patch \
