@@ -153,8 +153,12 @@ let env_dependent_op (env:Env.env_t) (l:Ident.lident) : ML (option primitive_ste
   then List.tryFind (fun (ps:primitive_step) -> FStarC.Ident.lid_equals ps.name l) (env_dependent_ops env)
   else None
 
-let simplification_ops_list (env:Env.env_t) : ML (list primitive_step) =
-  Primops.Eq.prop_eq_ops env
-  @ Primops.Real.simplify_ops
+let simplification_ops_list : list primitive_step =
+  Primops.Real.simplify_ops
   @ Primops.Erased.simplify_ops
   @ Primops.MachineInts.simplify_ops
+
+let simplification_env_op (env:Env.env_t) (l:Ident.lident) : ML (option primitive_step) =
+  if FStarC.Ident.lid_equals l PC.eq2_lid || FStarC.Ident.lid_equals l PC.eq3_lid
+  then List.tryFind (fun (ps:primitive_step) -> FStarC.Ident.lid_equals ps.name l) (Primops.Eq.prop_eq_ops env)
+  else None
