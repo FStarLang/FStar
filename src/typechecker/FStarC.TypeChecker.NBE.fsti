@@ -28,7 +28,7 @@ open FStarC.TypeChecker.NBETerm
 module PO = FStarC.TypeChecker.Primops
 
 val normalize_with_prim_step_set
-                : PSMap.t PO.primitive_step
+                : Cfg.prim_step_set
                 -> list Env.step
                 -> Env.env
                 -> term

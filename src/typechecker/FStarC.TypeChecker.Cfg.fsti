@@ -102,13 +102,16 @@ val no_debug_switches : debug_switches
 
 (* Large and passed to every call of the normalizer: boxed under Cherry, so
    that passing it is passing a pointer. *)
+(* A set of primitive steps, keyed by name. *)
+type prim_step_set = FStarC.HashMap.t Ident.lident primitive_step
+
 [@@FStar.Attributes.cherry_boxed]
 type cfg = {
      steps: fsteps;
      tcenv: Env.env;
      debug: debug_switches;
      delta_level: list Env.delta_level;  // Controls how much unfolding of definitions should be performed
-     primitive_steps:PSMap.t primitive_step;
+     primitive_steps:prim_step_set;
      env_dependent_steps:Env.env -> Ident.lident -> ML (option primitive_step); // looked up when [primitive_steps] has no entry
      strong : bool;                       // under a binder
      memoize_lazy : bool;     (* What exactly is this? Seems to be always true now. *)
@@ -117,7 +120,7 @@ type cfg = {
      compat_memo_ignore_cfg:bool; (* See #2155, #2161, #2986 *)
 }
 
-val simplification_steps : PSMap.t primitive_step
+val simplification_steps : prim_step_set
 
 instance val showable_cfg : showable cfg
 
@@ -156,17 +159,17 @@ val list_extra_steps : unit -> ML (list primitive_step)
 
 (* The registered primitive steps, extended with (and overridden by) the
    given ones. *)
-val prim_steps_with : list primitive_step -> ML (PSMap.t primitive_step)
+val prim_steps_with : list primitive_step -> ML prim_step_set
 
 (* [mk_cached_prim_steps f] returns a function computing the registered
    primitive steps extended with [f ()]. The result is memoized until a
    primitive step is registered or [--no_plugins] changes; whenever the
    result of [f] changes, [invalidate_prim_steps] must be called. *)
-val mk_cached_prim_steps : (unit -> ML (list primitive_step)) -> ML (unit -> ML (PSMap.t primitive_step))
+val mk_cached_prim_steps : (unit -> ML (list primitive_step)) -> ML (unit -> ML prim_step_set)
 
 (* Like [config'], but the set must already include the registered steps,
    e.g. as computed by [mk_cached_prim_steps]. *)
-val config_with_prim_step_set : PSMap.t primitive_step -> list step -> Env.env -> ML cfg
+val config_with_prim_step_set : prim_step_set -> list step -> Env.env -> ML cfg
 val config': list primitive_step -> list step -> Env.env -> ML cfg
 val config: list step -> Env.env -> ML cfg
 
