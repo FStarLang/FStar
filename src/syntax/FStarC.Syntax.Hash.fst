@@ -406,10 +406,6 @@ instance hashable_term : hashable term = {
   hash = ext_hash_term;
 }
 
-instance hashable_lident : hashable Ident.lident = {
-  hash = (fun l -> hash (Ident.string_of_lid l));
-}
-
 instance hashable_ident : hashable Ident.ident = {
   hash = (fun i -> hash (Ident.string_of_id i));
 }
