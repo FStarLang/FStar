@@ -144,6 +144,9 @@ val primop_time_reset : unit -> ML unit
 val primop_time_count : string -> int -> ML unit
 val primop_time_report : unit -> ML string
 
+(* Signal that primitive steps changed, see [mk_cached_prim_steps]. *)
+val invalidate_prim_steps : unit -> ML unit
+
 val register_plugin : primitive_step -> ML unit
 val register_extra_step : primitive_step -> ML unit
 
@@ -151,6 +154,19 @@ val register_extra_step : primitive_step -> ML unit
 val list_plugins : unit -> ML (list primitive_step)
 val list_extra_steps : unit -> ML (list primitive_step)
 
+(* The registered primitive steps, extended with (and overridden by) the
+   given ones. *)
+val prim_steps_with : list primitive_step -> ML (PSMap.t primitive_step)
+
+(* [mk_cached_prim_steps f] returns a function computing the registered
+   primitive steps extended with [f ()]. The result is memoized until a
+   primitive step is registered or [--no_plugins] changes; whenever the
+   result of [f] changes, [invalidate_prim_steps] must be called. *)
+val mk_cached_prim_steps : (unit -> ML (list primitive_step)) -> ML (unit -> ML (PSMap.t primitive_step))
+
+(* Like [config'], but the set must already include the registered steps,
+   e.g. as computed by [mk_cached_prim_steps]. *)
+val config_with_prim_step_set : PSMap.t primitive_step -> list step -> Env.env -> ML cfg
 val config': list primitive_step -> list step -> Env.env -> ML cfg
 val config: list step -> Env.env -> ML cfg
 

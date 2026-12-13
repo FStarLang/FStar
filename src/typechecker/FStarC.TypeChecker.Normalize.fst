@@ -3472,13 +3472,13 @@ and norm_residual_comp cfg env (rc:residual_comp) : ML residual_comp =
 
 let reflection_env_hook = mk_ref None
 
-let normalize_with_primitive_steps ps s e (t:term) =
+let normalize_with_prim_step_set ps s e (t:term) =
   Stats.record "norm_term" fun () ->
   let is_nbe = is_nbe_request s in
   let maybe_nbe = if is_nbe then " (NBE)" else "" in
   Errors.with_ctx ("While normalizing a term" ^ maybe_nbe) (fun () ->
     Profiling.profile (fun () ->
-      let c = config' ps s e in
+      let c = config_with_prim_step_set ps s e in
       reflection_env_hook := Some e;
       plugin_unfold_warn_ctr := 1;
       log_top c (fun () -> Format.print2 "\nStarting normalizer%s for (%s) {\n" maybe_nbe (show t));
@@ -3497,6 +3497,9 @@ let normalize_with_primitive_steps ps s e (t:term) =
     (Some (Ident.string_of_lid (Env.current_module e)))
     "FStarC.TypeChecker.Normalize.normalize_with_primitive_steps"
   )
+
+let normalize_with_primitive_steps ps s e (t:term) =
+  normalize_with_prim_step_set (Cfg.prim_steps_with ps) s e t
 
 let normalize s e t =
     Profiling.profile (fun () -> normalize_with_primitive_steps [] s e t)

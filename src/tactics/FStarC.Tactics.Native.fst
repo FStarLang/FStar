@@ -48,4 +48,5 @@ let register_tactic s arity t =
     strong_reduction_ok = true;
     tactic = t;
   } in
+  FStarC.TypeChecker.Cfg.invalidate_prim_steps ();
   compiled_tactics := step :: !compiled_tactics

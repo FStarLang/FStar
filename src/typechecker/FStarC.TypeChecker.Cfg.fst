@@ -346,6 +346,14 @@ let primop_time_report () : ML string =
 
 let extendable_primops_dirty : ref bool = mk_ref true
 
+(* Bumped whenever a registered primitive step changes, so that caches
+   built on top of [cached_steps] know to rebuild. *)
+let prim_steps_generation : ref int = mk_ref 0
+
+let invalidate_prim_steps () : ML unit =
+    extendable_primops_dirty := true;
+    prim_steps_generation := !prim_steps_generation + 1
+
 type register_prim_step_t = primitive_step -> ML unit
 type retrieve_prim_step_t = unit -> ML prim_step_set
 let mk_extendable_primop_set ()
@@ -353,7 +361,7 @@ let mk_extendable_primop_set ()
       & retrieve_prim_step_t) =
   let steps = mk_ref (empty_prim_steps ()) in
   let register (p:primitive_step) =
-      extendable_primops_dirty := true;
+      invalidate_prim_steps ();
       steps := add_step p !steps
   in
   let retrieve () = !steps
@@ -398,6 +406,23 @@ let cached_steps : unit -> ML prim_step_set =
       else
       !memo
 
+(* The env-dependent steps are looked up lazily, see [find_prim_step]. *)
+let prim_steps_with (psteps : list primitive_step) : ML prim_step_set =
+    add_steps (cached_steps ()) psteps
+
+let mk_cached_prim_steps (f : unit -> ML (list primitive_step))
+  : ML (unit -> ML prim_step_set) =
+    let memo : ref (option (int & bool & prim_step_set)) = mk_ref None in
+    fun () ->
+      let gen = !prim_steps_generation in
+      let no_plugins = Options.no_plugins () in
+      match !memo with
+      | Some (g, np, s) when g = gen && np = no_plugins -> s
+      | _ ->
+        let s = prim_steps_with (f ()) in
+        memo := Some (gen, no_plugins, s);
+        s
+
 let add_nbe s : ML fsteps = // ZP : Turns nbe flag on, to be used as the default norm strategy
     if Options.use_nbe ()
     then { s with nbe_step = true }
@@ -415,7 +440,7 @@ let dbg_print_normalized = Debug.get_toggle "print_normalized_terms"
 let dbg_NBE = Debug.get_toggle "NBE"
 let dbg_UNSOUND_EraseErasableArgs = Debug.get_toggle "UNSOUND_EraseErasableArgs"
 
-let config' psteps s e : ML cfg =
+let config_with_prim_step_set psteps s e : ML cfg =
     let d = s |> List.collect (function
         | UnfoldUntil k -> [Env.Unfold k]
         | Eager_unfolding -> [Env.Eager_unfolding_only]
@@ -429,8 +454,6 @@ let config' psteps s e : ML cfg =
         | [] -> [Env.NoDelta]
         | _ -> d in
     let steps = to_fsteps s |> add_nbe in
-    (* The env-dependent steps are looked up lazily, see [find_prim_step]. *)
-    let psteps = add_steps (cached_steps ()) psteps in
     let dbg_flag = List.contains NormDebug s in
     {
       tcenv = e;
@@ -461,6 +484,9 @@ let config' psteps s e : ML cfg =
       reifying = false;
       compat_memo_ignore_cfg = Options.Ext.enabled "compat:normalizer_memo_ignore_cfg";
    }
+
+let config' psteps s e : ML cfg =
+    config_with_prim_step_set (prim_steps_with psteps) s e
 
 let config s e : ML cfg = config' [] s e
 
