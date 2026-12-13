@@ -26,6 +26,9 @@ let to_int _ = admit ()
 [@@custard_extern "(fun (x:int) y -> Z.of_int (x - y))"]
 let cmp_hash _ _ = admit ()
 
+[@@custard_extern "(fun (x:int) y -> x = y)"]
+let eq_hash _ _ = admit ()
+
 (* NB: F* integers are unbounded, so we cannot use Z.to_int here: it raises
    Z.Overflow on large literals (e.g. 0xffffffffffffffff).  Small integers are
    immediate in Zarith though, and are their own hash: this is on the path of
