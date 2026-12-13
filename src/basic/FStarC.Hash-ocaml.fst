@@ -26,8 +26,7 @@ let to_int _ = admit ()
 [@@custard_extern "(fun (x:int) y -> Z.of_int (x - y))"]
 let cmp_hash _ _ = admit ()
 
-[@@custard_extern "(fun (h:int) n -> h land (n - 1))"]
-let bucket _ _ = admit ()
+let bucket h n = FStarC.SmallInt.(logand h (n - one))
 
 (* NB: F* integers are unbounded, so we cannot use Z.to_int here: it raises
    Z.Overflow on large literals (e.g. 0xffffffffffffffff).  Small integers are

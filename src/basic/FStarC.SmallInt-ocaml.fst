@@ -75,6 +75,27 @@ let ( > ) _ _ = admit ()
 [@@custard_extern "(>=)"]
 let ( >= ) _ _ = admit ()
 
+[@@custard_extern "( * )"]
+let ( * ) _ _ = admit ()
+
+[@@custard_extern "(land)"]
+let logand _ _ = admit ()
+
+[@@custard_extern "(lor)"]
+let logor _ _ = admit ()
+
+[@@custard_extern "(lxor)"]
+let logxor _ _ = admit ()
+
+[@@custard_extern "lnot"]
+let lognot _ = admit ()
+
+[@@custard_extern "(lsl)"]
+let shift_left _ _ = admit ()
+
+[@@custard_extern "(asr)"]
+let shift_right _ _ = admit ()
+
 let max a b = if a >= b then a else b
 
 let min a b = if a <= b then a else b
