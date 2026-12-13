@@ -462,7 +462,11 @@ let primops =
    PC.op_And;
    PC.op_Or;
    PC.op_Not;]
-let is_primop_lid l = primops |> U.for_some (lid_equals l)
+let rec mem_lid (l:lident) (ls:list lident) : bool =
+  match ls with
+  | [] -> false
+  | m :: ms -> lid_equals l m || mem_lid l ms
+let is_primop_lid l = mem_lid l primops
 
 let is_primop f = match f.n with
   | Tm_fvar fv -> is_primop_lid fv.fv_name

@@ -1237,39 +1237,41 @@ let fv_with_lid_has_attr env fv_lid attr_lid : ML (bool) =
 let fv_has_attr env fv attr_lid : ML _ =
   fv_with_lid_has_attr env fv.fv_name attr_lid
 
-let cache_in_fv_tab (tab:HashTable.t string 'a) (fv:fv) (f:unit -> ML (bool & 'a)) : ML ('a) =
+(* [compute] runs only on a miss, and is a top-level function rather than
+   a closure over [env] and [fv], so that a hit allocates nothing. *)
+let cache_in_fv_tab (tab:HashTable.t string 'a) (compute:env -> fv -> ML (bool & 'a)) (env:env) (fv:fv) : ML ('a) =
   let s = string_of_lid (S.lid_of_fv fv) in
   match HashTable.try_find tab s with
   | None ->
-    let should_cache, res = f () in
+    let should_cache, res = compute env fv in
     if should_cache then HashTable.add tab s res;
     res
 
   | Some r ->
     r
 
+let compute_erasable_attr env fv : ML (bool & bool) =
+  let ex, erasable = fv_exists_and_has_attr env fv.fv_name Const.erasable_attr in
+  let ex, must_erase_for_extraction = fv_exists_and_has_attr env fv.fv_name Const.must_erase_for_extraction_attr in
+  ex, erasable || must_erase_for_extraction
+
 let fv_has_erasable_attr env fv : ML _ =
-  let f () =
-     let ex, erasable = fv_exists_and_has_attr env fv.fv_name Const.erasable_attr in
-     let ex, must_erase_for_extraction = fv_exists_and_has_attr env fv.fv_name Const.must_erase_for_extraction_attr in
-     ex, erasable || must_erase_for_extraction
-  in
-  cache_in_fv_tab env.erasable_types_tab fv f
+  cache_in_fv_tab env.erasable_types_tab compute_erasable_attr env fv
+
+let compute_strict_args env fv : ML (bool & option (list int)) =
+  let attrs = lookup_attrs_of_lid env (S.lid_of_fv fv) in
+  match attrs with
+  | None -> false, None
+  | Some attrs ->
+    let res =
+        BU.find_map attrs (fun x ->
+          fst (FStarC.ToSyntax.ToSyntax.parse_attr_with_list
+              false x FStarC.Parser.Const.strict_on_arguments_attr))
+    in
+    true, Option.map fst res
 
 let fv_has_strict_args env fv : ML _ =
-  let f () : ML (bool & option (list int)) =
-    let attrs = lookup_attrs_of_lid env (S.lid_of_fv fv) in
-    match attrs with
-    | None -> false, None
-    | Some attrs ->
-      let res =
-          BU.find_map attrs (fun x ->
-            fst (FStarC.ToSyntax.ToSyntax.parse_attr_with_list
-                false x FStarC.Parser.Const.strict_on_arguments_attr))
-      in
-      true, Option.map fst res
-  in
-  cache_in_fv_tab env.strict_args_tab fv f
+  cache_in_fv_tab env.strict_args_tab compute_strict_args env fv
 
 let try_lookup_effect_lid env (ftv:lident) : ML (option typ) =
   match lookup_qname env ftv with
@@ -1440,8 +1442,13 @@ let num_inductive_uniform_ty_params env lid : ML _ =
 ////////////////////////////////////////////////////////////
 // Operations on the monad lattice                        //
 ////////////////////////////////////////////////////////////
+let rec find_effect_decl (l:lident) (ds:list (eff_decl & list qualifier)) : option (eff_decl & list qualifier) =
+  match ds with
+  | [] -> None
+  | x :: ds -> if lid_equals (fst x).mname l then Some x else find_effect_decl l ds
+
 let effect_decl_opt env l : ML _ =
-  env.effects.decls |> Option.find (fun (d, _) -> lid_equals d.mname l)
+  find_effect_decl l env.effects.decls
 
 let get_effect_decl env l : ML _ =
   match effect_decl_opt env l with
@@ -2151,7 +2158,7 @@ let new_tac_implicit_var
       ctx_uvar_meta=meta;
   } in
   check_uvar_ctx_invariant reason r true gamma binders;
-  let t = mk (Tm_uvar (ctx_uvar, {subst_lists=[]; subst_use_range=NoUseRange})) r in
+  let t = mk (Tm_uvar (ctx_uvar, {subst_lists=[]; subst_shift=0; subst_use_range=NoUseRange})) r in
   let imp = { imp_reason = reason
             ; imp_tm     = t
             ; imp_uvar   = ctx_uvar
