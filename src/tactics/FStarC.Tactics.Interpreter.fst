@@ -96,7 +96,7 @@ let register_tactic_primitive_step (s : PO.primitive_step) : ML unit =
 
 (* All primitive steps available to tactics, memoized since building the
    set is expensive and done on every tactic invocation. *)
-let tactic_prim_step_set : unit -> ML (PSMap.t PO.primitive_step) =
+let tactic_prim_step_set : unit -> ML Cfg.prim_step_set =
   Cfg.mk_cached_prim_steps primitive_steps
 
 (* This function attempts to reconstruct the reduction head of a
