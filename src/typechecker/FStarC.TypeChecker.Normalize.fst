@@ -192,12 +192,11 @@ let check_strict_projector (cfg : Cfg.cfg) (hua : fv & universes & args) : ML bo
    unchanged within a module, which is where it was measured. *)
 let disc_proj_info_cached env (l:Ident.lident)
   : ML (option (qualifier & int & option int)) =
-  let k = Ident.string_of_lid l in
-  match HashTable.try_find env.disc_proj_tab k with
+  match HashTable.try_find env.disc_proj_tab l with
   | Some r -> r
   | None ->
     let r = Env.disc_proj_info env l in
-    HashTable.add env.disc_proj_tab k r;
+    HashTable.add env.disc_proj_tab l r;
     r
 
 (* Is [head] a projector or discriminator whose reduction is currently enabled?

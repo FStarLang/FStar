@@ -219,7 +219,7 @@ let hash_option (f:'a -> ML H.hash_code) (o:option 'a) : ML H.hash_code =
 let hash_of (t:syntax 'a) : H.hash_code = t.hash_code
 let hash_bool (b:bool) : H.hash_code = if b then hc 307 else hc 311
 let hash_ident (i:ident) : H.hash_code = H.of_string (string_of_id i)
-let hash_lid (l:lident) : H.hash_code = H.of_string (string_of_lid l)
+let hash_lid (l:lident) : H.hash_code = hash_of_lid l
 let hash_fv (fv:fv) : H.hash_code = hash_lid fv.fv_name
 let hash_bv (b:bv) : H.hash_code = b.sort.hash_code
 

@@ -139,6 +139,9 @@ val qual_id             : lident -> ident -> ML lident
 (** Print the namespace portion of an lid. This is O(1). *)
 val nsstr               : lident -> string
 
+(** The hash of [string_of_lid l], computed once when [l] is built. *)
+val hash_of_lid         : lident -> FStarC.Hash.hash_code
+
 (* Showable instances *)
 instance val showable_ident  : showable ident
 instance val showable_lident : showable lident
@@ -150,3 +153,5 @@ instance val deq_ident  : deq ident
 instance val deq_lident : deq lident
 instance val ord_ident  : ord ident
 instance val ord_lident : ord lident
+(** Hashes [string_of_lid], cached in the lident. *)
+instance val hashable_lident : FStarC.Class.Hashable.hashable lident
