@@ -53,6 +53,7 @@ module TcComm  = FStarC.TypeChecker.Common
 module TcRel   = FStarC.TypeChecker.Rel
 module TcTerm  = FStarC.TypeChecker.TcTerm
 module CoreCheck = FStarC.TypeChecker.CoreCheck
+module Cfg     = FStarC.TypeChecker.Cfg
 module U       = FStarC.Syntax.Util
 
 let dbg_Tac = Debug.get_toggle "Tac"
@@ -90,7 +91,13 @@ let primitive_steps () : ML (list PO.primitive_step) =
     @ (!__primitive_steps_ref)
 
 let register_tactic_primitive_step (s : PO.primitive_step) : ML unit =
+  Cfg.invalidate_prim_steps ();
   __primitive_steps_ref := s :: !__primitive_steps_ref
+
+(* All primitive steps available to tactics, memoized since building the
+   set is expensive and done on every tactic invocation. *)
+let tactic_prim_step_set : unit -> ML (PSMap.t PO.primitive_step) =
+  Cfg.mk_cached_prim_steps primitive_steps
 
 (* This function attempts to reconstruct the reduction head of a
 stuck tactic term, to provide a better error message for the user. *)
@@ -141,11 +148,11 @@ let unembed_tactic_0 (eb:embedding 'b) (embedded_tac_b:term) (ncb:norm_cb) : tac
 
     // Maybe use NBE if the user asked for it
     let use_nbe = Options.tactics_nbe () in
-    let psteps = primitive_steps () in
+    let psteps = tactic_prim_step_set () in
     let result =
       if use_nbe
-      then NBE.normalize psteps steps ps0.main_context tm
-      else N.normalize_with_primitive_steps psteps steps ps0.main_context tm
+      then NBE.normalize_with_prim_step_set psteps steps ps0.main_context tm
+      else N.normalize_with_prim_step_set psteps steps ps0.main_context tm
     in
     (* if proof_state.tac_verb_dbg then *)
     (*     Format.print1 "Reduced tactic: got %s\n" (show result); *)
