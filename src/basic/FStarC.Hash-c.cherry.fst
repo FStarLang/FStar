@@ -41,6 +41,8 @@ let to_int (h:hash_code) : int =
 
 let cmp_hash (x y:hash_code) : int = to_int (mask63 (U64.sub_mod x y))
 
+let eq_hash (x y:hash_code) : bool = U64.eq x y
+
 let mix_ (a b:hash_code) : hash_code =
   let c = 0x1bd1e9955bd1e995UL in
   let k = mask63 (U64.mul_mod b c) in
