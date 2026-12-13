@@ -59,8 +59,9 @@ let nbuckets (#k #v:Type0) (m:tbl k v) : ML int = SI.to_int (A.length !m.data)
 let rec buckets_for (want:int) (n:int) : Tot int (decreases (if want <= n then 0 else 1)) =
   if want <= n || n >= 0x100000000000 then n else buckets_for want (n + n)
 
-let index (#k:Type0) {| hashable k |} (n:int) (key:k) : ML SI.t =
-  SI.of_int (Hash.to_int (hash key) % n)
+(* [n] is the number of buckets, a power of two. *)
+let index (#k:Type0) {| hashable k |} (n:SI.t) (key:k) : ML SI.t =
+  Hash.bucket (hash key) n
 
 (* [n] is the number of buckets. *)
 let note_used (#k #v:Type0) (m:tbl k v) (n:int) (i:SI.t) : ML unit =
@@ -112,7 +113,7 @@ let resize (#k #v:Type0) {| hashable k |} (m:tbl k v) : ML unit =
   m.nused := 0;
   iter_buckets old 0 n (fun l ->
     FStarC.List.iter (fun (key, value) ->
-      let i = index n' key in
+      let i = index (SI.of_int n') key in
       let b = A.get d i in
       if Nil? b then note_used m n' i;
       A.set d i (FStarC.List.append b [(key, value)])) l);
@@ -147,7 +148,7 @@ let copy (#k:Type0) {| deq k |} {| hashable k |} (#v:Type0) (m:t k v) : ML (t k 
 (* Replaces the current binding of the key, if any. *)
 inline_for_extraction
 let add (#k:Type0) {| deq k |} {| hashable k |} (#v:Type0) (m:t k v) (key:k) (value:v) : ML unit =
-  let i = index (nbuckets m) key in
+  let i = index (A.length !m.data) key in
   let l = A.get !m.data i in
   match replace_in key value l with
   | Some l -> A.set !m.data i l
@@ -159,14 +160,14 @@ let add (#k:Type0) {| deq k |} {| hashable k |} (#v:Type0) (m:t k v) (key:k) (va
 
 inline_for_extraction
 let remove (#k:Type0) {| deq k |} {| hashable k |} (#v:Type0) (m:t k v) (key:k) : ML unit =
-  let i = index (nbuckets m) key in
+  let i = index (A.length !m.data) key in
   match remove_in key (A.get !m.data i) with
   | Some l -> A.set !m.data i l; m.size := !m.size - 1
   | None -> ()
 
 inline_for_extraction
 let try_find (#k:Type0) {| deq k |} {| hashable k |} (#v:Type0) (m:t k v) (key:k) : ML (option v) =
-  find_in key (A.get !m.data (index (nbuckets m) key))
+  find_in key (A.get !m.data (index (A.length !m.data) key))
 
 inline_for_extraction
 let mem (#k:Type0) {| deq k |} {| hashable k |} (#v:Type0) (m:t k v) (key:k) : ML bool =

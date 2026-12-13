@@ -41,6 +41,11 @@ let to_int (h:hash_code) : int =
 
 let cmp_hash (x y:hash_code) : int = to_int (mask63 (U64.sub_mod x y))
 
+(* [h land (n - 1)], in ulib/c/cherry.h: [h] is [to_int h] modulo 2^63,
+   which [n] divides. *)
+[@@custard_extern "cherry_hash_bucket"]
+let bucket (h:hash_code) (n:FStarC.SmallInt.t) : FStarC.SmallInt.t = admit ()
+
 let mix_ (a b:hash_code) : hash_code =
   let c = 0x1bd1e9955bd1e995UL in
   let k = mask63 (U64.mul_mod b c) in
