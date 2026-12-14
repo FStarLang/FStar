@@ -68,6 +68,20 @@ let ( <= ) a b = I64.lte a b
 let ( > ) a b = I64.gt a b
 
 let ( >= ) a b = I64.gte a b
+let ( * ) a b = of_u (U64.mul_mod (to_u a) (to_u b))
+let logand a b = I64.logand a b
+let logor a b = I64.logor a b
+let logxor a b = I64.logxor a b
+let lognot a = I64.lognot a
+(* The interface leaves the range of [s] to the caller. *)
+let shift_left a s =
+  let s = Cast.int64_to_uint32 s in
+  assume (U32.v s < 64);
+  of_u (U64.shift_left (to_u a) s)
+let shift_right a s =
+  let s = Cast.int64_to_uint32 s in
+  assume (U32.v s < 64);
+  I64.shift_arithmetic_right a s
 
 let max a b = if a >= b then a else b
 

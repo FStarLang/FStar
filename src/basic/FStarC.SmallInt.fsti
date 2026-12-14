@@ -41,6 +41,21 @@ val ( <= ) : t -> t -> bool
 val ( > ) : t -> t -> bool
 val ( >= ) : t -> t -> bool
 
+(* Wraps around, like [+] and [-]. *)
+val ( * ) : t -> t -> t
+
+(* Bitwise operations on the two's complement representation. *)
+val logand : t -> t -> t
+val logor : t -> t -> t
+val logxor : t -> t -> t
+val lognot : t -> t
+
+(* Shifts by [s], for [0 <= s < 63]; the result is unspecified otherwise.
+   [shift_left] wraps around; [shift_right] is arithmetic, i.e. it
+   preserves the sign. *)
+val shift_left : t -> s:t -> t
+val shift_right : t -> s:t -> t
+
 val max : t -> t -> t
 val min : t -> t -> t
 
