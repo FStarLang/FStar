@@ -4577,10 +4577,12 @@ HASH_SRC = $(abspath $(FSTAR_ROOT)/src/basic)
 HASH_DIR = $(CHERRY_DIR)/hash
 HASH_ABS = $(abspath $(HASH_DIR))
 $(HASH_DIR)/CherryHash.chran: hash/CherryHash.fst \
+    $(HASH_SRC)/FStarC.SmallInt.fsti $(HASH_SRC)/FStarC.SmallInt-c.cherry.fst \
     $(HASH_SRC)/FStarC.Hash.fsti $(HASH_SRC)/FStarC.Hash-c.cherry.fst $(FSTAR_EXE)
 	$(call msg, "CHERRY", CherryHash)
 	$(Q)rm -rf $(HASH_ABS) && mkdir -p $(HASH_ABS)
 	$(Q)cd hash && for f in $(HASH_SRC)/FStarC.Effect.fsti \
+	    $(HASH_SRC)/FStarC.SmallInt.fsti $(HASH_SRC)/FStarC.SmallInt-c.cherry.fst \
 	    $(HASH_SRC)/FStarC.Hash.fsti $(HASH_SRC)/FStarC.Hash-c.cherry.fst \
 	    CherryHash.fst; do \
 	  $(FSTAR_EXE) --include $(HASH_SRC) --cache_dir $(HASH_ABS) \

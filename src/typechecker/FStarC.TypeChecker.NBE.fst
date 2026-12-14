@@ -1410,9 +1410,9 @@ and readback (cfg:config) (x:t) : ML term =
 let reduce_application cfg t args =
   iapp (new_config cfg) t args
 
-let normalize psteps (steps:list Env.step)
+let normalize_with_prim_step_set psteps (steps:list Env.step)
                 (env : Env.env) (e:term) : ML term =
-  let cfg = Cfg.config' psteps steps env in
+  let cfg = Cfg.config_with_prim_step_set psteps steps env in
   //debug_sigmap env.sigtab;
   let cfg = {cfg with steps={cfg.steps with reify_=true}} in
   if !dbg_NBETop || !dbg_NBE
@@ -1422,6 +1422,10 @@ let normalize psteps (steps:list Env.step)
   if !dbg_NBETop || !dbg_NBE
   then Format.print1 "}\nNBE returned (%s)\n" (show r);
   r
+
+let normalize psteps (steps:list Env.step)
+                (env : Env.env) (e:term) : ML term =
+  normalize_with_prim_step_set (Cfg.prim_steps_with psteps) steps env e
 
 (* ONLY FOR UNIT TESTS! *)
 let normalize_for_unit_test (steps:list Env.step) (env : Env.env) (e:term) : ML term =

@@ -43,7 +43,6 @@ val equal_term_upto_compress (t0 t1:term) : ML bool
 (* uses ext_hash_term *)
 instance val hashable_term : hashable term
 
-instance val hashable_lident     : hashable Ident.lident
 instance val hashable_ident      : hashable Ident.ident
 instance val hashable_binding    : hashable binding
 instance val hashable_bv         : hashable bv

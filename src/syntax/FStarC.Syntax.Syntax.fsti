@@ -803,14 +803,9 @@ val is_teff:  term -> bool
 val is_type:  term -> bool
 
 instance val deq_bv          : deq bv
-instance val deq_ident       : deq ident
-instance val deq_fv          : deq lident
-instance val deq_univ_name   : deq univ_name
 instance val deq_delta_depth : deq delta_depth
 
 instance val ord_bv         : ord bv
-instance val ord_ident      : ord ident
-instance val ord_fv         : ord lident
 
 val freenames_of_binders: binders -> ML freenames
 

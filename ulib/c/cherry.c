@@ -772,7 +772,7 @@ static inline uint64_t str_hash_block(uint64_t h, uint64_t k) {
   return str_hash_rotl(h, 27) * 5 + 0x52dce729u;
 }
 
-uint64_t cherry_str_hash(cherry_string s) {
+int64_t cherry_str_hash(cherry_string s) {
   const unsigned char *p = (const unsigned char *)cherry_str_data(s);
   size_t n = cherry_str_size(s);
   uint64_t h = 0x9e3779b97f4a7c15u ^ (uint64_t)n;
@@ -794,7 +794,7 @@ uint64_t cherry_str_hash(cherry_string s) {
   h ^= h >> 33;
   h *= 0xc4ceb9fe1a85ec53u;
   h ^= h >> 33;
-  return h;
+  return (int64_t)h;
 }
 
 cherry_string cherry_string_of_int(cherry_int x) {

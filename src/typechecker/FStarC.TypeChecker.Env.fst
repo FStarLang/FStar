@@ -247,10 +247,9 @@ let consume_iface_todo (e:env) (consumed:list sigelt) (remaining:list sigelt) : 
      the sigtab), so flush by hand the memo tables that [add_sigelt] flushes:
      they may hold information computed while the name was still hidden. *)
   lids |> List.iter (fun l ->
-    let s = string_of_lid l in
-    HashTable.remove e.fv_delta_depths s;
-    HashTable.remove e.strict_args_tab s;
-    HashTable.remove e.disc_proj_tab s);
+    HashTable.remove e.fv_delta_depths l;
+    HashTable.remove e.strict_args_tab l;
+    HashTable.remove e.disc_proj_tab l);
   if Cons? lids then HashTable.clear e.spec_arg_tab;
   (* The attribute table lists the most recent entries first, and e.g.
      typeclass resolution tries instances in that order. An interface
@@ -292,7 +291,7 @@ let declared_in_iface (e:env) (l:lident) : ML bool =
 let has_iface_val (e:env) (l:lident) : ML bool =
   mem l e.iface_val_lids
 
-type sigtable = HashTable.t string sigelt
+type sigtable = HashTable.t lident sigelt
 
 let should_verify env : ML _ =
     not env.admit
@@ -307,8 +306,8 @@ let visible_at d q = match d, q with
   | _ -> false
 
 let default_table_size = 200
-let new_sigtab () : ML _ = HashTable.create #string default_table_size
-let new_gamma_cache () : ML _ = HashTable.create #string 100
+let new_sigtab () : ML _ = HashTable.create #lident default_table_size
+let new_gamma_cache () : ML _ = HashTable.create #lident 100
 
 let initial_env deps
   tc_term
@@ -331,7 +330,7 @@ let initial_env deps
     modules= [];
     expected_typ=None;
     sigtab=new_sigtab();
-    attrtab=new_sigtab();
+    attrtab=HashTable.create #string default_table_size;
     instantiate_imp=true;
     effects={decls=[]; order=[]; joins=[]; lifts=[]};
     generalize=true;
@@ -545,7 +544,7 @@ let set_current_module env lid =
   let env = {env with curmodule=lid} in
   {env with dsenv=DsEnv.set_current_module env.dsenv lid}
 let has_interface env l = env.modules |> BU.for_some (fun m -> m.is_interface && lid_equals m.name l)
-let find_in_sigtab env lid : ML _ = HashTable.try_find (sigtab env) (string_of_lid lid)
+let find_in_sigtab env lid : ML _ = HashTable.try_find (sigtab env) lid
 
 //Construct a new universe unification variable
 let new_u_univ () : ML _ = U_unif (UF.univ_fresh Range.dummyRange)
@@ -609,10 +608,10 @@ let in_cur_mod env (l:lident) : ML tri =
 
 let lookup_qname env (lid:lident) : ML (qninfo) =
   let cur_mod = in_cur_mod env lid in
-  let cache t = HashTable.add (gamma_cache env) (string_of_lid lid) t; Some t in
+  let cache t = HashTable.add (gamma_cache env) lid t; Some t in
   let found =
     if cur_mod <> No
-    then match HashTable.try_find (gamma_cache env) (string_of_lid lid) with
+    then match HashTable.try_find (gamma_cache env) lid with
       | None ->
         (BU.find_map env.gamma (function
           | Binding_lid(l, (us_names, t)) when lid_equals lid l->
@@ -676,8 +675,8 @@ The force flag overrides the check, it's convenient in the checking for
 haseq in inductives. *)
 let try_add_sigelt force env se l : ML _ =
   let s = string_of_lid l in
-  if not force && Some? (HashTable.try_find (sigtab env) s) then (
-    let old_se = Some?.v (HashTable.try_find (sigtab env) s) in
+  if not force && Some? (HashTable.try_find (sigtab env) l) then (
+    let old_se = Some?.v (HashTable.try_find (sigtab env) l) in
     if Sig_declare_typ? old_se.sigel &&
         (Sig_let? se.sigel || Sig_inductive_typ? se.sigel || Sig_datacon? se.sigel)
     then
@@ -696,7 +695,7 @@ let try_add_sigelt force env se l : ML _ =
       ]
     )
   );
-  HashTable.add (sigtab env) s se
+  HashTable.add (sigtab env) l se
 
 let rec add_sigelt force env se : ML _ = match se.sigel with
     | Sig_bundle {ses} -> add_sigelts force env ses
@@ -709,20 +708,19 @@ let rec add_sigelt force env se : ML _ = match se.sigel with
          and possibly queried (e.g. while encoding the interface to SMT), so
          drop any memoized information about these names. *)
       lids |> List.iter (fun l ->
-        let s = string_of_lid l in
         (* If the name used to be abstract (i.e. it was a `val` of the interface
            we are now implementing), then the memoized delta depth of every other
            name of this module may be stale too, since it may have been computed
            while this name was still abstract. Flush them. *)
-        (match HashTable.try_find env.fv_delta_depths s with
+        (match HashTable.try_find env.fv_delta_depths l with
          | Some (Delta_abstract _) ->
            let ns = nsstr l ^ "." in
            HashTable.keys env.fv_delta_depths |> List.iter (fun k ->
-             if BU.starts_with k ns then HashTable.remove env.fv_delta_depths k)
+             if BU.starts_with (string_of_lid k) ns then HashTable.remove env.fv_delta_depths k)
          | _ -> ());
-        HashTable.remove env.fv_delta_depths s;
-        HashTable.remove env.strict_args_tab s;
-        HashTable.remove env.disc_proj_tab s);
+        HashTable.remove env.fv_delta_depths l;
+        HashTable.remove env.strict_args_tab l;
+        HashTable.remove env.disc_proj_tab l);
       (* A replacement may depend on any name in a binder type (an abstract
          type becoming concrete, say), so flush them all. *)
       HashTable.clear env.spec_arg_tab;
@@ -1147,17 +1145,17 @@ is harmless. This does happen when checking the implementation of an
 interface: the interface's `val`s are checked and encoded to SMT first. *)
 and delta_depth_of_fv (env:env) (fv:S.fv) : ML (delta_depth) =
   let lid = fv.fv_name in
-  (string_of_lid lid) |> HashTable.try_find env.fv_delta_depths |> (function
+  lid |> HashTable.try_find env.fv_delta_depths |> (function
   | Some dd -> dd
   | None ->
-    HashTable.add env.fv_delta_depths (string_of_lid lid) delta_equational;
+    HashTable.add env.fv_delta_depths lid delta_equational;
     // ^ To prevent an infinite loop on recursive functions, we pre-seed the cache with
     // a delta_equational. If we run into the same function while computing its delta_depth,
     // we will return delta_equational. If not, we override the cache with the correct delta_depth.
     let d = delta_depth_of_qninfo env fv (lookup_qname env fv.fv_name) in
     // if Debug.any () then
     //  Format.print2_error "Memoizing delta_depth_of_fv %s ->\t%s\n" (show lid) (show d);
-    HashTable.add env.fv_delta_depths (string_of_lid lid) d;
+    HashTable.add env.fv_delta_depths lid d;
     d)
 
 (* Computes the delta_depth of an fv, but taking into account the visibility
@@ -1239,8 +1237,8 @@ let fv_has_attr env fv attr_lid : ML _ =
 
 (* [compute] runs only on a miss, and is a top-level function rather than
    a closure over [env] and [fv], so that a hit allocates nothing. *)
-let cache_in_fv_tab (tab:HashTable.t string 'a) (compute:env -> fv -> ML (bool & 'a)) (env:env) (fv:fv) : ML ('a) =
-  let s = string_of_lid (S.lid_of_fv fv) in
+let cache_in_fv_tab (tab:HashTable.t lident 'a) (compute:env -> fv -> ML (bool & 'a)) (env:env) (fv:fv) : ML ('a) =
+  let s = S.lid_of_fv fv in
   match HashTable.try_find tab s with
   | None ->
     let should_cache, res = compute env fv in
@@ -1696,7 +1694,7 @@ let push_sigelt' (force:bool) env s : ML _ =
   let defines_instance () : ML bool =
     Sig_let? s.sigel &&
     BU.for_some (fun l ->
-      match HashTable.try_find env.sigtab (string_of_lid l) with
+      match HashTable.try_find env.sigtab l with
       | Some se -> is_instance_sigelt se
       | None -> false) (fst sb)
   in

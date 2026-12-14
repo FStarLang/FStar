@@ -248,17 +248,22 @@ let no_debug_switches = {
     erase_erasable_args = false;
 }
 
-(* Primitive step sets. They are represented as a persistent string map *)
-type prim_step_set = PSMap.t primitive_step
-
+(* Primitive step sets, keyed by the hash of the name: most lookups are of
+   names that have no step, which then cost no string comparison. *)
 let empty_prim_steps () : ML prim_step_set =
-    PSMap.empty ()
+    HashMap.empty
 
 let add_step (s : primitive_step) (ss : prim_step_set) : ML prim_step_set =
-    PSMap.add ss (I.string_of_lid s.name) s
+    HashMap.add s.name s ss
 
+(* The steps of both, those of [s1] taking precedence. *)
 let merge_steps (s1 : prim_step_set) (s2 : prim_step_set) : ML prim_step_set =
-    PSMap.merge s1 s2
+    HashMap.fold (fun k v m -> HashMap.add k v m) s1 s2
+
+(* In decreasing order of name. *)
+let prim_step_values (s : prim_step_set) : ML (list primitive_step) =
+    BU.sort_with (fun p1 p2 -> String.compare (I.string_of_lid p2.Primops.Base.name) (I.string_of_lid p1.Primops.Base.name))
+      (HashMap.fold (fun _ v a -> v::a) s [])
 
 let add_steps (m : prim_step_set) (l : list primitive_step) : ML prim_step_set =
     List.fold_right add_step l m
@@ -284,7 +289,7 @@ let cfg_env cfg = cfg.tcenv
 
 let find_prim_step cfg fv : ML (option primitive_step) =
     let r =
-      match PSMap.try_find cfg.primitive_steps (I.string_of_lid fv.fv_name) with
+      match HashMap.lookup fv.fv_name cfg.primitive_steps with
       | None -> cfg.env_dependent_steps cfg.tcenv fv.fv_name
       | r -> r
     in
@@ -296,7 +301,7 @@ let is_prim_step cfg fv : ML bool =
     Some? (find_prim_step cfg fv)
 
 let is_built_in_primop fv : ML bool =
-    Some? (PSMap.try_find built_in_primitive_steps (I.string_of_lid fv.fv_name))
+    HashMap.mem fv.fv_name built_in_primitive_steps
 
 [@@FStar.Attributes.custard_inline]
 let log cfg (f: unit -> ML unit) : ML unit =
@@ -346,6 +351,14 @@ let primop_time_report () : ML string =
 
 let extendable_primops_dirty : ref bool = mk_ref true
 
+(* Bumped whenever a registered primitive step changes, so that caches
+   built on top of [cached_steps] know to rebuild. *)
+let prim_steps_generation : ref int = mk_ref 0
+
+let invalidate_prim_steps () : ML unit =
+    extendable_primops_dirty := true;
+    prim_steps_generation := !prim_steps_generation + 1
+
 type register_prim_step_t = primitive_step -> ML unit
 type retrieve_prim_step_t = unit -> ML prim_step_set
 let mk_extendable_primop_set ()
@@ -353,7 +366,7 @@ let mk_extendable_primop_set ()
       & retrieve_prim_step_t) =
   let steps = mk_ref (empty_prim_steps ()) in
   let register (p:primitive_step) =
-      extendable_primops_dirty := true;
+      invalidate_prim_steps ();
       steps := add_step p !steps
   in
   let retrieve () = !steps
@@ -373,10 +386,10 @@ let register_extra_step  p : ML unit = fst extra_steps p
 let retrieve_extra_steps () : ML prim_step_set = snd extra_steps ()
 
 let list_plugins () : ML (list primitive_step) =
-    FStarC.Common.psmap_values (retrieve_plugins ())
+    prim_step_values (retrieve_plugins ())
 
 let list_extra_steps () : ML (list primitive_step) =
-    FStarC.Common.psmap_values (retrieve_extra_steps ())
+    prim_step_values (retrieve_extra_steps ())
 
 let cached_steps : unit -> ML prim_step_set =
     let memo : ref prim_step_set = mk_ref (empty_prim_steps ()) in
@@ -390,13 +403,30 @@ let cached_steps : unit -> ML prim_step_set =
         in
         (* The env-dependent steps take precedence over these; leave
            them out so [find_prim_step] falls through to them. *)
-        let steps = List.fold_left (fun m l -> PSMap.remove m (I.string_of_lid l))
+        let steps = List.fold_left (fun m l -> HashMap.remove l m)
                       steps Primops.env_dependent_op_lids in
         memo := steps;
         extendable_primops_dirty := false;
         steps
       else
       !memo
+
+(* The env-dependent steps are looked up lazily, see [find_prim_step]. *)
+let prim_steps_with (psteps : list primitive_step) : ML prim_step_set =
+    add_steps (cached_steps ()) psteps
+
+let mk_cached_prim_steps (f : unit -> ML (list primitive_step))
+  : ML (unit -> ML prim_step_set) =
+    let memo : ref (option (int & bool & prim_step_set)) = mk_ref None in
+    fun () ->
+      let gen = !prim_steps_generation in
+      let no_plugins = Options.no_plugins () in
+      match !memo with
+      | Some (g, np, s) when g = gen && np = no_plugins -> s
+      | _ ->
+        let s = prim_steps_with (f ()) in
+        memo := Some (gen, no_plugins, s);
+        s
 
 let add_nbe s : ML fsteps = // ZP : Turns nbe flag on, to be used as the default norm strategy
     if Options.use_nbe ()
@@ -415,7 +445,7 @@ let dbg_print_normalized = Debug.get_toggle "print_normalized_terms"
 let dbg_NBE = Debug.get_toggle "NBE"
 let dbg_UNSOUND_EraseErasableArgs = Debug.get_toggle "UNSOUND_EraseErasableArgs"
 
-let config' psteps s e : ML cfg =
+let config_with_prim_step_set psteps s e : ML cfg =
     let d = s |> List.collect (function
         | UnfoldUntil k -> [Env.Unfold k]
         | Eager_unfolding -> [Env.Eager_unfolding_only]
@@ -429,8 +459,6 @@ let config' psteps s e : ML cfg =
         | [] -> [Env.NoDelta]
         | _ -> d in
     let steps = to_fsteps s |> add_nbe in
-    (* The env-dependent steps are looked up lazily, see [find_prim_step]. *)
-    let psteps = add_steps (cached_steps ()) psteps in
     let dbg_flag = List.contains NormDebug s in
     {
       tcenv = e;
@@ -461,6 +489,9 @@ let config' psteps s e : ML cfg =
       reifying = false;
       compat_memo_ignore_cfg = Options.Ext.enabled "compat:normalizer_memo_ignore_cfg";
    }
+
+let config' psteps s e : ML cfg =
+    config_with_prim_step_set (prim_steps_with psteps) s e
 
 let config s e : ML cfg = config' [] s e
 

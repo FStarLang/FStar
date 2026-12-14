@@ -61,6 +61,7 @@ val with_budget : int -> (unit -> ML 'a) -> ML 'a
 
 val reflection_env_hook : ref (option Env.env)
 
+val normalize_with_prim_step_set : Cfg.prim_step_set -> steps -> Env.env -> term -> ML term
 val normalize_with_primitive_steps : list Primops.primitive_step -> steps -> Env.env -> term -> ML term
 val normalize:            steps -> Env.env -> term -> ML term
 val normalize_comp:       steps -> Env.env -> comp -> ML comp
