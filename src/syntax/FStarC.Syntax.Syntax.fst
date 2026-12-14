@@ -543,22 +543,12 @@ let ord_instance_from_cmp f = {
 
 instance deq_bv : deq bv =
   deq_instance_from_cmp (fun x y -> Order.order_from_int (order_bv x y))
-instance deq_ident : deq ident =
-  deq_instance_from_cmp (fun x y -> Order.order_from_int (order_ident x y))
-instance deq_fv : deq lident =
-  deq_instance_from_cmp (fun x y -> Order.order_from_int (order_fv x y))
-instance deq_univ_name : deq univ_name =
-  deq_instance_from_cmp (fun x y -> Order.order_from_int (order_univ_name x y))
 instance deq_delta_depth : deq delta_depth = {
   (=?) = (fun x y -> x = y);
 }
 
 instance ord_bv : ord bv =
   ord_instance_from_cmp (fun x y -> Order.order_from_int (order_bv x y))
-instance ord_ident : ord ident =
-  ord_instance_from_cmp (fun x y -> Order.order_from_int (order_ident x y))
-instance ord_fv : ord lident =
-  ord_instance_from_cmp (fun x y -> Order.order_from_int (order_fv x y))
 
 let freenames_of_binders (bs:binders) : ML freenames =
     List.fold_right (fun b out -> add b.binder_bv out) bs (empty ())

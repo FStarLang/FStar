@@ -9,6 +9,8 @@ val to_int : hash_code -> int
 
 val cmp_hash (_ _ : hash_code) : int
 
+val eq_hash (_ _ : hash_code) : bool
+
 (* [bucket h n] is [to_int h % n], for [n] a positive power of two: the low
    bits of [h], computed without going through [int]. *)
 val bucket : hash_code -> n:FStarC.SmallInt.t -> FStarC.SmallInt.t

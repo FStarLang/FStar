@@ -41,6 +41,8 @@ let to_int (h:hash_code) : int =
 
 let cmp_hash (x y:hash_code) : int = to_int (mask63 SI.(x - y))
 
+let eq_hash (x y:hash_code) : bool = x = y
+
 (* [h] is [to_int h] modulo 2^63, which [n] divides. *)
 let bucket (h:hash_code) (n:SI.t) : SI.t = SI.logand h SI.(n - one)
 

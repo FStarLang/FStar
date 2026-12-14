@@ -70,7 +70,9 @@ let lid_of_path path pos : ML lident =
     let ids = List.map (fun s -> mk_ident(s, pos)) path in
     lid_of_ids ids
 let text_of_lid lid = lid.str
-let lid_equals l1 l2 = l1.str = l2.str
+(* The cached hashes tell most distinct lidents apart without looking at
+   the strings. *)
+let lid_equals l1 l2 = FStarC.Hash.eq_hash l1.hash l2.hash && l1.str = l2.str
 let ident_equals id1 id2 = id1.idText = id2.idText
 let range_of_lid (lid:lid) = range_of_id lid.ident
 let set_lid_range l r = {l with ident={l.ident with idRange=r}}
