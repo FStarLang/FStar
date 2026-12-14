@@ -10,4 +10,38 @@ void VecAlloc_hf(void) {
   free(v);
 }
 
+void VecAlloc_hf_uninit(void) {
+  uint32_t *v = (uint32_t *)malloc(100 * sizeof(uint32_t));
+  if (v == NULL) { abort(); }
+  free(v);
+}
+
+uint32_t VecAlloc_hf_uninit_partial(void) {
+  uint32_t *v = (uint32_t *)malloc(4 * sizeof(uint32_t));
+  if (v == NULL) { abort(); }
+  v[2] = 42;
+  uint32_t r = v[2];
+  free(v);
+  return r;
+}
+
+uint32_t VecAlloc_hf_uninit_full(void) {
+  uint32_t *v = (uint32_t *)malloc(2 * sizeof(uint32_t));
+  if (v == NULL) { abort(); }
+  v[0] = 1;
+  v[1] = 2;
+  uint32_t a = v[0];
+  uint32_t b = v[1];
+  free(v);
+  return (a + b);
+}
+
+void VecAlloc_hf_uninit_dyn(size_t n) {
+  { size_t _csz2 = (size_t)(n);
+    if (_csz2 > SIZE_MAX / sizeof(uint32_t)) { abort(); } }
+  uint32_t *v = (uint32_t *)malloc((n) * sizeof(uint32_t));
+  if (v == NULL) { abort(); }
+  free(v);
+}
+
 

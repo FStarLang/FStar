@@ -37,12 +37,25 @@ type lvec (a:Type0) (n:nat) = v:vec a { length v == n }
 
 val is_full_vec (#a:Type0) (v:vec a) : prop
 
+val vec_to_array (#a:Type0) (v:vec a) : arr:A.array a { A.length arr == length v }
+
 val pts_to
   (#a:Type0)
   ([@@@mkey] v:vec a)
   (#[T.exact (`1.0R)] p:perm)
   (s:Seq.seq a)
 : slprop
+
+unfold let pts_to_mask
+  (#a:Type0)
+  (v:vec a)
+  (#[T.exact (`1.0R)] p:perm)
+  (s:Seq.seq (option a))
+  (mask:nat -> prop)
+: slprop = A.pts_to_mask (vec_to_array v) #p s mask
+
+unfold let pts_to_uninit (#a:Type0) (v:vec a) (len:nat) : slprop =
+  A.pts_to_uninit (vec_to_array v) len
 
 [@@pulse_unfold]
 instance has_pts_to_vec (a:Type u#0) : has_pts_to (vec a) (Seq.seq a) = { pts_to; }
@@ -58,12 +71,47 @@ fn pts_to_len (#a:Type0) (v:vec a) (#p:perm) (#s:Seq.seq a)
   preserves pts_to v #p s
   ensures pure (length v == Seq.length s)
 
+ghost
+fn to_mask (#a:Type0) (v:vec a) (#p:perm) (#s:erased (Seq.seq a))
+  requires pts_to v #p s
+  ensures exists* (s': Seq.seq (option a)).
+    pts_to_mask v #p s' (fun _ -> True) **
+    pure (Seq.length s' == Seq.length s /\
+      (forall (i: nat). i < Seq.length s' ==>
+        Seq.index s' i == Some (Seq.index s i)))
+
+[@@pulse_intro]
+ghost
+fn forget_init (#a:Type0) (v:vec a) (#p:perm) (#s:erased (Seq.seq a))
+  requires pts_to v #p s
+  ensures A.pts_to_mask (vec_to_array v) #p (FStar.Seq.Properties.map_seq Some (reveal s)) (fun _ -> True)
+  ensures pure (Seq.length (FStar.Seq.Properties.map_seq Some (reveal s)) == Seq.length s /\
+    (forall (i: nat). i < Seq.length s ==>
+      Seq.index (FStar.Seq.Properties.map_seq Some (reveal s)) i == Some (Seq.index s i)))
+
+ghost
+fn from_mask (#a:Type0) (v:vec a) (#p:perm) (#s:Seq.seq (option a)) (#mask:nat -> prop)
+  requires pts_to_mask v #p s mask
+  requires pure (forall (i: nat). i < Seq.length s ==> mask i /\ Some? (Seq.index s i))
+  ensures exists* (s': Seq.seq a).
+    pts_to v #p s' **
+    pure (Seq.length s' == Seq.length s /\
+      (forall (i: nat). i < Seq.length s' ==>
+        Some (Seq.index s' i) == Seq.index s i))
+
 fn alloc 
   (#a:Type0)
   (x:a)
   (n:SZ.t)
   returns  v:vec a
   ensures pts_to v (Seq.create (SZ.v n) x) **
+          pure (length v == SZ.v n /\ is_full_vec v)
+
+fn alloc_uninit
+  (#a:Type0)
+  (n:SZ.t)
+  returns  v:vec a
+  ensures pts_to_uninit v (SZ.v n) **
           pure (length v == SZ.v n /\ is_full_vec v)
 
 (* Written x.(i) *)
@@ -91,8 +139,10 @@ fn ( .()<- )
 fn free
   (#a:Type0)
   (v:vec a)
-  (#s:Ghost.erased (Seq.seq a))
-  requires pts_to v s
+  (#s:Ghost.erased (Seq.seq (option a)))
+  (#mask:nat -> prop)
+  requires pts_to_mask v s mask
+  requires pure (forall (i:nat). i < Seq.length s ==> mask i)
   requires pure (is_full_vec v)
 ghost
 fn share
@@ -116,8 +166,6 @@ fn gather
   ensures pts_to v #(p0 +. p1) s0
   ensures pure (s0 == s1)
 
-val vec_to_array (#a:Type0) (v:vec a) : arr:A.array a { A.length arr == length v }
-
 ghost
 fn to_array_pts_to (#a:Type0) (v:vec a) (#p:perm) (#s:Seq.seq a)
   requires pts_to v #p s
@@ -131,6 +179,37 @@ fn to_vec_pts_to (#a:Type0) (v:vec a) (#p:perm) (#s:Seq.seq a)
 (* Pulse.Lib.Vec-model.fst is only a model: the operations above are
    compiled by extraction rules, so everything executable that is built on
    them is defined here, in the interface. *)
+inline_for_extraction
+fn mask_read
+  (#a:Type0)
+  (v:vec a)
+  (i:SZ.t)
+  (#p:perm)
+  (#s:Ghost.erased (Seq.seq (option a)) { SZ.v i < Seq.length s })
+  (#mask:nat -> prop)
+  preserves pts_to_mask v #p s mask
+  requires pure (mask (SZ.v i))
+  requires pure (Some? (Seq.index s (SZ.v i)))
+  returns res:a
+  ensures pure (Some res == Seq.index s (SZ.v i))
+{
+  A.mask_read (vec_to_array v) i
+}
+
+inline_for_extraction
+fn mask_write
+  (#a:Type0)
+  (v:vec a)
+  (i:SZ.t)
+  (x:a)
+  (#s:Ghost.erased (Seq.seq (option a)) { SZ.v i < Seq.length s })
+  (#mask:nat -> prop)
+  requires pts_to_mask v s mask
+  requires pure (mask (SZ.v i))
+  ensures pts_to_mask v (Seq.upd s (SZ.v i) (Some x)) mask
+{
+  A.mask_write (vec_to_array v) i x
+}
 inline_for_extraction
 fn read_ref (#a:Type0) (r:R.ref (vec a))
   (i:SZ.t)
