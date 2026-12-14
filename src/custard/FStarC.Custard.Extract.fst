@@ -7580,8 +7580,13 @@ let link_c_names (st:state) : ML (list (string & list (string & string))) =
 
 let link_inits (st:state) : ML (list string) = Unit.link_inits st.links
 
+(* Sorted, so that the .cui does not depend on the hash table's order, which
+   differs between a compiler built with OCaml and one built with Cherry. *)
 let exported_keys (st:state) : ML (list (string & string)) =
   HashTable.fold st.names (fun key nm acc -> (string_of_name nm, key) :: acc) []
+  |> List.sortWith (fun (n1, k1) (n2, k2) ->
+       let c = String.compare n1 n2 in
+       if c <> 0 then c else String.compare k1 k2)
 
 let apply_foreign_bindings (st:state) (targets:list (string & string)) (prog:program) : ML program =
   if Unit.is_empty st.links then prog else

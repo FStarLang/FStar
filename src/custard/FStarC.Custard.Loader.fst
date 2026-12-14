@@ -252,5 +252,9 @@ let rec ensure_loaded (deps:Dep.deps) (env:TcEnv.env) (m:string) : ML TcEnv.env 
             env) env
     end
 
+(* Sorted, so that the .cui does not depend on the hash table's order, which
+   differs between a compiler built with OCaml and one built with Cherry. *)
 let loaded_digests () : ML (list (string & string)) =
-  HashTable.keys loaded_files |> List.map (fun fn -> (fn, BU.digest_of_file fn))
+  HashTable.keys loaded_files
+  |> List.sortWith String.compare
+  |> List.map (fun fn -> (fn, BU.digest_of_file fn))

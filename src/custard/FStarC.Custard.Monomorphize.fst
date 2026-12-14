@@ -902,7 +902,12 @@ let run (seeds:list (string & name & list cty & name)) (reserved:list name) (imp
     match HashTable.try_find st.insts k with
     | Some (n, args) -> (k, n, args, nm) :: acc
     | None -> acc in
-  let named = HashTable.fold st.names inst (HashTable.fold st.ext_names inst []) in
+  (* Sorted, so that the .cui does not depend on the hash tables' order, which
+     differs between a compiler built with OCaml and one built with Cherry. *)
+  let named = HashTable.fold st.names inst (HashTable.fold st.ext_names inst [])
+    |> List.sortWith (fun (k1, _, _, n1) (k2, _, _, n2) ->
+         let c = String.compare k1 k2 in
+         if c <> 0 then c else String.compare (string_of_name n1) (string_of_name n2)) in
   rest @ (List.rev !st.ext_clones |> List.map (fun d -> DExternal d))
        @ (List.rev !st.clones |> List.map (fun d -> DType d)),
   named
