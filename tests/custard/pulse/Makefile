@@ -304,6 +304,7 @@ CNOGREP_ArrInit += "< 0;"
 # value into each of them.  The cell pins that the same fact reaches the
 # one-cell collapse (section 7.4), which is a different code path.
 CGREP_ArrInit += "ArrInit_cell a[4];"
+CGREP_ArrInit += "ArrInit_cell *a = (ArrInit_cell *)malloc(4 * sizeof(ArrInit_cell));"
 CGREP_ArrInit += "uint8_t p;"
 CNOGREP_ArrInit += "(uint8_t){0}"
 CNOGREP_ArrInit += "(ArrInit_cell){0}"
