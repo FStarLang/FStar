@@ -254,7 +254,11 @@ A loop body is not searched, since it may build any number of cells.
 
 On a microbenchmark (repeatedly mapping over a list of 10^6 elements), reuse is about 2.3x faster than allocating.
 
-Not done yet: reuse of boxed records, reusing a cell for a constructor of another type of the same size, and reuse without a match (Lean's reuse of a dead variable that was not matched on).
+A boxed record has a single constructor, so its cell is reused without a match: where an owned record is released just before code that builds a record of its type, the release becomes a `reset` that keeps no field. Fields projected from the record are borrowed from it, so it lives until their last use, and everything the code still needs of it was counted before. Borrow inference makes a record parameter owned when it dies before a record of its type is built (looking through the variables bound to its projections). Test: `relabel` in `CherryReuse`.
+
+This rarely pays off in the type checker: term cells are almost always still shared when a new term is built from them, so on `tests/tactics/Join` fewer than 1% of the freed `syntax` cells are reused, even with `Syntax.mk` inlined.
+
+Not done yet: reusing a cell for a constructor of another type of the same size, and reuse without a match for types with several constructors.
 
 ## Record updates
 

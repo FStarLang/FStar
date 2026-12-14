@@ -50,6 +50,21 @@ let rec add_new (x: string) (l: list string) : list string =
 
 let rec join (l: list string) : string = match l with [] -> "" | x :: t -> x ^ join t
 
+(* A record of more than two words on a cycle is boxed, and has one constructor,
+   so one that dies before a record of its type is built is reused without
+   a match. *)
+type rnode = { label: string; kids: rkids; depth: nat }
+and rkids = | RNil | RCons of rnode
+
+let relabel (r: rnode) : rnode =
+  let l = r.label in
+  { label = "<" ^ l ^ ">"; kids = RNil; depth = 0 }
+
+(* Only one arm builds a record; the other releases the token. *)
+let relabel_if (b: bool) (r: rnode) : rnode =
+  let l = r.label in
+  if b then { label = l ^ "!"; kids = RNil; depth = 0 } else { label = "x"; kids = RCons r; depth = 0 }
+
 let main () : U32.t =
   let l = ["a"; "bb"; "c"; "ddd"] in
   let n1 = map_len l in                        (* l shared: copies *)
@@ -63,11 +78,18 @@ let main () : U32.t =
   let a1 = add_new "e" l in                    (* l shared *)
   let a2 = add_new "q" (add_new "p" ["m"; "n"]) in (* unique *)
   let a3 = add_new "m" a2 in                   (* found: returned as is *)
+  let rn = { label = "r"; kids = RNil; depth = 0 } in
+  let rn1 = relabel rn in                      (* rn shared *)
+  let rn2 = relabel (relabel { label = "s"; kids = RCons rn; depth = 0 }) in (* unique *)
+  let rn3 = relabel_if true { label = "t"; kids = RNil; depth = 0 } in
+  let rn4 = relabel_if false rn1 in
   let ok =
     join l = "abbcddd" && join r = "dddcbba" && join f = "xz" &&
     (match n1 with [1; 2; 1; 3] -> true | _ -> false) &&
     (match n2 with [2; 1] -> true | _ -> false) &&
     size t1 = 4 && cat t1 = "dcba" && size t2 = 4 && cat t = "abcd" &&
     cat t2 = "dcba" && join ts = "--" &&
-    join a1 = "abbcddde" && join a2 = "mnpq" && join a3 = "mnpq" in
+    join a1 = "abbcddde" && join a2 = "mnpq" && join a3 = "mnpq" &&
+    rn.label = "r" && rn1.label = "<r>" && rn2.label = "<<s>>" && RNil? rn2.kids &&
+    rn3.label = "t!" && rn4.label = "x" && (match rn4.kids with RCons k -> k.label = "<r>" | _ -> false) in
   if ok then 0ul else 1ul
