@@ -632,12 +632,20 @@ CNOGREP_CDangle += "if (a) if ("
 C_TESTS += ExtPtr
 CGREP_ExtPtr = "(uint8_t *)(extptr_base"
 
-# Casted reference and array results must be grouped before subscripting.
+# Casted array results must be grouped before subscripting. A reference is
+# dereferenced with [*], not subscripted at [0], and a cast needs no grouping
+# under it.
 C_TESTS += CastSubscript
 CGREP_CastSubscript = "(uint32_t *)(cast_subscript_ref" "(uint32_t *)(cast_subscript_array"
 CGREP_CastSubscript += "(uint32_t *)(cast_subscript_macro_ref"
-CGREP_CastSubscript += "))[0] = 11;" "))[1] = 29;"
+CGREP_CastSubscript += "*(uint32_t *)(cast_subscript_ref(((size_t)0ULL))) = 11;" "))[1] = 29;"
+CNOGREP_CastSubscript = "[0]"
 $(OUTPUT_DIR)/CastSubscript.dcexe $(OUTPUT_DIR)/CastSubscript.dcxx: CastSubscript_stubs.h
+
+# A reference access prints as [*x], an array access at index 0 as [arr[0]].
+C_TESTS += RefDeref
+CGREP_RefDeref = "*x = (*x + 1);" "uint32_t a0 = arr[0];" "arr[0] = (a0 + 1);"
+CNOGREP_RefDeref = "x[0]"
 
 # Native function pointers, including commented callees. Cherry does not yet
 # support comments around closure-valued operands.
