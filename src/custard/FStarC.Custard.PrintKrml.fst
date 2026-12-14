@@ -1169,7 +1169,7 @@ let krml_decl (env:kenv) (d:decl) : ML (option K.decl) =
     let env = with_typars env l.dl_typars in
     let ty = List.fold_right (fun (b:binder) acc -> K.TArrow (krml_typ env b.b_ty, acc))
                              l.dl_binders (krml_typ env l.dl_ret) in
-    Some (K.DExternal (None, krml_flags l.dl_flags, lident_of_name l.dl_name, ty,
+    Some (K.DExternal (None, krml_flags l.dl_flags, value_lident_of_name l.dl_name, ty,
                        l.dl_binders |> List.map (fun (b:binder) -> b.b_name)))
 
   | DLet l ->
@@ -1180,10 +1180,10 @@ let krml_decl (env:kenv) (d:decl) : ML (option K.decl) =
                  (fun env (b:binder) -> extend env b.b_name) env in
     let body = krml_expr env' l.dl_body in
     (match l.dl_binders with
-     | [] -> Some (K.DGlobal (flags, lident_of_name l.dl_name, n_t,
+     | [] -> Some (K.DGlobal (flags, value_lident_of_name l.dl_name, n_t,
                               krml_typ env l.dl_ret, body))
      | bs -> Some (K.DFunction (None, flags, n_t, krml_typ env l.dl_ret,
-                                lident_of_name l.dl_name,
+                                value_lident_of_name l.dl_name,
                                 bs |> List.map (binder_of env), body)))
 
   (* Section 20: karamel supplies a modelled *type* itself and recognizes it at
@@ -1232,7 +1232,7 @@ let krml_decl (env:kenv) (d:decl) : ML (option K.decl) =
        karamel does not prefix a lident whose namespace is empty. *)
     let lid = match x.dx_target with
               | Some t -> ([], t)
-              | None -> lident_of_name x.dx_name in
+              | None -> value_lident_of_name x.dx_name in
     (* Section 20.  An ordinary external's type variables print as [TAny],
        because the hand-written realization really is polymorphic and C's
        answer to that is a void pointer.  A model's do not: karamel is going
@@ -1302,15 +1302,27 @@ let extern_type_table (p:program) : ML (HashTable.t string string) =
     | _ -> ());
   t
 
+(* A global [rename_let] (a [CName] flag, which {!FStarC.Custard.Extract}
+   sets for KrmlC as for direct C) names the declaration and every use of
+   it exactly so: an lident with an empty namespace, which karamel prints
+   unprefixed. *)
+let cname_of_flags (fs:list flag) : ML (option string) =
+  List.tryPick (fun f -> match f with CName s -> Some s | _ -> None) fs
+
 let extern_value_table (p:program) : ML (HashTable.t string string) =
   let t = HashTable.create 20 in
   p |> List.iter (fun d ->
     match d with
     | DExternal x ->
-      (match x.dx_target with
-       | Some target when target <> "" ->
+      (match x.dx_target, cname_of_flags x.dx_flags with
+       | Some target, _ when target <> "" ->
          HashTable.add t (string_of_name x.dx_name) target
+       | _, Some c -> HashTable.add t (string_of_name x.dx_name) c
        | _ -> ())
+    | DLet l ->
+      (match cname_of_flags l.dl_flags with
+       | Some c -> HashTable.add t (string_of_name l.dl_name) c
+       | None -> ())
     | _ -> ());
   t
 

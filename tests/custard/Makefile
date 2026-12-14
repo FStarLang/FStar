@@ -1599,6 +1599,11 @@ $(OUTPUT_DIR)/%.cexe: $(OUTPUT_DIR)/%.krml
 	@# [@@custard_c_header] now reaches karamel's output as an #include.
 	$(Q)$(KRML_EXE) -silent -skip-linking -no-prefix $* -ccopts "-I$(CURDIR)" \
 	  $(KRMLFLAGS_$*) -tmpdir $(OUTPUT_DIR)/$*_c $<
+	@# KGREP_<name>: what karamel's C must contain, as CGREP for the direct
+	@# backend.
+	$(Q)for p in $(KGREP_$*); do \
+	  grep -qsF -- "$$p" $(OUTPUT_DIR)/$*_c/Custard.c $(OUTPUT_DIR)/$*_c/Custard.h \
+	    || { echo "ERROR: $* karamel output is missing $$p"; exit 1; }; done
 	$(call msg, "CC", $(basename $(notdir $@)))
 	$(Q)$(CC) $$(tr '\n' ' ' < $(OUTPUT_DIR)/$*_c/compile_flags.txt) \
 	  -I$(CURDIR) $(OUTPUT_DIR)/$*_c/Custard.c -o $@
@@ -3105,6 +3110,11 @@ KRML_TESTS += KrmlExt
 KRML_TESTS += KrmlMacro
 KRMLFLAGS_KrmlMacro := -add-include 'Custard.c:"KrmlMacro_stubs.h"'
 
+# Section 31.4: a global [rename_let] through karamel.  The declaration and
+# every use of it are named exactly, unprefixed, as in the direct backend.
+KRML_TESTS += GlobalRenameKrml
+KGREP_GlobalRenameKrml += "renamed_step(" "renamed_limit"
+
 # A [@@CIfDef] flag through karamel: the attribute reaches karamel's own
 # [IfDef], so the test compiles to [#if] rather than to a read of a symbol
 # nothing defines.  Linking and running is the assertion.
@@ -4434,7 +4444,7 @@ ALL_TEST_NAMES := $(CUSTARD_TESTS) $(REJECT_TESTS) $(ROOT_TESTS) \
 # other.  Recursively expanded, so that [.VARIABLES] is complete by the time a
 # recipe asks.
 SETTING_PREFIXES := FLAGS GREP NOGREP EGREP NOEGREP CGREP CNOGREP CODE \
-                    RSGREP RSNOGREP KRMLRS RSSGREP KRMLSPLIT RSSDRIVER
+                    RSGREP RSNOGREP KRMLRS RSSGREP KRMLSPLIT RSSDRIVER KGREP
 ORPHAN_SETTINGS = $(strip $(foreach p,$(SETTING_PREFIXES),\
   $(foreach v,$(filter $(p)_%,$(.VARIABLES)),\
     $(if $(filter $(patsubst $(p)_%,%,$(v)),$(ALL_TEST_NAMES) TESTS),,$(v)))))
