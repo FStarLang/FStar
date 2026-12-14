@@ -1067,6 +1067,21 @@ them.  `tests/custard/SpecArgNorm.fst` and
 `tests/custard/pulse/PulseSpecArgNorm.fst` pass such arguments under a budget
 that normalizing them would exhaust.
 
+One exception: a value of an *eliminable* non-informative type -- an
+`erasable` inductive or `erased t`, which can be matched on or revealed,
+unlike `slprop`, `prop` or `squash p` -- is kept when the head returns an
+arity or an eliminable type itself.  A type-level function may compute the
+type a backend compiles from such a value (`conc (s:shape) : Type` matching on
+an erasable `shape`), as may an indexed type (`tensor s`), and the erasable
+data it is given must be built in full (`ICons w tl`).  A head with an
+informative result cannot depend on such a value, and one returning an
+`slprop` is itself erased wherever its value is relevant, so both still get
+`()`; a `prop` or `slprop` is replaced even in the arguments of a type-level
+function.  `tests/custard/SpecArgTypeFun.fst` compiles such a type to C, and
+`tests/custard/SpecArgNormKept.fst` passes a huge `prop` to a type-level
+function and a huge `slprop`-like value through a kept position under a small
+budget.
+
 ### 3.7 Canonicalizing `Mono` arguments for interning
 
 Two call sites should share a specialization when their `Mono` arguments are

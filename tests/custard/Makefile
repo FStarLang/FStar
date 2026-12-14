@@ -106,6 +106,11 @@ NOGREP_NormForExtraction += "normForExtraction_prog"
 # [prop] passed to it does not exhaust a small budget.
 CUSTARD_TESTS += SpecArgNorm
 FLAGS_SpecArgNorm = --custard_norm_budget 20000
+# Nor is one passed to a type-level function, or to a function building an
+# abstract erasable value, whose arguments are kept.  [pad n p] depends on a
+# runtime [n], so it is [any] here.
+CUSTARD_TESTS += SpecArgNormKept
+FLAGS_SpecArgNormKept = --custard_norm_budget 20000 --warn_error -367
 NOGREP_NormForExtraction += "type normForExtraction_ast"
 CUSTARD_TESTS += Mymon
 CUSTARD_TESTS += Reify
@@ -491,6 +496,11 @@ EGREP_FSPun = "which .NET cannot express"
 # backend has no polymorphism to fall back on, so it always runs with type
 # monomorphization (section 5.0.1).
 C_TESTS += KrmlBasic CExtern IndexedSquash CDeadLet CFunPtr
+# Issue #4828: the erasable-inductive arguments of a type-level function, and
+# of the functions building them, are kept, so the type it computes is not
+# [any].
+C_TESTS += SpecArgTypeFun
+CGREP_SpecArgTypeFun = "FStar_Pervasives_Native_tuple2__uint32_tuple2_uint32_unit c"
 C_TESTS += CExternGrouping
 FLAGS_CExternGrouping = --custard_entry_module CExternGrouping
 CGREP_CExternGrouping = "(CG_NUMBER) * 3" "(CG_FALSE) && (CG_FLAG)" \
