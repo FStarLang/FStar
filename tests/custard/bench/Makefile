@@ -16,7 +16,14 @@
 # reports.
 FSTAR_ROOT ?= ../../..
 
-BENCHES ?= BenchRBMap BenchBinaryTrees BenchCFold BenchNQueens BenchStrings BenchClosures
+BENCHES ?= BenchRBMap BenchBinaryTrees BenchCFold BenchNQueens BenchStrings BenchClosures \
+  BenchPoints BenchQSort BenchParse
+
+# Benchmarks a backend does not run: OCaml and F# realize
+# FStar.ImmutableArray.upd by copying the whole array, which makes QSort
+# quadratic in each array's size there.
+SKIP_ocaml ?= BenchQSort
+SKIP_fsharp ?= BenchQSort
 
 DOTNET ?= dotnet
 DOTNET10 := $(shell $(DOTNET) --list-sdks 2>/dev/null | grep -c "^1[0-9]\.")
@@ -123,7 +130,7 @@ exe_fsharp = $(OUTPUT_DIR)/fs/$(1).built
 exe_lean   = $(OUTPUT_DIR)/lean/$(1).exe
 exe_koka   = $(OUTPUT_DIR)/koka/$(1).exe
 
-EXES = $(foreach b,$(BACKENDS),$(foreach m,$(BENCHES),$(call exe_$(b),$(m))))
+EXES = $(foreach b,$(BACKENDS),$(foreach m,$(filter-out $(SKIP_$(b)),$(BENCHES)),$(call exe_$(b),$(m))))
 
 .PHONY: build bench
 build: $(EXES)
@@ -132,7 +139,8 @@ all: build
 bench: build
 	$(Q)python3 bench.py --runs $(RUNS) --outdir $(OUTPUT_DIR) \
 	  --backends $(subst $(space),$(comma),$(strip $(RUN_BACKENDS))) \
-	  $(foreach p,$(PRELOADS),--preload $(p)) $(BENCHES)
+	  $(foreach p,$(PRELOADS),--preload $(p)) \
+	  $(foreach b,$(BACKENDS),$(foreach m,$(SKIP_$(b)),--skip $(b):$(m))) $(BENCHES)
 
 clean:
 	rm -rf $(OUTPUT_DIR) $(CACHE_DIR) .depend

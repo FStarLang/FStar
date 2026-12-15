@@ -62,17 +62,23 @@ def main():
                     help="a malloc library for the cherry+NAME backend")
     ap.add_argument("--baseline", default="ocaml",
                     help="the backend the other times are given as ratios to")
+    ap.add_argument("--skip", action="append", default=[], metavar="BACKEND:BENCH",
+                    help="a benchmark the backend (and its cherry+NAME variants) does not run")
     ap.add_argument("benches", nargs="+")
     a = ap.parse_args()
     a.backends = [be for be in a.backends.split(",") if be]
     for pl in a.preload:
         n, path = pl.split("=", 1)
         PRELOADS[n] = path
+    skip = {tuple(s.split(":", 1)) for s in a.skip}
     failed = False
     rows = []
     for b in a.benches:
         row = {}
         for be in a.backends:
+            if (be.split("+", 1)[0], b) in skip:
+                row[be] = "skip"
+                continue
             cmd = command(a.outdir, be, b)
             ts, rss = [], 0.0
             for _ in range(a.runs):
@@ -97,13 +103,16 @@ def main():
     for b, row in rows:
         cells = [b.removeprefix("Bench")]
         for be in a.backends:
-            if not row[be]:
+            if row[be] == "skip":
+                cells.append("-")
+            elif not row[be]:
                 cells.append("fail")
-            elif be == base or not row[base]:
+            elif be == base or row[base] in (None, "skip"):
                 cells.append(f"{row[be][0]:.3f}")
             else:
                 cells.append(f"{row[be][0]:.3f} ({row[be][0] / row[base][0]:.2f}x)")
-        cells += [f"{row[be][1]:.0f}" if row[be] else "-" for be in a.backends]
+        cells += [f"{row[be][1]:.0f}" if row[be] not in (None, "skip") else "-"
+                  for be in a.backends]
         print("| " + " | ".join(cells) + " |")
     sys.exit(1 if failed else 0)
 
