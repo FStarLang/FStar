@@ -829,6 +829,11 @@ Guidelines for the changelog:
     payload of a NaN result depend on how ocamlopt orders the operands, so
     code that compared NaN bits could see two values F* proves equal as
     different (#5035).
+  * `FStar.Pprint.split` now calls its predicate only on ASCII characters and
+    cuts only there, so every piece is valid UTF-8. Before, the predicate was
+    also called on each byte of a multi-byte character, as if it were a code
+    point below 256; a predicate that holds on such a code point no longer
+    splits anything (#5036).
 
 # Version 0.9.7.0
 
