@@ -332,6 +332,7 @@ let rec pat_vars (p:pat) : ML (list string) =
   match p with
   | PWild | PConst _ -> []
   | PVar x -> [x]
+  | PAs (q, x) -> x :: pat_vars q
   | PCtor (_, ps) | PTuple ps -> List.collect pat_vars ps
   | PRecord (_, fs) -> List.collect (fun (_, q) -> pat_vars q) fs
   | POr (q :: _) -> pat_vars q
@@ -357,6 +358,7 @@ let rec pat_binds (p:pat) (t:cty) : ML (list (string & cty)) =
   match p with
   | PWild | PConst _ -> []
   | PVar x -> [(x, t)]
+  | PAs (q, x) -> (x, t) :: pat_binds q t
   | PCtor (cn, ps) ->
     (match HashTable.try_find !ctor_tbl (string_of_name cn) with
      | Some fs ->
@@ -379,6 +381,7 @@ let rec pat_binds (p:pat) (t:cty) : ML (list (string & cty)) =
 let rec pat_binds_opt (p:pat) (t:cty) : ML (list (string & cty)) =
   match p, t with
   | PVar x, _ -> [(x, t)]
+  | PAs (q, x), _ -> (x, t) :: pat_binds_opt q t
   | PCtor (cn, ps), _ ->
     (match HashTable.try_find !ctor_tbl (string_of_name cn) with
      | Some fs when List.length fs = List.length ps ->
@@ -1584,6 +1587,65 @@ let rec reuse_at_death (x:string) (wt:cty) (old:name) (ps:list pat) (e:expr) : M
                   eff = E_Impure }
   | _ -> None
 
+let is_boxed_ty (t:cty) : ML bool =
+  HashTable.mem !boxed_tbl (match t with TApp (n, []) -> string_of_name n | _ -> "")
+
+(* The field types of the constructor [c], when a pattern gives all [n]. *)
+let ctor_field_tys (c:name) (n:int) : ML (option (list cty)) =
+  match HashTable.try_find !ctor_tbl (string_of_name c) with
+  | Some fs when List.length fs = n -> Some (List.map snd fs)
+  | _ -> None
+
+(* Can the cell of type [t] that [p] matches be reset: [p] is a constructor
+   with fields of a boxed type, and each field is bound by a variable,
+   matched by a pattern on a cell that can be reset in turn, or matched by a
+   pattern that binds none, so that the reset can tell which fields are
+   kept. *)
+let rec resettable (p:pat) (t:cty) : ML bool =
+  match p with
+  | PCtor (c, ps) when Cons? ps && is_boxed_ty t ->
+    (match ctor_field_tys c (List.length ps) with
+     | Some ts -> List.zip ps ts |> List.for_all (fun (q, ft) ->
+                    PVar? q || resettable q ft || Nil? (pat_vars q))
+     | None -> false)
+  | _ -> false
+
+(* [body], with reference counting already made explicit, in a branch that
+   matches the owned cell [x] of type [t] with [PCtor (c, ps)] ([resettable]),
+   where [x] dies; [fields] are the counted variables the pattern binds that
+   [body] uses.  Every cell the pattern matches is reset when [body] builds a
+   cell of its type, and released otherwise: [x], and each cell a nested
+   pattern matches, which a [PAs] names and the cell around it keeps as a
+   field.  A nested cell's reset follows the reset of the cell that holds it.
+   Also says whether any cell is reset. *)
+let rec reset_cells (fields:owned) (x:string) (t:cty) (c:name) (ps:list pat) (body:expr)
+  : ML (pat & expr & bool) =
+  let ts = (match ctor_field_tys c (List.length ps) with
+            | Some ts -> ts
+            | None -> failwith "Cherry: reset of an unknown constructor") in
+  let rec subs (qs:list (pat & cty)) (body:expr)
+    : ML (list pat & list bool & owned & expr & bool) =
+    match qs with
+    | [] -> [], [], [], body, false
+    | (q, ft) :: rest ->
+      let qs', kept, own, body, any = subs rest body in
+      (match q with
+       | PVar v ->
+         let k = List.mem v (names fields) in
+         q :: qs', k :: kept, (if k then (v, ft) :: own else own), body, any
+       | PCtor (c', qs1) when resettable q ft ->
+         let z = fresh () in
+         let q', body, any' = reset_cells fields z ft c' qs1 body in
+         PAs (q', z) :: qs', true :: kept, (z, ft) :: own, body, any || any'
+       | _ -> q :: qs', false :: kept, own, body, any) in
+  let ps', kept, own, body, any = subs (List.zip ps ts) body in
+  let w = fresh () in
+  match reuse_in w t c body with
+  | Some body' ->
+    let reset = mk (EOp ({ po_op = Reset (c, kept); po_ty = None }, [var x t])) t E_Impure in
+    PCtor (c, ps'), let_ w t reset body', true
+  | None -> PCtor (c, ps'), incs own (decs [(x, t)] body), any
+
 (* Can [x], read out of an ML reference that outlives [e], be peeked at
    rather than counted for [e]?  [xs] are [x] and what [e] borrows from it
    so far: the fields a match on one of them binds, a field projected out
@@ -2163,26 +2225,14 @@ and rc_branch (o:owned) (sc:option (string & bool)) (st:cty) (br:branch) : ML br
           | None -> body)
        | _ -> body) in
     let plain () : ML branch = (p, g, decs dead_other (incs fields (decs dead_x body))) in
-    (* The scrutinee dies here: a cell this branch builds can reuse its memory
-       (cherry.md, "Heap cell reuse").  Each field is bound by a variable or
-       by a pattern binding none, so that the reset can tell the kept ones
-       apart. *)
+    (* The scrutinee dies here: a cell this branch builds can reuse its memory,
+       or that of a cell a nested pattern matches (cherry.md, "Heap cell
+       reuse"). *)
     (match p with
-     | PCtor (c, ps) when Cons? dead_x && Cons? ps &&
-                          ps |> List.for_all (fun q -> PVar? q || Nil? (pat_vars q)) &&
-                          HashTable.mem !boxed_tbl (match st with
-                                                    | TApp (n, []) -> string_of_name n
-                                                    | _ -> "") ->
-       let w = fresh () in
-       (match reuse_in w st c body with
-        | Some body' ->
-          let kept = ps |> List.map (fun q ->
-                       match q with
-                       | PVar v -> List.mem v (names fields)
-                       | _ -> false) in
-          let reset = mk (EOp ({ po_op = Reset (c, kept); po_ty = None }, [var x st])) st E_Impure in
-          (p, g, decs dead_other (let_ w st reset body'))
-        | None -> plain ())
+     | PCtor (c, ps) when Cons? dead_x && resettable p st ->
+       (match reset_cells fields x st c ps body with
+        | p', body', true -> (p', g, decs dead_other body')
+        | _ -> plain ())
      | _ -> plain ()))
 
 let run_let (l:dlet) : ML dlet =
