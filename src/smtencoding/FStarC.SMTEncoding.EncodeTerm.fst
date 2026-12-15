@@ -546,10 +546,11 @@ and encode_arith_term env head args_e : ML _ =
          (Const.real_op_Minus, sub Term.boxReal Term.unboxReal);
          (Const.real_op_Star,    mul Term.boxReal Term.unboxReal "_rmul");
          (Const.real_op_Slash,    mk_nl Term.boxReal Term.unboxReal "_rdiv" Util.mkRealDiv);
-         (Const.real_op_LT,          mk_l Term.boxBool Util.mkLT  (binary Term.unboxReal));
-         (Const.real_op_LTE,         mk_l Term.boxBool Util.mkLTE (binary Term.unboxReal));
-         (Const.real_op_GT,          mk_l Term.boxBool Util.mkGT  (binary Term.unboxReal));
-         (Const.real_op_GTE,         mk_l Term.boxBool Util.mkGTE (binary Term.unboxReal))]
+         (* Real comparisons are props, and every prop is a BoxProp ([mk_prop]) *)
+         (Const.real_op_LT,          mk_l Term.boxProp Util.mkLT  (binary Term.unboxReal));
+         (Const.real_op_LTE,         mk_l Term.boxProp Util.mkLTE (binary Term.unboxReal));
+         (Const.real_op_GT,          mk_l Term.boxProp Util.mkGT  (binary Term.unboxReal));
+         (Const.real_op_GTE,         mk_l Term.boxProp Util.mkGTE (binary Term.unboxReal))]
     in
     let _, op =
         List.tryFind (fun (l, _) -> S.fv_eq_lid head_fv l) ops |>
