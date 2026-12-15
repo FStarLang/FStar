@@ -46,9 +46,10 @@ ifneq ($(RESOURCEMONITOR),)
 	ifneq ($(MONID),)
 		MONPREFIX=$(MONID).
 	endif
-	# NB: this sets the Make variable RAMON to the string "FSTAR_MEM_REPORT=... ramon ...".
-	# In the recipe, the shell interprets FSTAR_MEM_REPORT=... as an env var for ramon.
-	RAMON=FSTAR_MEM_REPORT=$@.$(MONPREFIX)fstarmem ramon -o $@.$(MONPREFIX)ramon --
+	# NB: this uses `env` rather than a bare FSTAR_MEM_REPORT=... prefix so that
+	# $(FSTAR) remains a valid argv when passed to other programs (e.g.
+	# `timeout 60 $(FSTAR)` or Python drivers that exec it via subprocess).
+	RAMON=env FSTAR_MEM_REPORT=$@.$(MONPREFIX)fstarmem ramon -o $@.$(MONPREFIX)ramon --
 endif
 
 # Ensure that any failing rule will not create its target file.

@@ -27,16 +27,19 @@ if ! [ -v FSTAR_PACKAGE_Z3 ] || ! [ "$FSTAR_PACKAGE_Z3" = false ]; then
 fi
 
 if windows; then
-    # This dll is needed. It must be installed if we're packaging, as we
-    # must have run F* already, but it should probably be obtained from
-    # somewhere else... We also allow an external override.
-    if [ -z "$LIBGMP" ]; then
-      LIBGMP=$(which libgmp-10.dll)
+    # Ship the DLLs that the binaries load and Windows does not provide:
+    # krml, an OCaml program, needs libgmp (and libzstd, with MSYS2's
+    # OCaml); a Cherry fstar.exe is linked statically and needs none.
+    # LIBGMP can name one more to ship.
+    for f in "$PREFIX"/bin/*; do
+      ldd "$f" 2>/dev/null || true
+    done | awk '$2 == "=>" && $3 ~ /^\// && tolower($3) !~ /^\/c\/windows\// { print $3 }' \
+         | sort -u | while read -r dll; do
+      cp "$dll" "$PREFIX/bin"
+    done
+    if [ -n "${LIBGMP:-}" ]; then
+      cp "$LIBGMP" "$PREFIX/bin"
     fi
-    if ! [ -f "$LIBGMP" ]; then
-      echo "error: libgmp-10.dll not found! Carrying on..." >&2
-    fi
-    cp "$LIBGMP" "$PREFIX/bin"
 fi
 
 # License and extra files. Not there on normal installs, but present in
