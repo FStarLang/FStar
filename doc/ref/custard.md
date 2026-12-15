@@ -10561,6 +10561,10 @@ interface and names stored in `.cui` files are honored too.
 boundary and separate compilation.  Through `KrmlC`, the `.krml` names the declaration and
 every use of it with an empty module path, which karamel prints unprefixed;
 `GlobalRenameKrml.fst` checks karamel's output for the exact names.
+`KrmlC` refuses, with error 374, the same requests the direct backend does: a
+name that is not an available C/C++ identifier (`GlobalRenameKrmlInvalid.fst`)
+and one name requested by two declarations (`GlobalRenameKrmlCollision.fst`).
+Karamel would otherwise print either as asked.
 
 ## 32 After the attribute
 

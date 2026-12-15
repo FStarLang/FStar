@@ -30,6 +30,7 @@ module E    = FStarC.Errors
 module Options = FStarC.Options
 module B    = FStarC.Custard.Builtins
 module Simplify = FStarC.Custard.Simplify
+module PC   = FStarC.Custard.PrintC
 
 open FStarC.Errors.Msg
 
@@ -1309,7 +1310,39 @@ let extern_type_table (p:program) : ML (HashTable.t string string) =
 let cname_of_flags (fs:list flag) : ML (option string) =
   List.tryPick (fun f -> match f with CName s -> Some s | _ -> None) fs
 
+(* Section 31.4.  The direct backend refuses a rename it cannot honor
+   ({!FStarC.Custard.PrintC.build_renames}); karamel would print either case
+   as asked, leaving the C compiler to reject it or, for two definitions of
+   one name, possibly the linker to pick one.  So KrmlC refuses them too,
+   with the same error and wording: a name that is not an available C/C++
+   identifier, and a name two declarations request. *)
+let check_krml_renames (p:program) : ML unit =
+  let seen : HashTable.t string string = HashTable.create 20 in
+  p |> List.iter (fun d ->
+    let req = match d with
+              | DExternal x -> cname_of_flags x.dx_flags
+              | DLet l -> cname_of_flags l.dl_flags
+              | _ -> None in
+    match req with
+    | None -> ()
+    | Some s ->
+      let src = string_of_name (name_of_decl d) in
+      if not (PC.is_c_identifier s) || PC.reserved_c_name s then
+        E.raise_error0 E.Error_CustardExportCollision [
+          text ("Custard: rename_let on " ^ src ^ " requests `" ^ s ^
+                "', which is not an available C/C++ identifier.");
+          text "Choose a non-reserved name using ASCII letters, digits and \
+                underscores, not starting with a digit." ];
+      (match HashTable.try_find seen s with
+       | Some other when other <> src ->
+         E.raise_error0 E.Error_CustardExportCollision [
+           text ("Custard: " ^ other ^ " and " ^ src ^ " are both named `" ^
+                 s ^ "' in the generated C.");
+           text "Two declarations cannot share one C name." ]
+       | _ -> HashTable.add seen s src))
+
 let extern_value_table (p:program) : ML (HashTable.t string string) =
+  check_krml_renames p;
   let t = HashTable.create 20 in
   p |> List.iter (fun d ->
     match d with

@@ -3115,6 +3115,16 @@ KRMLFLAGS_KrmlMacro := -add-include 'Custard.c:"KrmlMacro_stubs.h"'
 KRML_TESTS += GlobalRenameKrml
 KGREP_GlobalRenameKrml += "renamed_step(" "renamed_limit"
 
+# The same refusals as the direct backend's: an unavailable name, and one
+# name requested twice.
+REJECT_TESTS += GlobalRenameKrmlInvalid GlobalRenameKrmlCollision
+CODE_GlobalRenameKrmlInvalid = 374
+FLAGS_GlobalRenameKrmlInvalid = --codegen KrmlC
+EGREP_GlobalRenameKrmlInvalid = "available C/C++ identifier"
+CODE_GlobalRenameKrmlCollision = 374
+FLAGS_GlobalRenameKrmlCollision = --codegen KrmlC
+EGREP_GlobalRenameKrmlCollision = "same_name" "Two declarations cannot share one C name"
+
 # A [@@CIfDef] flag through karamel: the attribute reaches karamel's own
 # [IfDef], so the test compiles to [#if] rather than to a read of a symbol
 # nothing defines.  Linking and running is the assertion.
