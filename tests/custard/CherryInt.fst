@@ -51,7 +51,11 @@ let main () : U32.t =
     string_of_int 0 = "0" && string_of_int (-42) = "-42" in
   let ok_list =
     sum (range 0 100) = 4950 &&
-    sum (range (pow2 62) 4) = 4 * pow2 62 + 6 in
+    sum (range (pow2 62) 4) = 4 * pow2 62 + 6 &&
+    (* Big temporaries that [+] and [-] consume, and the small sum of two
+       big ones. *)
+    (fact 21 + fact 22) - (fact 22 - fact 21) = 2 * fact 21 &&
+    (pow2 62 + 1) - pow2 62 = 1 in
   if not ok_fact then 1ul else if not ok_div then 2ul else
   if not ok_cmp then 3ul else if not ok_str then 4ul else
   let ok_mixed =

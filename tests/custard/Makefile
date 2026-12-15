@@ -3925,6 +3925,19 @@ $(CHERRY_DIR)/MutualTail.chgrep: $(CHERRY_DIR)/MutualTail.chc
 	$(Q)touch $@
 all: $(CHERRY_DIR)/MutualTail.chgrep
 
+# Cherry: a self call in the right operand of [&&] is a tail call for borrow
+# inference, so it becomes a loop; the sums borrow the operands that stay
+# alive (cherry.md, "Borrow inference" and "Integers, strings, exceptions").
+CUSTARD_TESTS += CherryAndTail
+CHERRY_RUN_CherryAndTail = ulimit -s 1024 &&
+$(CHERRY_DIR)/CherryAndTail.chgrep: $(CHERRY_DIR)/CherryAndTail.chc
+	$(Q)awk "/CherryAndTail_safe\\(.*\\{\$$/,/^}/" $< | grep -q 'goto custard_tail;' \
+	  || { echo "ERROR: CherryAndTail's safe is not a loop"; exit 1; }
+	$(Q)! awk "/CherryAndTail_safe\\(.*\\{\$$/,/^}/" $< | grep -q 'cherry_inc' \
+	  || { echo "ERROR: CherryAndTail's safe increments an operand"; exit 1; }
+	$(Q)touch $@
+all: $(CHERRY_DIR)/CherryAndTail.chgrep
+
 # Cherry: a function used as a closure borrows its parameters when no
 # chain of its tail calls reaches a closure call (cherry.md, "Borrow
 # inference").

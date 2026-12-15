@@ -320,6 +320,31 @@ static inline bool cherry_mark_ref(cherry_obj *o, int mode) {
    spine never reaches the work list. */
 void cherry_defer(cherry_obj *o, cherry_work_fn f, int mode);
 
+/* How many visits are running on this thread's C stack, and how many may
+   before the next one joins the work list. */
+extern CHERRY_THREAD_LOCAL unsigned cherry_defer_depth;
+#define CHERRY_DEFER_DEPTH 64
+
+/* Drop a field of a cell that the free function [f] is freeing, where the
+   field is of [f]'s own type (a tree's left child): the last reference
+   frees it with a direct call of [f], without [cherry_dec_last] and
+   [cherry_defer]'s call through a pointer.  Only inside a visit (a depth
+   above zero), whose outermost one drains the work list. */
+static CHERRY_ALWAYS_INLINE void cherry_dec_field(cherry_obj *o, cherry_work_fn f) {
+  if (cherry_is_scalar(o)) return;
+  int32_t rc = cherry_rc_load(o);
+  if (CHERRY_LIKELY(rc > 1)) { cherry_rc_store(o, rc - 1); return; }
+  if (rc == 0) return;
+  unsigned d = cherry_defer_depth;
+  if (rc == 1 && CHERRY_LIKELY(d - 1u < CHERRY_DEFER_DEPTH - 1u)) {
+    cherry_defer_depth = d + 1;
+    f(o, 0);
+    cherry_defer_depth = d;
+    return;
+  }
+  cherry_dec_last(o, rc, f);
+}
+
 static CHERRY_ALWAYS_INLINE void cherry_dec(cherry_obj *o) {
   cherry_dec_with(o, NULL);
 }
@@ -410,21 +435,41 @@ cherry_i128 cherry_int_to_i128(cherry_int x);
 cherry_u128 cherry_int_to_u128(cherry_int x);
 #endif
 
-static inline cherry_int cherry_int_add(cherry_int a, cherry_int b) {
-  if (cherry_int_both_small(a, b)) {
-    intptr_t r = cherry_int_val(a) + cherry_int_val(b);
-    if (cherry_int_fits(r)) return CHERRY_INT_SMALL(r);
-  }
-  return cherry_big_add(a, b);
+/* Prims.op_Plus and Prims.op_Minus as the generated code calls them: the
+   rc pass consumes the operands that are owned variables (o) and borrows
+   the others (b), so a temporary needs no [cherry_dec] after the call.  The
+   small-integer path is one tag test of both operands and one overflow test
+   on the tagged values: 2x+1 + (2y+1 - 1) = 2(x+y)+1 (cherry.md, Integers). */
+static CHERRY_ALWAYS_INLINE cherry_int cherry_int_add_c(cherry_int a, cherry_int b, bool oa, bool ob) {
+  intptr_t r;
+  if (CHERRY_LIKELY(cherry_int_both_small(a, b) &&
+                    !__builtin_add_overflow((intptr_t)a, (intptr_t)b - 1, &r)))
+    return (cherry_int)r;
+  cherry_int z = cherry_big_add(a, b);
+  if (oa) cherry_dec(a);
+  if (ob) cherry_dec(b);
+  return z;
 }
 
-static inline cherry_int cherry_int_sub(cherry_int a, cherry_int b) {
-  if (cherry_int_both_small(a, b)) {
-    intptr_t r = cherry_int_val(a) - cherry_int_val(b);
-    if (cherry_int_fits(r)) return CHERRY_INT_SMALL(r);
-  }
-  return cherry_big_sub(a, b);
+static CHERRY_ALWAYS_INLINE cherry_int cherry_int_sub_c(cherry_int a, cherry_int b, bool oa, bool ob) {
+  intptr_t r;
+  if (CHERRY_LIKELY(cherry_int_both_small(a, b) &&
+                    !__builtin_sub_overflow((intptr_t)a, (intptr_t)b - 1, &r)))
+    return (cherry_int)r;
+  cherry_int z = cherry_big_sub(a, b);
+  if (oa) cherry_dec(a);
+  if (ob) cherry_dec(b);
+  return z;
 }
+
+static inline cherry_int cherry_int_add(cherry_int a, cherry_int b) { return cherry_int_add_c(a, b, false, false); }
+static inline cherry_int cherry_int_sub(cherry_int a, cherry_int b) { return cherry_int_sub_c(a, b, false, false); }
+static inline cherry_int cherry_int_add_oo(cherry_int a, cherry_int b) { return cherry_int_add_c(a, b, true, true); }
+static inline cherry_int cherry_int_add_ob(cherry_int a, cherry_int b) { return cherry_int_add_c(a, b, true, false); }
+static inline cherry_int cherry_int_add_bo(cherry_int a, cherry_int b) { return cherry_int_add_c(a, b, false, true); }
+static inline cherry_int cherry_int_sub_oo(cherry_int a, cherry_int b) { return cherry_int_sub_c(a, b, true, true); }
+static inline cherry_int cherry_int_sub_ob(cherry_int a, cherry_int b) { return cherry_int_sub_c(a, b, true, false); }
+static inline cherry_int cherry_int_sub_bo(cherry_int a, cherry_int b) { return cherry_int_sub_c(a, b, false, true); }
 
 static inline cherry_int cherry_int_mul(cherry_int a, cherry_int b) {
   if (cherry_int_both_small(a, b)) {
