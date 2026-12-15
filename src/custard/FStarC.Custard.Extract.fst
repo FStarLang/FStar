@@ -1476,6 +1476,7 @@ let rename_let_name (rng:Range.range) (lbattrs:list term) : ML (option string) =
 
 let with_global_rename (l:Ident.lident) (se:sigelt) (d:decl) : ML decl =
   if Options.codegen_name () <> "C" && Options.codegen_name () <> "Cherry"
+     && Options.codegen_name () <> "KrmlC"
   then d else
   match rename_let_name se.sigrng (source_attrs se l) with
   | None -> d

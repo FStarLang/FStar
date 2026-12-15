@@ -10535,7 +10535,7 @@ does the work.  A local is named `uniq (ppname b) b.index`, the `'#'` in
 source spellings do not, and the duplicate is numbered.
 
 On a global declaration, Custard's direct-C backends (`C` and `Cherry`)
-also accept `[@@FStar.Attributes.rename_let "PublicName"]`. This requests
+and the `KrmlC` backend also accept `[@@FStar.Attributes.rename_let "PublicName"]`. This requests
 the **exact C identifier** for a surviving function, global variable, type
 declaration, or assumed external value. Definitions, prototypes, references,
 and compiled-unit consumers use the same name. The F* identity, rooting,
@@ -10558,7 +10558,13 @@ An explicit name takes precedence over `--custard_c_no_prefix` and over
 target; contradictory attributes are error 374. Source attributes on an
 interface and names stored in `.cui` files are honored too.
 `tests/custard/GlobalRename.fst` and `GlobalRenameApp.fst` exercise the C
-boundary and separate compilation.
+boundary and separate compilation.  Through `KrmlC`, the `.krml` names the declaration and
+every use of it with an empty module path, which karamel prints unprefixed;
+`GlobalRenameKrml.fst` checks karamel's output for the exact names.
+`KrmlC` refuses, with error 374, the same requests the direct backend does: a
+name that is not an available C/C++ identifier (`GlobalRenameKrmlInvalid.fst`)
+and one name requested by two declarations (`GlobalRenameKrmlCollision.fst`).
+Karamel would otherwise print either as asked.
 
 ## 32 After the attribute
 
