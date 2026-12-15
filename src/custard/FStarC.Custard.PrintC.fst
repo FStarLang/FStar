@@ -939,6 +939,7 @@ let is_closure_app (hd:expr) (args:list expr) : ML bool =
 let rec pat_var_tys (p:pat) (t:cty) : ML (list (string & cty)) =
   match p with
   | PVar x -> [(x, t)]
+  | PAs (q, x) -> (x, t) :: pat_var_tys q t
   | PCtor (cn, ps) ->
     (match (match find_exn cn with Some fs -> Some ((), fs) | None ->
             match find_ctor cn with Some (_, fs) -> Some ((), fs) | None -> None) with
@@ -4389,6 +4390,7 @@ and pat_tests (path:c_expression) (t:cty) (p:pat)
   match p with
   | PWild -> ([], [])
   | PVar x -> ([], [(x, path)])
+  | PAs (q, x) -> let ts, bs = pat_tests path t q in (ts, (x, path) :: bs)
   (* Section 44.2.  A string pattern is a test on contents, not on address:
      [pat_tests] is handed the type of the path, so it can see the difference
      without looking at the constant. *)

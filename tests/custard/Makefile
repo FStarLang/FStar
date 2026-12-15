@@ -4022,10 +4022,14 @@ $(CHERRY_DIR)/CherryTypeStats.stats: $(CACHE_DIR)/CherryTypeStats.fst.checked $(
 all: $(CHERRY_DIR)/CherryTypeStats.stats
 
 # Cherry: a matched cell that dies on one arm of a conditional inside the
-# branch is reused there.
+# branch is reused there, and so are the cells a nested pattern matches.
 $(CHERRY_DIR)/CherryReuse.chgrep: $(CHERRY_DIR)/CherryReuse.chc
 	$(Q)sed -n '/^static .* CherryReuse_add_new(.*{$$/,/^}/p' $< | grep -q 'cherry_reuse_' \
 	  || { echo "ERROR: CherryReuse_add_new does not reuse its cell"; exit 1; }
+	$(Q)for f in rot drop_left; do \
+	  test "$$(sed -n "/^static .* CherryReuse_$$f(.*{\$$/,/^}/p" $< | grep -c 'cherry_reuse_')" = 2 \
+	    || { echo "ERROR: CherryReuse_$$f does not reuse both matched cells"; exit 1; }; \
+	done
 	$(Q)touch $@
 all: $(CHERRY_DIR)/CherryReuse.chgrep
 

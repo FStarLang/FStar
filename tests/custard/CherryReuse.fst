@@ -48,6 +48,19 @@ let rec add_new (x: string) (l: list string) : list string =
   | [] -> [x]
   | y :: t -> let found = x = y in if found then l else y :: add_new x t
 
+(* A nested pattern: both matched cells are rebuilt in place, the inner one
+   reset after the outer one keeps it.  Run with each of them shared. *)
+let rot (t: tree) : tree =
+  match t with
+  | Node (Node a x b) y c -> Node a x (Node b y c)
+  | _ -> t
+
+(* The inner cell's wildcard field is released on its unique path. *)
+let drop_left (t: tree) : tree =
+  match t with
+  | Node (Node _ x b) y c -> Node b x (Node Leaf y c)
+  | _ -> t
+
 let rec join (l: list string) : string = match l with [] -> "" | x :: t -> x ^ join t
 
 let main () : U32.t =
@@ -63,11 +76,21 @@ let main () : U32.t =
   let a1 = add_new "e" l in                    (* l shared *)
   let a2 = add_new "q" (add_new "p" ["m"; "n"]) in (* unique *)
   let a3 = add_new "m" a2 in                   (* found: returned as is *)
+  let r1 = rot (Node (Node (One "a") "b" Leaf) "c" (One "d")) in (* unique *)
+  let t3 = Node (Node (One "a") "b" (One "c")) "d" (One "e") in
+  let r2 = rot t3 in                           (* outer shared *)
+  let inner = Node (One "f") "g" (One "h") in
+  let r3 = rot (Node inner "i" Leaf) in        (* inner shared *)
+  let r4 = drop_left (Node (Node (One "x") "j" (One "k")) "l" Leaf) in (* unique *)
+  let r5 = drop_left t3 in                     (* outer shared *)
   let ok =
     join l = "abbcddd" && join r = "dddcbba" && join f = "xz" &&
     (match n1 with [1; 2; 1; 3] -> true | _ -> false) &&
     (match n2 with [2; 1] -> true | _ -> false) &&
     size t1 = 4 && cat t1 = "dcba" && size t2 = 4 && cat t = "abcd" &&
     cat t2 = "dcba" && join ts = "--" &&
-    join a1 = "abbcddde" && join a2 = "mnpq" && join a3 = "mnpq" in
+    join a1 = "abbcddde" && join a2 = "mnpq" && join a3 = "mnpq" &&
+    cat r1 = "abcd" && cat r2 = "abcde" && cat t3 = "abcde" &&
+    cat r3 = "fghi" && cat inner = "fgh" && size r3 = 4 &&
+    cat r4 = "kjl" && cat r5 = "cbde" in
   if ok then 0ul else 1ul
