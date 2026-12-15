@@ -1,0 +1,21 @@
+name: 'Set up clang for Cherry'
+description: >
+  Installs a current clang, from the distribution when it has that version,
+  and from apt.llvm.org otherwise (e.g. on the Ubuntu 22.04 runner used for
+  binary releases), and makes it the compiler for Cherry's C output
+  (CHERRY_CC, CHERRY_CXX).  See doc/ref/cherry.md, "The compiler".
+
+inputs:
+  version:
+    description: 'The major version of clang to install.'
+    required: false
+    default: '21'
+
+runs:
+  using: composite
+  steps:
+    - name: Install clang ${{ inputs.version }}
+      shell: bash
+      env:
+        V: ${{ inputs.version }}
+      run: '"$GITHUB_ACTION_PATH/install.sh" "$V"'

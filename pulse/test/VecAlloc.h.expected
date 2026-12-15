@@ -12,6 +12,10 @@ extern "C" {
 #endif
 
 void VecAlloc_hf(void);
+void VecAlloc_hf_uninit(void);
+uint32_t VecAlloc_hf_uninit_partial(void);
+uint32_t VecAlloc_hf_uninit_full(void);
+void VecAlloc_hf_uninit_dyn(size_t n);
 
 
 #ifdef __cplusplus

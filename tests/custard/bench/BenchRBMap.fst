@@ -7,6 +7,10 @@ module U32 = FStar.UInt32
 type color = | Red | Black
 type rbt = | Leaf | Node of color & rbt & int & bool & rbt
 
+(* Inlined into [ins] so that the balanced cells reuse the ones [ins] took
+   apart (Custard's inliner let-binds the argument: [inline_for_extraction]
+   would copy the recursive call [ins a k v] into every arm). *)
+[@@custard_inline]
 let balance_l (l: rbt) (k: int) (v: bool) (r: rbt) : rbt =
   match l with
   | Node (Red, Node (Red, a, xk, xv, b), yk, yv, c) ->
@@ -15,6 +19,7 @@ let balance_l (l: rbt) (k: int) (v: bool) (r: rbt) : rbt =
     Node (Red, Node (Black, a, xk, xv, b), yk, yv, Node (Black, c, k, v, r))
   | _ -> Node (Black, l, k, v, r)
 
+[@@custard_inline]
 let balance_r (l: rbt) (k: int) (v: bool) (r: rbt) : rbt =
   match r with
   | Node (Red, Node (Red, b, yk, yv, c), zk, zv, d) ->

@@ -2470,6 +2470,15 @@ and norm_binders : cfg -> env -> binders -> ML binders =
      [()], as [push_args_env] already does for an argument marked [erasable].
      Arities ([Type], [eqtype], [a -> Type], ...) are kept: backends that
      compile types need them.  So is [unit], which is how a thunk is written.
+   - except that a value of an *eliminable* non-informative type -- an
+     [erasable] inductive or [erased t] (or a function into one), which,
+     unlike [slprop] or [squash p], can be matched on or revealed -- is kept
+     when [fv] returns an arity or an eliminable type itself.  Only a
+     non-informative result can depend on such a value, and a type computed
+     from it ([conc s] matching on an erasable [s:shape]) is what backends
+     compiling types need; so is the erasable data it is computed from
+     ([ICons w tl]).  An informative result cannot depend on it, and a
+     non-eliminable one ([slprop]) is erased wherever it is relevant.
 
    A primitive step may need its arguments ([FStar.Ghost.reveal (hide x)]),
    so its arguments are never replaced. *)
@@ -2485,7 +2494,7 @@ and spec_arg_replacements (cfg:cfg) (fv:fv) : ML (list (option term)) =
       match Env.try_lookup_lid cfg.tcenv l with
       | None -> []
       | Some ((_, ty), _) ->
-        let bs, _ = U.arrow_formals_comp ty in
+        let bs, res_c = U.arrow_formals_comp ty in
         let env' = Env.push_binders cfg.tcenv bs in
         let cfg' = Cfg.config [UnfoldUntil delta_constant;
                                AllowUnboundUniverses; EraseUniverses;
@@ -2501,6 +2510,27 @@ and spec_arg_replacements (cfg:cfg) (fv:fv) : ML (list (option term)) =
             let _, c = U.arrow_formals_comp t in
             is_arity (U.comp_result c)
           | _ -> false in
+        let rec eliminable (t:term) : ML bool =
+          let t = U.unrefine (U.unascribe t) in
+          match t.n with
+          | Tm_arrow _ ->
+            let _, c = U.arrow_formals_comp t in
+            eliminable (U.comp_result c)
+          | _ ->
+            let hd, _ = U.head_and_args_full t in
+            match (U.un_uinst (SS.compress hd)).n with
+            | Tm_fvar fv ->
+              fv_eq_lid fv PC.erased_lid
+              || (not (fv_eq_lid fv PC.unit_lid)
+                  && (match Env.lookup_qname cfg.tcenv (S.lid_of_fv fv) with
+                      | Some (Inr ({sigel = Sig_inductive_typ _}, _), _) -> true
+                      | _ -> false))
+            | _ -> false in
+        (* Whether [fv] may eliminate an eliminable argument into its result:
+           only a non-informative result can depend on one. *)
+        let keeps_eliminable () : ML bool =
+          let res = norm cfg' [] [] (U.comp_result res_c) in
+          is_arity res || eliminable res in
         bs |> List.map (fun (b:binder) ->
           let sort = b.binder_bv.sort in
           let pbs, c = U.arrow_formals_comp sort in
@@ -2512,7 +2542,9 @@ and spec_arg_replacements (cfg:cfg) (fv:fv) : ML (list (option term)) =
           else
             let nsort = norm cfg' [] [] sort in
             if U.is_exactly_unit nsort || is_arity nsort then None
-            else if Env.non_informative cfg.tcenv nsort then Some U.exp_unit
+            else if Env.non_informative cfg.tcenv nsort
+                    && not (eliminable nsort && keeps_eliminable ())
+            then Some U.exp_unit
             else None)
     in
     HashTable.add tab k r;

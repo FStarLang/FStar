@@ -304,6 +304,7 @@ CNOGREP_ArrInit += "< 0;"
 # value into each of them.  The cell pins that the same fact reaches the
 # one-cell collapse (section 7.4), which is a different code path.
 CGREP_ArrInit += "ArrInit_cell a[4];"
+CGREP_ArrInit += "ArrInit_cell *a = (ArrInit_cell *)malloc(4 * sizeof(ArrInit_cell));"
 CGREP_ArrInit += "uint8_t p;"
 CNOGREP_ArrInit += "(uint8_t){0}"
 CNOGREP_ArrInit += "(ArrInit_cell){0}"
@@ -816,6 +817,9 @@ CHERRY_DIR = $(OUTPUT_DIR)/cherry
 CHERRY_INC = $(shell $(FSTAR_EXE) --locate_lib)/ulib/c
 CHERRY_CC ?= $(CC)
 CHERRY_CXX ?= $(CXX)
+# As in ../Makefile: Cherry's variable-length arrays are a GNU extension in
+# C++, which clang warns about.
+CHERRY_CXXCHECK_FLAGS = -std=c++17 -Wall -Werror -Wno-vla-extension
 
 $(CHERRY_DIR)/%.chc: $(CACHE_DIR)/%.fst.checked $(FSTAR_EXE)
 	$(call msg, "CHERRY", $(basename $(notdir $@)))
@@ -829,7 +833,7 @@ $(CHERRY_DIR)/%.chexe: $(CHERRY_DIR)/%.chc
 	$(Q)$(CHERRY_CC) -std=c11 -Wall -Wextra -Werror -g -fsanitize=address,undefined \
 	  -fno-sanitize-recover=undefined -I$(CURDIR) -I$(CHERRY_DIR) -I$(CHERRY_INC) \
 	  -x c $< $(CHERRY_INC)/cherry.c -o $@
-	$(Q)$(CHERRY_CXX) -std=c++17 -Wall -Werror -I$(CURDIR) -I$(CHERRY_DIR) -I$(CHERRY_INC) \
+	$(Q)$(CHERRY_CXX) $(CHERRY_CXXCHECK_FLAGS) -I$(CURDIR) -I$(CHERRY_DIR) -I$(CHERRY_INC) \
 	  -fsyntax-only -x c++ $<
 
 $(CHERRY_DIR)/%.chran: $(CHERRY_DIR)/%.chexe

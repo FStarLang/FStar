@@ -4,3 +4,6 @@
 Bench.*
 LOG
 *.cui
+*.so
+*.c
+*.h

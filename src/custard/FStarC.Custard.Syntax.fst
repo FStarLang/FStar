@@ -624,6 +624,7 @@ let rec pat_to_doc (p:pat) : ML document =
       group (text f ^/^ equals ^/^ pat_to_doc q))))
   | PTuple ps -> parens (sep_by (comma ^^ space) (List.map pat_to_doc ps))
   | POr ps -> group (sep_by (space ^^ bar ^^ space) (List.map pat_to_doc ps))
+  | PAs (q, x) -> parens (group (pat_to_doc q ^/^ text "as" ^/^ text x))
 
 let pat_to_string (p:pat) : ML string = render (pat_to_doc p)
 

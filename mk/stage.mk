@@ -39,6 +39,7 @@ libapp: _force
 
 clean: _force
 	dune clean $(FSTAR_DUNE_OPTIONS) --root=dune
+	if [ -d dune-lib ]; then dune clean $(FSTAR_DUNE_OPTIONS) --root=dune-lib; fi
 	rm -rf out
 
 # In a local build, we prefer to symlink the library and checked file
@@ -61,6 +62,17 @@ endif
 # local installs so VS Code can properly jump between these files,
 # and we also avoid unnecessary copies. When building packages, we use
 # tar's -h to follow and eliminate all these links.
+# With CHERRY_EXE set (CHERRY=1 in the top-level Makefile), the installed
+# compiler is the Cherry one, which loads no OCaml plugins, so of the OCaml
+# side only the library for programs extracted to OCaml (fstar.lib) is
+# installed: dune-lib/ is a project with just that library, and dune does
+# not build the OCaml compiler.
+ifneq ($(CHERRY_EXE),)
+DUNE_INSTALL_ROOT := dune-lib
+else
+DUNE_INSTALL_ROOT := dune
+endif
+
 install: PREFIX ?= $(CURDIR)/out
 install: # NOTE: no deps, dune figures it out and rebuilds if needed
 	@# We check for absolute so there's no confusion between the makefiles
@@ -68,8 +80,8 @@ install: # NOTE: no deps, dune figures it out and rebuilds if needed
 	@# bashisms or 'expr' (does not work in macos)
 	if ! echo '$(PREFIX)' | grep -q '^/' ; then echo "PREFIX (= $(PREFIX)) must be absolute">&2; false; fi
 	@# Seems to need one final build?
-	cd dune && $(DUNE) build $(FSTAR_DUNE_BUILD_OPTIONS)
-	cd dune && $(DUNE) install $(FSTAR_DUNE_OPTIONS) --prefix=$(PREFIX)
+	cd $(DUNE_INSTALL_ROOT) && $(DUNE) build $(FSTAR_DUNE_BUILD_OPTIONS)
+	cd $(DUNE_INSTALL_ROOT) && $(DUNE) install $(FSTAR_DUNE_OPTIONS) --prefix=$(PREFIX)
 	@# Install library and its checked files
 	rm -rf $(PREFIX)/lib/fstar/ulib
 	$(INSTALL_DIR) ulib $(PREFIX)/lib/fstar/ulib
@@ -88,7 +100,18 @@ install: # NOTE: no deps, dune figures it out and rebuilds if needed
 	@# The compiler's link unit: a plugin is extracted against it
 	@# (--custard_link, doc/ref/custard.md section 13), so it is part of
 	@# what the compiler installs, exactly as the checked files are.
+ifeq ($(CHERRY_EXE),)
 	cp -f fstarc.ml/fstarc.cui $(PREFIX)/lib/fstar/fstarc/fstarc.cui
+else
+	@# CHERRY=1 (top-level Makefile): the compiler is the Cherry one, and so
+	@# is the link unit that plugins are extracted against, and whose
+	@# header they are compiled against (fstar.exe --cc_plugin).
+	mkdir -p $(PREFIX)/bin
+	rm -f $(PREFIX)/bin/fstar.exe
+	cp $(CHERRY_EXE) $(PREFIX)/bin/fstar.exe
+	cp -f $(CHERRY_CUI) $(PREFIX)/lib/fstar/fstarc/fstarc.cui
+	cp -f $(dir $(CHERRY_CUI))fstarc.h $(PREFIX)/lib/fstar/fstarc/fstarc.h
+endif
 	@# If we're not linking, remove the VS code configs, they have paths
 	@# into the repo.
 ifneq ($(FSTAR_LINK_LIBDIRS),1)

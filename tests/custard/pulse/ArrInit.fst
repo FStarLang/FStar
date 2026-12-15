@@ -94,6 +94,7 @@ fn emptyr ()
    intrinsics are about to fill. *)
 module R  = Pulse.Lib.Reference
 module AC = Pulse.Lib.Array.Core
+module V  = Pulse.Lib.Vec
 
 fn uninit_ref ()
   returns r: U8.t
@@ -115,6 +116,16 @@ fn uninit_arr ()
   v.c_b
 }
 
+fn uninit_vec ()
+  returns r: U8.t
+{
+  let a = V.alloc_uninit #cell 4sz;
+  V.mask_write a 1sz ({ c_a = 6uy; c_b = 8uy });
+  let v = V.mask_read a 1sz;
+  V.free a;
+  v.c_b
+}
+
 fn main ()
   returns x: FStar.Int32.t
 {
@@ -126,8 +137,9 @@ fn main ()
   let f = emptyr ();
   let g = uninit_ref ();
   let h = uninit_arr ();
+  let k = uninit_vec ();
   if (U8.eq a 0uy && U8.eq b 7uy && U8.eq c 5uy && U8.eq d 0uy && U8.eq e 3uy
-      && U8.eq f 4uy && U8.eq g 9uy && U8.eq h 7uy) {
+      && U8.eq f 4uy && U8.eq g 9uy && U8.eq h 7uy && U8.eq k 8uy) {
     0l
   } else {
     1l
