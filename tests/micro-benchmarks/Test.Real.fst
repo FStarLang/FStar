@@ -83,3 +83,12 @@ let test_ref2 = Some #(r:real{r >. of_int 0}) 1.0R
 
 // This one does not work witout SMT as zero is not unfolded!
 let test_ref3 = Some #(r:real{r >. zero}) 1.0R
+
+(* Real comparisons were boxed as bools under l_arith_repr native, so Z3
+   proved a true one differs from True. *)
+#push-options "--smtencoding.l_arith_repr native"
+[@@expect_failure [19]]
+let real_cmp_not_true (x:real) : Lemma (~ ((x +. 1.0R >. x) == True)) = ()
+
+let real_cmp_native (x:real) : Lemma (x +. 1.0R >. x /\ ~ (x >. x +. 1.0R) /\ x <=. x) = ()
+#pop-options
