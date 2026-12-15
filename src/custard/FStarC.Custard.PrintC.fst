@@ -3623,9 +3623,18 @@ and c_rvalue_doc (out:ref c_body) (ind:string) (target:cty) (e:expr) : ML c_expr
      | None -> c_expr_doc out ind e)
   | _ -> c_expr_doc out ind e
 
+(* A reference holds one value, so its read and write are at index 0 and are
+   spelled [*b], as an access through a pointer to one value is in C (and as
+   karamel prints it, see {!PrintKrml.krml_index}); [b[0]] is reserved for
+   the first element of an array. *)
 and c_subscript (out:ref c_body) (ind:string) (b:expr) (i:expr) : ML c_expression =
-  match b.e with
-  | EVar y when is_cell y -> lookup_var_doc y
+  match b.e, b.ty, i.e with
+  | EVar y, _, _ when is_cell y -> lookup_var_doc y
+  | _, TRef (RManual, _), EConst (CInt (0, _, _)) ->
+    let d = c_expr_doc out ind b in
+    c_unary ("*" ^ (match d.c_prec with
+                    | COpaque -> "(" ^ d.c_text ^ ")"
+                    | CPostfix | CUnary -> d.c_text))
   | _ ->
     let base = postfix_text (c_expr_doc out ind b) in
     c_postfix (base ^ "[" ^ c_rvalue out ind i.ty i ^ "]")

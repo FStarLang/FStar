@@ -2,10 +2,10 @@
 #include "BangBang.h"
 
 int32_t BangBang_modify_nested_ptr(int32_t **x) {
-  int32_t *__anf2 = x[0];
-  int32_t __anf1 = x[0][0];
-  __anf2[0] = (__anf1 + 2);
-  return (x[0][0] + 1);
+  int32_t *__anf2 = *x;
+  int32_t __anf1 = **x;
+  *__anf2 = (__anf1 + 2);
+  return (**x + 1);
 }
 
 void BangBang_decr_uint(void) {
