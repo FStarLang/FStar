@@ -838,7 +838,9 @@ let constructor_to_decl rng constr =
           |> List.filter (fun f -> f.field_projectible)
           |> List.map (fun f -> f.field_sort)
         in
-        let base_name = constr.constr_name ^ "@base" in
+        (* Not "@base": [C_@base] is also the projector of a field [base]
+           of a constructor [C], see [mk_term_projector_name]. *)
+        let base_name = constr.constr_name ^ "@@base" in
         let decl = DeclFun base_name arg_sorts Term_sort (Some "Constructor base") in
         let formals = List.mapi (fun i f -> mk_fv ("x" ^ show i, f.field_sort)) constr.constr_fields in
         let constructed_term = mkApp(constr.constr_name, List.map (fun fv -> mkFreeV fv) formals) in
