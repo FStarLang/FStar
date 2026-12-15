@@ -61,7 +61,10 @@ let lte (a:uint8) (b:uint8) : bool =  a <= b
 let gte_mask (a:uint8) (b:uint8) : uint8 = if a >= b then 255 else 0
 let eq_mask (a:uint8) (b:uint8) : uint8 = if a = b then 255 else 0
                                              
-let of_string s = int_of_string s
+(* Range-checked, as Stdint's [of_string] is for the other widths. *)
+let of_string s =
+  let x = int_of_string s in
+  if x < 0 || x > 255 then invalid_arg "UInt8.of_string" else x
 let to_string s = string_of_int s
 let to_string_hex s = Printf.sprintf "0x%x" s
 let to_string_hex_pad s = Printf.sprintf "%02x" s
