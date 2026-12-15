@@ -16,8 +16,8 @@ def command(outdir, backend, bench):
         return exe if alloc == "system" else ["env", "LD_PRELOAD=" + PRELOADS[alloc]] + exe
     if backend == "cherry":
         return [os.path.join(outdir, "cherry", bench + ".exe")]
-    if backend == "ocaml":
-        return [os.path.join(outdir, "ocaml", bench + ".exe")]
+    if backend in ("ocaml", "lean", "koka"):
+        return [os.path.join(outdir, backend, bench + ".exe")]
     if backend == "fsharp":
         return ["dotnet", os.path.join(outdir, "fs", bench, "bin", "Release",
                                        "net10.0", bench + ".dll")]
@@ -44,7 +44,7 @@ def run_once(cmd):
         rss = int(lines[-1]) / 1024.0 if lines else 0.0
     return t, rss, rc
 
-NAMES = {"cherry": "Cherry", "ocaml": "OCaml", "fsharp": "F#"}
+NAMES = {"cherry": "Cherry", "ocaml": "OCaml", "fsharp": "F#", "lean": "Lean", "koka": "Koka"}
 
 def name(be):
     if "+" in be:
@@ -56,8 +56,8 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--runs", type=int, default=5)
     ap.add_argument("--outdir", default="_output")
-    ap.add_argument("--backends", default="cherry,ocaml,fsharp",
-                    help="comma-separated: cherry, ocaml, fsharp, or cherry+NAME")
+    ap.add_argument("--backends", default="cherry,ocaml,fsharp,lean,koka",
+                    help="comma-separated: cherry, ocaml, fsharp, lean, koka, or cherry+NAME")
     ap.add_argument("--preload", action="append", default=[], metavar="NAME=PATH",
                     help="a malloc library for the cherry+NAME backend")
     ap.add_argument("--baseline", default="ocaml",

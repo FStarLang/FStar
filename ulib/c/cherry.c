@@ -60,9 +60,9 @@ typedef struct { cherry_obj *o; cherry_work_fn f; int mode; } job;
 
 static _Thread_local job *jobs;
 static _Thread_local size_t njobs, cap;
-/* How many visits are running on this thread's C stack. */
-static _Thread_local unsigned depth;
-#define CHERRY_DEFER_DEPTH 64
+/* How many visits are running on this thread's C stack (cherry.h). */
+_Thread_local unsigned cherry_defer_depth;
+#define depth cherry_defer_depth
 
 _Thread_local cherry_exn cherry_exn_slot;
 

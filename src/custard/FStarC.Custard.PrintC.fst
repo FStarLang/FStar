@@ -6240,7 +6240,14 @@ let cherry_helpers (p:program) : ML (list string & list string & list (string & 
                            | [] -> fs) in
              ["      case " ^ c_tag c ^ ": {\n" ^
               "        " ^ cell ^ " *c = (" ^ cell ^ " *)x;\n" ^
-              on_fields op "        " others (fun f -> "c->" ^ c_var f) ^
+              (* Freeing, a field of this type is freed by a direct call
+                 ([cherry_dec_field]). *)
+              (if op = "dec" then
+                 String.concat "" (others |> List.map (fun (f, t) ->
+                   if is_self t then
+                     "        cherry_dec_field(c->" ^ c_var f ^ ", cherry_free_" ^ n ^ ");\n"
+                   else on_fields op "        " [(f, t)] (fun f -> "c->" ^ c_var f)))
+               else on_fields op "        " others (fun f -> "c->" ^ c_var f)) ^
               (match next with
                | f :: _ -> "        next = c->" ^ c_var f ^ ";\n"
                | [] -> "") ^

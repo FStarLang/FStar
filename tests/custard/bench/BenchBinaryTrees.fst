@@ -5,8 +5,12 @@ module U32 = FStar.UInt32
 
 type tree = | Nil | Node of tree & tree
 
+(* One leaf, shared by every tree, as OCaml and Lean make the closed term
+   [Node (Nil, Nil)] a static constant. *)
+let leaf : tree = Node (Nil, Nil)
+
 let rec make (d: int) : Tot tree (decreases (if d <= 0 then 0 else d)) =
-  if d <= 0 then Node (Nil, Nil) else Node (make (d - 1), make (d - 1))
+  if d <= 0 then leaf else Node (make (d - 1), make (d - 1))
 
 let rec check (t: tree) : int =
   match t with Nil -> 0 | Node (l, r) -> 1 + check l + check r
