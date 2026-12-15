@@ -27,6 +27,18 @@ curl -fsSL https://aka.ms/install-fstar | bash -s -- --release
 
 The installer will instruct you to add the F* installation directory to your path.
 
+On Windows, run the command in Git Bash (which comes with
+[Git for Windows](https://gitforwindows.org/)), MSYS2 or Cygwin.  It links
+the binaries into `~/.local/bin` only if it can make symlinks, which needs
+Developer Mode (in the Windows settings); otherwise, it tells you
+to add the installation's `bin` directory (`~/.local/fstar/bin` by default)
+to your `PATH` instead.  On ARM64 Windows it installs the ARM64 package, or
+the x86_64 one, which Windows runs emulated, for versions without an ARM64
+package.  Without a bash, download the `Windows_NT` zip from the releases
+page below, extract it, and add its `fstar\bin` directory to your `PATH`.
+F\* on Windows does not need MSYS2 or Cygwin at run time: the package
+includes the DLLs that it needs.
+
 You can also manually download the binary of your choice from 
 [F\* binaries on GitHub]: https://github.com/FStarLang/FStar/releases
 

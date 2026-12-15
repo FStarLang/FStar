@@ -166,6 +166,15 @@ esac
 
 arch="$(uname -m)"
 
+# On ARM64 Windows, the x86_64 MSYS2, Git Bash and Cygwin shells run
+# emulated, and uname -m says x86_64; but uname -s ends in -ARM64.
+if [[ "$kernel" == "Windows_NT" ]]; then
+  case "$(uname -s)" in
+    *-ARM64*) arch=aarch64 ;;
+  esac
+  [[ "$arch" == "arm64" ]] && arch=aarch64
+fi
+
 # --- Construct download URL ---
 #
 # When a specific version is given, we construct the URL directly from the
@@ -231,6 +240,15 @@ resolve_tag_and_url() {
     fi
     ASSET_URL=$(asset_url "$TAG")
   fi
+
+  # Older versions have no Windows ARM64 package: use the x86_64 one, which
+  # Windows runs emulated.
+  if [[ "$kernel" == "Windows_NT" && "$arch" == "aarch64" ]] \
+     && ! curl -fsL -r 0-0 -o /dev/null "$ASSET_URL"; then
+    echo "No Windows ARM64 package for $TAG; using the x86_64 one (Windows runs it emulated)."
+    arch=x86_64
+    ASSET_URL=$(asset_url "$TAG")
+  fi
 }
 
 echo "Looking for F* $SOURCE${VERSION:+ ($VERSION)}..."
@@ -270,15 +288,31 @@ case "$ASSET_NAME" in
     tar xzf "$WORKDIR/$ASSET_NAME" --strip-components=2 -C "$DEST"
     ;;
   *.zip)
-    if ! command -v unzip &>/dev/null; then
+    # On Windows, use the tar.exe (bsdtar) that comes with Windows 10 and
+    # later, which reads zip files: Git Bash has no unzip.  It extracts
+    # straight into $DEST, as moving freshly extracted directories there can
+    # fail while a virus scanner still has them open.
+    wintar=""
+    if [[ "$kernel" == "Windows_NT" && -n "${SYSTEMROOT:-}" ]] && command -v cygpath &>/dev/null; then
+      wintar="$(cygpath -u "$SYSTEMROOT")/System32/tar.exe"
+    fi
+    if [[ -n "$wintar" && -x "$wintar" ]]; then
+      zip_win="$(cygpath -w "$WORKDIR/$ASSET_NAME")"
+      strip=0
+      if [[ "$("$wintar" -tf "$zip_win" | sed -n 1p)" == fstar/* ]]; then
+        strip=1
+      fi
+      "$wintar" -xf "$zip_win" --strip-components=$strip -C "$(cygpath -w "$DEST")"
+    elif command -v unzip &>/dev/null; then
+      unzip -qo "$WORKDIR/$ASSET_NAME" -d "$WORKDIR/extract"
+      if [[ -d "$WORKDIR/extract/fstar" ]]; then
+        mv "$WORKDIR/extract/fstar"/* "$DEST/"
+      else
+        mv "$WORKDIR/extract"/* "$DEST/"
+      fi
+    else
       echo "Error: 'unzip' is required to extract $ASSET_NAME but not found." >&2
       exit 1
-    fi
-    unzip -qo "$WORKDIR/$ASSET_NAME" -d "$WORKDIR/extract"
-    if [[ -d "$WORKDIR/extract/fstar" ]]; then
-      mv "$WORKDIR/extract/fstar"/* "$DEST/"
-    else
-      mv "$WORKDIR/extract"/* "$DEST/"
     fi
     ;;
   *)
@@ -298,12 +332,44 @@ echo "Installed F* ($TAG) to $DEST"
 
 # --- Create symlinks ---
 
+NOTED_PATH=false
+
+if $DO_LINK && [[ "$kernel" == "Windows_NT" ]]; then
+  # MSYS2, Git Bash and Cygwin's ln -s copies unless told to make a native
+  # symlink, which needs Developer Mode (or an administrator shell).  A copied
+  # fstar.exe does not find its library, so link only if ln can make native
+  # symlinks, and otherwise have $DEST/bin put in the PATH.
+  mkdir -p "$LINK_DIR"
+  probe="$LINK_DIR/.install-fstar-probe"
+  rm -f "$probe"
+  if ! MSYS=winsymlinks:nativestrict CYGWIN=winsymlinks:nativestrict \
+       ln -s "$(realpath "$DEST/bin/fstar.exe")" "$probe" 2>/dev/null; then
+    DO_LINK=false
+    echo ""
+    echo "Note: could not create symlinks in $LINK_DIR (enable Developer Mode"
+    echo "in the Windows settings to allow them), so put $DEST/bin in your PATH."
+    echo "In this shell:   export PATH=\"$DEST/bin:\$PATH\""
+    if command -v cygpath &>/dev/null; then
+      echo "In Windows:      $(cygpath -w "$DEST/bin")"
+    fi
+    for bin in "$DEST/bin/"*; do
+      old="$LINK_DIR/$(basename "$bin")"
+      if [[ -f "$old" && ! -L "$old" ]]; then
+        echo "Remove $old, a copy that an earlier install made, which does not work."
+      fi
+    done
+    NOTED_PATH=true
+  fi
+  rm -f "$probe"
+fi
+
 if $DO_LINK; then
   mkdir -p "$LINK_DIR"
   for bin in "$DEST/bin/"*; do
     [[ -f "$bin" ]] || continue
     name=$(basename "$bin")
-    ln -sf "$(realpath "$bin")" "$LINK_DIR/$name"
+    MSYS=winsymlinks:nativestrict CYGWIN=winsymlinks:nativestrict \
+      ln -sf "$(realpath "$bin")" "$LINK_DIR/$name"
     echo "  Linked $LINK_DIR/$name -> $bin"
   done
   if ! echo "$PATH" | tr ':' '\n' | grep -qxF "$LINK_DIR"; then
@@ -315,7 +381,7 @@ fi
 
 echo ""
 echo "Done! F* $TAG is ready."
-if ! $DO_LINK; then
+if ! $DO_LINK && ! $NOTED_PATH; then
   echo "Add $DEST/bin to your PATH, or re-run without --no-link to create symlinks."
 fi
 
