@@ -22,8 +22,10 @@ let lte x y = x <= y
 
 let ieee_eq x y = x = y
 
-let bit_eq x y = Int32.bits_of_float x = Int32.bits_of_float y
+(* As in [FStar_Float64]: all NaNs are one value. *)
+let bit_eq x y =
+  (Float.is_nan x && Float.is_nan y) || Int32.bits_of_float x = Int32.bits_of_float y
 
 let of_literal (s:string) : t = to_f32 (float_of_string s)
 
-let to_string = string_of_float
+let to_string x = if Float.is_nan x then "nan" else string_of_float x
