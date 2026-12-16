@@ -19,3 +19,5 @@ F64.ieee_eq +0 -0 = true
 F64.bit_eq +0 -0 = false
 F64.ieee_eq nan nan = false
 F64.bit_eq nan nan = true
+F64.bit_eq nan 0/0 = true
+F64.to_string 0/0 = nan
