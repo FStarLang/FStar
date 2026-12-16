@@ -169,6 +169,32 @@ let lemma_test_bvrol_constant () : unit =
 let lemma_test_bvror_constant () : unit =
   assert (BV.bvror #8 (BV.int2bv #8 0xF0) 4 == BV.int2bv #8 0x0F)
 
+// a literal amount is reduced mod pow2 n, not mod n: on 3 bits, 8 is 0, not 2
+let lemma_test_bvrol_full_3 (bv: BV.bv_t 3) : unit =
+  assert (BV.bvrol #3 bv 8 == bv)
+
+let lemma_test_bvror_full_3 (bv: BV.bv_t 3) : unit =
+  assert (BV.bvror #3 bv 8 == bv)
+
+[@@expect_failure [19]]
+let lemma_test_bvrol_wide_3 (a: BV.bv_t 3)
+  : Lemma (requires a == BV.int2bv #3 1) (ensures BV.bv2int (BV.bvrol a 8) == 4) = ()
+
+[@@expect_failure [19]]
+let lemma_test_bvror_wide_3 (a: BV.bv_t 3)
+  : Lemma (requires a == BV.int2bv #3 4) (ensures BV.bv2int (BV.bvror a 8) == 1) = ()
+
+// with elim_box, the amount reaches the encoding as a bare Integer
+#push-options "--smtencoding.elim_box true"
+[@@expect_failure [19]]
+let lemma_test_bvrol_wide_3_elim_box (a: BV.bv_t 3)
+  : Lemma (requires a == BV.int2bv #3 1) (ensures BV.bv2int (BV.bvrol a 8) == 4) = ()
+
+[@@expect_failure [19]]
+let lemma_test_bvror_wide_3_elim_box (a: BV.bv_t 3)
+  : Lemma (requires a == BV.int2bv #3 4) (ensures BV.bv2int (BV.bvror a 8) == 1) = ()
+#pop-options
+
 // primed variants (bv_t arg for rotation amount)
 let lemma_test_bvrol'_8 (bv: BV.bv_t 8) (i: UInt.uint_t 3) : unit =
   let unfold i' = BV.bv_uext #3 #5 (BV.int2bv #3 i) in
