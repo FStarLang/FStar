@@ -28,6 +28,11 @@ CUSTARD_CODEGEN ?= --codegen OCaml
 CUSTARD_FLAGS += $(CUSTARD_CODEGEN)
 CUSTARD_FLAGS += --custard_split
 CUSTARD_FLAGS += --custard_unit $(CUSTARD_UNIT)
+# Always emit the unit's <unit>_init_globals and declare it in its header, so
+# that a C/Cherry unit linked into the compiler can be initialized without
+# knowing whether it has globals to set up (--custard_init_globals).  The
+# OCaml backend ignores it.
+CUSTARD_FLAGS += --custard_init_globals
 CUSTARD_FLAGS += $(CUSTARD_ENTRIES)
 CUSTARD_FLAGS += $(patsubst %,--custard_link %,$(CUSTARD_LINK))
 # -321 unused warning about interface-less modules, -274 deprecation,

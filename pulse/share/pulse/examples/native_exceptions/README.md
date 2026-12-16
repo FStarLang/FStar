@@ -65,9 +65,9 @@ catch { 1 -> { 42 } }
 
 The implicit fallback forwards unmatched payloads. Without an outer exception
 scope, its reachability must be refuted. `raises (fun _ -> emp)` allows an
-exception with no resources; only an impossible assertion such as `pure False`
-rules it out. Omitting `raises` does not let a caller discard a possible
-exception by ignoring the call's result.
+exception with no resources; `is_unreachable` rules it out. Omitting `raises`
+does not let a caller discard a possible exception by ignoring the call's
+result.
 
 | Definitions | What they establish |
 | --- | --- |

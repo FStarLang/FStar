@@ -136,6 +136,12 @@ def geo_mean(ratios):
 # ── Statistics ───────────────────────────────────────────────────────────────
 
 CHANGE_THRESHOLD = 5  # percent: changes beyond ±this are "significant"
+REL_TIME_MIN_BASE = 0.5  # seconds: minimum baseline time for the relative time tables
+
+def time_by_ratio(matches):
+    """Tests with baseline time >= REL_TIME_MIN_BASE, sorted by patched/baseline time ratio."""
+    return sorted((m for m in matches if m["l"]["time"] >= REL_TIME_MIN_BASE),
+                  key=lambda m: m["r"]["time"] / m["l"]["time"])
 
 def compute_stats(matches):
     if not matches: return {}
@@ -221,6 +227,7 @@ def generate_markdown(matches, stats, lhs_label, rhs_label, full_table=True):
 
     by_mem_diff = sorted(matches, key=lambda m: m["r"]["mem"] - m["l"]["mem"])
     by_time_diff = sorted(matches, key=lambda m: m["r"]["time"] - m["l"]["time"])
+    by_time_ratio = time_by_ratio(matches)
 
     def md_table(items, n=20):
         rows = []
@@ -305,6 +312,14 @@ def generate_markdown(matches, stats, lhs_label, rhs_label, full_table=True):
     L.append(md_table(list(reversed(by_time_diff[-20:]))))
     L.append("\n</details>\n")
 
+    L.append(f"<details><summary>⬇️ Top 20 Relative Time Improvements (baseline ≥ {REL_TIME_MIN_BASE}s)</summary>\n")
+    L.append(md_table(by_time_ratio[:20]))
+    L.append("\n</details>\n")
+
+    L.append(f"<details><summary>⬆️ Top 20 Relative Time Regressions (baseline ≥ {REL_TIME_MIN_BASE}s)</summary>\n")
+    L.append(md_table(list(reversed(by_time_ratio[-20:]))))
+    L.append("\n</details>\n")
+
     # ── Full comparison ──
     if full_table:
         L.append(f"<details><summary>📋 Full Comparison ({s['n_matches']} tests)</summary>\n")
@@ -317,6 +332,8 @@ def generate_markdown(matches, stats, lhs_label, rhs_label, full_table=True):
         L.append(f"> ℹ️ The full comparison table ({s['n_matches']} tests) was omitted to keep this "
                  "report within GitHub's comment size limit. See the attached HTML report for all tests.\n")
     L.append("> **Note:** Memory values report the peak OCaml heap of the F\\* process (excluding Z3 subprocesses). "
+             "Time is the total CPU time (user + system) of F\\* and its Z3 subprocesses. "
+             "The Time Regressions/Improvements tables rank by absolute change in seconds; the Relative tables rank by ratio. "
              "Time measurements are from single runs and may be noisy, especially for fast tests. "
              "Tests with baseline time < 0.1s are excluded from time statistics. "
              "The geometric mean (Geo Mean) of the patched/baseline ratio is the most robust summary "
@@ -348,6 +365,7 @@ def generate_html(matches, stats, lhs_label, rhs_label):
     # Sort matches for tables
     by_mem_diff = sorted(matches, key=lambda m: m["r"]["mem"] - m["l"]["mem"])
     by_time_diff = sorted(matches, key=lambda m: m["r"]["time"] - m["l"]["time"])
+    by_time_ratio = time_by_ratio(matches)
     by_mem_pct = sorted(matches, key=lambda m: (m["r"]["mem"] - m["l"]["mem"]) / max(m["l"]["mem"], 1))
 
     s = stats
@@ -492,7 +510,9 @@ summary {{ cursor: pointer; font-weight: bold; padding: 0.5em; background: #f0f0
 
 <div class="note">
 <strong>Note on measurement reliability:</strong> Memory values report the peak OCaml heap of the F* process,
-excluding Z3 subprocesses. Time measurements are from single runs and may be noisy,
+excluding Z3 subprocesses. Time is the total CPU time (user + system) of F* and its Z3 subprocesses.
+The Time Regressions/Improvements tables rank by absolute change in seconds; the Relative tables rank by ratio.
+Time measurements are from single runs and may be noisy,
 especially for tests completing in under 5 seconds.
 Tests with baseline time &lt; 0.1s are excluded from time statistics.
 The geometric mean (Geo Mean) of the patched/baseline ratio is the most robust summary statistic
@@ -519,6 +539,12 @@ for performance comparisons (1.0× = no change, &lt;1× = improvement).
 
 <h2>⬆️ Top Time Regressions</h2>
 {table(list(reversed(by_time_diff[-20:])))}
+
+<h2>⬇️ Top Relative Time Improvements (baseline ≥ {REL_TIME_MIN_BASE}s)</h2>
+{table(by_time_ratio[:20])}
+
+<h2>⬆️ Top Relative Time Regressions (baseline ≥ {REL_TIME_MIN_BASE}s)</h2>
+{table(list(reversed(by_time_ratio[-20:])))}
 
 <details><summary>Full Comparison ({s['n_matches']} tests)</summary>
 {table(sorted(matches, key=lambda m: m['fn']), n=len(matches))}

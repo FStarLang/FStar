@@ -25,13 +25,10 @@ module IA = FStar.ImmutableArray
 
 type array (a:Type) = ref (IA.t a)
 
-let rec push_n (#a:Type) (arr:IA.t a) (n:nat) (x:a) : Tot (IA.t a) (decreases n) =
-  if n = 0 then arr else push_n (IA.push arr x) (n - 1) x
-
 let make #a n x =
   let n = S.to_int n in
   if n < 0 then failwith "FStarC.Array.make: negative length"
-  else mk_ref (push_n (IA.of_list []) n x)
+  else mk_ref (IA.make n x)
 
 (* [length], [get] and [set] borrow the array: a caller looking up an
    element should not have to count a reference to it.  [length] and [get]

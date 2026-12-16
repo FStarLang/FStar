@@ -275,10 +275,15 @@ val iutf8_opt:
     m:bytes
   -> (option (s:string{Str.maxlen s (pow2 30) /\ utf8_encode s == m}))
 
-val string_of_hex: string -> Tot string
-
 // missing post on the length of the results (exact on constant arguments)
-val bytes_of_hex: string -> Tot bytes
+(* [None] if the argument is not an even-length sequence of hex digits *)
+val bytes_of_hex: string -> Tot (option bytes)
+
+(* Strings are UTF-8.  [string_of_hex h] decodes the hexadecimal [h] and
+   reads the bytes as UTF-8; [None] if [h] is not an even-length sequence of
+   hex digits or if the bytes are not well-formed UTF-8.
+   [hex_of_string s] is the hex of the UTF-8 encoding of [s]. *)
+val string_of_hex: string -> Tot (option string)
 val hex_of_string: string -> Tot string
 val hex_of_bytes: bytes -> Tot string
 val print_bytes: bytes -> Tot string

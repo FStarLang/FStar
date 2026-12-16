@@ -142,6 +142,8 @@ val set_verification_options    : optionstate -> ML unit
 // HACK ALERT! This is to ensure we have no dependency from Options to Version,
 // otherwise, since Version is regenerated all the time, this invalidates the
 // whole build tree. A classy technique I learned from the OCaml compiler.
+// A Cherry build has no such module: these start out as what the link
+// recorded (FStarC.Platform.Base.build_info).
 val _version: ref string
 
 val _platform: ref string
@@ -250,6 +252,7 @@ val codegen_c                   : unit    -> ML bool
 val custard_cherry              : unit    -> ML bool
 val custard_split               : unit    -> ML bool
 val custard_unit                : unit    -> ML (option string)
+val custard_init_globals        : unit    -> ML bool
 val custard_links               : unit    -> ML (list string)
 val custard_extern_types        : unit    -> ML (list string)
 val custard_krml_models         : unit    -> ML (list string)

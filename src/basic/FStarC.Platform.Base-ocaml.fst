@@ -29,3 +29,5 @@ let system =
 
 [@@custard_extern "(fun () -> try List.hd (Process.read_stdout \"uname\" [| |]) with _ -> Sys.os_type)"]
 let kernel _ = admit ()
+
+let build_info _ = ""

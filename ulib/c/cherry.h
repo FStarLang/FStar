@@ -29,12 +29,22 @@ typedef struct cherry_obj { int32_t rc; uint32_t tag; } cherry_obj;
 
 #define CHERRY_SCALAR(t) ((cherry_obj *)(((uintptr_t)(t) << 1) | 1u))
 
+/* A persistent cell (count 0, so counting it does nothing) that stands in
+   for a value that needs no release, where the type may have no constant
+   (a tail-recursive constructor's hole left on an exception). */
+extern cherry_obj cherry_hole;
+
 static inline bool cherry_is_scalar(const cherry_obj *o) {
   return ((uintptr_t)o & 1u) != 0;
 }
 
 static inline uint32_t cherry_tag(const cherry_obj *o) {
   return cherry_is_scalar(o) ? (uint32_t)((uintptr_t)o >> 1) : o->tag;
+}
+
+/* The tag of a cell of a type none of whose constructors is a constant. */
+static inline uint32_t cherry_tag_ptr(const cherry_obj *o) {
+  return o->tag;
 }
 
 /* Guaranteed tail calls (cherry.md, "Tail calls").  ML code loops by
@@ -54,6 +64,21 @@ static inline uint32_t cherry_tag(const cherry_obj *o) {
    CHERRY_ALLOW_UNGUARANTEED_TAILCALLS to build with another compiler
    anyway, with every mark empty, or define the four macros to override the
    choice. */
+/* The calling convention of the generated functions that take part in tail
+   calls.  The code generator marks a call only when its arguments fit the
+   registers of the System V x86-64 ABI, where a 16-byte struct is passed in
+   two registers; the Windows x64 ABI passes such a struct by reference to a
+   copy in the caller's frame, which a tail call frees, and has fewer
+   argument registers.  On Windows the generated functions use the System V
+   convention instead (clang, the only compiler accepted there below). */
+#ifndef CHERRY_ABI
+#if defined(_WIN32) && defined(__x86_64__)
+#define CHERRY_ABI __attribute__((sysv_abi))
+#else
+#define CHERRY_ABI
+#endif
+#endif
+
 /* A [void] function's tail call: [return] with an expression is what the
    attribute applies to, and in a [void] function ISO C only allows it as an
    extension, so the pedantic warning is silenced for just this statement. */
@@ -212,11 +237,17 @@ static CHERRY_NOINLINE void cherry_inc_slow(cherry_obj *o) {
   __atomic_fetch_sub(&o->rc, 1, __ATOMIC_RELAXED);
 }
 
-static CHERRY_ALWAYS_INLINE void cherry_inc(cherry_obj *o) {
-  if (cherry_is_scalar(o)) return;
+/* [cherry_inc] of a value that is never a scalar: a cell of a type none of
+   whose constructors is a constant, a closure, or a reference. */
+static CHERRY_ALWAYS_INLINE void cherry_inc_ptr(cherry_obj *o) {
   int32_t rc = cherry_rc_load(o);
   if (CHERRY_LIKELY(rc > 0)) cherry_rc_store(o, rc + 1);
   else if (rc < 0) cherry_inc_slow(o);
+}
+
+static CHERRY_ALWAYS_INLINE void cherry_inc(cherry_obj *o) {
+  if (cherry_is_scalar(o)) return;
+  cherry_inc_ptr(o);
 }
 
 static CHERRY_NOINLINE bool cherry_dec_ref_slow(cherry_obj *o) {
@@ -239,17 +270,23 @@ static CHERRY_ALWAYS_INLINE bool cherry_dec_ref(cherry_obj *o) {
    keeps the code of every drop small enough to inline everywhere. */
 typedef void (*cherry_work_fn)(cherry_obj *, int);
 void cherry_dec_last(cherry_obj *o, int32_t rc, cherry_work_fn f);
-static CHERRY_ALWAYS_INLINE void cherry_dec_with(cherry_obj *o, cherry_work_fn f) {
-  if (cherry_is_scalar(o)) return;
+static CHERRY_ALWAYS_INLINE void cherry_dec_with_ptr(cherry_obj *o, cherry_work_fn f) {
   int32_t rc = cherry_rc_load(o);
   if (CHERRY_LIKELY(rc > 1)) cherry_rc_store(o, rc - 1);
   else cherry_dec_last(o, rc, f);
 }
 
+static CHERRY_ALWAYS_INLINE void cherry_dec_with(cherry_obj *o, cherry_work_fn f) {
+  if (cherry_is_scalar(o)) return;
+  cherry_dec_with_ptr(o, f);
+}
+
 /* Marking walks everything a value reaches, in one of two modes: making it
    shared between threads (a negative reference count, updated atomically),
    or making it persistent (a reference count of zero: never updated and
-   never freed), which is what a global's value is once it is computed. */
+   never freed), which is what a global's value is once it is computed.
+   Persisting stops at an ML reference: its value stays counted, so that
+   writing the reference frees the old one (see the references below). */
 #define CHERRY_SHARE 0
 #define CHERRY_PERSIST 1
 
@@ -282,6 +319,31 @@ static inline bool cherry_mark_ref(cherry_obj *o, int mode) {
    visit function follows a field of its own type in a loop, so a list's
    spine never reaches the work list. */
 void cherry_defer(cherry_obj *o, cherry_work_fn f, int mode);
+
+/* How many visits are running on this thread's C stack, and how many may
+   before the next one joins the work list. */
+extern CHERRY_THREAD_LOCAL unsigned cherry_defer_depth;
+#define CHERRY_DEFER_DEPTH 64
+
+/* Drop a field of a cell that the free function [f] is freeing, where the
+   field is of [f]'s own type (a tree's left child): the last reference
+   frees it with a direct call of [f], without [cherry_dec_last] and
+   [cherry_defer]'s call through a pointer.  Only inside a visit (a depth
+   above zero), whose outermost one drains the work list. */
+static CHERRY_ALWAYS_INLINE void cherry_dec_field(cherry_obj *o, cherry_work_fn f) {
+  if (cherry_is_scalar(o)) return;
+  int32_t rc = cherry_rc_load(o);
+  if (CHERRY_LIKELY(rc > 1)) { cherry_rc_store(o, rc - 1); return; }
+  if (rc == 0) return;
+  unsigned d = cherry_defer_depth;
+  if (rc == 1 && CHERRY_LIKELY(d - 1u < CHERRY_DEFER_DEPTH - 1u)) {
+    cherry_defer_depth = d + 1;
+    f(o, 0);
+    cherry_defer_depth = d;
+    return;
+  }
+  cherry_dec_last(o, rc, f);
+}
 
 static CHERRY_ALWAYS_INLINE void cherry_dec(cherry_obj *o) {
   cherry_dec_with(o, NULL);
@@ -373,21 +435,41 @@ cherry_i128 cherry_int_to_i128(cherry_int x);
 cherry_u128 cherry_int_to_u128(cherry_int x);
 #endif
 
-static inline cherry_int cherry_int_add(cherry_int a, cherry_int b) {
-  if (cherry_int_both_small(a, b)) {
-    intptr_t r = cherry_int_val(a) + cherry_int_val(b);
-    if (cherry_int_fits(r)) return CHERRY_INT_SMALL(r);
-  }
-  return cherry_big_add(a, b);
+/* Prims.op_Plus and Prims.op_Minus as the generated code calls them: the
+   rc pass consumes the operands that are owned variables (o) and borrows
+   the others (b), so a temporary needs no [cherry_dec] after the call.  The
+   small-integer path is one tag test of both operands and one overflow test
+   on the tagged values: 2x+1 + (2y+1 - 1) = 2(x+y)+1 (cherry.md, Integers). */
+static CHERRY_ALWAYS_INLINE cherry_int cherry_int_add_c(cherry_int a, cherry_int b, bool oa, bool ob) {
+  intptr_t r;
+  if (CHERRY_LIKELY(cherry_int_both_small(a, b) &&
+                    !__builtin_add_overflow((intptr_t)a, (intptr_t)b - 1, &r)))
+    return (cherry_int)r;
+  cherry_int z = cherry_big_add(a, b);
+  if (oa) cherry_dec(a);
+  if (ob) cherry_dec(b);
+  return z;
 }
 
-static inline cherry_int cherry_int_sub(cherry_int a, cherry_int b) {
-  if (cherry_int_both_small(a, b)) {
-    intptr_t r = cherry_int_val(a) - cherry_int_val(b);
-    if (cherry_int_fits(r)) return CHERRY_INT_SMALL(r);
-  }
-  return cherry_big_sub(a, b);
+static CHERRY_ALWAYS_INLINE cherry_int cherry_int_sub_c(cherry_int a, cherry_int b, bool oa, bool ob) {
+  intptr_t r;
+  if (CHERRY_LIKELY(cherry_int_both_small(a, b) &&
+                    !__builtin_sub_overflow((intptr_t)a, (intptr_t)b - 1, &r)))
+    return (cherry_int)r;
+  cherry_int z = cherry_big_sub(a, b);
+  if (oa) cherry_dec(a);
+  if (ob) cherry_dec(b);
+  return z;
 }
+
+static inline cherry_int cherry_int_add(cherry_int a, cherry_int b) { return cherry_int_add_c(a, b, false, false); }
+static inline cherry_int cherry_int_sub(cherry_int a, cherry_int b) { return cherry_int_sub_c(a, b, false, false); }
+static inline cherry_int cherry_int_add_oo(cherry_int a, cherry_int b) { return cherry_int_add_c(a, b, true, true); }
+static inline cherry_int cherry_int_add_ob(cherry_int a, cherry_int b) { return cherry_int_add_c(a, b, true, false); }
+static inline cherry_int cherry_int_add_bo(cherry_int a, cherry_int b) { return cherry_int_add_c(a, b, false, true); }
+static inline cherry_int cherry_int_sub_oo(cherry_int a, cherry_int b) { return cherry_int_sub_c(a, b, true, true); }
+static inline cherry_int cherry_int_sub_ob(cherry_int a, cherry_int b) { return cherry_int_sub_c(a, b, true, false); }
+static inline cherry_int cherry_int_sub_bo(cherry_int a, cherry_int b) { return cherry_int_sub_c(a, b, false, true); }
 
 static inline cherry_int cherry_int_mul(cherry_int a, cherry_int b) {
   if (cherry_int_both_small(a, b)) {
@@ -502,7 +584,7 @@ uint32_t cherry_str_index(cherry_string s, cherry_int i);
 cherry_string cherry_str_sub(cherry_string s, cherry_int i, cherry_int l);
 cherry_int cherry_str_compare(cherry_string a, cherry_string b);
 int64_t cherry_str_compare_i64(cherry_string a, cherry_string b);
-uint64_t cherry_str_hash(cherry_string s);
+int64_t cherry_str_hash(cherry_string s);
 /* Nanoseconds of the monotonic clock (FStarC.Timing). */
 uint64_t cherry_now_ns(void);
 /* Wall-clock nanoseconds since the Unix epoch (FStarC.Time). */
@@ -538,6 +620,15 @@ bool cherry_str_contains(cherry_string s, cherry_string sub);
 bool cherry_str_matches_at64(cherry_string s, cherry_string sub, int64_t i);
 /* The one-byte string of [b] < 256, which need not be UTF-8. */
 cherry_string cherry_str_of_byte(uint32_t b);
+/* Appends the byte [b] < 256 to [s], which it takes owned: a uniquely
+   referenced [s] is extended in place (FStarC.ByteBuffer). */
+cherry_string cherry_str_push_byte(cherry_string s, uint64_t b);
+/* The identity, converting between FStarC.SmallInt.t and FStar.UInt64.t,
+   which are both a uint64_t. */
+uint64_t cherry_u64_id(uint64_t x);
+/* Conversions between FStarC.SmallInt.t (an int64_t) and FStar.UInt64.t. */
+static inline uint64_t cherry_i64_to_u64(int64_t x) { return (uint64_t)x; }
+static inline int64_t cherry_u64_to_i64(uint64_t x) { return (int64_t)x; }
 /* ASCII case mapping; other bytes are unchanged. */
 cherry_string cherry_str_lowercase_ascii(cherry_string s);
 cherry_string cherry_str_uppercase_ascii(cherry_string s);
@@ -755,7 +846,7 @@ typedef struct cherry_closure {
 void cherry_free_closure(cherry_obj *f, int mode);
 
 static CHERRY_ALWAYS_INLINE void cherry_dec_fn(cherry_fn f) {
-  cherry_dec_with(f, cherry_free_closure);
+  cherry_dec_with_ptr(f, cherry_free_closure);
 }
 
 static inline void cherry_mark_fn(cherry_fn f, int mode) {
@@ -774,7 +865,7 @@ typedef uint8_t custard_unit;
 static inline void cherry_call_thunk(cherry_fn f) {
   uint32_t a = CHERRY_CLOSURE(f)->arity;
   if (a != 0 && a != CHERRY_ARITY_UNITS) abort();
-  (void)((custard_unit (*)(cherry_fn))CHERRY_CLOSURE(f)->fn)(f);
+  (void)((custard_unit (CHERRY_ABI *)(cherry_fn))CHERRY_CLOSURE(f)->fn)(f);
   if (CHERRY_EXN_PENDING()) cherry_exn_uncaught();
 }
 
@@ -827,6 +918,12 @@ static inline void cherry_ref_unlock(cherry_ref r) {
 /* ------------------------------------------------------------------------
    The operating system, for FStarC.Util-c.cherry.fst (cherry.c). */
 void cherry_set_args(int argc, char **argv);
+/* Defined by a link that adds units after the one holding the entry point
+   (Pulse into the F* compiler), to set up their globals: the generated main
+   calls it after its own unit's.  cherry.c defines a weak no-op, so this
+   declaration is not weak: with ThinLTO for ARM64 Windows, clang reads the
+   address of a function declared weak from the function's code. */
+void cherry_link_units_init(void);
 int cherry_run_main(int argc, char **argv, int (*body)(void), size_t mb);
 cherry_int cherry_argc(void);
 cherry_string cherry_argv(cherry_int i);
@@ -854,15 +951,29 @@ void cherry_copy_file(cherry_string from, cherry_string to);
 void cherry_remove_file(cherry_string path);
 void cherry_rename_file(cherry_string from, cherry_string to);
 cherry_string cherry_file_get_contents(cherry_string path);
+cherry_string cherry_file_get_range(cherry_string path, uint64_t off, uint64_t len);
+void cherry_write_file_atomic(cherry_string path, cherry_string contents);
 void cherry_touch_file(cherry_string path);
 cherry_string cherry_getcwd(void);
 cherry_string cherry_readdir(cherry_string path);
 bool cherry_same_file(cherry_string a, cherry_string b);
 bool cherry_isatty(uint64_t h);
 cherry_string cherry_uname(void);
+/* 0 on Unix, 1 on Windows. */
+uint32_t cherry_os_type(void);
 /* Loads a plugin: the error message, or "" on success. */
 cherry_string cherry_dynlink(cherry_string path);
 cherry_string cherry_exec_name(void);
+/* What the build recorded about the executable, as pairs of a key and its
+   value ending in a NULL key: defined by the link (the F* compiler's records
+   its version and the C compiler that built it); cherry.c's weak default is
+   NULL, for none.  It is a pointer rather than the array itself, so that the
+   link's definition has the same type as the default whatever its length
+   (which LTO checks); and not a const one, whose weak default's value GCC
+   would fold into cherry.c.
+   [cherry_build_info] looks a key up, and is "" for one not recorded. */
+extern const char *const *cherry_build_info_table;
+cherry_string cherry_build_info(cherry_string key);
 bool cherry_has_env(cherry_string name);
 cherry_string cherry_getenv(cherry_string name);
 void cherry_setenv(cherry_string name, cherry_string value);

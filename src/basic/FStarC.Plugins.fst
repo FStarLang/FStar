@@ -75,7 +75,49 @@ let load_plugins_dir dir : ML _ =
   |> List.map (fun s -> dir ^ "/" ^ s)
   |> load_plugins
 
+let cc_plugin_command (args:list string) : ML (string & list string) =
+  let cc =
+    match BU.expand_environment_variable "FSTAR_CC" with
+    | Some c when c <> "" -> c
+    | _ ->
+      match Platform.Base.build_info "cc" with
+      | "" -> "cc"
+      | c -> c
+  in
+  let incs =
+    (match Find.lib_root () with
+     | Some lib -> [lib ^ "/ulib/c"]
+     | None -> []) @
+    (match Find.locate_fstarc_cui () with
+     | Some cui -> [Filepath.dirname cui]
+     | None -> [])
+  in
+  (* The generated code is not warning-clean. *)
+  cc, ["-std=c11"; "-O2"; "-fPIC"; "-shared"; "-w"]
+      @ List.map (fun d -> "-I" ^ d) incs @ args
+
+let run_cc_plugin (args:list string) : ML (string & int) =
+  let cc, args = cc_plugin_command args in
+  let rc =
+    match BU.waitpid (BU.create_process cc (cc :: args)) with
+    | Inl rc -> rc
+    | Inr _ -> 1
+  in
+  String.concat " " (cc :: args), rc
+
+let exec_cc_plugin (args:list string) : ML unit =
+  exit (snd (run_cc_plugin args))
+
 let compile_modules dir ms : ML _ =
+   let compile_cherry m =
+     let cmd, rc = run_cc_plugin ["-I"; dir; "-o"; m ^ ".so"; m ^ ".c"] in
+     if rc <> 0
+     then E.raise_error0 E.Fatal_FailToCompileNativeTactic [
+            E.text "Failed to compile native tactic.";
+            E.text (Format.fmt2 "Command\n‘%s’\nreturned with exit code %s"
+                                  cmd (show rc))
+          ]
+   in
    let compile m =
      let packages = [ "fstar.compiler" ] in
      let pkg pname = "-package " ^ pname in
@@ -110,7 +152,7 @@ let compile_modules dir ms : ML _ =
    try
      ms
       |> List.map (fun m -> dir ^ "/" ^ m)
-      |> List.iter compile
+      |> List.iter (if plugin_codegen = "Cherry" then compile_cherry else compile)
    with e ->
      perr (Format.fmt1 "Failed to load native tactic: %s\n" (Util.print_exn e));
      raise e

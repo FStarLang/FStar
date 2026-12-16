@@ -197,6 +197,7 @@ let iarr_owns (f:string) : list bool =
   match f with
   | "upd" -> [true; false; true]
   | "push" -> [true; true]
+  | "make" -> [false; true]
   | _ -> []
 
 (* The operands a Pulse container operation (Syntax.PBuf) takes owned: the
@@ -245,6 +246,8 @@ let nonplain_types (p:program) : ML (list string) =
 
 let np_tbl : ref (HashTable.t string bool) = mk_ref (HashTable.create 0)
 let boxed_tbl : ref (HashTable.t string bool) = mk_ref (HashTable.create 0)
+let run_boxed_types () : ML (list string) = HashTable.keys !boxed_tbl
+let run_nonplain_types () : ML (list string) = HashTable.keys !np_tbl
 let ctor_tbl : ref (HashTable.t string (list (string & cty))) = mk_ref (HashTable.create 0)
 let record_tbl : ref (HashTable.t string (list (string & cty))) = mk_ref (HashTable.create 0)
 (* For each external, which of its arguments it takes ownership of. *)
@@ -329,6 +332,7 @@ let rec pat_vars (p:pat) : ML (list string) =
   match p with
   | PWild | PConst _ -> []
   | PVar x -> [x]
+  | PAs (q, x) -> x :: pat_vars q
   | PCtor (_, ps) | PTuple ps -> List.collect pat_vars ps
   | PRecord (_, fs) -> List.collect (fun (_, q) -> pat_vars q) fs
   | POr (q :: _) -> pat_vars q
@@ -354,6 +358,7 @@ let rec pat_binds (p:pat) (t:cty) : ML (list (string & cty)) =
   match p with
   | PWild | PConst _ -> []
   | PVar x -> [(x, t)]
+  | PAs (q, x) -> (x, t) :: pat_binds q t
   | PCtor (cn, ps) ->
     (match HashTable.try_find !ctor_tbl (string_of_name cn) with
      | Some fs ->
@@ -376,6 +381,7 @@ let rec pat_binds (p:pat) (t:cty) : ML (list (string & cty)) =
 let rec pat_binds_opt (p:pat) (t:cty) : ML (list (string & cty)) =
   match p, t with
   | PVar x, _ -> [(x, t)]
+  | PAs (q, x), _ -> (x, t) :: pat_binds_opt q t
   | PCtor (cn, ps), _ ->
     (match HashTable.try_find !ctor_tbl (string_of_name cn) with
      | Some fs when List.length fs = List.length ps ->
@@ -736,6 +742,14 @@ let rec lower_any (e:expr) : ML expr =
   match e.e with
   | ECoerce (a, t) when a.ty <> t && (mentions_any a.ty || mentions_any t) ->
     coerce_any a t
+  (* A value put into any, bound at a concrete type: a [coerce_eq] out of
+     [FStar.Dyn.mkdyn x], which extraction erases as the identity it is
+     everywhere but here, so the node is typed at the binder's type.  Any
+     other node says nothing about its representation that its type does not
+     ({!Simplify}'s conformance pass trusts it); this one is a box. *)
+  | ELet (x, t, a, b) when not (mentions_any t) &&
+                          (match a.e with EOp ({ po_op = Dyn "mk" }, [_]) -> true | _ -> false) ->
+    { e with e = ELet (x, t, coerce_any { a with ty = TAny } t, b) }
   (* An application is typed by its head's arrow; where extraction typed it
      otherwise, through any, it is coerced back. *)
   | EApp (hd, args) ->
@@ -755,7 +769,15 @@ let rec lower_any (e:expr) : ML expr =
              if a.ty <> p && (mentions_any a.ty || mentions_any p) && not (mentions_tvar p)
              then coerce_any a p else a) args (fst (List.splitAt (List.length args) ps)) in
     let e = { e with e = EApp (hd, args) } in
-    (match peel (List.length args) hd.ty with
+    (* A definition's name typed [... -> any] -- a lifted local given its
+       captures, whose source type was an abbreviation ([TM.tac dyn])
+       extraction could not see through -- is still a call of that
+       definition, typed by its signature: what it returns is a closure,
+       which goes into any as one. *)
+    let hty = match hd.e, peel (List.length args) hd.ty with
+              | EQual _, None | EQual _, Some TAny -> (at_signature hd).ty
+              | _ -> hd.ty in
+    (match peel (List.length args) hty with
      | None -> e
      | Some r ->
        if r = e.ty then e
@@ -849,7 +871,9 @@ and unguard_node (e:expr) : ML expr =
         let after = go scv rest in
         let irrefutable = (match p with PVar _ | PWild -> true | _ -> false) in
         let test =
-          if irrefutable then mk (EMatch (scv, [(p, None, g)])) g.ty g.eff
+          (* A guard that does not look at what the pattern binds is itself. *)
+          if PWild? p || (PVar? p && not (occurs (PVar?._0 p) g)) then g
+          else if irrefutable then mk (EMatch (scv, [(p, None, g)])) g.ty g.eff
           else mk (EMatch (scv, [(p, None, g);
                                  (PWild, None, mk (EConst (CBool false)) g.ty E_Pure)])) g.ty g.eff in
         let hit =
@@ -916,8 +940,19 @@ let decs (o:owned) (e:expr) : ML expr =
 let incs (o:owned) (e:expr) : ML expr =
   List.fold_right (fun (x, t) e -> seq (rc_op RcInc x t) e) o e
 
-let let_ (x:string) (t:cty) (e1 e2:expr) : expr =
-  mk (ELet (x, t, e1, e2)) e2.ty (join_eff e1.eff e2.eff)
+let rec unit_for (x:string) (e:expr) : ML expr =
+  match e.e with
+  | EVar y when y = x -> { e with e = EConst CUnit }
+  | _ -> map_children (unit_for x) e
+
+(* A [unit] binding names the only value of its type, so it is a statement
+   and [()] for the variable -- most often the [let r = e in release; r] that
+   holds a result across the releases. *)
+let let_ (x:string) (t:cty) (e1 e2:expr) : ML expr =
+  if TUnit? t then
+    let e2 = unit_for x e2 in
+    (match e1.e with EConst CUnit -> e2 | _ -> seq e1 e2)
+  else mk (ELet (x, t, e1, e2)) e2.ty (join_eff e1.eff e2.eff)
 
 (* An operand that can stay where it is: a variable, or something whose
    evaluation neither involves a counted value nor does anything. *)
@@ -1094,6 +1129,9 @@ let infer_borrows (p:program) (pinned:dlet -> ML (option (list bool))) : ML unit
     | ELet (_, _, _, b) | ESeq (_, b) -> tail_calls b acc
     | EIf (_, t, f) -> tail_calls f (tail_calls t acc)
     | EMatch (_, brs) -> List.fold_left (fun acc ((_, _, b):branch) -> tail_calls b acc) acc brs
+    (* The right operand of a short circuit is in tail position: [rc] makes
+       the operator a conditional. *)
+    | EOp ({ po_op = And }, [_; b]) | EOp ({ po_op = Or }, [_; b]) -> tail_calls b acc
     | EApp (hd, args) ->
       let (cs, esc) = acc in
       (match hd.e with
@@ -1326,6 +1364,7 @@ let infer_borrows (p:program) (pinned:dlet -> ML (option (list bool))) : ML unit
         (match e.e with EOp (_, es) -> List.iter (go false) es | _ -> ())
       | EOp ({ po_op = Update _ }, es)
       | ECtor (_, es) | ETuple es -> List.iter own_arg es; List.iter (go false) es
+      | EOp ({ po_op = And }, [a; b]) | EOp ({ po_op = Or }, [a; b]) -> go false a; go tail b
       | EOp (_, es) -> List.iter (go false) es
       | ERecord (_, fs) -> fs |> List.iter (fun (_, x) -> own_arg x; go false x)
       | EProj (a, _, _) when tail && is_np e.ty && EVar? a.e && unboxed_record a.ty ->
@@ -1354,8 +1393,11 @@ let infer_borrows (p:program) (pinned:dlet -> ML (option (list bool))) : ML unit
 (* The externals the runtime implements: the F* name, the C name, and which
    arguments are taken owned. *)
 let runtime_externals : list (string & string & list bool) = [
-  "Prims.op_Plus",           "cherry_int_add", [];
-  "Prims.op_Minus",          "cherry_int_sub", [];
+  (* Taken owned for borrow inference, so that an integer parameter whose
+     last use is a sum is owned and dies in it; the rc pass then gives each
+     call its own convention ([int_variant]). *)
+  "Prims.op_Plus",           "cherry_int_add", [true; true];
+  "Prims.op_Minus",          "cherry_int_sub", [true; true];
   "Prims.op_Star",           "cherry_int_mul", [];
   "Prims.op_Slash",          "cherry_int_div", [];
   "Prims.op_Percent",        "cherry_int_mod", [];
@@ -1552,6 +1594,65 @@ let rec reuse_at_death (x:string) (wt:cty) (old:name) (ps:list pat) (e:expr) : M
                   eff = E_Impure }
   | _ -> None
 
+let is_boxed_ty (t:cty) : ML bool =
+  HashTable.mem !boxed_tbl (match t with TApp (n, []) -> string_of_name n | _ -> "")
+
+(* The field types of the constructor [c], when a pattern gives all [n]. *)
+let ctor_field_tys (c:name) (n:int) : ML (option (list cty)) =
+  match HashTable.try_find !ctor_tbl (string_of_name c) with
+  | Some fs when List.length fs = n -> Some (List.map snd fs)
+  | _ -> None
+
+(* Can the cell of type [t] that [p] matches be reset: [p] is a constructor
+   with fields of a boxed type, and each field is bound by a variable,
+   matched by a pattern on a cell that can be reset in turn, or matched by a
+   pattern that binds none, so that the reset can tell which fields are
+   kept. *)
+let rec resettable (p:pat) (t:cty) : ML bool =
+  match p with
+  | PCtor (c, ps) when Cons? ps && is_boxed_ty t ->
+    (match ctor_field_tys c (List.length ps) with
+     | Some ts -> List.zip ps ts |> List.for_all (fun (q, ft) ->
+                    PVar? q || resettable q ft || Nil? (pat_vars q))
+     | None -> false)
+  | _ -> false
+
+(* [body], with reference counting already made explicit, in a branch that
+   matches the owned cell [x] of type [t] with [PCtor (c, ps)] ([resettable]),
+   where [x] dies; [fields] are the counted variables the pattern binds that
+   [body] uses.  Every cell the pattern matches is reset when [body] builds a
+   cell of its type, and released otherwise: [x], and each cell a nested
+   pattern matches, which a [PAs] names and the cell around it keeps as a
+   field.  A nested cell's reset follows the reset of the cell that holds it.
+   Also says whether any cell is reset. *)
+let rec reset_cells (fields:owned) (x:string) (t:cty) (c:name) (ps:list pat) (body:expr)
+  : ML (pat & expr & bool) =
+  let ts = (match ctor_field_tys c (List.length ps) with
+            | Some ts -> ts
+            | None -> failwith "Cherry: reset of an unknown constructor") in
+  let rec subs (qs:list (pat & cty)) (body:expr)
+    : ML (list pat & list bool & owned & expr & bool) =
+    match qs with
+    | [] -> [], [], [], body, false
+    | (q, ft) :: rest ->
+      let qs', kept, own, body, any = subs rest body in
+      (match q with
+       | PVar v ->
+         let k = List.mem v (names fields) in
+         q :: qs', k :: kept, (if k then (v, ft) :: own else own), body, any
+       | PCtor (c', qs1) when resettable q ft ->
+         let z = fresh () in
+         let q', body, any' = reset_cells fields z ft c' qs1 body in
+         PAs (q', z) :: qs', true :: kept, (z, ft) :: own, body, any || any'
+       | _ -> q :: qs', false :: kept, own, body, any) in
+  let ps', kept, own, body, any = subs (List.zip ps ts) body in
+  let w = fresh () in
+  match reuse_in w t c body with
+  | Some body' ->
+    let reset = mk (EOp ({ po_op = Reset (c, kept); po_ty = None }, [var x t])) t E_Impure in
+    PCtor (c, ps'), let_ w t reset body', true
+  | None -> PCtor (c, ps'), incs own (decs [(x, t)] body), any
+
 (* Can [x], read out of an ML reference that outlives [e], be peeked at
    rather than counted for [e]?  [xs] are [x] and what [e] borrows from it
    so far: the fields a match on one of them binds, a field projected out
@@ -1669,6 +1770,34 @@ let inner (#a:Type) (o:owned) (f:unit -> ML a) : ML a =
   held := h;
   tail := t;
   r
+
+(* Integer [+] and [-] consume the operands that are owned variables and
+   borrow the others, call by call: a temporary such as [check l] in
+   [1 + check l] then dies in the call, where a borrowing [+] would be
+   followed by a [cherry_dec] of it, and a borrowed variable needs no
+   [cherry_inc] before it (cherry.md, "Integers, strings, exceptions").  The
+   variants are externals of their own, [cherry_int_add_ob] and so on,
+   declared by [run] when used.  [None] when the call is not one of these. *)
+let int_variants : ref (list (name & string & cty)) = mk_ref []
+
+let int_variant (is_owned:string -> bool) (hd:expr) (args:list expr)
+  : ML (option (expr & list bool)) =
+  match hd.e, args with
+  | EQual (n, _), [a; b] when string_of_name n = "Prims.op_Plus" || string_of_name n = "Prims.op_Minus" ->
+    let consumed (x:expr) (other:expr) : bool =
+      match x.e, other.e with
+      | EVar y, EVar z -> is_owned y && y <> z
+      | EVar y, _ -> is_owned y
+      | _ -> false in
+    let fl = [consumed a b; consumed b a] in
+    if fl = [false; false] then Some (hd, []) else
+    let c = (if string_of_name n = "Prims.op_Plus" then "cherry_int_add_" else "cherry_int_sub_") ^
+            String.concat "" (List.map (fun o -> if o then "o" else "b") fl) in
+    let nm : name = { ns = ["FStarC"; "Effect"]; id = c; spec = None } in
+    if not (List.existsb (fun (_, c', _) -> c' = c) !int_variants) then
+      int_variants := (nm, c, hd.ty) :: !int_variants;
+    Some ({ hd with e = EQual (nm, []) }, fl)
+  | _ -> None
 
 (* [rc o e]: [e] with reference counting made explicit.  [o] are the owned
    references live on entry; the result consumes each exactly once, and the
@@ -1828,7 +1957,9 @@ and rc_live (o:owned) (e:expr) : ML expr =
     (match bind_first args with
      | Some (x, a, args') -> rc_live o (let_ x a.ty a { e with e = EApp (hd, args') })
      | None ->
-       call o (call_owns hd args) args e)
+       match int_variant is_owned hd args with
+       | Some (hd', fl) -> call o (Some fl) args { e with e = EApp (hd', args) }
+       | None -> call o (call_owns hd args) args e)
   (* A call of a closure borrows the closure and takes the arguments. *)
   | EApp (hd, args) ->
     (match bind_first (hd :: args) with
@@ -2131,26 +2262,14 @@ and rc_branch (o:owned) (sc:option (string & bool)) (st:cty) (br:branch) : ML br
           | None -> body)
        | _ -> body) in
     let plain () : ML branch = (p, g, decs dead_other (incs fields (decs dead_x body))) in
-    (* The scrutinee dies here: a cell this branch builds can reuse its memory
-       (cherry.md, "Heap cell reuse").  Each field is bound by a variable or
-       by a pattern binding none, so that the reset can tell the kept ones
-       apart. *)
+    (* The scrutinee dies here: a cell this branch builds can reuse its memory,
+       or that of a cell a nested pattern matches (cherry.md, "Heap cell
+       reuse"). *)
     (match p with
-     | PCtor (c, ps) when Cons? dead_x && Cons? ps &&
-                          ps |> List.for_all (fun q -> PVar? q || Nil? (pat_vars q)) &&
-                          HashTable.mem !boxed_tbl (match st with
-                                                    | TApp (n, []) -> string_of_name n
-                                                    | _ -> "") ->
-       let w = fresh () in
-       (match reuse_in w st c body with
-        | Some body' ->
-          let kept = ps |> List.map (fun q ->
-                       match q with
-                       | PVar v -> List.mem v (names fields)
-                       | _ -> false) in
-          let reset = mk (EOp ({ po_op = Reset (c, kept); po_ty = None }, [var x st])) st E_Impure in
-          (p, g, decs dead_other (let_ w st reset body'))
-        | None -> plain ())
+     | PCtor (c, ps) when Cons? dead_x && resettable p st ->
+       (match reset_cells fields x st c ps body with
+        | p', body', true -> (p', g, decs dead_other body')
+        | _ -> plain ())
      | _ -> plain ()))
 
 let run_let (l:dlet) : ML dlet =
@@ -2512,6 +2631,25 @@ let type_stats (p:program) : ML unit =
     FStarC.Format.print5 "%s\t%s\t%s\t%s\t%s\n" (string_of_int c) (string_of_int w) (string_of_int n)
       (match cell with Some (cc, cw) -> "boxed " ^ string_of_int cc ^ "/" ^ string_of_int cw | None -> "-") k)
 
+(* A match that only takes one field out of a single-constructor value is the
+   field.  Only once reference counting is done: before, the match is what
+   moves the fields out, while a projection borrows and would add a count.
+   After, every count is written out, so when nothing else is in the branch
+   the two read the same memory and do nothing else. *)
+let rec proj_matches (single:HashTable.t string unit) (e:expr) : ML expr =
+  let e = map_children (proj_matches single) e in
+  match e.e with
+  | EMatch (sc, [(PCtor (cn, ps), None, { e = EVar x })])
+      when HashTable.mem single (string_of_name cn) &&
+           ps |> List.for_all (fun p -> PVar? p || PWild? p) ->
+    (match HashTable.try_find !ctor_tbl (string_of_name cn) with
+     | Some fs when List.length fs = List.length ps ->
+       (match List.tryFind (fun (p, _) -> p = PVar x) (List.zip ps fs) with
+        | Some (_, (f, _)) -> { e with e = EProj (sc, cn, f) }
+        | None -> e)
+     | _ -> e)
+  | _ -> e
+
 let run (p:program) : ML program =
   co_counter := 0;
   let p = raise_failures p in
@@ -2529,8 +2667,13 @@ let run (p:program) : ML program =
   let xt = HashTable.create 50 in
   p |> List.iter (fun d ->
     match d with
-    | DType ({ dt_body = TVariant cs }) ->
-      cs |> List.iter (fun (c, fs) -> HashTable.add ct (string_of_name c) fs)
+    | DType ({ dt_name = n; dt_body = TVariant cs }) ->
+      cs |> List.iter (fun (c, fs) -> HashTable.add ct (string_of_name c) fs);
+      (* A single-constructor variant (a tuple) is projected like a record
+         (Simplify's depat), so its projections move fields alike. *)
+      (match cs with
+       | [(_, fs)] -> HashTable.add rt (string_of_name n) fs
+       | _ -> ())
     | DExn x ->
       HashTable.add ct (string_of_name x.de_name)
         (x.de_args |> List.mapi (fun i t -> ("f" ^ string_of_int i, t)))
@@ -2590,15 +2733,24 @@ let run (p:program) : ML program =
   infer_borrows p pinned;
   infer_raises p;
   counter := 0;
-  p |> List.map (fun d ->
+  let single = HashTable.create 50 in
+  p |> List.iter (fun d ->
     match d with
-    | DLet l -> DLet (run_let l)
+    | DType ({ dt_body = TVariant [(c, _)] }) -> HashTable.add single (string_of_name c) ()
+    | _ -> ());
+  int_variants := [];
+  let p = p |> List.map (fun d ->
+    match d with
+    | DLet l -> let l = run_let l in DLet { l with dl_body = proj_matches single l.dl_body }
     | DExternal x ->
       (match List.tryFind (fun (n, _, _) -> n = string_of_name x.dx_name)
                           runtime_externals with
        | Some (_, c, _) -> DExternal { x with dx_target = Some c; dx_header = Some "cherry.h" }
        | None -> d)
-    | _ -> d)
+    | _ -> d) in
+  (!int_variants |> List.map (fun (n, c, t) ->
+    DExternal { dx_name = n; dx_typars = []; dx_ty = t; dx_target = Some c;
+                dx_header = Some "cherry.h"; dx_flags = [] })) @ p
 
 let record_conventions (p:program) : ML program =
   p |> List.map (fun d ->

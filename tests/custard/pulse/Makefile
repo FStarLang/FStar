@@ -235,6 +235,12 @@ CNOGREP_DeadRead += "(void)(a["
 CGREP_DeadRead += "DeadRead_bump(r);"
 CGREP_DeadRead += "uint32_t v1 = a[1];"
 
+# An [if] or [match] whose arms are only ghost calls is removed by Simplify,
+# keeping the effect of the call that computes the condition.
+C_TESTS += PulseUnitArms
+CGREP_PulseUnitArms += "(void)(PulseUnitArms_bump(r));"
+CNOGREP_PulseUnitArms += "if (b)" "switch"
+
 # Section 102.  Pulse has no multiple return, so a two-result fn returns a
 # tuple, and every wrapper that names the two components and hands them back
 # writes [let a, b = f () in (a, b)] -- one destructure-and-rebuild per
@@ -298,6 +304,7 @@ CNOGREP_ArrInit += "< 0;"
 # value into each of them.  The cell pins that the same fact reaches the
 # one-cell collapse (section 7.4), which is a different code path.
 CGREP_ArrInit += "ArrInit_cell a[4];"
+CGREP_ArrInit += "ArrInit_cell *a = (ArrInit_cell *)malloc(4 * sizeof(ArrInit_cell));"
 CGREP_ArrInit += "uint8_t p;"
 CNOGREP_ArrInit += "(uint8_t){0}"
 CNOGREP_ArrInit += "(ArrInit_cell){0}"
@@ -626,12 +633,20 @@ CNOGREP_CDangle += "if (a) if ("
 C_TESTS += ExtPtr
 CGREP_ExtPtr = "(uint8_t *)(extptr_base"
 
-# Casted reference and array results must be grouped before subscripting.
+# Casted array results must be grouped before subscripting. A reference is
+# dereferenced with [*], not subscripted at [0], and a cast needs no grouping
+# under it.
 C_TESTS += CastSubscript
 CGREP_CastSubscript = "(uint32_t *)(cast_subscript_ref" "(uint32_t *)(cast_subscript_array"
 CGREP_CastSubscript += "(uint32_t *)(cast_subscript_macro_ref"
-CGREP_CastSubscript += "))[0] = 11;" "))[1] = 29;"
+CGREP_CastSubscript += "*(uint32_t *)(cast_subscript_ref(((size_t)0ULL))) = 11;" "))[1] = 29;"
+CNOGREP_CastSubscript = "[0]"
 $(OUTPUT_DIR)/CastSubscript.dcexe $(OUTPUT_DIR)/CastSubscript.dcxx: CastSubscript_stubs.h
+
+# A reference access prints as [*x], an array access at index 0 as [arr[0]].
+C_TESTS += RefDeref
+CGREP_RefDeref = "*x = (*x + 1);" "uint32_t a0 = arr[0];" "arr[0] = (a0 + 1);"
+CNOGREP_RefDeref = "x[0]"
 
 # Native function pointers, including commented callees. Cherry does not yet
 # support comments around closure-valued operands.
@@ -732,6 +747,9 @@ $(OUTPUT_DIR)/%.rs: $(OUTPUT_DIR)/%.custard.rust.krml
 	$(Q)grep -q 'Box<' $@ \
 	  && { echo "ERROR: $*: a slice was compiled to an owning Box"; exit 1; }; true
 	$(Q)echo 'fn main() { std::process::exit(krml_main() as i32) }' >> $@
+	@# karamel spells an unused variable [crate::lowstar::ignore::ignore(x)],
+	@# which krmllib's Rust runtime provides; the test crate has to as well.
+	$(Q)echo 'mod lowstar { pub mod ignore { pub fn ignore<T>(_: T) {} } }' >> $@
 
 $(OUTPUT_DIR)/%.rsran: $(OUTPUT_DIR)/%.rs
 	$(call msg, "RUSTC", $(basename $(notdir $@)))
@@ -799,6 +817,9 @@ CHERRY_DIR = $(OUTPUT_DIR)/cherry
 CHERRY_INC = $(shell $(FSTAR_EXE) --locate_lib)/ulib/c
 CHERRY_CC ?= $(CC)
 CHERRY_CXX ?= $(CXX)
+# As in ../Makefile: Cherry's variable-length arrays are a GNU extension in
+# C++, which clang warns about.
+CHERRY_CXXCHECK_FLAGS = -std=c++17 -Wall -Werror -Wno-vla-extension
 
 $(CHERRY_DIR)/%.chc: $(CACHE_DIR)/%.fst.checked $(FSTAR_EXE)
 	$(call msg, "CHERRY", $(basename $(notdir $@)))
@@ -812,7 +833,7 @@ $(CHERRY_DIR)/%.chexe: $(CHERRY_DIR)/%.chc
 	$(Q)$(CHERRY_CC) -std=c11 -Wall -Wextra -Werror -g -fsanitize=address,undefined \
 	  -fno-sanitize-recover=undefined -I$(CURDIR) -I$(CHERRY_DIR) -I$(CHERRY_INC) \
 	  -x c $< $(CHERRY_INC)/cherry.c -o $@
-	$(Q)$(CHERRY_CXX) -std=c++17 -Wall -Werror -I$(CURDIR) -I$(CHERRY_DIR) -I$(CHERRY_INC) \
+	$(Q)$(CHERRY_CXX) $(CHERRY_CXXCHECK_FLAGS) -I$(CURDIR) -I$(CHERRY_DIR) -I$(CHERRY_INC) \
 	  -fsyntax-only -x c++ $<
 
 $(CHERRY_DIR)/%.chran: $(CHERRY_DIR)/%.chexe

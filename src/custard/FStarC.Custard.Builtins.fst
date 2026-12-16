@@ -834,6 +834,12 @@ let pulse_rule (ns : list string) (id : string) : ML (option rule) =
   (* A vector is a heap-allocated run. *)
   | ["Pulse"; "Lib"; "Vec"], "alloc" ->
     Some (buf_prim 2 (BufCreate LHeap) E_Impure buf (fun args -> args))
+  | ["Pulse"; "Lib"; "Vec"], "alloc_uninit" ->
+    Some (Rule_prim (1, fun tys args ->
+      let t = elt_of tys in
+      let n = match args with a :: _ -> a | [] -> size_lit 0 in
+      mk (EOp ({ po_op = BufCreate LHeap; po_ty = None }, [mk EAny t E_Pure; n]))
+         (TBuf t) E_Impure))
   | ["Pulse"; "Lib"; "Vec"], "free" ->
     Some (buf_prim 1 BufFree E_Impure unit_ty (fun args -> args))
   | ["Pulse"; "Lib"; "Vec"], "op_Dot_Lparen_Rparen" ->
@@ -1741,6 +1747,7 @@ let iarray_rule (id:string) : ML (option rule) =
   | "of_list" -> prim 1 arr
   | "upd" -> prim 3 arr
   | "push" -> prim 2 arr
+  | "make" -> prim 2 arr
   | "to_list" -> prim 1 (fun tys _ -> prims "list" [elt_of tys])
   | "length" -> prim 1 (fun _ _ -> prims "int" [])
   | "index" -> prim 2 (fun tys _ -> elt_of tys)

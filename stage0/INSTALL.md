@@ -157,22 +157,47 @@ The steps require a working OCaml setup. OCaml version 4.14.X should work.
 
 #### Instructions for Windows ####
 
-1. Please use [Andreas Hauptmann's OCaml Installer for Windows](https://fdopen.github.io/opam-repository-mingw/installation/)
-   to install both OCaml and OPAM.
+F\* builds natively on Windows (the binaries do not depend on
+`cygwin1.dll`) in [MSYS2](https://www.msys2.org/)'s CLANG64 environment,
+which provides `make`, a shell, and the clang that the Cherry build of
+`fstar.exe` needs (see `doc/ref/cherry.md`, "Windows").
 
-2. If needed switch to a supported OCaml version by running the following commands:
+On ARM64 Windows, use the *CLANGARM64* environment instead, and
+`mingw-w64-clang-aarch64-` in place of `mingw-w64-clang-x86_64-` below:
+the Cherry `fstar.exe` is then a native ARM64 binary. OCaml has no
+Windows ARM64 port, so the OCaml switch (and `krml`) stays x86_64, which
+Windows runs emulated; set `OPAMVAR_arch=x86_64` before step 2.
+
+1. Install MSYS2, open its *CLANG64* shell, and install the tools:
   ```sh
-  $ opam update
-  $ opam switch list-available
-  $ opam switch create ocaml-variants.4.14.0+mingw64c
+  $ pacman -S --needed make git diffutils unzip zip rsync patch \
+      mingw-w64-clang-x86_64-clang mingw-w64-clang-x86_64-lld \
+      mingw-w64-clang-x86_64-gmp mingw-w64-clang-x86_64-pkgconf
   ```
 
-3. Afterwards you can install the `depext` and `depext-cygwinports` packages,
-  to be able to install some binary dependencies below more easily.
-  ([More documentation on depext-cygwin here](https://fdopen.github.io/opam-repository-mingw/depext-cygwin/).)
+2. Install [opam](https://opam.ocaml.org/doc/Install.html) 2.2 or later
+   (for instance its Windows binary, in `/usr/local/bin`) and create a
+   switch from the CLANG64 shell. Pointing `opam init` at the MSYS2 root
+   makes opam use MSYS2 (rather than an internal Cygwin) for system
+   packages; the switch is the MinGW-w64 port of OCaml, with its gcc, which
+   only the OCaml stages use:
   ```sh
-  $ opam install depext depext-cygwinports
+  $ opam init --bare -y --cygwin-local-install --cygwin-location="$(cygpath -w /)"
+  $ opam switch create fstar 5.3.0
+  $ eval $(opam env --switch=fstar --set-switch)
   ```
+
+3. Clone with symlinks enabled, which needs Developer Mode (or an
+   administrator shell), and have MSYS2's `ln -s` make native symlinks:
+  ```sh
+  $ git clone -c core.symlinks=true -c core.autocrlf=false --recurse-submodules https://github.com/FStarLang/FStar.git
+  $ export MSYS=winsymlinks:native
+  ```
+   The `Makefile` repairs the directory symlinks that git makes as file
+   symlinks (`.scripts/windows-dir-symlinks.sh`).
+
+4. Get Z3 with `.scripts/get_fstar_z3.sh ~/bin` (from the clone) and put
+   that directory in your `PATH`.
 
 Then follow step 4 in [Instructions for all OSes](#instructions-for-all-oses) below.
 
@@ -231,10 +256,10 @@ Then follow step 4 in [Instructions for all OSes](#instructions-for-all-oses) be
   ```sh
   $ opam depext -i conf-gmp
   ```
-  On Windows, for dynamic libraries like gmp, you should add `/usr/x86_64-w64-mingw32/sys-root/mingw/bin:/usr/i686-w64-mingw32/sys-root/mingw/bin` to your cygwin `$PATH`.
-  If you additionally want to call `bin/fstar.exe` from Windows or VSCode (not just from a cygwin shell),
-  you also need to add the corresponding Windows paths (like `C:\cygwin64\usr\i686-w64-mingw32\sys-root\mingw\bin`) to your
-  Windows `$PATH`. Otherwise you will get popups like this when trying to call fstar.exe outside cygwin:
+  On Windows, the OCaml programs (the OCaml `fstar.exe`, `krml`) need DLLs
+  such as `libgmp-10.dll` from MSYS2's MinGW-w64 `bin` directory: add it to
+  your Windows `PATH` to run them outside MSYS2, or you will get popups like
+  this one (the Cherry `fstar.exe` is linked statically and needs none):
   ```sh
   The code execution cannot proceed because libgmp-10.dll was not found. Reinstall the program may fix this problem.
   ```
@@ -251,12 +276,21 @@ This builds the F\* compiler (with Pulse support baked in), verifies
 the standard library and the Pulse library, and installs the result
 into `out/`. You can then add `out/bin` to your `PATH`.
 
+The installed `fstar.exe` is compiled to C with F\*'s Cherry backend,
+which needs GCC 15 or later, or clang. Clang gives the fastest compiler.
+The build picks the first that works of `$CC` (if set), `clang`,
+`clang-22` down to `clang-18`, `gcc-16`, `gcc-15` and `cc`; set
+`CHERRY_CC` to choose another (on Windows only clang works). Without one,
+or with `CHERRY=0`, the build installs the OCaml-compiled `fstar.exe`
+instead. OCaml is needed
+either way. See `doc/ref/cherry.md`, "The compiler".
+
 Run `make help` for a list of all available targets.
 
    **Note:** On Windows this generates a *native* F\* binary, that is,
-   a binary that does *not* depend on `cygwin1.dll`, since [the installer above](#instructions-for-windows)
+   a binary that does *not* depend on `cygwin1.dll`, since [the setup above](#instructions-for-windows)
    uses a *native* Windows
-   port of OCaml.  Cygwin is just there to provide `make` and other
+   port of OCaml and MSYS2's MinGW-w64 clang.  MSYS2 is just there to provide `make` and other
    utilities required for the build.  This also means that when
    linking C libraries with OCaml compiled objects one needs to use
    the *correct* mingw libraries and *not* the Cygwin ones. OCaml uses

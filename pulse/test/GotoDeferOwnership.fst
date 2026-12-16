@@ -86,9 +86,9 @@ divergent fn defer_around_divergent_body (r:ref int)
   }
 }
 
-// pure False in the context discharges arbitrary spatial goals.
+// is_unreachable in the context discharges arbitrary spatial goals.
 fn ex_falso_pts_to (r:ref int)
-  requires pure False
+  requires is_unreachable
   ensures r |-> 1
 {
   ()

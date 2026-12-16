@@ -177,14 +177,15 @@ and equal_letbinding (c:bool) l1 l2
 and equal_uvar (c:bool) x1 x2
   : ML bool
   =
-  let (u1, {subst_lists=s1}) = x1 in
-  let (u2, {subst_lists=s2}) = x2 in
+  let (u1, s1) = x1 in
+  let (u2, s2) = x2 in
   uvar_unique_id u1.ctx_uvar_head = uvar_unique_id u2.ctx_uvar_head &&
-  equal_list (equal_list (equal_subst_elt c)) s1 s2
+  equal_subst_ts c s1 s2
 
 and equal_subst_ts (c:bool) (s1 s2:subst_ts)
   : ML bool
-  = equal_list (equal_list (equal_subst_elt c)) s1.subst_lists s2.subst_lists
+  = s1.subst_shift = s2.subst_shift &&
+    equal_list (equal_list (equal_subst_elt c)) s1.subst_lists s2.subst_lists
 
 and equal_bv (c:bool) b1 b2
   : ML bool
@@ -403,10 +404,6 @@ let equal_term_upto_compress (t1 t2:term) : ML bool = equal_term_c true t1 t2
 
 instance hashable_term : hashable term = {
   hash = ext_hash_term;
-}
-
-instance hashable_lident : hashable Ident.lident = {
-  hash = (fun l -> hash (Ident.string_of_lid l));
 }
 
 instance hashable_ident : hashable Ident.ident = {

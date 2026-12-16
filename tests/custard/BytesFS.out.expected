@@ -1,6 +1,9 @@
 hex_of_bytes: 070707
 print_bytes: 070707
 bytes_of_hex: true
+bytes_of_hex/upper: true
+bytes_of_hex/odd: true
+bytes_of_hex/digit: true
 append: true
 abyte/twobytes: 010203
 bytes_of_int32: 12345678
@@ -10,7 +13,10 @@ int32_of_bytes: true
 repr_bytes: true
 xor: f8f8f8
 hex_of_string: 4142
+hex_of_string/utf8: 68c3a9
 string_of_hex: AB
+string_of_hex/utf8: hé
+string_of_hex/bad: rejected
 utf8_encode: 68c3a9
 iutf8_opt: hé
 iutf8_opt/bad: rejected

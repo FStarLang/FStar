@@ -65,6 +65,20 @@ let rec map_ml (f:int -> ML int) (l:list int) : ML (list int) =
   | [] -> []
   | x :: t -> let y = f x in y :: map_ml f t
 
+(* A type with no constant constructor: its values are always pointers,
+   so the hole left by a raise must still be one. *)
+type chain = | End : int -> chain | Link : int -> chain -> chain
+
+let rec chain_until (k:int) (l:list int) : ML chain =
+  match l with
+  | [] -> End 0
+  | x :: t -> if x = k then raise Stop else Link x (chain_until k t)
+
+let rec chain_len (c:chain) (acc:nat) : nat =
+  match c with
+  | End _ -> acc + 1
+  | Link _ t -> chain_len t (acc + 1)
+
 let n : nat = 1000000
 
 let main () : ML U32.t =
@@ -84,7 +98,9 @@ let main () : ML U32.t =
              with Stop -> true | _ -> false) in
   let ok9 = (match incr_all [1; 2; 3] with [2; 3; 4] -> true | _ -> false) &&
             (match dup [1; 2] with [1; 1; 2; 2] -> true | _ -> false) &&
-            (match copy_then_rev [1; 2] [3; 4] with [1; 2; 4; 3] -> true | _ -> false) in
+            (match copy_then_rev [1; 2] [3; 4] with [1; 2; 4; 3] -> true | _ -> false) &&
+            chain_len (chain_until (-1) xs) 0 = n + 1 &&
+            (try let _ = chain_until 500000 xs in false with Stop -> true | _ -> false) in
   if ok1 && ok2 && ok3 && ok4 && ok5 && ok6 && ok7 && ok8 && ok9 then 0ul
   else begin
     FStar.IO.print_string (string_of_bool ok1 ^ string_of_bool ok2 ^ string_of_bool ok3 ^

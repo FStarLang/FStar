@@ -32,3 +32,10 @@ val showable_set (a:Type) (_ : ord a) (_ : showable a) : Tot (showable (flat_set
 
 instance
 val setlike_flat_set (a:Type0) (_ : ord a) : Tot (setlike a (flat_set a))
+
+(* [union_by key s1 s2] is [union s1 s2], with the same order, for elements
+   that are equal ([=?]) exactly when their keys are.  It computes the key of
+   each element once, rather than comparing pairs of elements, which helps
+   when comparing them is costly. *)
+val union_by (#a #k:Type0) {| ord a |} {| deq k |} (key : a -> ML k)
+  (s1 s2 : flat_set a) : ML (flat_set a)

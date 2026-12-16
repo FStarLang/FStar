@@ -192,12 +192,11 @@ let check_strict_projector (cfg : Cfg.cfg) (hua : fv & universes & args) : ML bo
    unchanged within a module, which is where it was measured. *)
 let disc_proj_info_cached env (l:Ident.lident)
   : ML (option (qualifier & int & option int)) =
-  let k = Ident.string_of_lid l in
-  match HashTable.try_find env.disc_proj_tab k with
+  match HashTable.try_find env.disc_proj_tab l with
   | Some r -> r
   | None ->
     let r = Env.disc_proj_info env l in
-    HashTable.add env.disc_proj_tab k r;
+    HashTable.add env.disc_proj_tab l r;
     r
 
 (* Is [head] a projector or discriminator whose reduction is currently enabled?
@@ -485,32 +484,39 @@ type stack_elt =
  | Let      of env & binders & letbinding & Range.t
 type stack = list stack_elt
 
-let push_args_env (cfg:cfg) (r:Range.t)
-                  (args:list (arg & env)) (st:stack) : ML stack =
-  List.fold_right
-    (fun ((a, aq), env) stack ->
-      let a =
-        if ((Cfg.cfg_env cfg).erase_erasable_args ||
-            cfg.steps.for_extraction ||
-            cfg.debug.erase_erasable_args)
-           && U.aqual_is_erasable aq
-        then U.exp_unit
-        else a
-      in
-      let env =
-        match (Subst.compress a).n with
-        | Tm_name _
-        | Tm_constant _
-        | Tm_lazy _
-        | Tm_fvar _ -> empty_env
-        | _ -> env
-      in
-      Arg (Clos (env, a, fresh_cfg_memo (), false), aq, r) :: stack)
-    args st
+let push_arg (cfg:cfg) (r:Range.t) (env:env) (arg:arg) (st:stack) : ML stack =
+  let a, aq = arg in
+  let a =
+    if ((Cfg.cfg_env cfg).erase_erasable_args ||
+        cfg.steps.for_extraction ||
+        cfg.debug.erase_erasable_args)
+       && U.aqual_is_erasable aq
+    then U.exp_unit
+    else a
+  in
+  let env =
+    match (Subst.compress a).n with
+    | Tm_name _
+    | Tm_constant _
+    | Tm_lazy _
+    | Tm_fvar _ -> empty_env
+    | _ -> env
+  in
+  Arg (Clos (env, a, fresh_cfg_memo (), false), aq, r) :: st
 
-let push_args (cfg:cfg) (r:Range.t) (env:env)
+(* Direct recursion rather than a fold with a closure over [cfg] and [r]:
+   this runs for every application the normalizer meets. *)
+let rec push_args_env (cfg:cfg) (r:Range.t)
+                  (args:list (arg & env)) (st:stack) : ML stack =
+  match args with
+  | [] -> st
+  | (a, env) :: args -> push_arg cfg r env a (push_args_env cfg r args st)
+
+let rec push_args (cfg:cfg) (r:Range.t) (env:env)
               (args:args) (st:stack) : ML stack =
-  push_args_env cfg r (args |> List.map (fun a -> (a, env))) st
+  match args with
+  | [] -> st
+  | a :: args -> push_arg cfg r env a (push_args cfg r env args st)
 
 let head_of t = let hd, _ = U.head_and_args_full t in hd
 
@@ -851,7 +857,9 @@ let is_shadow_app (fv:fv) (prim_step:PO.primitive_step) (reduced:term) : ML bool
 (* Boolean indicates whether further normalization of the result is
 required. It is usually false, unless we call into a 'renorm' primitive
 step. *)
-let reduce_primops norm_cb cfg (env:env) tm : ML (term & bool) =
+(* [norm_cb cb_cfg] is the callback a primitive step gets.  It is built
+   only when a step runs: most terms have none. *)
+let reduce_primops (norm_cb:cfg -> EMB.norm_cb) (cb_cfg:cfg) cfg (env:env) tm : ML (term & bool) =
     if not cfg.steps.primops
     then tm, false
     else begin
@@ -888,11 +896,11 @@ let reduce_primops norm_cb cfg (env:env) tm : ML (term & bool) =
                   } in
                   let r =
                       if false
-                      then begin let (r, ns) = Timing.record_ns (fun () -> prim_step.interpretation psc norm_cb universes args_1) in
+                      then begin let (r, ns) = Timing.record_ns (fun () -> prim_step.interpretation psc (norm_cb cb_cfg) universes args_1) in
                                  primop_time_count (show fv.fv_name) ns;
                                  r
                            end
-                      else prim_step.interpretation psc norm_cb universes args_1
+                      else prim_step.interpretation psc (norm_cb cb_cfg) universes args_1
                   in
                   match r with
                   | None ->
@@ -949,9 +957,9 @@ let reduce_primops norm_cb cfg (env:env) tm : ML (term & bool) =
    end
 
 let reduce_equality norm_cb cfg tm =
-    reduce_primops norm_cb ({cfg with steps = { default_steps with primops = true };
-                              primitive_steps=simplification_steps cfg.tcenv;
-                              env_dependent_steps=false}) tm
+    reduce_primops norm_cb cfg ({cfg with steps = { default_steps with primops = true };
+                              primitive_steps=simplification_steps;
+                              env_dependent_steps=PO.simplification_env_op}) tm
 
 (********************************************************************************************************************)
 (* Main normalization function of the abstract machine                                                              *)
@@ -1606,7 +1614,9 @@ let rec norm : cfg -> env -> stack -> term -> ML term =
             (* Each argument is pushed together with the environment it lives
                in: they are usually all under [env], but a scrutinee that we
                have already reduced (see below) is closed. *)
-            let push_args_env = push_args_env cfg t.pos in
+            let push_args_env args stack =
+              push_args_env cfg t.pos args stack
+            in
             let push_args env args stack =
               push_args cfg t.pos env args stack
             in
@@ -1688,7 +1698,10 @@ let rec norm : cfg -> env -> stack -> term -> ML term =
                     let _, rest = BU.first_N (n_indexed + 1) args in
                     let stack = push_args env rest stack in
                     norm cfg empty_env stack field)
-             | _ -> fallback (args |> List.map (fun a -> (a, env))))
+             | _ ->
+               let stack = push_args env args stack in
+               log cfg (fun () -> Format.print1 "\tPushed %s arguments\n" (show <| List.length args));
+               norm cfg env stack head)
 
           | Tm_refine {b=x}
               when cfg.steps.for_extraction
@@ -2457,6 +2470,15 @@ and norm_binders : cfg -> env -> binders -> ML binders =
      [()], as [push_args_env] already does for an argument marked [erasable].
      Arities ([Type], [eqtype], [a -> Type], ...) are kept: backends that
      compile types need them.  So is [unit], which is how a thunk is written.
+   - except that a value of an *eliminable* non-informative type -- an
+     [erasable] inductive or [erased t] (or a function into one), which,
+     unlike [slprop] or [squash p], can be matched on or revealed -- is kept
+     when [fv] returns an arity or an eliminable type itself.  Only a
+     non-informative result can depend on such a value, and a type computed
+     from it ([conc s] matching on an erasable [s:shape]) is what backends
+     compiling types need; so is the erasable data it is computed from
+     ([ICons w tl]).  An informative result cannot depend on it, and a
+     non-eliminable one ([slprop]) is erased wherever it is relevant.
 
    A primitive step may need its arguments ([FStar.Ghost.reveal (hide x)]),
    so its arguments are never replaced. *)
@@ -2472,7 +2494,7 @@ and spec_arg_replacements (cfg:cfg) (fv:fv) : ML (list (option term)) =
       match Env.try_lookup_lid cfg.tcenv l with
       | None -> []
       | Some ((_, ty), _) ->
-        let bs, _ = U.arrow_formals_comp ty in
+        let bs, res_c = U.arrow_formals_comp ty in
         let env' = Env.push_binders cfg.tcenv bs in
         let cfg' = Cfg.config [UnfoldUntil delta_constant;
                                AllowUnboundUniverses; EraseUniverses;
@@ -2488,6 +2510,27 @@ and spec_arg_replacements (cfg:cfg) (fv:fv) : ML (list (option term)) =
             let _, c = U.arrow_formals_comp t in
             is_arity (U.comp_result c)
           | _ -> false in
+        let rec eliminable (t:term) : ML bool =
+          let t = U.unrefine (U.unascribe t) in
+          match t.n with
+          | Tm_arrow _ ->
+            let _, c = U.arrow_formals_comp t in
+            eliminable (U.comp_result c)
+          | _ ->
+            let hd, _ = U.head_and_args_full t in
+            match (U.un_uinst (SS.compress hd)).n with
+            | Tm_fvar fv ->
+              fv_eq_lid fv PC.erased_lid
+              || (not (fv_eq_lid fv PC.unit_lid)
+                  && (match Env.lookup_qname cfg.tcenv (S.lid_of_fv fv) with
+                      | Some (Inr ({sigel = Sig_inductive_typ _}, _), _) -> true
+                      | _ -> false))
+            | _ -> false in
+        (* Whether [fv] may eliminate an eliminable argument into its result:
+           only a non-informative result can depend on one. *)
+        let keeps_eliminable () : ML bool =
+          let res = norm cfg' [] [] (U.comp_result res_c) in
+          is_arity res || eliminable res in
         bs |> List.map (fun (b:binder) ->
           let sort = b.binder_bv.sort in
           let pbs, c = U.arrow_formals_comp sort in
@@ -2499,7 +2542,9 @@ and spec_arg_replacements (cfg:cfg) (fv:fv) : ML (list (option term)) =
           else
             let nsort = norm cfg' [] [] sort in
             if U.is_exactly_unit nsort || is_arity nsort then None
-            else if Env.non_informative cfg.tcenv nsort then Some U.exp_unit
+            else if Env.non_informative cfg.tcenv nsort
+                    && not (eliminable nsort && keeps_eliminable ())
+            then Some U.exp_unit
             else None)
     in
     HashTable.add tab k r;
@@ -2541,7 +2586,7 @@ and norm_cb cfg : EMB.norm_cb = function
 (* The boolean indicates whether further normalization is required. *)
 (*******************************************************************)
 and maybe_simplify_aux (cfg:cfg) (env:env) (stack:stack) (tm:term) : ML (term & bool) =
-    let tm, renorm = reduce_primops (norm_cb cfg) cfg env tm in
+    let tm, renorm = reduce_primops norm_cb cfg cfg env tm in
     if not <| cfg.steps.simplify then tm, renorm
     else
     let w t = {t with pos=tm.pos} in
@@ -2737,7 +2782,7 @@ and maybe_simplify_aux (cfg:cfg) (env:env) (stack:stack) (tm:term) : ML (term & 
           else tm, false
         end
         else
-          reduce_equality (norm_cb cfg) cfg env tm
+          reduce_equality norm_cb cfg env tm
       | _ -> tm, false
       end
     | Tm_refine {b=bv; phi=t} ->
@@ -3458,13 +3503,13 @@ and norm_residual_comp cfg env (rc:residual_comp) : ML residual_comp =
 
 let reflection_env_hook = mk_ref None
 
-let normalize_with_primitive_steps ps s e (t:term) =
+let normalize_with_prim_step_set ps s e (t:term) =
   Stats.record "norm_term" fun () ->
   let is_nbe = is_nbe_request s in
   let maybe_nbe = if is_nbe then " (NBE)" else "" in
   Errors.with_ctx ("While normalizing a term" ^ maybe_nbe) (fun () ->
     Profiling.profile (fun () ->
-      let c = config' ps s e in
+      let c = config_with_prim_step_set ps s e in
       reflection_env_hook := Some e;
       plugin_unfold_warn_ctr := 1;
       log_top c (fun () -> Format.print2 "\nStarting normalizer%s for (%s) {\n" maybe_nbe (show t));
@@ -3483,6 +3528,9 @@ let normalize_with_primitive_steps ps s e (t:term) =
     (Some (Ident.string_of_lid (Env.current_module e)))
     "FStarC.TypeChecker.Normalize.normalize_with_primitive_steps"
   )
+
+let normalize_with_primitive_steps ps s e (t:term) =
+  normalize_with_prim_step_set (Cfg.prim_steps_with ps) s e t
 
 let normalize s e t =
     Profiling.profile (fun () -> normalize_with_primitive_steps [] s e t)

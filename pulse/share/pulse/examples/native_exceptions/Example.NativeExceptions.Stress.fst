@@ -21,7 +21,7 @@ exception NativeException of string
 
 fn collision ()
   returns result:string
-  ensures pure False
+  ensures is_unreachable
   raises (fun (e:exn) -> pure (e == NativeException "collision"))
 {
   raise (NativeException "collision")
@@ -50,7 +50,7 @@ fn nested (note:observer) (mode:nat)
 divergent fn loop_exits (note:observer)
   returns result:int
   ensures emp
-  raises (fun (_:bool) -> pure False)
+  raises (fun (_:bool) -> is_unreachable)
 {
   let mut i = 0;
   while (true)
@@ -60,7 +60,7 @@ divergent fn loop_exits (note:observer)
     let k = !i;
     try
       ensures exists* k. R.pts_to i k
-      raises (fun (_:bool) -> pure False)
+      raises (fun (_:bool) -> is_unreachable)
     {
       defer emp { note 5ul };
       let box = B.alloc k;
@@ -85,7 +85,7 @@ fn return_handled (note:observer)
   try
     returns result:int
     ensures pure (result == 7)
-    raises (fun (_:bool) -> pure False)
+    raises (fun (_:bool) -> is_unreachable)
   {
     defer emp { note 8ul };
     return 7
@@ -97,7 +97,7 @@ fn return_handled (note:observer)
 // managed string list, freed by defer as the raise propagates through it.
 divergent fn rec unwind (note:observer) (n:nat{n <= 256}) (seed:string)
   returns result:int
-  ensures pure False
+  ensures is_unreachable
   raises (fun (e:int) -> pure (e == 9))
 {
   let contents = [seed ^ seed; seed];
@@ -119,7 +119,7 @@ fn captured (value:L.payload)
   fn action ()
     requires R.pts_to state 0
     returns result:int
-    ensures pure False
+    ensures is_unreachable
     raises (fun (e:L.payload) -> R.pts_to state 1 ** pure (e == value))
   { state := 1; raise value };
   let got = try

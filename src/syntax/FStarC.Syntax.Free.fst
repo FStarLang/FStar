@@ -96,8 +96,8 @@ let singleton_univ_name x : ML _ =
 (* Union of free vars *)
 let ( ++ ) (f1 : free_vars_and_fvars) (f2 : free_vars_and_fvars) : ML _ = {
     free_names=(fst f1).free_names `union` (fst f2).free_names;
-    free_uvars=(fst f1).free_uvars `union` (fst f2).free_uvars;
-    free_univs=(fst f1).free_univs `union` (fst f2).free_univs;
+    free_uvars=FlatSet.union_by (fun u -> UF.uvar_id u.ctx_uvar_head) (fst f1).free_uvars (fst f2).free_uvars;
+    free_univs=FlatSet.union_by UF.univ_uvar_id (fst f1).free_univs (fst f2).free_univs;
     free_univ_names=(fst f1).free_univ_names `union` (fst f2).free_univ_names; //THE ORDER HERE IS IMPORTANT!
     //We expect the free_univ_names list to be in fifo order to get the right order of universe generalization
 }, union (snd f1) (snd f2)

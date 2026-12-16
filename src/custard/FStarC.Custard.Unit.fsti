@@ -125,8 +125,10 @@ val write_iface : string -> iface -> ML unit
 (** Strip ownership/reachability flags before publishing a binding. *)
 val foreign_flags : list flag -> ML (list flag)
 
-(** Check a consumer's signature and explicit choices, then adopt the binding. *)
-val apply_foreign : string -> foreign_binding -> dexternal ->
+(** Check a consumer's signature and explicit choices, then adopt the binding.
+    The signatures are compared after the first argument, which expands
+    type abbreviations, has been applied to both. *)
+val apply_foreign : (cty -> ML cty) -> string -> foreign_binding -> dexternal ->
                     option string -> bool -> list flag -> ML dexternal
 
 (** Read and validate.  Raises a Custard error naming the file if the version,
@@ -152,6 +154,9 @@ val load_links : list string -> ML links
 val lookup : links -> string -> ML (option (string & entry))
 
 (** A separate lookup: a hit does not mean the symbol has been implemented. *)
+(** The type declaration a linked unit emitted under this name, if any. *)
+val lookup_type_name : links -> string -> ML (option (string & entry))
+
 val lookup_foreign : links -> string -> ML (option (string & foreign_binding))
 
 val is_empty : links -> ML bool

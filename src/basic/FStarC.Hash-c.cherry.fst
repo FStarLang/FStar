@@ -17,54 +17,60 @@ module FStarC.Hash
 
 (* The Cherry implementation.  Like the OCaml one (FStarC.Hash-ocaml.fst), a
    hash code is a 63-bit two's complement integer, here the low 63 bits of a
-   [U64.t] with the top bit clear: wrapping 64-bit arithmetic agrees with
-   63-bit arithmetic on the low 63 bits, so masking after each multiplication
-   is all it takes.  [mix], [cmp_hash] and [of_int] on integers below 2^62 in
-   magnitude agree with the OCaml build; [of_string] and [of_int] on larger
-   integers do not, so hash codes (and the Tm_inner_let_rec_... SMT symbols
-   named after them) differ between the two builds. *)
+   (64-bit) SmallInt with the top bit clear: wrapping 64-bit arithmetic
+   agrees with 63-bit arithmetic on the low 63 bits, so masking after each
+   multiplication is all it takes.  [mix], [cmp_hash] and [of_int] on
+   integers below 2^62 in magnitude agree with the OCaml build; [of_string]
+   and [of_int] on larger integers do not, so hash codes (and the
+   Tm_inner_let_rec_... SMT symbols named after them) differ between the two
+   builds. *)
 
 open FStarC.Effect
-module U64 = FStar.UInt64
+module SI = FStarC.SmallInt
 
-type hash_code = U64.t
+type hash_code = SI.t
 
-let mask63 (x:U64.t) : U64.t = U64.logand x 0x7fffffffffffffffUL
+let max63 : SI.t = SI.of_int 0x7fffffffffffffff
 
-(* Avoiding arithmetic on integers beyond 2^62, big integers in Cherry,
-   unless the result is one. *)
+let mask63 (x:SI.t) : SI.t = SI.logand x max63
+
+(* The 63-bit value: bit 62 extended into the top bit.  Between -2^62 and
+   2^62, so a small integer in Cherry. *)
 let to_int (h:hash_code) : int =
-  if U64.lt h 0x4000000000000000UL then U64.v h
-  else if U64.lt h 0x8000000000000000UL then
-    - (U64.v (U64.sub_mod 0x8000000000000000UL h))
-  else U64.v h - 0x8000000000000000
+  SI.to_int (SI.shift_right (SI.shift_left h SI.one) SI.one)
 
-let cmp_hash (x y:hash_code) : int = to_int (mask63 (U64.sub_mod x y))
+let cmp_hash (x y:hash_code) : int = to_int (mask63 SI.(x - y))
+
+let eq_hash (x y:hash_code) : bool = x = y
+
+(* [h] is [to_int h] modulo 2^63, which [n] divides. *)
+let bucket (h:hash_code) (n:SI.t) : SI.t = SI.logand h SI.(n - one)
+
+let mix_c : SI.t = SI.of_int 0x1bd1e9955bd1e995
 
 let mix_ (a b:hash_code) : hash_code =
-  let c = 0x1bd1e9955bd1e995UL in
-  let k = mask63 (U64.mul_mod b c) in
-  let k = U64.logxor k (U64.shift_right k 31ul) in
-  let k = mask63 (U64.mul_mod k c) in
-  mask63 (U64.mul_mod (U64.logxor a k) c)
+  let k = mask63 SI.(b * mix_c) in
+  (* [k] is not negative: the shift is a logical one. *)
+  let k = SI.logxor k (SI.shift_right k (SI.of_int 31)) in
+  let k = mask63 SI.(k * mix_c) in
+  mask63 SI.(SI.logxor a k * mix_c)
 
 (* The 63-bit chunks of [n], least significant first, mixed into [acc]. *)
 let rec mix_chunks (acc:hash_code) (n:nat) : Tot hash_code (decreases n) =
   if n = 0 then acc
-  else mix_chunks (mix_ acc (U64.uint_to_t (n % 0x8000000000000000)))
+  else mix_chunks (mix_ acc (SI.of_int (n % 0x8000000000000000)))
                   (n / 0x8000000000000000)
 
 (* Integers that fit are their own hash code, as in the OCaml build. *)
 let of_int (i:int) : hash_code =
   if -0x4000000000000000 <= i && i < 0x4000000000000000 then
-    (if i >= 0 then U64.uint_to_t i
-     else mask63 (U64.sub_mod 0UL (U64.uint_to_t (- i))))
-  else if i < 0 then mix_chunks 2UL (-i)
-  else mix_chunks 1UL i
+    mask63 (SI.of_int i)
+  else if i < 0 then mix_chunks (SI.of_int 2) (-i)
+  else mix_chunks SI.one i
 
 (* A 64-bit hash of the UTF-8 bytes, in ulib/c/cherry.c. *)
 [@@custard_extern "cherry_str_hash"]
-private assume val str_hash : string -> U64.t
+private assume val str_hash : string -> SI.t
 
 let of_string (s:string) : hash_code = mask63 (str_hash s)
 

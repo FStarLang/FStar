@@ -31,26 +31,42 @@ module A = Pulse.Lib.Array
 type vec a = A.array a
 let length v = A.length v
 let is_full_vec v = A.is_full_array v
+let vec_to_array v = v
 let pts_to v #p s = A.pts_to v #p s
 let pts_to_timeless _ _ _ = ()
 let pts_to_len v = A.pts_to_len v
+let to_mask v #p #s = A.to_mask v #p #s
+let forget_init v #p #s = A.forget_init v #p #s
+let from_mask v #p #s #mask = A.from_mask v #p #s #mask
 
 (* This function is extracted primitively. The implementation
 below is only a model, and uses the internal Ref.alloc. Hence
 we disable the warning about using Array.alloc. *)
 #push-options "--warn_error -288"
 let alloc x n = A.alloc x n
+fn alloc_uninit (#a:Type0) (n:SZ.t)
+  returns v:vec a
+  ensures pts_to_uninit v (SZ.v n) **
+          pure (length v == SZ.v n /\ is_full_vec v)
+{
+  A.mask_alloc a n
+}
 #pop-options
 let ( .() ) v i #p #s = A.op_Dot_Lparen_Rparen v i #p #s
 let ( .()<- ) v i x #s = A.op_Dot_Lparen_Rparen_Less_Minus v i x #s
 (* Same comment as above *)
 #push-options "--warn_error -288"
-let free v #s = A.free v #s
+fn free (#a:Type0) (v:vec a) (#s:Ghost.erased (Seq.seq (option a))) (#mask:nat -> prop)
+  requires pts_to_mask v s mask
+  requires pure (forall (i:nat). i < Seq.length s ==> mask i)
+  requires pure (is_full_vec v)
+{
+  A.mask_mext v (fun _ -> True);
+  A.mask_free v
+}
 #pop-options
 let share v = A.share v
 let gather v = A.gather v
-
-let vec_to_array v = v
 
 ghost
 fn to_array_pts_to (#a:Type0) (v:vec a) (#p:perm) (#s:Seq.seq a)

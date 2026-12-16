@@ -150,8 +150,8 @@ let xor_idempotent n b1 b2 =
 let utf8_encode _ = empty_bytes
 let iutf8_opt _ = None
 
-let string_of_hex _ = ""
-let bytes_of_hex _ = empty_bytes
+let bytes_of_hex _ = None
+let string_of_hex _ = None
 let hex_of_string _ = ""
 let hex_of_bytes _ = ""
 let print_bytes _ = ""

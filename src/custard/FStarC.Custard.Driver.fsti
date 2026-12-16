@@ -28,8 +28,10 @@ open FStarC.Custard.Syntax
 module Dep   = FStarC.Parser.Dep
 module TcEnv = FStarC.TypeChecker.Env
 
-(** The entry points requested on the command line, resolved to lids. *)
-val entrypoints : unit -> ML (list FStarC.Ident.lident)
+(** The entry points requested on the command line, resolved to lids: those
+    read from [--custard_entrypoints] files, and those given by
+    [--custard_entry]. *)
+val entrypoints : unit -> ML (list FStarC.Ident.lident & list FStarC.Ident.lident)
 
 (** Run the whole pipeline: resolve the entry points, extract, simplify and
     emit.  Called from FStarC.Universal once all input files have been

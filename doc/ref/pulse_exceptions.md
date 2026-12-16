@@ -129,9 +129,11 @@ r e = pts_to cell (state_of e) ** pure (allowed e)
 
 The handler receives this assertion at the throwing state, not the function's
 original precondition. `raises (fun _ -> emp)` permits exceptions carrying no
-resources. To exclude exceptional completion, use an impossible assertion such
-as `pure False`. Dually, `ensures pure False` describes a computation with no
-normal completion.
+resources. To exclude exceptional completion, use `is_unreachable` (defined as
+`pure False`, but recognized by the prover, so an impossible branch also
+discharges ownership goals; a literal `pure False` is only a pure fact).
+Dually, `ensures is_unreachable` describes a computation with no normal
+completion.
 
 ### Exception computation types are distinct from outcome data
 
@@ -602,7 +604,7 @@ must be a string literal.
 
 **Callers without native nodes.** A function that calls a raising function
 whose exceptional branch is provably unreachable (e.g. `raises (fun _ ->
-pure False)`) needs no exception scope: its `Raised` branch is closed with
+is_unreachable)`) needs no exception scope: its `Raised` branch is closed with
 `unreachable`, so `uses_native_exceptions` is false. Since `stt_raises` is not
 `extract_as_impure_effect`, Custard would treat such a call as pure and could
 drop it when its result is unused. So `Custard.Effects.refuse_exn_comp`, called

@@ -19,5 +19,9 @@ val env_dependent_op_lids : list FStarC.Ident.lident
 is not in [env_dependent_op_lids]. *)
 val env_dependent_op (env:Env.env_t) (l:FStarC.Ident.lident) : ML (option primitive_step)
 
-(* Simplification rules. *)
-val simplification_ops_list (env:Env.env_t) : ML (list primitive_step)
+(* Simplification rules, except those depending on the environment. *)
+val simplification_ops_list : list primitive_step
+
+(* The environment-dependent simplification rule named [l], if any. Cheap
+when [l] is not [eq2] or [eq3]. *)
+val simplification_env_op (env:Env.env_t) (l:FStarC.Ident.lident) : ML (option primitive_step)

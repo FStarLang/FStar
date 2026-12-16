@@ -17,6 +17,14 @@ PREFIX="$(realpath "$PREFIX")"
 # in src-install will complain if so. Create it just in case.
 mkdir -p "${BROOT}/tests.ml"
 
+# A Cherry source package builds no OCaml compiler, so it has no use for the
+# stage's dune/ project and OCaml sources (links to OCaml extraction outputs,
+# which may dangle, as these are not generated when building with Cherry).
+NO_OCAML=()
+if [ -n "${SRC_INSTALL_CHERRY:-}" ]; then
+  NO_OCAML=(--filter="- /dune" --filter="- /*.ml")
+fi
+
 # Note: we must exclude everything in the Dune build directories, since
 # if some files "vanish" during this copy, rsync will fail (even if
 # ignored). We could also copy everything over and then remove the
@@ -36,6 +44,11 @@ rsync -r --copy-links                   \
   --filter="- /out"                     \
   --filter="- /.gitignore"              \
   --filter="- /.fstarlock"              \
+  --filter="- /dune-lib"                \
+  --filter="- /cherry"                  \
+  --filter="- /fstarc.c"                \
+  --filter="- /tests.c"                 \
+  ${NO_OCAML[@]+"${NO_OCAML[@]}"}        \
   "${BROOT}/" "${PREFIX}/"
 
 # Of the mimalloc submodule, only its sources and license (and no .git file).
@@ -56,6 +69,8 @@ cp mk/common.mk "${PREFIX}/mk/common.mk"
 cp -H mk/fstar-12.mk "${PREFIX}/mk/fstar-12.mk"
 cp mk/generic-1.mk "${PREFIX}/mk/generic-1.mk"
 cp mk/custard-extract.mk "${PREFIX}/mk/custard-extract.mk"
+cp mk/cherry-cc.mk "${PREFIX}/mk/cherry-cc.mk"
+cp mk/cherry-exe.mk "${PREFIX}/mk/cherry-exe.mk"
 mkdir "${PREFIX}/.scripts"
 cp .scripts/bin-install.sh  "${PREFIX}/.scripts"
 cp .scripts/mk-package.sh   "${PREFIX}/.scripts"

@@ -336,6 +336,11 @@ type pat =
   | PRecord of name & list (string & pat)
   | PTuple of list pat
   | POr    of list pat
+  (* [PAs (p, x)] matches [p] and also binds [x] to the whole value.  Only
+     the Cherry pass introduces it, after simplification, to name a cell
+     matched by a nested pattern so that the cell can be reused (cherry.md,
+     "Heap cell reuse"); only the C printer meets it. *)
+  | PAs    of pat & string
 
 type binder = {
   b_name: string;
@@ -1127,6 +1132,8 @@ val is_droppable : expr -> ML bool
     own framing could make two distinct argument lists share one key. *)
 val escape_string : string -> ML string
 
+(** A type, as {!program_to_string} prints it. *)
+val cty_to_string : cty -> ML string
 val program_to_doc : program -> ML FStarC.Pprint.document
 val program_to_string : program -> ML string
 

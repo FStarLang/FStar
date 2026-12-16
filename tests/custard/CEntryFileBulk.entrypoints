@@ -1,0 +1,3 @@
+# A polymorphic definition, skipped by the C backend, and a monomorphic one.
+CEntryFileBulk.id
+CEntryFileBulk.twice

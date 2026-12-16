@@ -230,6 +230,7 @@ let defaults = [
   ("custard_sizet_width"                       , String "native");
   ("custard_split"                             , Bool false);
   ("custard_unit"                              , Unset);
+  ("custard_init_globals"                      , Bool false);
   ("custard_link"                              , List []);
   ("custard_extern_type"                       , List []);
   ("custard_krml_model"                        , List []);
@@ -531,6 +532,7 @@ let get_custard_int128          ()      = lookup_opt "custard_int128"           
 let get_custard_sizet_width     ()      = lookup_opt "custard_sizet_width"      as_string
 let get_custard_split           ()      = lookup_opt "custard_split"           as_bool
 let get_custard_unit            ()      = lookup_opt "custard_unit"            (as_option as_string)
+let get_custard_init_globals    ()      = lookup_opt "custard_init_globals"    as_bool
 let get_custard_link            ()      = lookup_opt "custard_link"            (as_list as_string)
 let get_custard_extern_type     ()      = lookup_opt "custard_extern_type"     (as_list as_string)
 let get_custard_krml_model      ()      = lookup_opt "custard_krml_model"      (as_list as_string)
@@ -641,11 +643,14 @@ let get_profile_group_by_decl   ()      = lookup_opt "profile_group_by_decl"    
 let get_profile_component       ()      = cached profile_component_cache "profile_component" (as_option (as_list as_string))
 
 // See comment in the interface file
-let _version = mk_ref ""
-let _platform = mk_ref ""
-let _compiler = mk_ref ""
-let _date = mk_ref " not set"
-let _commit = mk_ref ""
+let _version = mk_ref (FStarC.Platform.Base.build_info "version")
+let _platform = mk_ref (FStarC.Platform.Base.build_info "platform")
+let _compiler = mk_ref (FStarC.Platform.Base.build_info "compiler")
+let _date =
+  mk_ref (match FStarC.Platform.Base.build_info "date" with
+          | "" -> " not set"
+          | d -> d)
+let _commit = mk_ref (FStarC.Platform.Base.build_info "commit")
 
 let display_version () =
   Format.print_string (Format.fmt6 "F* %s\nplatform=%s\nsystem=%s\ncompiler=%s\ndate=%s\ncommit=%s\n"
@@ -1174,6 +1179,19 @@ parallel.");
 generated source. Downstream units pass that file to --custard_link to reuse \
 this unit's code instead of compiling it again. Omit it to build a \
 self-contained whole program.");
+
+  ( noshort,
+    "custard_init_globals",
+    Const (Bool true),
+    text "C and Cherry only. Always emit the unit's global initializer, \
+<unit>_init_globals (custard_init_globals without --custard_unit), and \
+always declare it in the generated header, even when no global of the unit \
+needs initializing at run time; it is then a function that does nothing. \
+The initializer is guarded, so calling it more than once is harmless. Code \
+that embeds the generated C in a larger program, or loads it as a plugin, \
+must call the initializer before using the unit. Without this option, a \
+global whose value cannot be a C constant initializer is an error unless the \
+output contains a generated main, which calls the initializer itself.");
 
   ( noshort,
     "custard_link",
@@ -1970,6 +1988,11 @@ and reads");
     WithSideEffect ((fun _ -> Format.print_error "--ocamlopt_plugin must be the first argument, see fstar.exe --help for details\n"; exit 1),
                      (Const (Bool true))),
     text "A helper. This runs 'ocamlopt' in the environment set up by --ocamlenv, for building an F* plugin.");
+  ( noshort,
+    "cc_plugin",
+    WithSideEffect ((fun _ -> Format.print_error "--cc_plugin must be the first argument, see fstar.exe --help for details\n"; exit 1),
+                     (Const (Bool true))),
+    text "A helper. This runs the C compiler ($FSTAR_CC, or the one this compiler was built with) with the flags and include paths for building an F* plugin for a Cherry-built compiler from --codegen Plugin's C output.");
   ]
 
 let specs (warn_unsafe:bool) : ML (list (FStarC.Getopt.opt & Pprint.document)) =
@@ -2141,7 +2164,8 @@ let rec parse_filename_arg specs enable_filenames arg : ML parse_cmdline_res =
 so we can reset back to it. *)
 let parsed_args_state : ref (option history1) = mk_ref None
 
-(* Section 13.6.  [--codegen Plugin] is an OCaml extraction set up as a plugin.
+(* Section 13.6.  [--codegen Plugin] is an OCaml extraction set up as a plugin
+   (a Cherry one under a Cherry compiler, section 13.8).
 
    A plugin is OCaml that is dynlinked into this very compiler, so it has to
    agree with the compiler's own extraction about every name and every data
@@ -2188,11 +2212,18 @@ let desugar_plugin_codegen () : ML unit =
       |> Target.split_target |> fst
     in
     let mods = !file_list_ |> List.map module_name_of_file in
-    set_option' ("codegen", String "OCaml");
+    (* The plugin's code is the compiler's own kind: OCaml for a .cmxs, or
+       Cherry C for a shared object (section 13.8). *)
+    set_option' ("codegen", String FStarC.Plugins.Base.plugin_codegen);
     if None? (get_custard_unit ()) then
       (match mods with
        | m :: _ -> set_option' ("custard_unit", String (Util.replace_chars m '.' "_"))
        | [] -> ());
+    (* A Cherry plugin is a shared object, and the loader (cherry_dynlink in
+       ulib/c/cherry.c) registers what it provides by calling the unit's
+       initializer, which therefore has to exist whether or not any global
+       needs one.  The OCaml backend ignores the option. *)
+    set_option' ("custard_init_globals", Bool true);
     let add k xs =
       set_option' (k, List (as_list' (get_option k) @ List.map String xs))
     in
@@ -2447,6 +2478,7 @@ let codegen_c                    () = match codegen () with
 let custard_cherry               () = codegen () = Some Cherry
 let custard_split                () = get_custard_split ()
 let custard_unit                 () = get_custard_unit ()
+let custard_init_globals         () = get_custard_init_globals ()
 let custard_links                () = get_custard_link ()
 let custard_extern_types         () = get_custard_extern_type ()
 let custard_krml_models          () = get_custard_krml_model ()

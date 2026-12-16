@@ -45,3 +45,10 @@ let index_upd _ _ _ _ = admit ()
 let push _ _ = admit ()
 
 let to_list_push _ _ = admit ()
+
+[@@custard_extern "(fun n v -> Array.make (Z.to_int n) v)"]
+let make _ _ = admit ()
+
+let length_make _ _ = admit ()
+
+let index_make _ _ _ = admit ()

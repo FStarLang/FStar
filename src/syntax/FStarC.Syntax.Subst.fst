@@ -30,39 +30,57 @@ module S = FStarC.Syntax.Syntax
 // A few utility functions for working with lists of parallel substitutions
 ///////////////////////////////////////////////////////////////////////////
 
-(* apply_until_some f s
-      applies f to each element of s until it returns (Some t)
-*)
-let rec apply_until_some (f : 'a -> ML (option 'b)) (s : list 'a) : ML (option (list 'a & 'b)) =
+(* apply_until_some f k n s
+      applies [f k n] to each element of s until it returns (Some t), and
+      returns it with the elements after it.  [f] is a top-level function
+      and [k] its first argument, rather than a closure over [k], since this
+      runs for every variable a substitution meets. *)
+let rec apply_until_some (f : 'k -> int -> 'a -> ML (option 'b)) (k : 'k) (n : int) (s : list 'a) : ML (option (list 'a & 'b)) =
   match s with
   | [] -> None
   | s0::rest ->
-      match f s0 with
-      | None -> apply_until_some f rest
+      match f k n s0 with
+      | None -> apply_until_some f k n rest
       | Some st -> Some (rest, st)
-
-let map_some_curry (f : 'a -> 'b -> ML 'c) (x : 'c) : option ('a & 'b) -> ML 'c =
-  function
-  | None -> x
-  | Some (a, b) -> f a b
-
-let apply_until_some_then_map (f : 'a -> ML (option 'b)) (s : list 'a) (g : list 'a -> 'b -> ML 'c) (t : 'c) : ML 'c =
-    apply_until_some f s
-    |> map_some_curry g t
 /////////////////////////////////////////////////////////////////////////
 
+
+let shift n s = match s with
+    | DB(i, t) -> DB(i+n, t)
+    | DT(i, t) -> DT(i+n, t)
+    | UN(i, t) -> UN(i+n, t)
+    | NM(x, i) -> NM(x, i+n)
+    | UD(x, i) -> UD(x, i+n)
+    | NT _  -> s
+let shift_subst n s = List.map (shift n) s
+
+let shift_lists (n:int) (l:list (list subst_elt)) : ML (list (list subst_elt)) =
+  if n = 0 then l else List.map (shift_subst n) l
+
+(* The parallel substitutions of [s], with its shift applied to them. *)
+let subst_lists_of (s:subst_ts) : ML (list (list subst_elt)) = shift_lists s.subst_shift s.subst_lists
 
 //s1 is the subsitution already associated with this node;
 //s2 is the new subsitution to add to it
 //compose substitutions by concatenating them
 //the order of concatenation is important!
 //the range of s2 take precedence, if present
-let compose_subst (s1 s2 : subst_ts) : subst_ts =
-    let s = s1.subst_lists @ s2.subst_lists in
+//the lists of both are shifted by as much as the one shifted less, which the
+//composition keeps as its shift
+let compose_subst (s1 s2 : subst_ts) : ML subst_ts =
     let ropt = match s2.subst_use_range with
                | SomeUseRange _ -> s2.subst_use_range
                | _ -> s1.subst_use_range in
-    { subst_lists = s; subst_use_range = ropt }
+    match s1.subst_lists, s2.subst_lists with
+    | [], _ -> { s2 with subst_use_range = ropt }
+    | _, [] -> { s1 with subst_use_range = ropt }
+    | l1, l2 ->
+      let k1 = s1.subst_shift in
+      let k2 = s2.subst_shift in
+      let k = if k1 <= k2 then k1 else k2 in
+      { subst_lists = shift_lists (k1 - k) l1 @ shift_lists (k2 - k) l2;
+        subst_shift = k;
+        subst_use_range = ropt }
 
 //apply a delayed substitution s to t,
 //composing it with any other delayed substitution that may already be there
@@ -102,7 +120,7 @@ let rec force_uvar' t : ML _ =
 let force_uvar t : ML _ =
   let t', forced = force_uvar' t in
   if forced
-  then delay t' { subst_lists = []; subst_use_range = SomeUseRange t.pos }
+  then delay t' { subst_lists = []; subst_shift = 0; subst_use_range = SomeUseRange t.pos }
   else t
 
 let rec compress_univ u : ML _ = match u with
@@ -118,37 +136,52 @@ let rec compress_univ u : ML _ = match u with
 (********************************************************************************)
 
 //Lookup a bound var or a name in a parallel substitution
-let subst_bv a s = U.find_map s (function
-    | DB (i, x) when (i=a.index) ->
-      Some (bv_to_name (Syntax.set_range_of_bv x (Syntax.range_of_bv a)))
-    | DT (i, t) when (i=a.index) ->
-      Some t
-    | _ -> None)
-let subst_nm a s = U.find_map s (function
-    | NM (x, i) when bv_eq a x -> Some (bv_to_tm ({a with index=i}))
-    | NT (x, t) when bv_eq a x -> Some t
-    | _ -> None)
-let subst_univ_bv x s = U.find_map s (function
-    | UN(y, t) when (x=y) -> Some t
-    | _ -> None)
-let subst_univ_nm (x:univ_name) s = U.find_map s (function
-    | UD(y, i) when (ident_equals x y) -> Some (U_bvar i)
-    | _ -> None)
+//Each takes the shift [k] of the substitution, which adds to its indices.
+let rec subst_bv (a:bv) (k:int) (s:list subst_elt) : ML (option term) =
+  match s with
+  | [] -> None
+  | DB (i, x) :: _ when i + k = a.index ->
+    Some (bv_to_name (Syntax.set_range_of_bv x (Syntax.range_of_bv a)))
+  | DT (i, t) :: _ when i + k = a.index -> Some t
+  | _ :: s -> subst_bv a k s
+let rec subst_nm (a:bv) (k:int) (s:list subst_elt) : ML (option term) =
+  match s with
+  | [] -> None
+  | NM (x, i) :: _ when bv_eq a x -> Some (bv_to_tm ({a with index=i + k}))
+  | NT (x, t) :: _ when bv_eq a x -> Some t
+  | _ :: s -> subst_nm a k s
+let rec subst_univ_bv (x:int) (k:int) (s:list subst_elt) : ML (option universe) =
+  match s with
+  | [] -> None
+  | UN (y, t) :: _ when x = y + k -> Some t
+  | _ :: s -> subst_univ_bv x k s
+let rec subst_univ_nm (x:univ_name) (k:int) (s:list subst_elt) : ML (option universe) =
+  match s with
+  | [] -> None
+  | UD (y, i) :: _ when ident_equals x y -> Some (U_bvar (i + k))
+  | _ :: s -> subst_univ_nm x k s
 
-let rec subst_univ s u : ML _ =
+(* [subst_univ_k k s u]: [u] under the lists [s] shifted by [k]. *)
+let rec subst_univ_k (k:int) s u : ML _ =
     let u = compress_univ u in
     match u with
       | U_bvar x ->
-        apply_until_some_then_map (subst_univ_bv x) s subst_univ u
+        (match apply_until_some subst_univ_bv x k s with
+         | Some (rest, u') -> subst_univ_k k rest u'
+         | None -> u)
 
       | U_name  x ->
-        apply_until_some_then_map (subst_univ_nm x) s subst_univ u
+        (match apply_until_some subst_univ_nm x k s with
+         | Some (rest, u') -> subst_univ_k k rest u'
+         | None -> u)
 
       | U_zero
       | U_unknown
       | U_unif _ -> u
-      | U_succ u -> U_succ (subst_univ s u)
-      | U_max us -> U_max (List.map (subst_univ s) us)
+      | U_succ u -> U_succ (subst_univ_k k s u)
+      | U_max us -> U_max (List.map (subst_univ_k k s) us)
+
+let subst_univ s u : ML _ = subst_univ_k 0 s u
 
 let tag_with_range (t : term) (s : subst_ts) : ML term =
     match s.subst_use_range with
@@ -186,7 +219,6 @@ let mk_range r (s:subst_ts) =
      immediately if it is a variable
      or builds a delayed node otherwise *)
 let rec subst' (s:subst_ts) (t:term) : ML term =
-  let subst_tail (tl:list (list subst_elt)) = subst' { s with subst_lists = tl } in
   match s with
   | { subst_lists = []; subst_use_range = NoUseRange }
   | { subst_lists = [[]]; subst_use_range = NoUseRange } -> t
@@ -205,13 +237,17 @@ let rec subst' (s:subst_ts) (t:term) : ML term =
         mk_Tm_delayed (t', compose_subst s' s) t.pos
 
     | Tm_bvar a ->
-        apply_until_some_then_map (subst_bv a) s.subst_lists subst_tail t0
+        (match apply_until_some subst_bv a s.subst_shift s.subst_lists with
+         | Some (rest, t') -> subst' { s with subst_lists = rest } t'
+         | None -> t0)
 
     | Tm_name a ->
-        apply_until_some_then_map (subst_nm a) s.subst_lists subst_tail t0
+        (match apply_until_some subst_nm a s.subst_shift s.subst_lists with
+         | Some (rest, t') -> subst' { s with subst_lists = rest } t'
+         | None -> t0)
 
     | Tm_type u ->
-        mk (Tm_type (subst_univ s.subst_lists u)) (mk_range t0.pos s)
+        mk (Tm_type (subst_univ_k s.subst_shift s.subst_lists u)) (mk_range t0.pos s)
 
     | _ ->
       //NS: 04/12/2018
@@ -266,15 +302,10 @@ let subst_ascription' s (asc:ascription) : ML _ =
   Option.map (subst' s) topt,
   use_eq
 
-let shift n s = match s with
-    | DB(i, t) -> DB(i+n, t)
-    | DT(i, t) -> DT(i+n, t)
-    | UN(i, t) -> UN(i+n, t)
-    | NM(x, i) -> NM(x, i+n)
-    | UD(x, i) -> UD(x, i+n)
-    | NT _  -> s
-let shift_subst n s = List.map (shift n) s
-let shift_subst' n s : ML _ = { s with subst_lists = s.subst_lists |> List.map (shift_subst n) }
+(* Shifting a substitution only adds to its [subst_shift]: going under a
+   binder would otherwise copy every list of it. *)
+let shift_subst' n s : ML _ =
+  if Nil? s.subst_lists then s else { s with subst_shift = s.subst_shift + n }
 let subst_binder' s b : ML _ =
   S.mk_binder_with_attrs
     ({ b.binder_bv with sort = subst' s b.binder_bv.sort })
@@ -282,13 +313,13 @@ let subst_binder' s b : ML _ =
     b.binder_positivity
     (b.binder_attrs |> List.map (subst' s))
 
-let subst_binder s (b:binder) : ML _ = subst_binder' { subst_lists = [s]; subst_use_range = NoUseRange } b
+let subst_binder s (b:binder) : ML _ = subst_binder' { subst_lists = [s]; subst_shift = 0; subst_use_range = NoUseRange } b
 
 let subst_binders' s bs : ML _ =
     bs |> List.mapi (fun i b ->
         if i=0 then subst_binder' s b
         else subst_binder' (shift_subst' i s) b)
-let subst_binders s (bs:binders) : ML _ = subst_binders' { subst_lists = [s]; subst_use_range = NoUseRange } bs
+let subst_binders s (bs:binders) : ML _ = subst_binders' { subst_lists = [s]; subst_shift = 0; subst_use_range = NoUseRange } bs
 
 
 // NOTE: We don't descend into `imp` here since one cannot *apply* a
@@ -307,7 +338,8 @@ let subst_pat' s p : ML (pat & int) =
       | Pat_constant _ -> p, n
 
       | Pat_cons(fv, us_opt, pats) ->
-        let us_opt = subst_univs_opt ((shift_subst' n s).subst_lists) us_opt in
+        let s = shift_subst' n s in
+        let us_opt = Option.map (List.map (subst_univ_k s.subst_shift s.subst_lists)) us_opt in
         let pats, n = pats |> List.fold_left (fun (pats, n) (p, imp) ->
             let p, m = aux n p in
             ((p,imp)::pats, m)) ([], n) in
@@ -346,12 +378,12 @@ let compose_uvar_subst (u:ctx_uvar) (s0:subst_ts) (s:subst_ts) : ML subst_ts =
               hd_subst |> List.collect (function
               | NT(x, t) ->
                 if should_retain x
-                then [NT(x, delay t { subst_lists = rest; subst_use_range = NoUseRange })]
+                then [NT(x, delay t { subst_lists = rest; subst_shift = 0; subst_use_range = NoUseRange })]
                 else []
               | NM(x, i) ->
                 if should_retain x
                 then let x_i = S.bv_to_tm ({x with index=i}) in
-                     let t = subst' { subst_lists = rest; subst_use_range = NoUseRange } x_i in
+                     let t = subst' { subst_lists = rest; subst_shift = 0; subst_use_range = NoUseRange } x_i in
                      match t.n with
                      | Tm_bvar x_j -> [NM(x, x_j.index)]
                      | _ -> [NT(x, t)]
@@ -360,9 +392,9 @@ let compose_uvar_subst (u:ctx_uvar) (s0:subst_ts) (s:subst_ts) : ML subst_ts =
           in
           hd @ aux rest
     in
-    match aux (s0.subst_lists @ s.subst_lists) with
-    | [] -> { s with subst_lists = [] }
-    |  s' -> { s with subst_lists = [s'] }
+    match aux (subst_lists_of s0 @ subst_lists_of s) with
+    | [] -> { s with subst_lists = []; subst_shift = 0 }
+    |  s' -> { s with subst_lists = [s']; subst_shift = 0 }
 
 //
 // If resolve_uvars is true, it will lookup the unionfind graph
@@ -410,7 +442,7 @@ let rec push_subst_aux (resolve_uvars:bool) s t : ML _ =
     | Tm_uinst(t', us) ->
         //t' must be an fvar---it cannot be substituted
         //but the universes may be substituted
-        let us = List.map (subst_univ s.subst_lists) us in
+        let us = List.map (subst_univ_k s.subst_shift s.subst_lists) us in
         tag_with_range (mk (Tm_uinst (t', us))) s
 
     | Tm_app {hd=t0; arg} -> mk (Tm_app {hd=subst' s t0; arg=subst_arg' s arg})
@@ -526,14 +558,21 @@ let compress_subst (t:term) : ML term =
       non-trivial change to it, it would be wise to uncomment the check
       below and run a full regression build.
 *)
-let rec compress_slow (t:term) : ML _ =
+(* [compress_slow] loops by itself rather than through [compress], so that
+   [compress] is not part of a recursive group and its fast path can be
+   inlined into callers. *)
+let rec compress_slow (t:term) : ML term =
     let t = force_uvar t in
     match t.n with
     | Tm_delayed {tm=t'; substs=s} ->
-        compress (push_subst s t')
+        let t = push_subst s t' in
+        (match t.n with
+         | Tm_delayed _ | Tm_uvar _ -> compress_slow t
+         | _ -> t)
     | _ ->
         t
-and compress (t:term) : ML term =
+
+let compress (t:term) : ML term =
   match t.n with
     | Tm_delayed _ | Tm_uvar _ ->
         let r = compress_slow t in
@@ -545,13 +584,13 @@ and compress (t:term) : ML term =
     | _ ->
         t
 
-let subst s t : ML _ = subst' { subst_lists = [s]; subst_use_range = NoUseRange } t
-let set_use_range r t : ML _ = subst' { subst_lists = []; subst_use_range = SomeUseRange (Range.set_def_range r (Range.use_range r)) } t
-let subst_comp s t : ML _ = subst_comp' { subst_lists = [s]; subst_use_range = NoUseRange } t
-let subst_bqual s imp : ML _ = subst_bqual' { subst_lists = [s]; subst_use_range = NoUseRange } imp
-let subst_aqual s imp : ML _ = subst_aqual' { subst_lists = [s]; subst_use_range = NoUseRange } imp
-let subst_ascription s (asc:ascription) : ML _ = subst_ascription' { subst_lists = [s]; subst_use_range = NoUseRange } asc
-let subst_decreasing_order s dec : ML _ = subst_dec_order' { subst_lists = [s]; subst_use_range = NoUseRange } dec
+let subst s t : ML _ = subst' { subst_lists = [s]; subst_shift = 0; subst_use_range = NoUseRange } t
+let set_use_range r t : ML _ = subst' { subst_lists = []; subst_shift = 0; subst_use_range = SomeUseRange (Range.set_def_range r (Range.use_range r)) } t
+let subst_comp s t : ML _ = subst_comp' { subst_lists = [s]; subst_shift = 0; subst_use_range = NoUseRange } t
+let subst_bqual s imp : ML _ = subst_bqual' { subst_lists = [s]; subst_shift = 0; subst_use_range = NoUseRange } imp
+let subst_aqual s imp : ML _ = subst_aqual' { subst_lists = [s]; subst_shift = 0; subst_use_range = NoUseRange } imp
+let subst_ascription s (asc:ascription) : ML _ = subst_ascription' { subst_lists = [s]; subst_shift = 0; subst_use_range = NoUseRange } asc
+let subst_decreasing_order s dec : ML _ = subst_dec_order' { subst_lists = [s]; subst_shift = 0; subst_use_range = NoUseRange } dec
 let subst_residual_comp s rc : ML _ =
   match rc.residual_typ with
   | None -> rc

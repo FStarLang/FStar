@@ -206,7 +206,7 @@ let rec term_to_string x : ML string =
       | Tm_uvar (u, s) ->
         if Options.print_bound_var_types()
         && Options.print_effect_args()
-        then Format.fmt2 "(%s @ %s)" (ctx_uvar_to_string_aux true u) (List.map subst_to_string s.subst_lists |> String.concat "; ")
+        then Format.fmt2 "(%s @ %s)" (ctx_uvar_to_string_aux true u) (List.map subst_to_string (subst_lists_of s) |> String.concat "; ")
         else "?" ^ (show <| Unionfind.uvar_id u.ctx_uvar_head)
       | Tm_constant c ->    const_to_string c
       | Tm_type u ->        if (Options.print_universes()) then Format.fmt1 "Type u#(%s)" (univ_to_string u) else "Type"
