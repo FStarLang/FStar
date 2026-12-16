@@ -4216,7 +4216,10 @@ are `t*`, and the same `BufRead`/`BufWrite`/`BufCreate` nodes serve for either,
 which is why they share the operations rather than getting their own.  OCaml
 does make the distinction, and it is worth making: a `TBuf t` is a `t array`,
 but a `TRef t` is a `t ref`, so a `let mut` reads `!r` and `r := v` instead of
-`(r).(0)` and `(r).(0) <- v` on a one-element array.
+`(r).(0)` and `(r).(0) <- v` on a one-element array.  C spells the same
+difference, though only the spelling: a read or write of a `TRef (RManual, _)`
+at index 0 prints as `*r` and `*r = v` rather than `r[0]`, as karamel prints
+it (`EZeroForDeref`), and `r[0]` is left for the first element of an array.
 
 Each operation therefore chooses its OCaml spelling from the *type of its
 pointer argument*, not from the node.  Two corners have no `ref` counterpart

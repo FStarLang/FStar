@@ -429,20 +429,23 @@ let mkBvAdd = mk_bin_op BvAdd
 let mkBvSub = mk_bin_op BvSub
 let mkBvShl sz (t1, t2) = mkApp'(BvShl, [t1;(mkNatToBv sz t2)])
 let mkBvShr sz (t1, t2) = mkApp'(BvShr, [t1;(mkNatToBv sz t2)])
+(* [FStar.BV.bvrol a s] rotates by [s % pow2 sz] (via [int2bv_nat]), while
+   SMT-LIB's [(_ rotate_left s)] rotates by [s % sz]: these agree only when
+   [s < sz], so larger literals go through [nat2bv], as non-literals do. *)
 let mkBvRol sz (t1, t2) =
   match t2 with
-  | Integer n ->
+  | Integer n when FStarC.Util.int_of_string n < sz ->
     mkApp'(BvRol (FStarC.Util.int_of_string n), [t1])
   | App (Var proj) [(App (Var box) [(Integer n)] _)] _
-    when proj = "BoxInt_proj_0" && box = "BoxInt" ->
+    when proj = "BoxInt_proj_0" && box = "BoxInt" && FStarC.Util.int_of_string n < sz ->
     mkApp'(BvRol (FStarC.Util.int_of_string n), [t1])
   | _ -> mkApp'(BvExtRol, [t1;(mkNatToBv sz t2)])
 let mkBvRor sz (t1, t2) =
   match t2 with
-  | Integer n ->
+  | Integer n when FStarC.Util.int_of_string n < sz ->
     mkApp'(BvRor (FStarC.Util.int_of_string n), [t1])
   | App (Var proj) [(App (Var box) [(Integer n)] _)] _
-    when proj = "BoxInt_proj_0" && box = "BoxInt" ->
+    when proj = "BoxInt_proj_0" && box = "BoxInt" && FStarC.Util.int_of_string n < sz ->
     mkApp'(BvRor (FStarC.Util.int_of_string n), [t1])
   | _ -> mkApp'(BvExtRor, [t1;(mkNatToBv sz t2)])
 let mkBvUdiv sz (t1, t2) = mkApp'(BvUdiv, [t1;(mkNatToBv sz t2)])
@@ -838,7 +841,9 @@ let constructor_to_decl rng constr =
           |> List.filter (fun f -> f.field_projectible)
           |> List.map (fun f -> f.field_sort)
         in
-        let base_name = constr.constr_name ^ "@base" in
+        (* Not "@base": [C_@base] is also the projector of a field [base]
+           of a constructor [C], see [mk_term_projector_name]. *)
+        let base_name = constr.constr_name ^ "@@base" in
         let decl = DeclFun base_name arg_sorts Term_sort (Some "Constructor base") in
         let formals = List.mapi (fun i f -> mk_fv ("x" ^ show i, f.field_sort)) constr.constr_fields in
         let constructed_term = mkApp(constr.constr_name, List.map (fun fv -> mkFreeV fv) formals) in
