@@ -311,8 +311,13 @@ let request (st:state) (n:name) (args:list cty) : ML name =
    instantiation a use site means and to keep [nat] and [int] from asking for
    two different clones of the same thing.  The layout pass unfolds
    abbreviations anyway, right after this one, so nothing is lost by doing it
-   here.  Fuel guards against a malformed cycle rather than a real program. *)
-let rec unfold_cty (st:state) (fuel:int) (c:cty) : ML cty =
+   here.  Fuel guards against a malformed cycle rather than a real program.
+
+   Section 77.5.  [ctors] also unfolds a [NoUnfold] abbreviation, for
+   [resolve_owner] and [shape_of]: the abbreviation owns no constructors, and
+   its clone's suffix need not be its body's, so a constructor renamed after
+   it can name another instance's (tests/custard/CNoUnfoldMatch.fst). *)
+let rec unfold_cty (st:state) (ctors:bool) (fuel:int) (c:cty) : ML cty =
   if fuel <= 0 then c
   else match c with
   (* Section 13.8.  A linked unit's clone, named in an imported signature:
@@ -320,7 +325,7 @@ let rec unfold_cty (st:state) (fuel:int) (c:cty) : ML cty =
      matched like the same type written out. *)
   | TApp (n, []) when Some? (HashTable.try_find st.seed_owner (string_of_name n)) ->
     let p, a = Some?.v (HashTable.try_find st.seed_owner (string_of_name n)) in
-    unfold_cty st (fuel - 1) (TApp (p, a))
+    unfold_cty st ctors (fuel - 1) (TApp (p, a))
   | TApp (n, args) ->
     (match HashTable.try_find st.types (string_of_name n) with
      (* Section 115.  Not a *realized* abbreviation.  [FStar.Dyn.dyn] is a
@@ -341,7 +346,7 @@ let rec unfold_cty (st:state) (fuel:int) (c:cty) : ML cty =
         [--custard_no_unfold] is that the abbreviation, not the body, is what
         the target is to see. *)
      | Some ({ dt_body = TAbbrev _; dt_flags = fl })
-       when has_flag fl NoUnfold -> c
+       when has_flag fl NoUnfold && not ctors -> c
      | Some ({ dt_body = TAbbrev b; dt_params = ps }) ->
        (* An eta-contracted abbreviation -- [type t = flat_set], which binds
           nothing and stands for a type constructor -- takes more arguments
@@ -363,7 +368,7 @@ let rec unfold_cty (st:state) (fuel:int) (c:cty) : ML cty =
                | [], _ -> b
                | _, TApp (m, a) -> TApp (m, a @ extra)
                | _ -> b in
-       unfold_cty st (fuel - 1) b
+       unfold_cty st ctors (fuel - 1) b
      | _ -> c)
   | _ -> c
 
@@ -378,7 +383,7 @@ let rec mono_cty (st:state) (c:cty) : ML cty =
      wrote [option U16.t] even though the two are the same type.  With
      [--custard_monomorphize_types] those are two C structs with identical
      fields and no conversion between them. *)
-  let c = unfold_cty st 100 c in
+  let c = unfold_cty st false 100 c in
   match c with
   | TApp (n, args) ->
     if is_template_type st n
@@ -405,7 +410,7 @@ let rec mono_cty (st:state) (c:cty) : ML cty =
 (* The instantiation a use site is building or matching.  [None] means the
    type was not polymorphic, so its constructors keep their names. *)
 let resolve_owner (st:state) (t:cty) : ML (option (name & list cty)) =
-  match unfold_cty st 100 t with
+  match unfold_cty st true 100 t with
   | TApp (n, args) when is_poly st n -> Some (n, args)
   | _ -> None
 
@@ -417,7 +422,7 @@ let resolve_owner (st:state) (t:cty) : ML (option (name & list cty)) =
    matched at a bare [TVar] -- which resolves nothing, so a constructor nested
    inside it silently keeps its polymorphic name while its type is cloned. *)
 let shape_of (st:state) (t:cty) : ML (option (name & list cty)) =
-  match unfold_cty st 100 t with
+  match unfold_cty st true 100 t with
   | TApp (n, args) -> Some (n, args)
   | _ -> None
 
@@ -527,7 +532,7 @@ let lookup (env:env) (x:string) : ML (option cty) =
    The bindings a pattern introduces are returned along with it, so that a
    [match] inside a branch can be resolved the same way. *)
 let rec mono_pat (st:state) (t:cty) (p:pat) : ML (pat & env) =
-  let t = unfold_cty st 100 t in
+  let t = unfold_cty st false 100 t in
   match p with
   (* The scrutinee's type is not always known: a call to a definition that has
      not been extracted yet has type [any] (Extract.callee_sig).  A

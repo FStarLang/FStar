@@ -17947,12 +17947,17 @@ the consumer would emit a second, conflicting `typedef` for a struct tag the
 header already defines, and no C translation unit can contain both.
 
 `--custard_no_unfold <lid>` marks one abbreviation `NoUnfold`.  The flag is
-read in exactly the two places that unfold --- the `Realized` arm of
-`unfold_cty` and the `Realized` arm of `resolve` each gain a sibling --- and
-nowhere else, so the abbreviation is emitted and every use of it prints as
-its own name.  It is deliberately a name and not a module: the judgement is
-about one definition and the module around it is full of ordinary
-abbreviations that should keep unfolding.
+read in the two places that unfold --- the `Realized` arm of `unfold_cty`
+and the `Realized` arm of `resolve` each gain a sibling --- so the
+abbreviation is emitted and every use of it prints as its own name.  The one
+exception is constructors: `resolve_owner` and `shape_of` look through the
+abbreviation (`unfold_cty` with `ctors`).  The abbreviation owns no
+constructors, and its clone's suffix need not be its body's, so a
+constructor renamed after it names another instance's constructor or one
+that belongs to no type declaration (`tests/custard/CNoUnfoldMatch.fst`).
+The option is deliberately a name and not a module: the judgement is about
+one definition and the module around it is full of ordinary abbreviations
+that should keep unfolding.
 
 Not backend specific.  Naming a monomorphic instance is as meaningful on the
 OCaml path as on the karamel one, and an abbreviation that is emitted is
