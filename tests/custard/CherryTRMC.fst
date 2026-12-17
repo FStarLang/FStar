@@ -79,6 +79,20 @@ let rec chain_len (c:chain) (acc:nat) : nat =
   | End _ -> acc + 1
   | Link _ t -> chain_len t (acc + 1)
 
+(* A pure call with a plain result next to the recursive one is moved before
+   it, so the step is still a jump. *)
+type pt = { px: FStar.UInt64.t; py: FStar.UInt64.t }
+
+let shift (p:pt) : pt = { p with px = FStar.UInt64.(p.px +%^ 1UL) }
+
+let rec shift_all (l:list pt) : list pt =
+  match l with
+  | [] -> []
+  | p :: t -> shift p :: shift_all t
+
+let rec pts (n:nat) (acc:list pt) : Tot (list pt) (decreases n) =
+  if n = 0 then acc else pts (n - 1) ({ px = 0UL; py = 1UL } :: acc)
+
 let n : nat = 1000000
 
 let main () : ML U32.t =
@@ -100,7 +114,10 @@ let main () : ML U32.t =
             (match dup [1; 2] with [1; 1; 2; 2] -> true | _ -> false) &&
             (match copy_then_rev [1; 2] [3; 4] with [1; 2; 4; 3] -> true | _ -> false) &&
             chain_len (chain_until (-1) xs) 0 = n + 1 &&
-            (try let _ = chain_until 500000 xs in false with Stop -> true | _ -> false) in
+            (try let _ = chain_until 500000 xs in false with Stop -> true | _ -> false) &&
+            L.length (shift_all (pts n [])) = n &&
+            (match shift_all [{ px = 1UL; py = 2UL }] with
+             | [p] -> p.px = 2UL && p.py = 2UL | _ -> false) in
   if ok1 && ok2 && ok3 && ok4 && ok5 && ok6 && ok7 && ok8 && ok9 then 0ul
   else begin
     FStar.IO.print_string (string_of_bool ok1 ^ string_of_bool ok2 ^ string_of_bool ok3 ^

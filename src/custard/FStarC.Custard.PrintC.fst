@@ -2852,12 +2852,30 @@ let rec reads_cell (e:expr) : ML bool =
   | EOp ({ po_op = BufRead }, _) -> true
   | _ -> exists_child reads_cell e
 
+(* A call that can run before the self call instead of after it: of a
+   definition whose effect allows reordering, which raises nothing, on
+   plain values, to a plain result, so that no count changes hands.
+   ([move p :: map_move t]). *)
+let rec trmc_pure (e:expr) : ML bool =
+  let plain (t:cty) : ML bool =
+    not (is_nonplain_ty t) && (match t with TBuf _ | TRef _ -> false | _ -> true) in
+  match e.e with
+  | EApp ({ e = EQual _ }, args) ->
+    FStarC.Custard.Syntax.is_pure e.eff && not (Cherry.may_raise e) && plain e.ty &&
+    List.for_all (fun (a:expr) -> plain a.ty && trmc_pure a) args
+  | EOp ({ po_op = Reuse _ }, _) -> false
+  | ECtor (_, es) | ETuple es -> List.for_all trmc_pure es
+  | ERecord (_, fs) -> List.for_all (fun (_, a) -> trmc_pure a) fs
+  | EOp (op, es) -> is_pure { e with e = EOp (op, []) } && List.for_all trmc_pure es
+  | EProj (a, _, _) | ECast (a, _) -> trmc_pure a
+  | _ -> is_pure e
+
 let trmc_movable (e:expr) : ML bool =
   not (reads_cell e) &&
   (match e.e with
-   | EOp ({ po_op = Reuse _ }, args) -> List.for_all is_pure args
+   | EOp ({ po_op = Reuse _ }, args) -> List.for_all trmc_pure args
    | EOp ({ po_op = RcInc }, [{ e = EVar _ }]) -> true
-   | _ -> is_pure e)
+   | _ -> trmc_pure e)
 
 let trmc_call (e:expr) : ML (option expr) =
   let self (h:expr) (args:list expr) : ML bool =
@@ -2904,7 +2922,7 @@ and trmc_ctx (ret:cty) (r:string) (call:expr) (k:expr) : ML (option trmc_kind) =
            let (f, fty) = List.nth fs i in
            if ty fty <> ty ret then None else
            let others = ies |> List.filter (fun (j, _) -> j <> i) |> List.map snd in
-           if not (List.for_all is_pure others) then None else
+           if not (List.for_all trmc_pure others) then None else
            let es' = ies |> List.map (fun (j, (a:expr)) ->
              if j = i then { a with e = EVar trmc_hole } else a) in
            let e' = match w with
