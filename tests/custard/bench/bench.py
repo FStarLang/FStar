@@ -16,7 +16,7 @@ def command(outdir, backend, bench):
         return exe if alloc == "system" else ["env", "LD_PRELOAD=" + PRELOADS[alloc]] + exe
     if backend == "cherry":
         return [os.path.join(outdir, "cherry", bench + ".exe")]
-    if backend in ("ocaml", "lean", "koka"):
+    if backend in ("ocaml", "ocaml-hand", "lean", "koka"):
         return [os.path.join(outdir, backend, bench + ".exe")]
     if backend == "fsharp":
         return ["dotnet", os.path.join(outdir, "fs", bench, "bin", "Release",
@@ -44,7 +44,7 @@ def run_once(cmd):
         rss = int(lines[-1]) / 1024.0 if lines else 0.0
     return t, rss, rc
 
-NAMES = {"cherry": "Cherry", "ocaml": "OCaml", "fsharp": "F#", "lean": "Lean", "koka": "Koka"}
+NAMES = {"cherry": "Cherry", "ocaml": "OCaml", "ocaml-hand": "OCaml (hand)", "fsharp": "F#", "lean": "Lean", "koka": "Koka"}
 
 def name(be):
     if "+" in be:
@@ -56,8 +56,8 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--runs", type=int, default=5)
     ap.add_argument("--outdir", default="_output")
-    ap.add_argument("--backends", default="cherry,ocaml,fsharp,lean,koka",
-                    help="comma-separated: cherry, ocaml, fsharp, lean, koka, or cherry+NAME")
+    ap.add_argument("--backends", default="cherry,ocaml,ocaml-hand,fsharp,lean,koka",
+                    help="comma-separated: cherry, ocaml, ocaml-hand, fsharp, lean, koka, or cherry+NAME")
     ap.add_argument("--preload", action="append", default=[], metavar="NAME=PATH",
                     help="a malloc library for the cherry+NAME backend")
     ap.add_argument("--baseline", default="ocaml",
@@ -110,7 +110,8 @@ def main():
             elif be == base or row[base] in (None, "skip"):
                 cells.append(f"{row[be][0]:.3f}")
             else:
-                cells.append(f"{row[be][0]:.3f} ({row[be][0] / row[base][0]:.2f}x)")
+                r = row[be][0] / row[base][0]
+                cells.append(f"{row[be][0]:.3f} ({r:.2f}x)" if r >= 0.1 else f"{row[be][0]:.3f} ({r:.3f}x)")
         cells += [f"{row[be][1]:.0f}" if row[be] not in (None, "skip") else "-"
                   for be in a.backends]
         print("| " + " | ".join(cells) + " |")

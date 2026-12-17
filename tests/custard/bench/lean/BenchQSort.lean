@@ -1,12 +1,12 @@
 -- Lean port of BenchQSort.fst, after Lean's tests/bench/qsort.lean.
 
-abbrev Elem := UInt64
+abbrev Elem := UInt32
 
 def badRand (seed : Elem) : Elem := seed * 1664525 + 1013904223
 
 def mkRandom : Nat → Elem → Array Elem → Array Elem
   | 0, _, a => a
-  | i + 1, seed, a => mkRandom i (badRand seed) (a.push (seed >>> 33))
+  | i + 1, seed, a => mkRandom i (badRand seed) (a.push (seed >>> 1))
 
 partial def partitionAux (hi : Nat) (pivot : Elem) (a : Array Elem) (i j : Nat) : Nat × Array Elem :=
   if j < hi then
@@ -37,7 +37,7 @@ partial def sorted (a : Array Elem) (i : Nat) : Bool :=
   if i + 1 >= a.size then true
   else !(a[i + 1]! < a[i]!) && sorted a (i + 1)
 
-partial def sizes (n i : Nat) (seed acc : UInt64) : UInt64 :=
+partial def sizes (n i : Nat) (seed acc : UInt32) : UInt32 :=
   if i >= n then acc
   else
     let a := qsort (mkRandom i seed #[])
@@ -45,9 +45,9 @@ partial def sizes (n i : Nat) (seed acc : UInt64) : UInt64 :=
     else if sorted a 0 then sizes n (i + 1) (seed + 1) (acc * 31 + a[a.size / 2]!)
     else 0
 
-def reps : Nat → Nat → UInt64 → UInt64 → UInt64
+def reps : Nat → Nat → UInt32 → UInt32 → UInt32
   | 0, _, _, acc => acc
   | r + 1, n, k, acc => reps r n (k + 1) (acc * 31 + sizes n 0 k 0)
 
 def main : IO UInt32 :=
-  return if reps 150 400 0 0 = 10937164134212601806 then 0 else 1
+  return if reps 150 400 0 0 = 2538356074 then 0 else 1
