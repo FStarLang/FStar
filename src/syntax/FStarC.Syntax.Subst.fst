@@ -161,27 +161,34 @@ let rec subst_univ_nm (x:univ_name) (k:int) (s:list subst_elt) : ML (option univ
   | UD (y, i) :: _ when ident_equals x y -> Some (U_bvar (i + k))
   | _ :: s -> subst_univ_nm x k s
 
-(* [subst_univ_k k s u]: [u] under the lists [s] shifted by [k]. *)
-let rec subst_univ_k (k:int) s u : ML _ =
-    let u = compress_univ u in
+(* [subst_univ_k resolve_uvars k s u]: [u] under the lists [s] shifted by [k]. *)
+let rec subst_univ_k (resolve_uvars:bool) (k:int) s u : ML _ =
+    let u = if resolve_uvars then compress_univ u else u in
     match u with
       | U_bvar x ->
         (match apply_until_some subst_univ_bv x k s with
-         | Some (rest, u') -> subst_univ_k k rest u'
+         | Some (rest, u') -> subst_univ_k resolve_uvars k rest u'
          | None -> u)
 
       | U_name  x ->
         (match apply_until_some subst_univ_nm x k s with
-         | Some (rest, u') -> subst_univ_k k rest u'
+         | Some (rest, u') -> subst_univ_k resolve_uvars k rest u'
          | None -> u)
 
       | U_zero
       | U_unknown
       | U_unif _ -> u
-      | U_succ u -> U_succ (subst_univ_k k s u)
-      | U_max us -> U_max (List.map (subst_univ_k k s) us)
+      | U_succ u -> U_succ (subst_univ_k resolve_uvars k s u)
+      | U_max us -> U_max (List.map (subst_univ_k resolve_uvars k s) us)
 
-let subst_univ s u : ML _ = subst_univ_k 0 s u
+let subst_univ s u : ML _ = subst_univ_k true 0 s u
+
+let rec univ_has_uvar (u:universe) : ML bool =
+  match u with
+  | U_unif _ -> true
+  | U_succ u -> univ_has_uvar u
+  | U_max us -> List.existsb univ_has_uvar us
+  | _ -> false
 
 let tag_with_range (t : term) (s : subst_ts) : ML term =
     match s.subst_use_range with
@@ -246,8 +253,8 @@ let rec subst' (s:subst_ts) (t:term) : ML term =
          | Some (rest, t') -> subst' { s with subst_lists = rest } t'
          | None -> t0)
 
-    | Tm_type u ->
-        mk (Tm_type (subst_univ_k s.subst_shift s.subst_lists u)) (mk_range t0.pos s)
+    | Tm_type u when not (univ_has_uvar u) ->
+        mk (Tm_type (subst_univ_k true s.subst_shift s.subst_lists u)) (mk_range t0.pos s)
 
     | _ ->
       //NS: 04/12/2018
@@ -333,13 +340,13 @@ let subst_univs_opt sub us_opt : ML _ =
     | None -> None
     | Some us -> Some (List.map (subst_univ sub) us)
 
-let subst_pat' s p : ML (pat & int) =
+let subst_pat' (resolve_uvars:bool) s p : ML (pat & int) =
     let rec aux n p : ML (pat & int) = match p.v with
       | Pat_constant _ -> p, n
 
       | Pat_cons(fv, us_opt, pats) ->
         let s = shift_subst' n s in
-        let us_opt = Option.map (List.map (subst_univ_k s.subst_shift s.subst_lists)) us_opt in
+        let us_opt = Option.map (List.map (subst_univ_k resolve_uvars s.subst_shift s.subst_lists)) us_opt in
         let pats, n = pats |> List.fold_left (fun (pats, n) (p, imp) ->
             let p, m = aux n p in
             ((p,imp)::pats, m)) ([], n) in
@@ -435,14 +442,16 @@ let rec push_subst_aux (resolve_uvars:bool) s t : ML _ =
             | None -> fallback ()
             | Some t -> push_subst_aux resolve_uvars (compose_subst s0 s) t)
 
-    | Tm_type _
+    | Tm_type u ->
+        mk (Tm_type (subst_univ_k resolve_uvars s.subst_shift s.subst_lists u))
+
     | Tm_bvar _
     | Tm_name _  -> subst' s t
 
     | Tm_uinst(t', us) ->
         //t' must be an fvar---it cannot be substituted
         //but the universes may be substituted
-        let us = List.map (subst_univ_k s.subst_shift s.subst_lists) us in
+        let us = List.map (subst_univ_k resolve_uvars s.subst_shift s.subst_lists) us in
         tag_with_range (mk (Tm_uinst (t', us))) s
 
     | Tm_app {hd=t0; arg} -> mk (Tm_app {hd=subst' s t0; arg=subst_arg' s arg})
@@ -465,7 +474,7 @@ let rec push_subst_aux (resolve_uvars:bool) s t : ML _ =
     | Tm_match {scrutinee=t0; ret_opt=asc_opt; brs=pats; rc_opt=lopt} ->
         let t0 = subst' s t0 in
         let pats = pats |> List.map (fun (pat, wopt, branch) ->
-          let pat, n = subst_pat' s pat in
+          let pat, n = subst_pat' resolve_uvars s pat in
           let s = shift_subst' n s in
           let wopt = match wopt with
             | None -> None
