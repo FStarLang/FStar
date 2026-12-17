@@ -117,7 +117,7 @@ let rec equal_term_c (c:bool) (t1 t2:term)
     | Tm_lazy l1, Tm_lazy l2 ->
       equal_lazyinfo c l1 l2
     | Tm_quoted (t1, q1), Tm_quoted (t2, q2) ->
-      equal_term_c c t1 t2 &&
+      equal_term_c false t1 t2 &&
       equal_quoteinfo c q1 q2
     | Tm_unknown, Tm_unknown ->
       true
