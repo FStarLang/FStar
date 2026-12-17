@@ -61,6 +61,17 @@ type t4 (a:Type0) :eqtype =  //this succeeds, since independent of a, t4 hasEq
   | C4 : x:nat -> t4 a
 
 (*
+ * The eqtype annotation is honored on every type of a mutual bundle,
+ * not only on its first one
+ *)
+[@@expect_failure [19]]
+type t5 (a:Type0) = | C5 : x:a -> t5 a
+and t6 (a:Type0) : eqtype = | C6 : x:a -> t6 a
+
+type t7 (a:Type0) = | C7 : x:a -> t7 a
+and t8 (a:Type0) : eqtype = | C8 : x:nat -> t8 a
+
+(*
  * Reducing basic hasEq axioms in the normalizer
  *)
 #push-options "--no_smt"
@@ -87,3 +98,16 @@ let test (x:erasable_t{C_erasable_t? x}) (y:erasable_t{D_erasable_t? y}) : Tot (
 [@@erasable; expect_failure]
 unopteq type erasable_t2 =
   | C_erasable_2 : erasable_t2
+
+(*
+ * unopteq: a recursive occurrence of the type may be assumed to have hasEq,
+ * but not the type around it
+ *)
+let ge (a:Type) = FStar.Ghost.erased bool & a
+unopteq type ge_t = | GA : ge ge_t -> ge_t | GB : ge_t
+
+[@@expect_failure [19]]
+let test_ge_t (x y:ge_t) = x = y  //would compare the erased bools, extracted to ()
+
+unopteq type pair_t = | PA : int & pair_t -> pair_t | PB : pair_t
+let test_pair_t (x y:pair_t) = x = y
