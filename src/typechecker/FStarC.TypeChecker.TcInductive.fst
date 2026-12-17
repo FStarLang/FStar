@@ -575,11 +575,11 @@ let optimized_haseq_soundness_for_data (ty_lid:lident) (data:sigelt) (usubst:lis
     //list (lident * term) is the list of type constructor lidents and formulas of haseq axioms we are accumulating
     //env is the environment in which the next two terms are well-formed (e.g. data constructors are dependent function types, so they may refer to their arguments)
     //term is the lhs of the implication for soundness formula
-    //term is the soundness condition derived from all the data constructors of this type
+    //list (bool * term) is, for each type, whether it is annotated eqtype and the soundness condition derived from its data constructors
 let optimized_haseq_ty (all_datas_in_the_bundle:sigelts) (usubst:list subst_elt) (us:list univ_name) acc ty : ML _ =
-  let lid =
+  let lid, t =
     match ty.sigel with
-    | Sig_inductive_typ {lid} -> lid
+    | Sig_inductive_typ {lid; t} -> lid, t
     | _                                      -> failwith "Impossible!"
   in
 
@@ -613,14 +613,14 @@ let optimized_haseq_ty (all_datas_in_the_bundle:sigelts) (usubst:list subst_elt)
   let cond = List.fold_left (fun acc d -> U.mk_conj acc (optimized_haseq_soundness_for_data lid d usubst bs)) U.t_true t_datas in
 
   //return new accumulator
-  l_axioms @ [axiom_lid, fml], env, U.mk_conj guard' guard, U.mk_conj cond' cond
+  l_axioms @ [axiom_lid, fml], env, U.mk_conj guard' guard, cond' @ [U.is_eqtype_no_unrefine (snd (U.arrow_formals t)), cond]
 
 
 let optimized_haseq_scheme (sig_bndle:sigelt) (tcs:list sigelt) (datas:list sigelt) (env0:env_t) : ML (list sigelt) =
-  let us, t =
+  let us =
     let ty = List.hd tcs in
     match ty.sigel with
-    | Sig_inductive_typ {us; t} -> us, t
+    | Sig_inductive_typ {us} -> us
     | _                                     -> failwith "Impossible!"
   in
   let usubst, us = SS.univ_var_opening us in
@@ -632,12 +632,11 @@ let optimized_haseq_scheme (sig_bndle:sigelt) (tcs:list sigelt) (datas:list sige
   env.solver.encode_sig env sig_bndle;
   let env = Env.push_univ_vars env us in
 
-  let axioms, env, guard, cond = List.fold_left (optimized_haseq_ty datas usubst us) ([], env, U.t_true, U.t_true) tcs in
+  let axioms, env, guard, conds = List.fold_left (optimized_haseq_ty datas usubst us) ([], env, U.t_true, []) tcs in
 
-  let phi =
-    let _, t = U.arrow_formals t in
-    if U.is_eqtype_no_unrefine t then cond  //AR: if the type is marked as eqtype, you don't get to assume equality of type parameters
-    else U.mk_imp guard cond in
+  let phi = List.fold_left (fun phi (is_eqtype, cond) -> U.mk_conj phi
+    (if is_eqtype then cond  //AR: if the type is marked as eqtype, you don't get to assume equality of type parameters
+     else U.mk_imp guard cond)) U.t_true conds in
   (* The formula is elaborated, and checked by Core. *)
   let phi =
     CoreCheck.check_or_elaborate env
@@ -674,26 +673,15 @@ let optimized_haseq_scheme (sig_bndle:sigelt) (tcs:list sigelt) (datas:list sige
 
 //folding function for t_datas
 //usubst is the universe substitution, bs are the opened inductive type parameters
-//haseq_ind is the inductive applied to all its bs and ibs
-let unoptimized_haseq_data (usubst:list subst_elt) (bs:binders) (haseq_ind:term) (mutuals:list lident) (acc:term) (data:sigelt) : ML _ =
+//ind is the inductive applied to all its bs and ibs, ind_sort its type
+let unoptimized_haseq_data (usubst:list subst_elt) (bs:binders) (ind:term) (ind_sort:typ) (acc:term) (data:sigelt) : ML _ =
 
-  //identify if the type t is a mutually defined type
-  //TODO: we now have a get_free_names in Syntax.Free, use that
-  let rec is_mutual (t:term) : ML _ =  //TODO: this should handle more cases
-    match (SS.compress t).n with
-    | Tm_fvar fv         -> List.existsb (fun lid -> lid_equals lid fv.fv_name) mutuals
-    | Tm_uinst (t', _)   -> is_mutual t'
-    | Tm_refine {b=bv} -> is_mutual bv.sort
-    | Tm_app _ ->
-      let t', args = U.head_and_args_full t in
-      if is_mutual t' then true else exists_mutual (List.map fst args)
-    | Tm_meta {tm=t'}    -> is_mutual t'
-    | _                  -> false
-
-   and exists_mutual tl : ML _ =
-     match tl with
-     | [] -> false
-     | hd::tl -> is_mutual hd || exists_mutual tl
+  let is_rec_occurrence (t:term) : ML bool =
+    let hd, args = U.head_and_args_full t in
+    let ind_hd, ind_args = U.head_and_args_full ind in
+    U.term_eq (U.un_uinst hd) (U.un_uinst ind_hd) && List.length args = List.length ind_args &&
+    List.forall2 (fun (a, _) (b:binder) -> U.term_eq a (S.bv_to_name b.binder_bv))
+                 (fst (List.splitAt (List.length bs) args)) bs
   in
 
 
@@ -710,12 +698,17 @@ let unoptimized_haseq_data (usubst:list subst_elt) (bs:binders) (haseq_ind:term)
     //open dbs
     let dbs = SS.open_binders dbs in
     //fold on dbs, add haseq of its sort to the guard
-    //if the sort is a mutual, guard its hasEq with the hasEq of the current type constructor
+    //recursive occurrences of the inductive in the sort become a fresh x, with hasEq x as hypothesis
     //cond is the conjunct of the hasEq of all the data constructor arguments
     let cond = List.fold_left (fun (t:term) (b:binder) ->
-      let sort = b.binder_bv.sort in
-      let haseq_sort = mk_Tm_app U.t_haseq [S.as_arg b.binder_bv.sort] Range.dummyRange in
-      let haseq_sort = if is_mutual sort then U.mk_imp haseq_ind haseq_sort else haseq_sort in
+      let xs = mk_ref [] in
+      let sort = FStarC.Syntax.Visit.visit_term false (fun t ->
+        if is_rec_occurrence t
+        then (let x = S.new_bv None ind_sort in xs := x :: !xs; S.bv_to_name x)
+        else t) b.binder_bv.sort in
+      let haseq_sort = mk_Tm_app U.t_haseq [S.as_arg sort] Range.dummyRange in
+      let haseq_sort = List.fold_left (fun (t:term) (x:bv) -> U.mk_forall_no_univ x
+        (U.mk_imp (mk_Tm_app U.t_haseq [S.as_arg (S.bv_to_name x)] Range.dummyRange) t)) haseq_sort !xs in
       U.mk_conj t haseq_sort) U.t_true dbs
     in
 
@@ -730,7 +723,7 @@ let unoptimized_haseq_data (usubst:list subst_elt) (bs:binders) (haseq_ind:term)
 //this is the folding function for tcs
 //usubst and us are the universe variables substitution and universe names, we open each type constructor type, and data constructor type with these
 //the accumulator is the formula that we are building, for each type constructor, we add a conjunct to it
-let unoptimized_haseq_ty (all_datas_in_the_bundle:list sigelt) (mutuals:list lident) (usubst:list subst_elt) (us:list univ_name) (acc:term) (ty:sigelt) : ML _ =
+let unoptimized_haseq_ty (all_datas_in_the_bundle:list sigelt) (usubst:list subst_elt) (us:list univ_name) (acc:term) (ty:sigelt) : ML _ =
   let lid, bs, t, d_lids =
     match ty.sigel with
     | Sig_inductive_typ {lid; params=bs; t; ds=d_lids} -> lid, bs, t, d_lids
@@ -771,7 +764,7 @@ let unoptimized_haseq_ty (all_datas_in_the_bundle:list sigelt) (mutuals:list lid
   ) all_datas_in_the_bundle in
 
   //fold over t_datas
-  let data_cond = List.fold_left (unoptimized_haseq_data usubst bs haseq_ind mutuals) U.t_true t_datas in
+  let data_cond = List.fold_left (unoptimized_haseq_data usubst bs ind (snd (U.arrow_formals t))) U.t_true t_datas in
 
   //make the implication
   let fml = U.mk_imp data_cond haseq_ind in
@@ -791,14 +784,6 @@ let unoptimized_haseq_ty (all_datas_in_the_bundle:list sigelt) (mutuals:list lid
   U.mk_conj acc fml
 
 let unoptimized_haseq_scheme (sig_bndle:sigelt) (tcs:list sigelt) (datas:list sigelt) (env0:env_t) : ML (list sigelt) =
-  //TODO: perhaps make it a map ?
-  let mutuals = List.map (fun ty ->
-    match ty.sigel with
-    | Sig_inductive_typ {lid} -> lid
-    | _                                      -> failwith "Impossible!") tcs
-  in
-
-
   let lid, us =
     let ty = List.hd tcs in
     match ty.sigel with
@@ -807,7 +792,7 @@ let unoptimized_haseq_scheme (sig_bndle:sigelt) (tcs:list sigelt) (datas:list si
   in
   let usubst, us = SS.univ_var_opening us in
 
-  let fml = List.fold_left (unoptimized_haseq_ty datas mutuals usubst us) U.t_true tcs in
+  let fml = List.fold_left (unoptimized_haseq_ty datas usubst us) U.t_true tcs in
 
   let se =  //FIXME: docs?
     { sigel = Sig_assume {lid=get_haseq_axiom_lid lid; us; phi=fml};
