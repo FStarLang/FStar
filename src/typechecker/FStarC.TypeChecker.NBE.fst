@@ -696,7 +696,7 @@ let rec translate (cfg:config) (bs:list t) (e:term) : ML t =
       then //can't reduce this let rec
            let vars = List.map (fun lb -> freshen_bv (Inl?.v lb.lbname)) lbs in
            let typs = List.map (fun lb -> translate cfg bs lb.lbtyp) lbs in
-           let rec_bs = List.map (fun v -> mk_rt (S.range_of_bv v) <| Accu (Var v, [])) vars @ bs in
+           let rec_bs = List.rev_append (List.map (fun v -> mk_rt (S.range_of_bv v) <| Accu (Var v, [])) vars) bs in
            let defs = List.map (fun lb -> translate cfg rec_bs lb.lbdef) lbs in
            let body = translate cfg rec_bs body in
            mk_t <| Accu(UnreducedLetRec(List.zip3 vars typs defs, body, lbs), [])
@@ -1097,12 +1097,49 @@ and readback_flag cfg (f : cflag) : ML S.cflag =
     | DECREASES_wf (rel, e) ->
       S.DECREASES (S.Decreases_wf (readback cfg rel, readback cfg e))
 
-(* Effects no longer have representations, so [reify] cannot reduce anything. *)
+(* Reify [e] through its effect's combinators, as [Normalize.do_reify_monadic] does. *)
 and translate_monadic mty cfg bs e : ML t =
-   translate (reifying_false cfg) bs (U.unascribe e)
+   let m, ty = mty in
+   let e = U.unascribe e in
+   match (SS.compress e).n with
+   | Tm_let {lbs=(false, [{lbname=Inl x; lbtyp; lbdef}]); body} ->
+     let cfg = reifying_false cfg in
+     let _, bind = Env.get_effect_decl (Cfg.cfg_env cfg.core_cfg) m |> U.get_bind_repr |> Option.must in
+     let body = S.mk_Tm_abs [S.mk_binder x] (U.mk_reify body (Some m)) None body.pos in
+     translate cfg bs (S.mk_Tm_app (inst_combinator cfg bs bind [lbtyp; ty])
+                        [S.as_arg lbtyp; S.as_arg ty;
+                         S.as_arg (U.mk_reify lbdef (Some m)); S.as_arg body] e.pos)
+   | _ ->
+     translate cfg bs e
 
 and translate_monadic_lift msmt cfg bs e : ML t =
-   translate (reifying_false cfg) bs (U.unascribe e)
+   let msrc, mtgt, ty = msmt in
+   let cfg = reifying_false cfg in
+   let env = Cfg.cfg_env cfg.core_cfg in
+   let e = U.unascribe e in
+   match Env.lookup_lift env msrc mtgt with
+   | Some (_, lift) ->
+     let arg =
+       if Env.is_reifiable_effect env msrc
+       then translate cfg bs (U.mk_reify e (Some msrc))
+       else mk_t <| Lam { interp = (fun _ -> translate cfg bs e);
+                          shape = Lam_bs (bs, [S.null_binder S.t_unit], None);
+                          arity = 1 } in
+     iapp cfg (translate cfg [] (inst_combinator cfg bs lift [ty]))
+              [(translate cfg bs ty, None); (arg, None)]
+   | None ->
+     if not (U.is_pure_effect msrc || U.is_div_effect msrc || U.is_ndet_effect msrc || U.is_ghost_effect msrc)
+     then failwith (Format.fmt2 "Impossible : trying to reify a non-reifiable lift (from %s to %s)"
+                      (show msrc) (show mtgt));
+     let _, ret = Env.get_effect_decl env mtgt |> U.get_return_repr |> Option.must in
+     translate cfg bs (S.mk_Tm_app (inst_combinator cfg bs ret [ty]) [S.as_arg ty; S.as_arg e] e.pos)
+
+and inst_combinator cfg bs (c:term) (tys:list term) : ML term =
+   match (SS.compress c).n with
+   | Tm_uinst (hd, us) when List.length us = List.length tys ->
+     let univ t = universe_of_ln (Cfg.cfg_env cfg.core_cfg) (readback cfg (translate cfg bs t)) in
+     S.mk (Tm_uinst (hd, List.map univ tys)) c.pos
+   | _ -> c
 
 /// `readback` is the other half of the main normalization routine
 ///
@@ -1190,7 +1227,8 @@ and readback (cfg:config) (x:t) : ML term =
         with_range (U.abs binders body rc)
 
       | Lam_primop (fv, args) ->
-        let body = U.mk_app (S.mk (Tm_fvar fv) (S.range_of_fv fv)) (readback_args cfg args) in
+        let args = List.map (fun (x, q) -> (readback cfg x, q)) args in
+        let body = U.mk_app (S.mk (Tm_fvar fv) (S.range_of_fv fv)) args in
         with_range body
       end
 
@@ -1379,7 +1417,7 @@ and readback (cfg:config) (x:t) : ML term =
               let lbdef = readback cfg (translate cfg let_rec_env lb.lbdef) in
               let lbtyp = readback cfg (translate cfg bs lb.lbtyp) in
               {lb with
-                lbname = Inl lbname;
+                lbname = Inl ({lbname with sort = lbtyp});
                 lbdef  = lbdef;
                 lbtyp  = lbtyp})
             lbs
