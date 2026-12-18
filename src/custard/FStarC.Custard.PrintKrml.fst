@@ -1120,6 +1120,10 @@ let krml_flags (fs : list flag) : ML (list K.flag) =
     (* karamel's own [IfDef], for the same reason: the flag only means
        anything to the pass that turns a test of the constant into a [#if]. *)
     | CIfDef -> [K.IfDef]
+    (* Section 140.  karamel's own [StaticAssert], which prints the global as
+       [static_assert(body, msg)] where a macro would go, and keeps it through
+       bundling although nothing refers to it. *)
+    | StaticAssert s -> [K.StaticAssert s]
     (* Section 51.6.  karamel's [IfDef] spells the condition as the flag's
        name, and this flag's condition is arbitrary text it has no field
        for; an [extern] it would read instead is a link error. *)

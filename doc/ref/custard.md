@@ -25257,3 +25257,89 @@ the option.
 | M10κΛ | **A module that must never be compiled** (§128) | Done.  `Pulse.Lib.SpinLock`'s `acquire` loops on a `cas` that is a *specification* --- a read then a write, atomic in Pulse and two accesses once compiled --- so Custard's compiled spin lock locked nothing and the pool example's quicksort raced.  The answer is the mechanism §8.2 already had: the module joins `Builtins.realized_modules`, its values become externals under the names the hand-written `Pulse_Lib_SpinLock.ml` and `.c` already use, and nothing of it is compiled.  Two defects were hiding behind it.  `external_ty` built an external's signature without `keep_thunk`, so `new_lock`, whose one binder is erased, was declared a *value* while every call site emitted `new_lock ()` (§128.1).  And `Realized` means hand-written *OCaml*, so the C backends kept the F\* shape --- right for `Prims.list`, and for a lock a `struct { uint32_t *r; }` beside a realization whose header says `pthread_mutex_t *`; `Builtins.c_realized_modules` is the second table, and makes such a type an `Extern` carrying its header (§128.2).  The DICE build, the only Custard C build with `-Werror`, also caught §116's overflow guard comparing a `uint32_t` length against `SIZE_MAX`, which `-Wtype-limits` calls always false: the length now goes through a `size_t` temporary, which keeps the check real on a 32-bit target (§128.3).  `pulse/test/pool/pulse_task` moves to Custard on top of it and gets shorter: one extraction from one entry point, `fstar.exe --ocamlopt` to link, no `dune` project, no local `Prims.ml` and no `sed` over the output (§128.5) |
 | M10κΜ | **A constructor that is built to be taken apart** (§129) | Done.  FStarLang/FStar#4548.  `let (a, (b, _)) = p` in an inlined callee left the caller building a tuple, naming it and reading it back out; `return (x + (x + 1));` is what it should be, and across the reporter's 68 units there were 411 such bindings.  The rewrites were all in place --- `iota` on a `match` over a constructor, `unbuild` on a projection out of one --- and what stopped them was the *binding* F\* puts in front: `let _letpattern = e in match _letpattern with ...`, so the scrutinee `iota` sees is an `EVar`.  `reduce` now substitutes a let-bound constructor when every occurrence is destructed on the spot and every field is `reeval`, and `unbuild` does the same for the projection-only shape `depat` leaves behind.  `reeval` is the second condition the immediate case never needed: a field that is read *moves*, possibly into a loop and possibly more than once, so it is restricted to the class §103 already calls bounded and allocation-free --- variables, constants, projections, casts, operators, and constructors over them.  A call or an allocation keeps its binding, which is the report's own caveat about discarded components.  No declared type changes: the one-field struct a `unit` tail leaves is still declared, it is just no longer built |
 | M10κΝ | **OCaml functors** (§133) | Done.  An OCaml signature is an F\* record type and a functor an `assume val` between two of them, tagged `[@@custard_functor "Hashtbl.Make"]`.  A projection out of an application becomes a member of one interned `module X = F (struct ... end)` per instance, whose argument's value fields are compiled as top-level definitions.  Records storing a type constructor are `Mono` (rule 4b), so generic code over a signature is specialized per instance.  `custard_extern` now also names existing OCaml types and exceptions (`int`, `Not_found`) |
+
+# 140 Static assertions: `[@@custard_c_static_assert]`
+
+A program that links against C often depends on facts about values the C
+side owns: a structure's size, a field's offset, a constant from a system
+header.  The F\* side states them as `assume val`s with refinements, or as
+lemmas over `[@@custard_extern]` values, and the proof relies on them.
+Nothing checks them: refinements are erased before extraction, and a header
+that changes on the C side leaves the proof about a program that no longer
+exists.
+
+The attribute asks for the C compiler to check such a statement:
+
+```fstar
+[@@custard_extern "SEG_BYTES"; custard_c_header "config.h"]
+assume val seg_bytes : U64.t
+
+[@@custard_c_static_assert]
+let seg_bytes_ok () : Lemma (U64.v seg_bytes % 8 == 0 /\ U64.v seg_bytes > 0) = admit ()
+```
+
+extracts to
+
+```c
+#ifdef __cplusplus
+static_assert((SEG_BYTES) % 8ULL == 0ULL && (SEG_BYTES) > 0ULL, "M.seg_bytes_ok");
+#else
+_Static_assert((SEG_BYTES) % 8ULL == 0ULL && (SEG_BYTES) > 0ULL, "M.seg_bytes_ok");
+#endif
+```
+
+in the header when the lemma is public, in the implementation otherwise.
+The message is the lemma's F\* name, so a failing build names the statement
+that is false.
+
+## 140.1 What a statement may say
+
+The lemma takes no arguments other than `unit` and has no precondition: its
+type is `unit -> Lemma p`, `Lemma p`, or `squash p`.  `p` is translated
+directly, without going through the term extractor, since it is a `prop`
+and the term extractor erases those:
+
+- the connectives `/\`, `\/`, `==>`, `<==>`, `~`, `True`, `False`, and
+  `b2t`/`squash` around a boolean;
+- `==` at `int`, `nat`, `bool` and the machine integer types, and the
+  boolean operators `&&`, `||`, `not`, `=`, `<>`, `<`, `<=`, `>`, `>=`;
+- integer arithmetic `+`, `-`, `*`, `/`, `%` over mathematical integers;
+- as leaves: integer literals in `[0, 2^64)`, `v` of a machine integer
+  (`FStar.UInt{8,16,32,64}.v`, `FStar.SizeT.v`), any closed integer term
+  (normalized to a literal), and any other boolean term the term extractor
+  accepts.
+
+Mathematical integers become `uint64_t` arithmetic.  That is not what `int`
+means, so each operation contributes a guard that it does not leave
+`[0, 2^64)` --- no carry out of `+` or `*`, no borrow from `-`, no zero
+divisor --- and the guards are conjoined in front of the statement.  An
+assertion whose arithmetic would wrap therefore fails rather than checking
+something else.
+
+Anything else is refused, at the lemma, with error 322: a quantifier, a
+precondition, an argument, a value the term extractor cannot translate.
+
+## 140.2 What the C compiler checks
+
+The expression must be an integer constant expression.  Literals and
+externs that name a macro are; an extern that names a C *variable* is not, and the C
+compiler rejects the assertion.  That is the right place for the error:
+whether a name is a constant is a fact about the header that defines it.
+
+## 140.3 Backends
+
+`--codegen C` prints the assertion itself.  `--codegen KrmlC` hands karamel
+a global of type `bool` carrying the `StaticAssert` flag, which karamel
+prints the same way (karamel 2026.12 or later).  The other backends have no
+compile-time check to translate into and ignore the attribute, as they
+ignore `[@@custard_extern]`'s C-only parts.
+
+Nothing calls such a lemma, so reachability would never keep it: it is a
+root wherever it is written in a `--custard_entry_module`, and anywhere when
+`--custard_entry` names it.
+
+`tests/custard/StaticAssert.fst` checks a header that satisfies its
+assertions, through both backends and as C++; the same output built with one
+macro overridden must fail to compile, naming the lemma.
+`StaticAssertBad.fst` (a quantifier) and `StaticAssertPre.fst` (a
+precondition) are refused.

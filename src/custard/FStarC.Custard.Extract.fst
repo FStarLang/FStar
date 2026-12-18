@@ -1030,6 +1030,7 @@ let decl_only_attrs : list (Ident.lident & string) = [
   PC.custard_no_unfold_attr,       "custard_no_unfold";
   PC.custard_no_monomorphize_attr, "custard_no_monomorphize";
   PC.custard_compile_time_attr,    "custard_compile_time";
+  PC.custard_c_static_assert_attr, "custard_c_static_assert";
   PC.custard_float_attr,           "custard_float";
   PC.custard_boxed_fields_attr,    "custard_boxed_fields";
   PC.cherry_boxed_attr,            "cherry_boxed";
@@ -1212,6 +1213,9 @@ let attr_home (nm:string) : string =
   | "custard_compile_time" ->
     "It says that applications of a *definition* are to be evaluated during \
      extraction, so it goes on that definition."
+  | "custard_c_static_assert" ->
+    "It asks for a lemma's statement to be checked by the C compiler, so it \
+     goes on that lemma."
   | "custard_float" ->
     "It says that an abstract *type* is a floating-point format, so it goes \
      on that type -- conventionally the [t] of the module that declares the \
@@ -1964,6 +1968,36 @@ let compile_time_steps : list TcEnv.step = [
 let is_c_backend () : ML bool =
   let b = Options.codegen_name () in
   b = "C" || b = "Cherry" || b = "KrmlC" || b = "KrmlRust"
+
+(* Section 140.  The backends that emit a [[@@custard_c_static_assert]]
+   lemma: direct C and karamel's C.  Elsewhere the lemma is the
+   specification it always was, and is erased like any other.  Cherry is
+   left out because its pass that makes [&&] and [||] explicit control flow
+   would turn the check into statements. *)
+let static_assert_backend () : ML bool =
+  let b = Options.codegen_name () in
+  b = "C" || b = "KrmlC"
+
+(* The type of [l], when [se] declares it with [[@@custard_c_static_assert]]
+   and this backend emits it. *)
+let static_assert_type (st:state) (l:Ident.lident) (se:sigelt) : ML (option typ) =
+  if not (static_assert_backend ()) ||
+     not (has_attr PC.custard_c_static_assert_attr (source_attrs se l))
+  then None
+  else
+    match se.sigel with
+    | Sig_let {lbs=(_, lbs)} ->
+      lbs |> List.tryPick (fun (lb:letbinding) ->
+        match lb.lbname with
+        | Inr fv when Ident.lid_equals (S.lid_of_fv fv) l -> Some lb.lbtyp
+        | _ -> None)
+    | Sig_declare_typ {t} -> Some t
+    | _ -> None
+
+let is_static_assert_lid (st:state) (l:Ident.lident) : ML bool =
+  match TcEnv.lookup_sigelt (tcenv st) l with
+  | Some se -> Some? (static_assert_type st l se)
+  | None -> false
 
 (* Section 135.  Whether a function value on the heap keeps every binder its
    type has, erased ones as [unit].  OCaml and F\* closures are polymorphic: a
@@ -6166,6 +6200,251 @@ and external_ty (st:state) (l:Ident.lident) (margs:list (int & term))
     (typars, subst_cty (anys |> List.map (fun a -> (a, TAny))) (build vs),
      cherry_mode_flags vs)
 
+(* Section 140.  [[@@custard_c_static_assert]]: a lemma about values the C
+   build supplies, checked by the C compiler.
+
+   A proof about an [assume val] that C defines -- an offset, a size, a
+   configuration macro -- is only as good as the C build's agreement with the
+   statement, and nothing else in the pipeline ever compares the two.  This
+   turns the statement into a C constant expression and emits it as a static
+   assertion, so a build that falsifies it does not compile.
+
+   The translation is deliberately narrow, and sound rather than complete: a
+   statement it does not understand is an error naming the subterm, never a
+   weaker check.  The connectives map to C's logical operators; integer
+   arithmetic is computed at [uint64_t], and every operation also contributes
+   a condition under which that computation is exact (no wrap-around, no
+   negative intermediate, no zero divisor), conjoined in front of the
+   statement.  So the C expression is true only if the guards hold, and
+   then it computes the same integers F* means.  A [bool] subterm that is
+   not one of [Prims]' integer comparisons is compiled as any other code
+   would be, which is how [UInt64.lt x y] and a [@@CMacro] value get in. *)
+and static_assert_decl (st:state) (l:Ident.lident) (nm:name) (t:typ) : ML decl =
+  let who = Ident.string_of_lid l in
+  let refuse (#a:Type) (why:string) : ML a =
+    custard_error st E.Fatal_ExtractionUnsupported [
+      text ("Custard: " ^ who ^ " is marked [@@custard_c_static_assert], but " ^ why);
+      text "A static assertion is checked once, by the C compiler, so its \
+            statement can only be built from the connectives, integer \
+            arithmetic and comparisons, literals, [v] of an unsigned machine \
+            integer, and [bool] terms Custard compiles (see \
+            FStar.Attributes.custard_c_static_assert)." ] in
+  let strip (t:term) : ML term = U.unmeta (U.unascribe (SS.compress t)) in
+  let beta (t:term) : ML term = N.normalize [TcEnv.Beta] (tcenv st) t in
+  let is_lid (x:Ident.lident) (t:term) : ML bool =
+    match (SS.compress (U.un_uinst (strip t))).n with
+    | Tm_fvar fv -> S.fv_eq_lid fv x
+    | _ -> false in
+  let trivial (p:term) : ML bool =
+    is_lid PC.true_lid p ||
+    (match U.un_squash (strip p) with
+     | Some q -> is_lid PC.true_lid q
+     | None -> false) in
+  (* The head's name, the explicit arguments and the implicit ones. *)
+  let head_args (t:term) : ML (option (string & list term & list term)) =
+    let hd, args = U.head_and_args_full (strip t) in
+    match (SS.compress (U.un_uinst (strip hd))).n with
+    | Tm_fvar fv ->
+      Some (Ident.string_of_lid (S.lid_of_fv fv),
+            args |> List.collect (fun (a, q) -> if S.is_aqual_implicit q then [] else [a]),
+            args |> List.collect (fun (a, q) -> if S.is_aqual_implicit q then [a] else []))
+    | _ -> None in
+
+  (* The statement, out of the lemma's type.  Since F* moved specifications
+     into result types, [Lemma p] is [unit] refined by [p] (or [squash p]),
+     and a [requires] is a trailing [squash] binder: so a binder that is not
+     [unit] is either that, which is a precondition, or an argument. *)
+  let bs, c = U.arrow_formals_comp t in
+  bs |> List.iter (fun (b:S.binder) ->
+    let sort = U.unrefine b.binder_bv.sort in
+    if is_lid PC.unit_lid sort then ()
+    else if Some? (U.un_squash (strip b.binder_bv.sort))
+    then refuse "it has a precondition."
+    else refuse "it takes an argument that is not [unit].");
+  let res = U.comp_result c in
+  let stmt = U.refinement_hypothesis res U.exp_unit in
+  if trivial stmt || is_lid PC.true_lid stmt
+  then refuse "its type states nothing." else
+
+  let u64 = TInt (Unsigned, W64) in
+  let w64 = Some (PInt (Unsigned, W64)) in
+  let bool_ty = ty_of_constant st (CBool true) in
+  let mk_op (o:op) (w:option prim_ty) (ty:cty) (es:list expr) : expr =
+    mk (EOp ({ po_op = o; po_ty = w }, es)) ty E_Pure in
+  let is_bool (ty:cty) : ML bool =
+    match ty, bool_ty with
+    | TApp (n1, []), TApp (n2, []) -> string_of_name n1 = string_of_name n2
+    | _ -> false in
+  let tt (b:bool) : expr = mk (EConst (CBool b)) bool_ty E_Pure in
+  let conj (a b:expr) : expr = mk_op And None bool_ty [a; b] in
+  let cmp (o:op) (a b:expr) : expr = mk_op o w64 bool_ty [a; b] in
+  let max_u64 : int = 18446744073709551615 in
+  let lit (n:int) (src:term) : ML expr =
+    if n < 0 || n > max_u64
+    then refuse ("its statement has the literal " ^ show n ^ ", which is not \
+                  representable as a [uint64_t] (in " ^ show src ^ ").")
+    else mk (EConst (CInt (n, Dec, Some (Unsigned, W64)))) u64 E_Pure in
+  let max_e = mk (EConst (CInt (max_u64, Hex, Some (Unsigned, W64)))) u64 E_Pure in
+  let zero = mk (EConst (CInt (0, Dec, Some (Unsigned, W64)))) u64 E_Pure in
+  let guards : ref (list expr) = mk_ref [] in
+  let guard (g:expr) : ML unit = guards := g :: !guards in
+
+  (* Reducing a closed term to a literal.  [Unascribe] and [Unmeta] because
+     a definition such as [let n : nat = 16384 / 8] keeps its ascription. *)
+  let const_steps = [TcEnv.AllowUnboundUniverses; TcEnv.EraseUniverses;
+                     TcEnv.UnfoldUntil delta_constant; TcEnv.Zeta; TcEnv.Iota;
+                     TcEnv.Primops; TcEnv.Beta; TcEnv.Unascribe; TcEnv.Unmeta] in
+  (* The definiens of a top-level constant at the head of [t], unfolded by
+     hand as [unfold_typ_abbrev] does: under [--lax] the head may lack its
+     universe instantiation, which the normalizer insists on. *)
+  let unfolds : ref int = mk_ref 0 in
+  let unfold_head (t:term) : ML (option term) =
+    let hd, args = U.head_and_args_full t in
+    match (SS.compress (U.un_uinst hd)).n with
+    | Tm_fvar fv ->
+      (match TcEnv.lookup_definition [TcEnv.Unfold S.delta_constant] (tcenv st)
+               (S.lid_of_fv fv) with
+       | Some (univs, def) ->
+         let _, def = TcEnv.inst_tscheme_with (univs, def)
+                        (List.map (fun _ -> U_zero) univs) in
+         Some (N.normalize [TcEnv.Beta] (tcenv st) (S.mk_Tm_app def args t.pos))
+       | None -> None)
+    | _ -> None in
+
+  (* An unsigned machine integer, widened to [uint64_t].  A closed term that
+     reduces to a literal is that literal, so that a constant the proofs
+     define need not also exist in C. *)
+  let machine (a:term) : ML expr =
+    let a' = strip (N.normalize const_steps (tcenv st) a) in
+    match a'.n with
+    | Tm_constant (Const_machine_int (n, _, Unsigned, _)) -> lit n a
+    | _ ->
+      let e = expr_of_term st a in
+      match e.ty with
+      | TInt (Unsigned, W64) -> e
+      | TInt (Unsigned, _) -> mk (ECast (e, u64)) u64 E_Pure
+      | _ -> refuse ("its statement uses " ^ show a ^ ", which is not an \
+                      unsigned machine integer.") in
+
+  (* The operators as this F* names them (FStarC.Parser.Const). *)
+  let op_name (l:Ident.lident) : string = Ident.string_of_lid l in
+
+  (* An operation on two translated operands.  Two literals are folded,
+     when the result is a [uint64_t]; otherwise the operation is computed in
+     C, with the guard that it neither wraps nor divides by zero. *)
+  let as_lit (x:expr) : option int =
+    match x.e with EConst (CInt (n, _, _)) -> Some n | _ -> None in
+  let rec int_tr (t:term) : ML expr =
+    let t = strip t in
+    match t.n with
+    | Tm_constant (Const_int (n, _)) -> lit n t
+    | _ ->
+    (* A closed term that reduces to a literal is that literal. *)
+    match (strip (N.normalize const_steps (tcenv st) t)).n with
+    | Tm_constant (Const_int (n, _)) -> lit n t
+    | _ ->
+    match head_args t with
+    | Some (nm, [a; b], _) when nm = op_name PC.op_Plus ->
+      arith t Add a b (fun x y -> Some (x + y))
+        (fun a b -> cmp Lte a (mk_op Sub w64 u64 [max_e; b]))
+    | Some (nm, [a; b], _) when nm = op_name PC.op_Minus ->
+      arith t Sub a b (fun x y -> Some (x - y)) (fun a b -> cmp Lte b a)
+    | Some (nm, [a; b], _) when nm = op_name PC.op_Star ->
+      arith t Mult a b (fun x y -> Some (x * y))
+        (fun a b -> mk_op Or None bool_ty [cmp Eq b zero;
+                                           cmp Lte a (mk_op Div w64 u64 [max_e; b])])
+    | Some (nm, [a; b], _) when nm = op_name PC.op_Slash ->
+      arith t Div a b (fun x y -> if y = 0 then None else Some (x / y))
+        (fun _ b -> cmp Neq b zero)
+    | Some (nm, [a; b], _) when nm = op_name PC.op_Percent ->
+      arith t Mod a b (fun x y -> if y = 0 then None else Some (x % y))
+        (fun _ b -> cmp Neq b zero)
+    | Some (nm, [a], _) when List.mem nm ["FStar.UInt8.v"; "FStar.UInt16.v"; "FStar.UInt32.v";
+                                          "FStar.UInt64.v"; "FStar.SizeT.v"] ->
+      machine a
+    | _ ->
+      (* A constant of the proofs that the normalizer did not unfold: its
+         definiens is translated in its place. *)
+      let budget = !unfolds in
+      match unfold_head t with
+      | Some def when budget < 64 ->
+        unfolds := budget + 1;
+        int_tr def
+      | _ -> refuse ("its statement has the integer term " ^ show t ^
+                     ", which is neither arithmetic nor a value Custard can \
+                      name in C.")
+  and arith (t:term) (o:op) (a b:term) (f:int -> int -> option int)
+            (ok:expr -> expr -> expr) : ML expr =
+    let a = int_tr a in
+    let b = int_tr b in
+    let folded =
+      match as_lit a, as_lit b with
+      | Some x, Some y ->
+        (match f x y with
+         | Some n when n >= 0 && n <= max_u64 -> Some (lit n t)
+         | _ -> None)
+      | _ -> None in
+    match folded with
+    | Some e -> e
+    | None -> guard (ok a b); mk_op o w64 u64 [a; b] in
+
+  (* What an equality is at: the type argument of [==] and [=]. *)
+  let eq_at (ty:term) (a b:term) : ML expr =
+    let ty = strip (U.unrefine (strip ty)) in
+    match head_args ty with
+    | Some (nm, [], _) when List.mem nm ["Prims.int"; "Prims.nat"; "Prims.pos"] ->
+      cmp Eq (int_tr a) (int_tr b)
+    | Some (nm, [], _) when List.mem nm ["FStar.UInt8.t"; "FStar.UInt16.t"; "FStar.UInt32.t";
+                                         "FStar.UInt64.t"; "FStar.SizeT.t"] ->
+      cmp Eq (machine a) (machine b)
+    | _ -> refuse ("its statement compares values of type " ^ show ty ^
+                   "; only integers and unsigned machine integers can be \
+                    compared.") in
+
+  let rec bool_tr (t:term) : ML expr =
+    let t = strip t in
+    match t.n with
+    | Tm_constant (Const_bool b) -> tt b
+    | _ ->
+    match head_args t with
+    | Some (nm, [a; b], _) when nm = op_name PC.op_And -> conj (bool_tr a) (bool_tr b)
+    | Some (nm, [a; b], _) when nm = op_name PC.op_Or ->
+      mk_op Or None bool_ty [bool_tr a; bool_tr b]
+    | Some (nm, [a], _) when nm = op_name PC.op_Not -> mk_op Not None bool_ty [bool_tr a]
+    | Some (nm, [a; b], _) when nm = op_name PC.op_LT -> cmp Lt (int_tr a) (int_tr b)
+    | Some (nm, [a; b], _) when nm = op_name PC.op_LTE -> cmp Lte (int_tr a) (int_tr b)
+    | Some (nm, [a; b], _) when nm = op_name PC.op_GT -> cmp Gt (int_tr a) (int_tr b)
+    | Some (nm, [a; b], _) when nm = op_name PC.op_GTE -> cmp Gte (int_tr a) (int_tr b)
+    | Some (nm, [a; b], [ty]) when nm = op_name PC.op_Eq -> eq_at ty a b
+    | Some (nm, [a; b], [ty]) when nm = op_name PC.op_notEq -> mk_op Not None bool_ty [eq_at ty a b]
+    | _ ->
+      let e = expr_of_term st t in
+      if is_bool e.ty && is_pure e.eff then e
+      else refuse ("its statement has the boolean term " ^ show t ^
+                   ", which Custard does not compile to a pure [bool].") in
+
+  let rec prop_tr (t:term) : ML expr =
+    let t = strip t in
+    match head_args t with
+    | Some ("Prims.l_True", [], _) -> tt true
+    | Some ("Prims.l_False", [], _) -> tt false
+    | Some ("Prims.l_and", [a; b], _) -> conj (prop_tr a) (prop_tr b)
+    | Some ("Prims.l_or", [a; b], _) -> mk_op Or None bool_ty [prop_tr a; prop_tr b]
+    | Some ("Prims.l_imp", [a; b], _) ->
+      mk_op Or None bool_ty [mk_op Not None bool_ty [prop_tr a]; prop_tr b]
+    | Some ("Prims.l_iff", [a; b], _) -> mk_op Eq None bool_ty [prop_tr a; prop_tr b]
+    | Some ("Prims.l_not", [a], _) -> mk_op Not None bool_ty [prop_tr a]
+    | Some ("Prims.b2t", [a], _) -> bool_tr a
+    | Some (nm, [a], _) when nm = "Prims.squash" || nm = "Prims.auto_squash" -> prop_tr a
+    | Some ("Prims.eq2", [a; b], [ty]) -> eq_at ty a b
+    | _ -> refuse ("its statement has the proposition " ^ show t ^
+                   ", which has no C counterpart.") in
+
+  let body = prop_tr stmt in
+  let body = List.fold_left (fun acc g -> conj g acc) body !guards in
+  DLet { dl_name = nm; dl_typars = []; dl_binders = []; dl_ret = bool_ty;
+         dl_eff = E_Pure; dl_body = body; dl_flags = [StaticAssert who] }
+
 and extract_sigelt (st:state) (l:Ident.lident) (nm:name) (margs:list (int & term))
                    (n_holes:int) (se:sigelt)
   : ML decl =
@@ -6180,6 +6459,11 @@ and extract_sigelt (st:state) (l:Ident.lident) (nm:name) (margs:list (int & term
 and extract_sigelt_body (st:state) (l:Ident.lident) (nm:name) (margs:list (int & term))
                         (n_holes:int) (se:sigelt)
   : ML decl =
+  (* Section 140.  Before anything else: such a lemma is a specification, and
+     every route below would erase it. *)
+  match static_assert_type st l se with
+  | Some t -> static_assert_decl st l nm t
+  | None ->
   match se.sigel with
   | Sig_let {lbs=(is_rec, lbs)} ->
     (match lbs |> List.tryFind (fun lb ->
@@ -7218,6 +7502,8 @@ let unrootable_definition (st:state) (l:Ident.lident) (ty:typ) : ML bool =
    type abbreviation named by [--custard_entry] is exactly what a
    hand-written realization needs emitted (see [tests/custard/TypeEntry.fst]). *)
 let root_is_erased (st:state) (l:Ident.lident) : ML bool =
+  (* Section 140.  A static assertion is a lemma, and is code all the same. *)
+  if is_static_assert_lid st l then false else
   let contentless (ty:typ) : ML bool =
     not (is_type_sig st ty) && erased_definition st ty in
   match lookup_lid_typ st l with
@@ -7409,6 +7695,24 @@ let run (st:state) (roots:list Ident.lident) (bulk:list Ident.lident)
       | Some md ->
         md.declarations |> List.iter (fun (se:S.sigelt) ->
           match se.sigel with
+          (* Section 140.  A [[@@custard_c_static_assert]] lemma is part of
+             what the module provides: the check on the C build that its
+             proofs rely on.  Rooted although it is a specification, which is
+             the one thing the rules below exist to skip. *)
+          | Sig_let {lbs=(_, lbs)}
+            when not (noextract_to_this_backend se) &&
+                 lbs |> List.existsb (fun (lb:letbinding) ->
+                   match lb.lbname with
+                   | Inr fv -> Some? (static_assert_type st (S.lid_of_fv fv) se)
+                   | Inl _ -> false) ->
+            lbs |> List.iter (fun (lb:letbinding) ->
+              match lb.lbname with
+              | Inr fv -> mark' true Root (S.lid_of_fv fv)
+              | Inl _ -> ())
+          | Sig_declare_typ {lid}
+            when not (noextract_to_this_backend se) &&
+                 Some? (static_assert_type st lid se) ->
+            mark' true Root lid
           | Sig_let {lbs=(_, lbs)}
             when not (se.sigquals |> List.existsb (function
                         | NoExtract | Projector _ | Discriminator _ -> true
