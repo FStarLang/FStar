@@ -1892,18 +1892,8 @@ let find_coercion (env:Env.env) (checked: comp) (exp_t: typ) (e:term)
     let? exp_head_lid = head_lid_of exp_t in
     let? computed_head_lid = head_lid_of computed_t in
 
-    let candidates = Env.lookup_attr env (string_of_lid C.coercion_lid) in
-    candidates |> first_opt (fun se ->
+    Overload.coercions_in_scope env |> first_opt (fun (c:Env.coercion_info) ->
       (* `f` is the candidate coercion, `e` the term to coerce *)
-      let? f_name, f_us, f_typ =
-        match se.sigel with
-        | Sig_let {lbs=(_,[lb])} -> Some (S.lid_of_fv (Inr?.v lb.lbname), lb.lbunivs, lb.lbtyp)
-        | Sig_declare_typ {lid; us; t} -> Some (lid, us, t)
-        | _ -> None
-      in
-
-      let _, f_typ = SS.open_univ_vars f_us f_typ in
-
       (* `f` must have type `b1 -> b2 -> .... -> bN -> TB -> M TC ...`.
          Before attempting unification, which is expensive, we check that the
          head of TB is an fvar which matches the type of e, and that the head of
@@ -1911,9 +1901,10 @@ let find_coercion (env:Env.env) (checked: comp) (exp_t: typ) (e:term)
          `Overload.coercion_source_and_target` computes; overload resolution
          consults the same function to decide which types a coercion can bridge,
          so the two cannot disagree about which coercions exist. *)
-      let? src_fv, tgt_fv = Overload.coercion_source_and_target env f_typ in
-      bool_guard (lid_equals computed_head_lid (S.lid_of_fv src_fv));?
-      bool_guard (lid_equals exp_head_lid (S.lid_of_fv tgt_fv));?
+      bool_guard (lid_equals computed_head_lid (S.lid_of_fv c.coe_src));?
+      bool_guard (lid_equals exp_head_lid (S.lid_of_fv c.coe_tgt));?
+
+      let _, f_typ = SS.open_univ_vars c.coe_us c.coe_typ in
 
       (* Matching heads are not enough when the source type is closed: a
          coercion from [erased nat] must not shadow the builtin [reveal] for
@@ -1937,7 +1928,7 @@ let find_coercion (env:Env.env) (checked: comp) (exp_t: typ) (e:term)
          define which coercions apply, and that's a firm choice.
        *)
 
-      let f_tm = S.fvar f_name None in
+      let f_tm = S.fvar c.coe_name None in
       let tt = U.mk_app f_tm [S.as_arg e] in
       Some (env.tc_term { env with nocoerce=true; admit=true; expected_typ = Some (exp_t, false) } tt)
       // NB: tc_term returns exactly elaborated term, comp, and guard, so we just return that.

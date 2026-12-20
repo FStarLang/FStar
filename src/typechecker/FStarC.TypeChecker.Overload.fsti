@@ -109,9 +109,15 @@ val base_head_fv : env -> typ -> ML (option fv)
     [None] when [f_typ] is not an arrow, or when either end has no rigid head;
     [Util.find_coercion] declines such a candidate for exactly that reason.
 
-    Exported so that [find_coercion] and [coercible] agree by construction on
-    which coercions exist. *)
+    [find_coercion] and [coercible] both use it, through
+    [coercions_in_scope], so they agree by construction on which coercions
+    exist. *)
 val coercion_source_and_target : env -> typ -> ML (option (fv & fv))
+
+(** Every [@@coercion] function in scope that [coercion_source_and_target]
+    classifies, in the order [Env.lookup_attr] returns them. Computed once per
+    module and kept in [env.coercions]. *)
+val coercions_in_scope : env -> ML (list Env.coercion_info)
 
 (** Could a term whose type classifies as [src] *possibly* be passed where a
     [tgt] is expected?

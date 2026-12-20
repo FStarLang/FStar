@@ -92,9 +92,9 @@ let is_base_lid l b =
    the head symbol of [TB] with that of the term's type and the head symbol of
    [TC] with that of the expected type -- taking those heads under exactly the
    normalization [base_of_typ] performs. That comparison is this function, and
-   [find_coercion] calls it too, so the pairs overload resolution allows for
-   and the pairs the typechecker will actually insert are computed by one piece
-   of code and cannot drift apart.
+   [find_coercion] uses its results too (through [coercions_in_scope]), so the
+   pairs overload resolution allows for and the pairs the typechecker will
+   actually insert are computed by one piece of code and cannot drift apart.
 
    A candidate that is not an arrow, or whose last argument or result does not
    have a rigid head, relates nothing: [find_coercion] cannot use it either. *)
@@ -120,22 +120,38 @@ let coercion_source_and_target env f_typ : ML (option (fv & fv)) =
     | Some src, Some tgt -> Some (src, tgt)
     | _ -> None
 
+(* The classification normalizes both ends and every coercion search would
+   otherwise redo it for every coercion in scope, so the classified list is
+   kept in the environment. [Env] drops it when a coercion is added, revealed
+   or hidden. It is also only reused within the module it was computed in: the
+   classification unfolds types, and which ones can be unfolded depends on the
+   module (e.g. on its [friend]s). *)
+let coercions_in_scope env : ML (list Env.coercion_info) =
+  match !env.coercions with
+  | Some (m, cs) when Ident.lid_equals m env.curmodule -> cs
+  | _ ->
+    let cs =
+      Env.lookup_attr env (Ident.string_of_lid PC.coercion_lid) |> List.collect (fun se ->
+        let typ =
+          match se.sigel with
+          | Sig_let {lbs=(_, [lb])} -> Some (lid_of_fv (Inr?.v lb.lbname), lb.lbunivs, lb.lbtyp)
+          | Sig_declare_typ {lid; us; t} -> Some (lid, us, t)
+          | _ -> None
+        in
+        match typ with
+        | None -> []
+        | Some (f, us, t) ->
+          let _, t' = SS.open_univ_vars us t in
+          match coercion_source_and_target env t' with
+          | Some (src, tgt) -> [{ coe_name = f; coe_us = us; coe_typ = t; coe_src = src; coe_tgt = tgt }]
+          | None -> [])
+    in
+    env.coercions := Some (env.curmodule, cs);
+    cs
+
 (* Every [@@coercion] function in scope, as a relation on head symbols. *)
 let user_coercions env : ML (list (fv & fv)) =
-  Env.lookup_attr env (Ident.string_of_lid PC.coercion_lid) |> List.collect (fun se ->
-    let typ =
-      match se.sigel with
-      | Sig_let {lbs=(_, [lb])} -> Some (lb.lbunivs, lb.lbtyp)
-      | Sig_declare_typ {us; t} -> Some (us, t)
-      | _ -> None
-    in
-    match typ with
-    | None -> []
-    | Some (us, t) ->
-      let _, t = SS.open_univ_vars us t in
-      match coercion_source_and_target env t with
-      | Some p -> [p]
-      | None -> [])
+  coercions_in_scope env |> List.map (fun (c:Env.coercion_info) -> c.coe_src, c.coe_tgt)
 
 (* The coercions [Util.find_coercion] has built in, transcribed as a relation
    on base types. Each line is one of its cases, in order. *)
