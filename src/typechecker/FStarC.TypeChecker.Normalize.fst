@@ -3507,7 +3507,7 @@ let normalize_with_prim_step_set ps s e (t:term) =
   Stats.record "norm_term" fun () ->
   let is_nbe = is_nbe_request s in
   let maybe_nbe = if is_nbe then " (NBE)" else "" in
-  Errors.with_ctx ("While normalizing a term" ^ maybe_nbe) (fun () ->
+  Errors.with_ctx (if is_nbe then "While normalizing a term (NBE)" else "While normalizing a term") (fun () ->
     Profiling.profile (fun () ->
       let c = config_with_prim_step_set ps s e in
       reflection_env_hook := Some e;
@@ -3515,15 +3515,16 @@ let normalize_with_prim_step_set ps s e (t:term) =
       log_top c (fun () -> Format.print2 "\nStarting normalizer%s for (%s) {\n" maybe_nbe (show t));
       log_top c (fun () -> Format.print1 ">>> cfg = %s\n" (show c));
       def_check_scoped t.pos "normalize_with_primitive_steps call" e t;
-      let (r, ms) =
-        Timing.record_ms (fun () ->
-          if is_nbe
-          then nbe_eval c s t
-          else norm c [] [] t
-        )
+      let run () : ML term =
+        if is_nbe
+        then nbe_eval c s t
+        else norm c [] [] t
       in
-      log_top c (fun () -> Format.print3 "}\nNormalization%s result = (%s) in %s ms\n" maybe_nbe (show r) (show ms));
-      r
+      if c.debug.top then (
+        let (r, ms) = Timing.record_ms run in
+        Format.print3 "}\nNormalization%s result = (%s) in %s ms\n" maybe_nbe (show r) (show ms);
+        r
+      ) else run ()
     )
     (Some (Ident.string_of_lid (Env.current_module e)))
     "FStarC.TypeChecker.Normalize.normalize_with_primitive_steps"
@@ -3547,8 +3548,9 @@ let normalize_comp s e c =
     log_top cfg (fun () -> Format.print1 ">>> cfg = %s\n" (show cfg));
     def_check_scoped c.pos "normalize_comp call" e c;
     let (c, ms) = Errors.with_ctx "While normalizing a computation type" (fun () ->
-                    Timing.record_ms (fun () ->
-                      norm_comp cfg [] c))
+                    if cfg.debug.top
+                    then Timing.record_ms (fun () -> norm_comp cfg [] c)
+                    else (norm_comp cfg [] c, 0))
     in
     log_top cfg (fun () -> Format.print2 "}\nNormalization result = (%s) in %s ms\n" (show c) (show ms));
     c)

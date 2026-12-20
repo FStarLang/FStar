@@ -203,6 +203,10 @@ and env = {
      name in its binder types, so unlike the tables above it is flushed
      entirely whenever a declaration is added or revealed. *)
   spec_arg_tab:HashTable.t string (list (option term));
+  (* [Overload.coercion_source_and_target] of each [@@coercion] function, by
+     name. It depends on the meaning of the names in the function's type,
+     so it is flushed like [spec_arg_tab]. *)
+  coercion_tab:HashTable.t string (option (fv & fv));
   enable_defer_to_tac: bool;                     (* Set by default; unset when running within a tactic itself, since we do not allow
                                                     a tactic to defer problems to another tactic via the attribute mechanism *)
   unif_allow_ref_guards:bool;                     (* Allow guards when unifying refinements, even when SMT is disabled *)

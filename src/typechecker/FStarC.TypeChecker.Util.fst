@@ -1911,7 +1911,7 @@ let find_coercion (env:Env.env) (checked: comp) (exp_t: typ) (e:term)
          `Overload.coercion_source_and_target` computes; overload resolution
          consults the same function to decide which types a coercion can bridge,
          so the two cannot disagree about which coercions exist. *)
-      let? src_fv, tgt_fv = Overload.coercion_source_and_target env f_typ in
+      let? src_fv, tgt_fv = Overload.coercion_source_and_target env f_name f_typ in
       bool_guard (lid_equals computed_head_lid (S.lid_of_fv src_fv));?
       bool_guard (lid_equals exp_head_lid (S.lid_of_fv tgt_fv));?
 

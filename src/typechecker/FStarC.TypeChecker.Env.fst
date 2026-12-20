@@ -250,7 +250,7 @@ let consume_iface_todo (e:env) (consumed:list sigelt) (remaining:list sigelt) : 
     HashTable.remove e.fv_delta_depths l;
     HashTable.remove e.strict_args_tab l;
     HashTable.remove e.disc_proj_tab l);
-  if Cons? lids then HashTable.clear e.spec_arg_tab;
+  if Cons? lids then (HashTable.clear e.spec_arg_tab; HashTable.clear e.coercion_tab);
   (* The attribute table lists the most recent entries first, and e.g.
      typeclass resolution tries instances in that order. An interface
      declaration was entered there when the interface was loaded, i.e. before
@@ -375,6 +375,7 @@ let initial_env deps
     disc_proj_tab = HashTable.create 50;
     erasable_types_tab = HashTable.create 20;
     spec_arg_tab = HashTable.create 100;
+    coercion_tab = HashTable.create 20;
     enable_defer_to_tac=true;
     unif_allow_ref_guards=false;
     erase_erasable_args=false;
@@ -431,7 +432,8 @@ let push_stack env : ML _ =
               strict_args_tab=HashTable.copy env.strict_args_tab;
               disc_proj_tab=HashTable.copy env.disc_proj_tab;
               erasable_types_tab=HashTable.copy env.erasable_types_tab;
-              spec_arg_tab=HashTable.copy env.spec_arg_tab }
+              spec_arg_tab=HashTable.copy env.spec_arg_tab;
+              coercion_tab=HashTable.copy env.coercion_tab }
 
 let pop_stack () : ML _ =
     match !stack with
@@ -724,6 +726,7 @@ let rec add_sigelt force env se : ML _ = match se.sigel with
       (* A replacement may depend on any name in a binder type (an abstract
          type becoming concrete, say), so flush them all. *)
       HashTable.clear env.spec_arg_tab;
+      HashTable.clear env.coercion_tab;
       add_se_to_attrtab env se
 
 and add_sigelts force env ses : ML _ =
