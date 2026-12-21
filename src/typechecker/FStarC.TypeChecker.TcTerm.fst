@@ -512,6 +512,22 @@ let effect_has_primitive_extraction (env:Env.env) (eff: lident) : ML bool =
   let ed = Env.get_effect_decl env eff in
   U.has_attribute ed.eff_attrs Const.primitive_extraction_attr
 
+(* Results of [speculate_base], most recent first. Resolving an overloaded
+   application speculatively checks its arguments and then checks them again
+   for real, so in a nested application such as [((a + b) + c) + d] every level
+   doubles the work below it. The same argument term is speculated on again
+   when it is checked for real, in the same context, so the answer can be
+   reused. The entries hold their terms, so the physical comparison cannot be
+   fooled by a reused address. *)
+let speculation_memo : ref (list (term & list binding & Overload.base_typ)) = mk_ref []
+let speculation_memo_max = 1024
+
+let rec base_typ_known (b:Overload.base_typ) : bool =
+  match b with
+  | Overload.Base_unknown -> false
+  | Overload.Base_erased (_, b) -> base_typ_known b
+  | _ -> true
+
 
 (************************************************************************************************************)
 (* Main type-checker begins here                                                                            *)
@@ -1779,6 +1795,13 @@ and speculate_base env (e:term) : ML Overload.base_typ =
      checking or not: a name must resolve the same way in an interactive
      lax pass and in the full check, or the two would disagree about what
      the program means. *)
+  let memo_hit =
+    List.tryFind (fun (e', g', _) ->
+      BU.physical_equality e e' && BU.physical_equality env.gamma g') !speculation_memo
+  in
+  match memo_hit with
+  | Some (_, _, b) -> b
+  | None ->
   let tx = UF.new_transaction () in
   let res =
     BU.finally (fun () -> UF.rollback tx) (fun () ->
@@ -1791,7 +1814,19 @@ and speculate_base env (e:term) : ML Overload.base_typ =
       res)
   in
   match res with
-  | Some b -> b
+  | Some b ->
+    (* An unknown head may become known once more unification variables are
+       solved, so only a known answer is reused. *)
+    if base_typ_known b then begin
+      let memo = !speculation_memo in
+      let memo =
+        if List.length memo >= speculation_memo_max
+        then fst (List.splitAt (speculation_memo_max - 1) memo)
+        else memo
+      in
+      speculation_memo := (e, env.gamma, b) :: memo
+    end;
+    b
   | None -> Overload.Base_unknown
 
 and resolve_overloaded_head env (lhead:term) (largs:args) : ML term =

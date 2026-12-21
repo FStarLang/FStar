@@ -33,7 +33,10 @@ val get_current_env: Env.env -> ML FStarC.SMTEncoding.Env.env_t
 
    In batch mode, [encode_sig] also defers per-declaration encodings. These
    remain pending across pushes and are requeued if a pop discards their
-   encoding. [flush_deferred_encodings] runs both kinds of pending encodings. *)
+   encoding. [flush_deferred_encodings] runs both kinds of pending encodings.
+   Entering an [expect_failure] context runs them all, and declarations inside
+   it are encoded right away, so that encoding errors are attributed to the
+   right declaration. *)
 val defer_encoding: (unit -> ML unit) -> ML unit
 val flush_deferred_encodings: unit -> ML unit
 

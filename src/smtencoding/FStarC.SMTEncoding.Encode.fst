@@ -2115,6 +2115,13 @@ let drop_deferred_encodings (drop:deferred -> ML bool) : ML unit =
    they were deferred in, paired with that depth. Popping such a context
    discards them, so [rollback_encoding] queues them again. *)
 let forced_internal_encodings : ref (list (deferred & int)) = mk_ref []
+(* Depths of the open [expect_failure] contexts, innermost first. Errors raised
+   by an encoding must surface while the declaration that caused them is being
+   checked: inside such a context, where they are what is expected, and not
+   inside one opened later, where they would be mistaken for expected ones. So
+   pending encodings are forced on entering such a context, and declarations
+   checked inside it are encoded right away. *)
+let expect_failure_depths : ref (list int) = mk_ref []
 let run_deferred (l:list deferred) : ML unit =
   let rec run (l:list deferred) : ML unit =
     match l with
@@ -2156,15 +2163,23 @@ let rollback_env depth = FStarC.Common.rollback "SMTEncoding.Encode.env" pop_env
 let init tcenv =
     deferred_encodings := [];
     forced_internal_encodings := [];
+    expect_failure_depths := [];
     init_env tcenv;
     Z3.giveZ3 [DefPrelude]
 let snapshot_encoding msg = BU.atomically (fun () ->
     (* Pending dependences belong below the context we are about to push. The
        module's own pending declarations stay pending: they can still be forced
-       from inside the new context, and are replayed if that is popped. *)
-    flush_deferred_dependence_encodings ();
+       from inside the new context, and are replayed if that is popped --
+       except for an [expect_failure] context (the message is the one
+       [FStarC.TypeChecker.Tc] pushes), see [expect_failure_depths]. *)
+    let expect_failure = msg = "expect_failure" in
+    if expect_failure
+    then flush_deferred_encodings ()
+    else flush_deferred_dependence_encodings ();
     if Debug.medium () then Format.print1 "Encode.snapshot_encoding: %s\n" msg;
     let env_depth, () = snapshot_env () in
+    if expect_failure
+    then expect_failure_depths := List.length !last_env :: !expect_failure_depths;
     let varops_depth, () = varops.snapshot () in
     (env_depth, varops_depth))
 let rollback_encoding msg (depth:option encoding_depth) = BU.atomically (fun () ->
@@ -2178,6 +2193,7 @@ let rollback_encoding msg (depth:option encoding_depth) = BU.atomically (fun () 
        have been discarded along with it; those deferred outside it but forced
        inside it were, and must be redone. *)
     let depth = List.length !last_env in
+    expect_failure_depths := List.filter (fun d -> d <= depth) !expect_failure_depths;
     drop_deferred_encodings (fun d -> Some? d.d_module && d.d_depth > depth);
     let live = List.filter (fun (d, _) -> d.d_depth <= depth) !forced_internal_encodings in
     let lost, kept = List.partition (fun (_, forced_at) -> forced_at > depth) live in
@@ -2252,7 +2268,7 @@ let encode_sig_now tcenv se =
    forces the queue, but a solver push alone does not. The module's export
    pass discards any of its own pending declarations before re-encoding them. *)
 let encode_sig tcenv se =
-   if Options.interactive ()
+   if Options.interactive () || Cons? !expect_failure_depths
    then encode_sig_now tcenv se
    else
      let opts = Options.save_full_state () in

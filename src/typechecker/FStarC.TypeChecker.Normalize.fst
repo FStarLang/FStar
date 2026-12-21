@@ -424,6 +424,9 @@ type cfg_memo 'a = {
   weak_memo   : memo (Cfg.cfg & 'a);
   whnf_memo   : memo (Cfg.cfg & 'a);
   strong_memo : memo (Cfg.cfg & 'a);
+  (* A value of these cells known to satisfy [not (maybe_weakly_reduced t)],
+     compared physically. Saves walking the whole value again at every use. *)
+  inert       : ref (option term);
 }
 
 let fresh_memo (#a:Type) () : ML (memo a) = mk_ref None
@@ -432,6 +435,7 @@ let fresh_cfg_memo (#a:Type) () : ML (cfg_memo a) = {
   weak_memo   = mk_ref None;
   whnf_memo   = mk_ref None;
   strong_memo = mk_ref None;
+  inert       = mk_ref None;
 }
 
 (* Select the memo cell corresponding to the normalization mode of cfg. *)
@@ -1057,6 +1061,23 @@ let rec maybe_weakly_reduced tm :  ML bool =
            | Meta_desugared _
            | Meta_named _ -> false)
 
+(* The value most recently found inert by [memo_value_inert], so that matching
+   on it can pass the knowledge on to the sub-terms it binds. *)
+let last_inert_value : ref (option term) = mk_ref None
+
+let is_physically (r:ref (option term)) (t:term) : ML bool =
+  match !r with
+  | Some t0 -> BU.physical_equality t0 t
+  | None -> false
+
+(* [not (maybe_weakly_reduced t)], where [t] is the value memoized in [m]. *)
+let memo_value_inert (m:closure_memo) (t:term) : ML bool =
+  if is_physically m.inert t
+  then (last_inert_value := Some t; true)
+  else if maybe_weakly_reduced t
+  then false
+  else (m.inert := Some t; last_inert_value := Some t; true)
+
 val decide_unfolding : cfg -> stack -> fv -> qninfo -> ML (option (option cfg & stack))
 let decide_unfolding cfg stack fv qninfo =
     let res =
@@ -1506,12 +1527,12 @@ let rec norm : cfg -> env -> stack -> term -> ML term =
                             log cfg  (fun () -> Format.print2 "Lazy hit: %s cached to %s\n" (show t) (show t'));
                             if Cons? env
                             then norm cfg env stack t'
-                            else if maybe_weakly_reduced t'
-                            then match stack with
-                                 | [] when cfg.steps.weak || cfg.steps.compress_uvars ->
-                                   rebuild cfg env stack t'
-                                 | _ -> norm cfg env stack t'
-                            else rebuild cfg env stack t'
+                            else if (match stack with
+                                     | [] -> cfg.steps.weak || cfg.steps.compress_uvars
+                                     | _ -> false)
+                                 || memo_value_inert r t'
+                            then rebuild cfg env stack t'
+                            else norm cfg env stack t'
                         | None -> norm cfg env (MemoLazy r::stack) t0
                    else norm cfg env stack t0 //Fixpoint steps are excluded; so don't take the recursive knot
             end
@@ -3380,13 +3401,20 @@ and do_rebuild (cfg:cfg) (env:env) (stack:stack) (t:term) : ML term =
         in
 
 
+        (* Whether [matches_pat] unfolded a lazy term, whose sub-terms are then
+           not sub-terms of the scrutinee. *)
+        let unlazied = mk_ref false in
         let rec matches_pat (scrutinee_orig:term) (p:pat)
           : ML (either (list (bv & term)) bool)
             (* Inl ts: p matches t and ts are bindings for the branch *)
             (* Inr false: p definitely does not match t *)
             (* Inr true: p may match t, but p is an open term and we cannot decide for sure *)
           = let scrutinee = U.unmeta scrutinee_orig in
-            let scrutinee = U.unlazy scrutinee in
+            let scrutinee =
+              let t = U.unlazy scrutinee in
+              if not (BU.physical_equality t scrutinee) then unlazied := true;
+              t
+            in
             let head, args = U.head_and_args_full scrutinee in
             match p.v with
             | Pat_var bv -> Inl [(bv, scrutinee_orig)]
@@ -3457,9 +3485,12 @@ and do_rebuild (cfg:cfg) (env:env) (stack:stack) (t:term) : ML term =
                 //weakly reduce the scrutinee. Otherwise the weak reductions of
                 //the enclosing matches would keep recomputing them, making,
                 //e.g., normalizing List.length quadratic (issue #4394).
+                (* Sub-terms of an inert scrutinee are inert too. *)
+                let inert = not !unlazied && is_physically last_inert_value scrutinee in
                 let env = List.fold_left
                       (fun env (bv, t) ->
                         let m = fresh_cfg_memo () in
+                        if inert then m.inert := Some t;
                         if not cfg.steps.hnf then begin
                           m.weak_memo := Some (weak_cfg cfg, ([], t));
                           if not cfg.steps.weak then
