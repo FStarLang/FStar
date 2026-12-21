@@ -199,6 +199,16 @@ let disc_proj_info_cached env (l:Ident.lident)
     HashTable.add env.disc_proj_tab l r;
     r
 
+(* [disc_proj_head] for the head [h], without checking that iota is enabled. *)
+let disc_proj_fv (cfg : Cfg.cfg) (h : fv) : ML (option (Ident.lident & bool & int & option int)) =
+  match disc_proj_info_cached cfg.tcenv h.fv_name with
+  | None -> None
+  | Some (q, n_indexed, idx) ->
+    match q with
+    | Projector (d, _) -> Some (d, false, n_indexed, idx)
+    | Discriminator d -> Some (d, true, n_indexed, idx)
+    | _ -> failwith "disc_proj_head: impossible"
+
 (* Is [head] a projector or discriminator whose reduction is currently enabled?
    If so, return the data constructor it belongs to, whether it is a
    discriminator, the number of arguments preceding the scrutinee, and (for a
@@ -206,14 +216,7 @@ let disc_proj_info_cached env (l:Ident.lident)
 let disc_proj_head (cfg : Cfg.cfg) (head : term) : ML (option (Ident.lident & bool & int & option int)) =
   if not cfg.steps.iota then None else
   match (U.un_uinst head).n with
-  | Tm_fvar h -> (
-    match disc_proj_info_cached cfg.tcenv h.fv_name with
-    | None -> None
-    | Some (q, n_indexed, idx) ->
-      match q with
-      | Projector (d, _) -> Some (d, false, n_indexed, idx)
-      | Discriminator d -> Some (d, true, n_indexed, idx)
-      | _ -> failwith "disc_proj_head: impossible")
+  | Tm_fvar h -> disc_proj_fv cfg h
   | _ -> None
 
 (* Given the scrutinee's weak head normal form, select the projected field (or
@@ -2919,10 +2922,15 @@ and rebuild (cfg:cfg) (env:env) (stack:stack) (t:term) : ML term =
   match resume_projector [] [] stack with
   | Some t -> t
   | None ->
-  let f_opt = is_fext_on_domain t in
-  if f_opt |> Some? && (match stack with | Arg _::_ -> true | _ -> false)  //AR: it is crucial to check that (on_domain a #b) is actually applied, else it would be unsound to reduce it to f
-  then f_opt |> Option.must |> norm cfg env stack
-  else
+  let f_opt =
+    //AR: it is crucial to check that (on_domain a #b) is actually applied, else it would be unsound to reduce it to f
+    match stack with
+    | Arg _::_ -> is_fext_on_domain t
+    | _ -> None
+  in
+  match f_opt with
+  | Some f -> norm cfg env stack f
+  | None ->
     let t, renorm = maybe_simplify cfg env stack t in
     if renorm
     then norm cfg env stack t
@@ -2937,7 +2945,8 @@ and rebuild (cfg:cfg) (env:env) (stack:stack) (t:term) : ML term =
            delta-unfolded --- so the rule of [disc_proj_head] is repeated here.
            This term is already normalized, hence [do_rebuild] below; only an
            over-applied projector needs to keep normalizing. *)
-        match (match disc_proj_head cfg (S.fv_to_tm h) with
+        let projector = if cfg.steps.iota && Cons? args then disc_proj_fv cfg h else None in
+        match (match projector with
                | Some (d, is_disc, n_indexed, idx) when List.length args > n_indexed ->
                  (match reduce_disc_proj cfg d is_disc idx (fst (List.nth args n_indexed)) with
                   | None -> None
