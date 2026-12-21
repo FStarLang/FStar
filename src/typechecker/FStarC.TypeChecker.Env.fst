@@ -51,46 +51,47 @@ open FStarC.Defensive
 let dbg_ImplicitTrace = Debug.get_toggle "ImplicitTrace"
 let dbg_LayeredEffectsEqns = Debug.get_toggle "LayeredEffectsEqns"
 
+(* Dispatch on [s1] alone: a match on the pair compiles to a chain of tests,
+   one per constructor, while this one is a jump table and a single test. *)
 let rec eq_step s1 s2 : ML bool =
-  match s1, s2 with
-  | Beta, Beta
-  | Iota, Iota
-  | Zeta, Zeta
-  | ZetaFull, ZetaFull -> true
-  | Exclude s1, Exclude s2 -> eq_step s1 s2
-  | Weak, Weak
-  | HNF, HNF
-  | Primops, Primops
-  | SafePrimops, SafePrimops
-  | Eager_unfolding, Eager_unfolding
-  | Inlining, Inlining
-  | DoNotUnfoldPureLets, DoNotUnfoldPureLets -> true
-  | UnfoldUntil s1, UnfoldUntil s2 -> s1 = s2
-  | UnfoldOnly lids1, UnfoldOnly lids2
-  | UnfoldOnce lids1, UnfoldOnce lids2
-  | UnfoldFully lids1, UnfoldFully lids2
-  | UnfoldAttr lids1, UnfoldAttr lids2 -> lids1 =? lids2
-  | UnfoldQual strs1, UnfoldQual strs2 -> strs1 =? strs2
-  | UnfoldNamespace strs1, UnfoldNamespace strs2 -> strs1 =? strs2
-  | DontUnfoldAttr lids1, DontUnfoldAttr lids2 -> lids1 =? lids2
-  | PureSubtermsWithinComputations, PureSubtermsWithinComputations
-  | Simplify, Simplify
-  | EraseUniverses, EraseUniverses
-  | AllowUnboundUniverses, AllowUnboundUniverses
-  | Reify, Reify
-  | CompressUvars, CompressUvars
-  | NoFullNorm, NoFullNorm
-  | CheckNoUvars, CheckNoUvars
-  | Unmeta, Unmeta
-  | Unascribe, Unascribe
-  | NBE, NBE
-  | ForExtraction, ForExtraction
-  | Unrefine, Unrefine
-  | NormDebug, NormDebug
-  | DefaultUnivsToZero, DefaultUnivsToZero
-  | Tactics, Tactics
-  | ReduceProjections, ReduceProjections -> true
-  | _ -> false
+  match s1 with
+  | Beta -> Beta? s2
+  | Iota -> Iota? s2
+  | Zeta -> Zeta? s2
+  | ZetaFull -> ZetaFull? s2
+  | Exclude s1 -> (match s2 with Exclude s2 -> eq_step s1 s2 | _ -> false)
+  | Weak -> Weak? s2
+  | HNF -> HNF? s2
+  | Primops -> Primops? s2
+  | SafePrimops -> SafePrimops? s2
+  | Eager_unfolding -> Eager_unfolding? s2
+  | Inlining -> Inlining? s2
+  | DoNotUnfoldPureLets -> DoNotUnfoldPureLets? s2
+  | UnfoldUntil d1 -> (match s2 with UnfoldUntil d2 -> d1 = d2 | _ -> false)
+  | UnfoldOnly lids1 -> (match s2 with UnfoldOnly lids2 -> lids1 =? lids2 | _ -> false)
+  | UnfoldOnce lids1 -> (match s2 with UnfoldOnce lids2 -> lids1 =? lids2 | _ -> false)
+  | UnfoldFully lids1 -> (match s2 with UnfoldFully lids2 -> lids1 =? lids2 | _ -> false)
+  | UnfoldAttr lids1 -> (match s2 with UnfoldAttr lids2 -> lids1 =? lids2 | _ -> false)
+  | UnfoldQual strs1 -> (match s2 with UnfoldQual strs2 -> strs1 =? strs2 | _ -> false)
+  | UnfoldNamespace strs1 -> (match s2 with UnfoldNamespace strs2 -> strs1 =? strs2 | _ -> false)
+  | DontUnfoldAttr lids1 -> (match s2 with DontUnfoldAttr lids2 -> lids1 =? lids2 | _ -> false)
+  | PureSubtermsWithinComputations -> PureSubtermsWithinComputations? s2
+  | Simplify -> Simplify? s2
+  | EraseUniverses -> EraseUniverses? s2
+  | AllowUnboundUniverses -> AllowUnboundUniverses? s2
+  | Reify -> Reify? s2
+  | CompressUvars -> CompressUvars? s2
+  | NoFullNorm -> NoFullNorm? s2
+  | CheckNoUvars -> CheckNoUvars? s2
+  | Unmeta -> Unmeta? s2
+  | Unascribe -> Unascribe? s2
+  | NBE -> NBE? s2
+  | ForExtraction -> ForExtraction? s2
+  | Unrefine -> Unrefine? s2
+  | NormDebug -> NormDebug? s2
+  | DefaultUnivsToZero -> DefaultUnivsToZero? s2
+  | Tactics -> Tactics? s2
+  | ReduceProjections -> ReduceProjections? s2
 
 instance deq_step : deq step = {
   (=?) = eq_step;
