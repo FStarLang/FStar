@@ -472,24 +472,41 @@ let rec eq_steps (s1 s2 : list step) : ML bool =
     | _ -> false
 
 (* The normalizer is called very often, with few distinct lists of steps, so
-   [translate_steps] is memoized for the most recent ones. It also depends on
-   the options, so the cache is dropped when they change. *)
-let translated_steps_cache : ref (int & list (list step & (list delta_level & fsteps & bool & bool))) =
-    mk_ref (-1, [])
+   [translate_steps] is memoized for the most recent ones, along with the
+   [compat:normalizer_memo_ignore_cfg] knob. The cache depends on the options
+   and the extension knobs, so it is dropped when either changes; writing a
+   knob replaces the [Ext] state, so comparing it physically suffices. *)
+type translated = list delta_level & fsteps & bool & bool & bool
 
-let cached_translate_steps (s : list step) : ML (list delta_level & fsteps & bool & bool) =
+let translated_steps_cache : ref (int & option Options.Ext.ext_state & list (list step & translated)) =
+    mk_ref (-1, None, [])
+
+let cached_translate_steps (s : list step) : ML translated =
     let gen = Options.options_generation () in
-    let g, entries = !translated_steps_cache in
-    let entries = if g = gen then entries else [] in
-    match List.tryFind (fun (s', _) -> BU.physical_equality s s' || eq_steps s s') entries with
+    let ext = Options.Ext.save () in
+    let g, ext', entries = !translated_steps_cache in
+    let entries =
+      match ext' with
+      | Some ext' when g = gen && BU.physical_equality ext ext' -> entries
+      | _ -> []
+    in
+    (* Most callers pass a list bound at the top level, so try a cheap
+       physical match against every entry before comparing structurally. *)
+    let hit =
+      match List.tryFind (fun (s', _) -> BU.physical_equality s s') entries with
+      | Some e -> Some e
+      | None -> List.tryFind (fun (s', _) -> eq_steps s s') entries
+    in
+    match hit with
     | Some (_, r) -> r
     | None ->
-      let r = translate_steps s in
-      translated_steps_cache := (gen, (s, r) :: (if List.length entries >= 16 then fst (List.splitAt 15 entries) else entries));
+      let d, steps, dbg_flag, normalize_pure_lets = translate_steps s in
+      let r = d, steps, dbg_flag, normalize_pure_lets, Options.Ext.enabled "compat:normalizer_memo_ignore_cfg" in
+      translated_steps_cache := (gen, Some ext, (s, r) :: (if List.length entries >= 16 then fst (List.splitAt 15 entries) else entries));
       r
 
 let config_with_prim_step_set psteps s e : ML cfg =
-    let d, steps, dbg_flag, normalize_pure_lets = cached_translate_steps s in
+    let d, steps, dbg_flag, normalize_pure_lets, compat_memo_ignore_cfg = cached_translate_steps s in
     {
       tcenv = e;
       debug = {
@@ -517,7 +534,7 @@ let config_with_prim_step_set psteps s e : ML cfg =
       memoize_lazy = true;
       normalize_pure_lets = normalize_pure_lets;
       reifying = false;
-      compat_memo_ignore_cfg = Options.Ext.enabled "compat:normalizer_memo_ignore_cfg";
+      compat_memo_ignore_cfg = compat_memo_ignore_cfg;
    }
 
 let config' psteps s e : ML cfg =
