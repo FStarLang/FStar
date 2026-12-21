@@ -78,7 +78,9 @@ let rec pow2_to_vec_lemma #n p i =
 let pow2_from_vec_lemma #n p =
   to_vec_lemma_2 (from_vec (elem_vec #n p)) (pow2_n #n (n - p - 1))
 
-let ones_to_vec_lemma #n i = ()
+let ones_to_vec_lemma #n i =
+  assert (to_uint (ones n) == UInt.ones n);
+  UInt.ones_to_vec_lemma #n i
 
 let ones_from_vec_lemma #n =
   to_vec_lemma_2 (from_vec (ones_vec #n)) (ones n)
