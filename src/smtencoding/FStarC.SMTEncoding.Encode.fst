@@ -2298,10 +2298,14 @@ let encode_sig tcenv se =
    then encode_sig_now tcenv se
    else
      let opts = Options.save_full_state () in
+     (* The thunk may be forced outside the typechecker, e.g. when a module
+        loaded on the fly flushes the pending encodings of the module that
+        loaded it, where the unionfind graph is read-only. *)
      defer_internal_encoding (Env.current_module tcenv) (fun () ->
+       UF.with_uf_enabled (fun () ->
        Options.with_saved_options (fun () ->
          Options.restore_full_state opts;
-         encode_sig_now tcenv se))
+         encode_sig_now tcenv se)))
 
 (* Register a whole module's encoding with the solver.
 
