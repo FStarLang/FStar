@@ -5,10 +5,10 @@
   * [OPAM package](#opam-package)
   * [Running F* from a docker image](#running-f-from-a-docker-image)
   * [Nix Package](#nix-package)
-  * [Building F* from the OCaml sources](#building-f-from-the-ocaml-sources)
-    * [Prerequisites: Working OCaml setup](#prerequisites-working-ocaml-setup)
+  * [Building F* from source](#building-f-from-source)
+    * [Prerequisites: OCaml and native build tools](#prerequisites-ocaml-and-native-build-tools)
       * [Instructions for Windows](#instructions-for-windows)
-      * [Instructions for Linux and Mac OS X](#instructions-for-linux-and-mac-os-x)
+      * [Instructions for Linux and macOS](#instructions-for-linux-and-macos)
       * [Instructions for all OSes](#instructions-for-all-oses)
     * [Building F* and the libraries](#building-f-and-its-libraries)
   * [Runtime dependency: Particular version of Z3](#runtime-dependency-particular-version-of-z3)
@@ -85,7 +85,9 @@ Z3 version 5.3.0 - 64 bit
 On Linux x86_64, the installer uses the standalone binary from Z3's
 official manylinux wheel to retain compatibility with Ubuntu 22.04.
 
-On Linux you can install several Z3 versions usable with F* with the following command:
+On Linux and macOS you can install several Z3 versions usable with F* with
+the following command, run from a clone of this repository (any directory
+in your `PATH` will do in place of `/usr/local/bin`, for instance `~/bin`):
 ```bash
 sudo .scripts/get_fstar_z3.sh /usr/local/bin
 ```
@@ -104,7 +106,7 @@ use the following command:
     $ opam pin add fstar --dev-repo
 
 Note: To install OCaml and OPAM on your platform please read the
-[Working OCaml setup](#prerequisites-working-ocaml-setup)
+[OCaml and native build tools](#prerequisites-ocaml-and-native-build-tools)
 section further below, steps 0 to 3.
 
 
@@ -149,23 +151,46 @@ binary cache. The command `nix-shell -p fstar` will drop you in a bash
 shell with F\*'s binary availaible in path.
 
 
-## Building F\* from the OCaml sources ##
+## Building F\* from source ##
 
 If you have a serious interest in F\* then we recommend that you build
 F\* from the sources on GitHub (the `master` branch).
 
 **Short version**:
-Once you have a [working OCaml setup](#prerequisites-working-ocaml-setup),
-simply run `make -j 6` from the `master` branch of the clone.
-First we explain how to get a working OCaml setup on your machine.
+Once you have the [required build tools](#prerequisites-ocaml-and-native-build-tools),
+clone the repository *with its submodules*, and run `make -j 6` (`gmake -j 6`
+on macOS) from the `master` branch of the clone:
+
+```sh
+$ git clone --recurse-submodules https://github.com/FStarLang/FStar.git
+$ cd FStar
+$ make -j 6
+```
+
+First we explain how to set up the required build tools.
+
+**Note:** The build needs the `karamel` and `ulib/c/mimalloc` git
+  submodules. If you cloned without `--recurse-submodules`, the build
+  fails (for instance, on a missing `mimalloc` header); fetch them with:
+  ```sh
+  $ git submodule update --init --recursive
+  ```
 
 **Note:** To compile and use F\* from its sources, you will also need
   to [get a particular version of
   Z3](#runtime-dependency-particular-version-of-z3).
 
-### Prerequisites: Working OCaml setup  ###
+### Prerequisites: OCaml and native build tools ###
 
-The steps require a working OCaml setup. OCaml version 4.14.X should work.
+The compiler sources are F\* modules. With the default Cherry build, the
+compiler is bootstrapped through C; OCaml is not used to build the compiler.
+The build still needs an OPAM/OCaml setup to build Karamel (`krml`) and the
+OCaml library (`fstar.lib`) for programs extracted to OCaml. Use OCaml 4.14
+or later; our CI uses OCaml 5.3.0, which we recommend.
+
+You also need GNU make 4 or later, and a C compiler for the Cherry build
+of `fstar.exe`: GCC 15 or later, or clang (see [Building F\* and its
+libraries](#building-f-and-its-libraries)).
 
 #### Instructions for Windows ####
 
@@ -213,38 +238,43 @@ Windows runs emulated; set `OPAMVAR_arch=x86_64` before step 2.
 
 Then follow step 4 in [Instructions for all OSes](#instructions-for-all-oses) below.
 
-#### Instructions for Linux and Mac OS X ####
+#### Instructions for Linux and macOS ####
 
-0. Install OCaml
-   - Can be installed using either your package manager or using OPAM
-     (see below).
+0. Install the system tools.
 
-1. Install OPAM (version 2.0 or later).
+   - On Linux, install `git`, GNU `make`, a C compiler (GCC 15 or later,
+     or clang), GMP and `pkg-config` with your package manager.
+
+   - On macOS, install the Xcode command line tools (`xcode-select
+     --install`), which provide `git` and clang, and then, with
+     [Homebrew](https://brew.sh):
+     ```sh
+     $ brew install opam make gmp pkg-config coreutils
+     ```
+     Homebrew's `make` is GNU make 4, installed as `gmake`: use `gmake`
+     wherever these instructions say `make`. The `make` that comes with
+     macOS is GNU make 3.81, which cannot build F\*.
+
+1. Install OPAM (version 2.0 or later), if you did not already above.
 
    - Installation instructions are available at
      [various](http://opam.ocaml.org/doc/Install.html)
      [places](https://dev.realworldocaml.org/install.html).
 
-2. Initialize and configure OPAM
+2. Initialize OPAM and create a switch with a supported version of OCaml
+   ([see above](#prerequisites-ocaml-and-native-build-tools)):
+   ```sh
+   $ opam init
+   $ opam switch create fstar 5.3.0
+   $ eval $(opam env --switch=fstar --set-switch)
+   ```
+   If you allow `opam init` to edit your shell configuration, `opam env`
+   is run automatically in new shells. `opam switch list` shows the
+   switches you have; any OCaml 4.14 or later works.
 
-   - You need to initialize it by running `opam init` and update the `PATH`
-     variable to the `ocamlfind` and the OCaml libraries. If you allow
-     `opam init` to edit your `~/.bashrc` or `~/.profile`, it is done
-     automatically; otherwise, use: `eval $(opam config env)`.
-
-3. Ensure that OPAM is using a supported version of OCaml
-
-   - Type `opam switch list`. The current OCaml version used by opam
-     is identified by the letter C. If it is not within the version
-     range required by F\* ([see above](#prerequisites-working-ocaml-setup)),
-     type `opam switch list-available`
-     to see what versions are available and then `opam switch <version-number>`.
-
-   - Afterwards you can also install the `depext` package if you are on OPAM version lower then 2.1,
-     to be able to install some binary dependencies below more easily. Version of OPAM after 2.1 has depext handling baked in.
-     ```sh
-     $ opam install depext
-     ```
+3. Get Z3: from the clone, run `.scripts/get_fstar_z3.sh ~/bin` and put
+   `~/bin` in your `PATH` (see
+   [Runtime dependency](#runtime-dependency-particular-version-of-z3)).
 
   Then follow [step 4](#instructions-for-all-oses) below.
 
@@ -278,11 +308,14 @@ Then follow step 4 in [Instructions for all OSes](#instructions-for-all-oses) be
 
 ### Building F\* and its libraries ###
 
-Once you have a working OCaml setup (see above) just run the following
+Once you have the required build tools (see above), run the following
 command (you can use -j N, where N is a parallel factor suitable for
 your machine):
 
     $ make -j N
+
+(on macOS, `gmake -j N`; `make -j $(nproc)` on Linux and
+`gmake -j $(sysctl -n hw.ncpu)` on macOS use all your cores).
 
 This builds the F\* compiler (with Pulse support baked in), verifies
 the standard library and the Pulse library, and installs the result
