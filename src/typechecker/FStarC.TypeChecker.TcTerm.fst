@@ -838,7 +838,8 @@ and tc_maybe_toplevel_term env (e:term) : ML (term                  (* type-chec
 
   | Tm_app _ ->
     let lhead, largs = U.head_and_args_full top in
-    let dispatch : either (term & comp & guard_t) (term & args) =
+    let ordinary head args = Inr (head, args, None) in
+    let dispatch : either (term & comp & guard_t) (term & args & option (term & comp & guard_t)) =
       match (SS.compress lhead).n, largs with
       (* Unary operators. Explicitly curry extra arguments *)
       | Tm_constant Const_range_of, a::rest
@@ -846,13 +847,13 @@ and tc_maybe_toplevel_term env (e:term) : ML (term                  (* type-chec
       | Tm_constant (Const_reflect _), a::rest
           when Cons? rest ->
         let head = S.mk_Tm_app lhead [a] (Range.union_ranges lhead.pos (fst a).pos) in
-        Inr (head, rest)
+        ordinary head rest
 
       (* Binary operators *)
       | Tm_constant Const_set_range_of, a1::a2::rest
           when Cons? rest ->
         let head = S.mk_Tm_app lhead [a1; a2] (Range.union_ranges lhead.pos (fst a1).pos) in
-        Inr (head, rest)
+        ordinary head rest
 
       | Tm_constant Const_range_of, [(e, None)] ->
         let e, c, g = tc_term (fst <| Env.clear_expected_typ env) e in
@@ -1062,16 +1063,18 @@ and tc_maybe_toplevel_term env (e:term) : ML (term                  (* type-chec
           | Some choice ->
             let f = S.fv_to_tm choice in
             let term = S.mk_Tm_app f ((e, None)::rest) top.pos in
-            tc_term env term
+            Inl (tc_term env term)
         in
         //We have e.f, use the type of e to disambiguate.
         //This is a speculative check: its guard is dropped on purpose, since
-        //[e] is checked again as part of the application we ultimately build.
-        let _, lc, _ =
+        //[e] is checked again as part of the application we ultimately build,
+        //unless that application reuses this check (see below).
+        let checked_receiver =
           let env, _ = Env.clear_expected_typ env in
           tc_term env e
         in
-        Inl (begin
+        let _, lc, _ = checked_receiver in
+        begin
         if !dbg_RFD
         then Format.print1 "Got (U.comp_result lc)=%s\n" (show (U.comp_result lc));
         (* The discriminating signal here is the rigid head symbol of the type
@@ -1098,16 +1101,27 @@ and tc_maybe_toplevel_term env (e:term) : ML (term                  (* type-chec
                   (Ident.set_lid_range projname (Ident.range_of_lid field_name))
                   qual
               in
-              proceed_with (Some choice)
+              (* A nested projector with a record result has already elaborated
+                 its application: the expected record type only checks its
+                 result. Other receivers (e.g. record literals) can use the
+                 expected type during elaboration, so still check those again. *)
+              match (SS.compress e).n with
+              | Tm_app _ when env.instantiate_imp ->
+                let head, args = U.head_and_args_full e in
+                (match (SS.compress head).n, args with
+                 | Tm_fvar {fv_qual=Some (Unresolved_projector _)}, (_, None)::_ ->
+                   Inr (S.fv_to_tm choice, (e, None)::rest, Some checked_receiver)
+                 | _ -> proceed_with (Some choice))
+              | _ -> proceed_with (Some choice)
           )
         | None -> proceed_with candidate
-        end)
+        end
 
       | Tm_fvar {fv_qual=Some (Unresolved_name _)}, _
       | Tm_uinst({n=Tm_fvar {fv_qual=Some (Unresolved_name _)}}, _), _ ->
         (* ToSyntax left an overloaded name; use type information to pick
            among the candidates. See FStarC.TypeChecker.Overload. *)
-        Inr (resolve_overloaded_head env lhead largs, largs)
+        ordinary (resolve_overloaded_head env lhead largs) largs
 
       | _ ->
         (* Synthesis runs only when requested (see [TcUtil.synth_mode]);
@@ -1132,13 +1146,13 @@ and tc_maybe_toplevel_term env (e:term) : ML (term                  (* type-chec
                 | _ ->
                     raise_error top Errors.Fatal_SynthByTacticError "synth_by_tactic: bad application"
             in
-            Inr (mk_app lhead args1, args2)
+            ordinary (mk_app lhead args1) args2
         )
-        else Inr (lhead, largs)
+        else ordinary lhead largs
     in
     begin match dispatch with
     | Inl res -> res
-    | Inr (head, args) ->
+    | Inr (head, args, checked_first_arg) ->
       (* An ordinary application *)
       let env0 = env in
       let env = Env.clear_expected_typ env |> fst |> instantiate_both in
@@ -1158,8 +1172,8 @@ and tc_maybe_toplevel_term env (e:term) : ML (term                  (* type-chec
              ops (/\, \/, ==>) go through check_application_args. *)
           match maybe_elaborate_short_circuit_args env0 head args with
           | Some rewritten -> rewritten
-          | None -> check_application_args env head chead g_head args (Env.expected_typ env0)
-        else check_application_args env head chead g_head args (Env.expected_typ env0)
+          | None -> check_application_args env head chead g_head args (Env.expected_typ env0) checked_first_arg
+        else check_application_args env head chead g_head args (Env.expected_typ env0) checked_first_arg
       in
       let e, c, implicits =
           if U.is_pure_or_ghost_comp c
@@ -2676,7 +2690,8 @@ and tc_abs env (top:term) (bs:binders) (body:term) : ML (term & comp & guard_t) 
 (* Type-checking applications: Tm_app head args                               *)
 (*      head is already type-checked has comp type chead, with guard ghead    *)
 (******************************************************************************)
-and check_application_args env head (chead:comp) ghead args expected_topt : ML (term & comp & guard_t) =
+and check_application_args env head (chead:comp) ghead args expected_topt
+    (checked_first_arg:option (term & comp & guard_t)) : ML (term & comp & guard_t) =
     let n_args = List.length args in
     let r = Env.get_range env in
     let thead = U.comp_result chead in
@@ -2997,7 +3012,8 @@ and check_application_args env head (chead:comp) ghead args expected_topt : ML (
     let rec tc_args (head_info:(term & comp & guard_t & comp)) //the head of the application, its comp and guard, returning a bs -> cres
                     tc_args_state
                      bs       (* formal parameters *)
-                     args     (* remaining actual arguments *) : ML (term & comp & guard_t) =
+                     args     (* remaining actual arguments *)
+                     checked_arg : ML (term & comp & guard_t) =
         let (subst,   (* substituting actuals for formals seen so far, when actual is pure *)
                      outargs, (* type-checked actual arguments, so far; in reverse order *)
                      arg_rets,(* The results of each argument at the logic level, in reverse order *)
@@ -3005,14 +3021,14 @@ and check_application_args env head (chead:comp) ghead args expected_topt : ML (
                      fvs)     (* unsubstituted formals, to check that they do not occur free elsewhere in the type of f *)
                      = tc_args_state in
 
-        let instantiate_one_and_go rng b rest_bs args =
+        let instantiate_one_and_go rng b rest_bs args checked_arg =
           let b = SS.subst_binder subst b in
           let tm, ty, aq, g' = TcUtil.instantiate_one_binder env rng b in
           let ty, g_ex = TcUtil.check_no_escape (TcUtil.Escapes_application head) env fvs ty in
           let guard = g ++ g' ++ g_ex in
           let arg = tm, aq in
           let subst = NT(b.binder_bv, tm)::subst in
-          tc_args head_info (subst, (arg, None, S.mk_Total ty)::outargs, arg::arg_rets, guard, fvs) rest_bs args
+          tc_args head_info (subst, (arg, None, S.mk_Total ty)::outargs, arg::arg_rets, guard, fvs) rest_bs args checked_arg
         in
 
         match bs, args with
@@ -3025,7 +3041,7 @@ and check_application_args env head (chead:comp) ghead args expected_topt : ML (
            and so would drop the effect. *)
         | ({binder_bv=x;binder_qual=Some (Implicit _)})::rest, []
           when is_squash_typ env (SS.subst subst x.sort) ->
-          instantiate_one_and_go head.pos (List.hd bs) rest []
+          instantiate_one_and_go head.pos (List.hd bs) rest [] None
 
         (* Expect an implicit but user provided a concrete argument, instantiate the implicit. *)
         | ({binder_bv=x;binder_qual=Some (Implicit _)})::rest, (_, None)::_
@@ -3042,14 +3058,14 @@ and check_application_args env head (chead:comp) ghead args expected_topt : ML (
                   | ((t, _), _, _)::_ ->
                       Range.union_ranges head.pos t.pos
           in
-          instantiate_one_and_go r (List.hd bs) rest args
+          instantiate_one_and_go r (List.hd bs) rest args checked_arg
 
         (* User provided a _ for a meta arg, keep the meta for the unknown. *)
         | ({binder_bv=x;binder_qual=Some TcArg;binder_attrs=b_attrs})::rest,
           ({n = Tm_unknown}, Some {aqual_implicit=true})::rest'
         | ({binder_bv=x;binder_qual=Some (Meta _);binder_attrs=b_attrs})::rest,
           ({n = Tm_unknown}, Some {aqual_implicit=true})::rest' ->
-          instantiate_one_and_go (pos (fst (List.hd args))) (List.hd bs) rest rest' (* NB: rest' instead of args, we consume the _ *)
+          instantiate_one_and_go (pos (fst (List.hd args))) (List.hd bs) rest rest' None (* NB: rest' instead of args, we consume the _ *)
 
         | ({binder_bv=x;binder_qual=bqual;binder_attrs=b_attrs})::rest, (e, aq)::rest' -> (* a concrete argument *)
             let aq = check_expected_aqual_for_binder aq (List.hd bs) e.pos in
@@ -3089,7 +3105,14 @@ and check_application_args env head (chead:comp) ghead args expected_topt : ML (
                    (show e)
                    (show targ)
                    (bqual |> is_eq |> show);
-            let e, c, g_e = tc_term env e in
+            let e, c, g_e =
+              match checked_arg with
+              | None -> tc_term env e
+              | Some (checked_e, c, g) ->
+                let env = if e.pos = Range.dummyRange then env else Env.set_range env e.pos in
+                let e, c, g' = comp_check_expected_typ env checked_e c in
+                e, c, g ++ g'
+            in
             (* Coercion insertion needs a concrete expected type, which a flex formal does
                not provide.  If we have a bound for it and a coercion would in fact apply,
                redo the check against the bound.  Note we do not do this unconditionally:
@@ -3117,8 +3140,8 @@ and check_application_args env head (chead:comp) ghead args expected_topt : ML (
             if U.is_tot_or_gtot_comp c //Tot and GTot are primitive comps
             || U.is_pure_or_ghost_effect (U.comp_effect_name c)
             then let subst = maybe_extend_subst subst (List.hd bs) e in
-                 tc_args head_info (subst, (arg, Some x, c)::outargs, xterm::arg_rets, g, fvs) rest rest'
-            else tc_args head_info (subst, (arg, Some x, c)::outargs, xterm::arg_rets, g, x::fvs) rest rest'
+                 tc_args head_info (subst, (arg, Some x, c)::outargs, xterm::arg_rets, g, fvs) rest rest' None
+            else tc_args head_info (subst, (arg, Some x, c)::outargs, xterm::arg_rets, g, x::fvs) rest rest' None
 
         | _, [] -> (* no more args; full or partial application *)
             monadic_application head_info subst outargs arg_rets g fvs bs
@@ -3134,7 +3157,7 @@ and check_application_args env head (chead:comp) ghead args expected_topt : ML (
                         if Debug.low ()
                         then FStarC.Errors.log_issue tres
                                Errors.Warning_RedundantExplicitCurrying "Potentially redundant explicit currying of a function type";
-                        tc_args head_info ([], [], [], mzero, []) bs args
+                        tc_args head_info ([], [], [], mzero, []) bs args checked_arg
                 | _ when not norm ->
                       let rec norm_tres (tres:term) : ML term =
                         let tres = tres |> N.unfold_whnf env |> U.unascribe in
@@ -3197,7 +3220,7 @@ and check_application_args env head (chead:comp) ghead args expected_topt : ML (
                                   (show tf)
                                   (show bs)
                                   (show c);
-            tc_args head_info ([], [], [], guard, []) bs args
+            tc_args head_info ([], [], [], guard, []) bs args checked_first_arg
 
         | Tm_refine {b=bv} ->
             check_function_app bv.sort guard

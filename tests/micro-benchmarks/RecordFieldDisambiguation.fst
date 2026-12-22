@@ -73,6 +73,18 @@ type recfun = { doit : unit -> unit }
 let call0 (r:recfun) = let f = r.doit in f()
 let call (r:recfun) = r.doit()
 
+noeq
+type nested (a:Type) = { item : a }
+
+let nested_call (r:nested recfun) = r.item.doit()
+
+let nested_effect (read : unit -> Dv (nested tf0)) : Dv bool =
+  (read ()).item.f
+
+[@@expect_failure [19]]
+let nested_guard (read : pos -> Tot (nested tf0)) (n:nat) : bool =
+  (read n).item.f
+
 ////////////////////////////////////////////////////////////////////////////////
 //Universe polymorphic records
 ////////////////////////////////////////////////////////////////////////////////
