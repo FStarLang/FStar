@@ -1934,6 +1934,8 @@ and check_let (g:env) (lb:letbinding) (body:term) (expected:option typ)
     let! eff_def, lbtyp, u, tdef, fdef = check_let_def g lb in
     let x0 = { x0 with sort = let_binder_sort g lbtyp tdef } in
     let g', x, body = open_term g (S.mk_binder x0) body in
+    let g' = if not (is_tot_or_ghost_eff eff_def) then g' else
+      push_hypothesis g' (U.mk_eq2 u x.binder_bv.sort lb.lbdef (S.bv_to_name x.binder_bv)) in
     let! eff, t, fbody =
       close_let_guard g lb eff_def lbtyp tdef fdef x u (
         match expected with
@@ -3088,9 +3090,8 @@ let open_binders_in_term (env:Env.env) (bs:binders) (t:term) =
   g'.tcenv, bs, t
 
 let open_binders_in_comp (env:Env.env) (bs:binders) (c:comp) =
-  let g = initial_env env in
-  let g', bs, c = open_comp_binders g bs c in
-  g'.tcenv, bs, c
+  let bs, c = Subst.open_comp bs c in
+  Env.push_binders env bs, bs, c
 
 let check_term_equality guard_ok unfolding_ok g t0 t1
   = let g = initial_env g in
