@@ -1252,7 +1252,20 @@ and do_check (g:env) (e:term)
        return (EEff PC.effect_TAC_lid, S.t_term))
 
   | Tm_uvar (uv, s) ->
-    no_sub (return (ETot, Subst.subst' s (U.ctx_uvar_typ uv)))
+    let env_uv = { g.tcenv with gamma = uv.ctx_uvar_gamma } in
+    let check_var () (b:binder) : ML (result unit) =
+      match (Subst.compress (Subst.subst' s (S.bv_to_name b.binder_bv))).n with
+      | Tm_name y ->
+        (match Env.try_lookup_bv g.tcenv y, Env.try_lookup_bv env_uv b.binder_bv with
+         | Some (ty, _), Some (tx, _) ->
+           let tx = Subst.subst' s tx in
+           if equal_term ty tx then return ()
+           else check_subtype g (Some (S.bv_to_name y, no_facts_l ())) ty tx
+         | _ -> return ())
+      | _ -> return ()
+    in
+    no_sub (fold check_var () uv.ctx_uvar_binders ;!
+            return (ETot, Subst.subst' s (U.ctx_uvar_typ uv)))
 
   | Tm_name x ->
     no_sub begin
