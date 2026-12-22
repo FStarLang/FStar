@@ -3125,6 +3125,51 @@ CODE_GlobalRenameKrmlCollision = 374
 FLAGS_GlobalRenameKrmlCollision = --codegen KrmlC
 EGREP_GlobalRenameKrmlCollision = "same_name" "Two declarations cannot share one C name"
 
+# Section 140.  [@@custard_c_static_assert]: the lemmas become static
+# assertions over the stub header's macros.  The C and C++ legs compile them
+# with the header's values, which satisfy every one.  No karamel leg here:
+# karamel declares every external as an [extern] object, which a macro value
+# cannot be; StaticAssertKrml checks karamel's printer on closed values.
+C_TESTS += StaticAssert
+FLAGS_StaticAssert = --custard_entry_module StaticAssert
+CGREP_StaticAssert += "_Static_assert(" "static_assert(" \
+                      "\"StaticAssert.seg_aligned\"" "\"StaticAssert.header_fits\"" \
+                      "\"StaticAssert.threads_need_words\"" "\"StaticAssert.room_after_header\"" \
+                      "\"StaticAssert.words_small\"" "\"StaticAssert.seg_words\""
+# The closed [words_per_seg] is folded to its value, not called.
+CGREP_StaticAssert += "<= 2048)"
+$(OUTPUT_DIR)/StaticAssert.dcexe $(OUTPUT_DIR)/StaticAssert.dcxx: StaticAssert_stubs.h
+
+# Section 140, through karamel: the assertion reaches karamel as a flagged
+# global and is printed as a static assertion, not a variable.
+KRML_TESTS += StaticAssertKrml
+FLAGS_StaticAssertKrml = --custard_entry_module StaticAssertKrml
+
+# And the point of the feature: a build whose values falsify a statement
+# does not compile, and says which statement.  Too many header words for the
+# segment falsifies [header_fits] and [room_after_header] and nothing else.
+all: $(OUTPUT_DIR)/StaticAssert.cfail
+$(OUTPUT_DIR)/StaticAssert.cfail: $(OUTPUT_DIR)/StaticAssert.dcexe
+	$(call msg, "CC-FAIL", StaticAssert)
+	$(Q)! $(CC) -std=c11 -I$(CURDIR) -I$(OUTPUT_DIR) -DSA_HEADER_WORDS='((uint32_t)4000)' \
+	  -fsyntax-only -x c $(OUTPUT_DIR)/StaticAssert.dc >$(OUTPUT_DIR)/StaticAssert.cfail.err 2>&1 \
+	  || { echo "ERROR: StaticAssert compiled with a falsifying value"; false; }
+	$(Q)grep -q 'StaticAssert.header_fits' $(OUTPUT_DIR)/StaticAssert.cfail.err \
+	  || { echo "ERROR: the failing assertion is not named"; cat $(OUTPUT_DIR)/StaticAssert.cfail.err; false; }
+	$(Q)! grep -q 'StaticAssert.seg_aligned' $(OUTPUT_DIR)/StaticAssert.cfail.err \
+	  || { echo "ERROR: a true assertion failed"; cat $(OUTPUT_DIR)/StaticAssert.cfail.err; false; }
+	$(Q)touch $@
+
+# A statement that cannot be checked is refused at the lemma.  Under the C
+# backend: the others ignore the attribute.
+REJECT_TESTS += StaticAssertBad StaticAssertPre
+FLAGS_StaticAssertBad = --codegen C --custard_entry_module StaticAssertBad
+CODE_StaticAssertBad = 322
+EGREP_StaticAssertBad = "StaticAssertBad.every_multiple" "custard_c_static_assert"
+FLAGS_StaticAssertPre = --codegen C --custard_entry_module StaticAssertPre
+CODE_StaticAssertPre = 322
+EGREP_StaticAssertPre = "StaticAssertPre.conditional" "precondition"
+
 # A [@@CIfDef] flag through karamel: the attribute reaches karamel's own
 # [IfDef], so the test compiles to [#if] rather than to a read of a symbol
 # nothing defines.  Linking and running is the assertion.

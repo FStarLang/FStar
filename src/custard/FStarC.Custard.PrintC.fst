@@ -5017,6 +5017,45 @@ let has_static_init (l:dlet) : ML bool =
   current := string_of_name l.dl_name;
   Some? (static_init l.dl_body)
 
+(* Section 140.  A [[@@custard_c_static_assert]] lemma, which is a check
+   rather than an object: [_Static_assert] has no linkage and declares
+   nothing, so it goes wherever a macro would -- the header when public, the
+   source otherwise -- and never among the globals that are defined or
+   initialized. *)
+let static_assert_msg (l:dlet) : ML (option string) =
+  if Cons? l.dl_binders then None
+  else l.dl_flags |> List.tryPick (function StaticAssert s -> Some s | _ -> None)
+
+let is_static_assert (l:dlet) : ML bool = Some? (static_assert_msg l)
+
+(* Printed by {!c_expr}, as {!static_init} prints arithmetic, so that the
+   check is the expression the rest of the output would compute.  Whether it
+   is a constant expression is the C compiler's question: a reference to a
+   [@@ CMacro ] value or to a macro the target defines is one, a reference to
+   an [extern] variable is not, and C says so with the declaration's name in
+   the message.  What cannot be an expression at all -- anything that hoists
+   a statement -- is refused here. *)
+let static_assert_decl (l:dlet) : ML string =
+  current := string_of_name l.dl_name;
+  ctr := 0;
+  reset_scope ();
+  let msg = match static_assert_msg l with Some s -> s | None -> "" in
+  let out = mk_ref empty_body in
+  let v = c_expr out "" l.dl_body in
+  if body_empty !out
+  then
+    (* C++ spells it [static_assert], and every unit may be compiled as C++
+       (section 47.1). *)
+    let args = "(" ^ v ^ ", \"" ^ escape msg ^ "\");\n" in
+    "#ifdef __cplusplus\nstatic_assert" ^ args ^ "#else\n_Static_assert" ^ args ^ "#endif\n"
+  else
+    E.raise_error0 E.Error_CustardBadMacro [
+      text ("Custard: the statement of " ^ msg ^ ", marked \
+             [@@custard_c_static_assert], does not compile to a C \
+             expression.");
+      text "A static assertion is checked by the C compiler before the \
+            program runs, so it can only be an expression over constants." ]
+
 (* Section 71.  A [Pulse.Lib.GlobalArray.static_array], which is an *array*
    object and not a pointer one.
 
@@ -5470,7 +5509,7 @@ let global_inits_of (p:program) : ML (list dlet) =
     (* Section 71.  A static array is initialized where it is declared, like
        anything else {!static_init} accepts -- it is simply not an expression,
        so it is recognized by its own shape rather than by that function. *)
-    | DLet l when Nil? l.dl_binders && not (is_macro l) &&
+    | DLet l when Nil? l.dl_binders && not (is_macro l) && not (is_static_assert l) &&
                   not (has_static_init l) && not (is_static_array l) -> [l]
     | _ -> [])
 
@@ -5810,7 +5849,7 @@ let rename_clashes (init_name:string) (reserved:list (string & string)) (p:progr
   let movable (d:decl) : ML bool =
     local d && None? (extern_target d) && None? (requested_c_name d) &&
     (match d with
-     | DLet l -> not (is_public l) && not (is_macro l)
+     | DLet l -> not (is_public l) && not (is_macro l) && not (is_static_assert l)
      | _ -> false) in
   let wanted : HashTable.t string bool = HashTable.create 50 in
   reserved |> List.iter (fun (_, nm) -> HashTable.add wanted nm true);
@@ -7437,6 +7476,8 @@ let print_program (base:string) (cu:unit_info) (p:program)
        here would be a redefinition. *)
     | DLet l when is_macro l ->
       if is_public l then [] else [guarded l (comment_of l ^ prologue_of l ^ macro_decl l)]
+    | DLet l when is_static_assert l ->
+      if is_public l then [] else [guarded l (comment_of l ^ prologue_of l ^ static_assert_decl l)]
     (* Split, every file declares it and the first one defines it. *)
     | DLet l when Nil? l.dl_binders && !split_out ->
       if is_public l then [] else [guarded l (prologue_of l ^ global_extern l)]
@@ -7456,6 +7497,8 @@ let print_program (base:string) (cu:unit_info) (p:program)
        definition gets it. *)
     | DLet l when is_public l && is_macro l ->
       [guarded l (comment_of l ^ prologue_of l ^ macro_decl l)]
+    | DLet l when is_public l && is_static_assert l ->
+      [guarded l (comment_of l ^ prologue_of l ^ static_assert_decl l)]
     | DLet l when is_public l && Nil? l.dl_binders ->
       [guarded l (prologue_of l ^ global_extern l)]
     | DLet l when is_public l ->
@@ -7490,7 +7533,7 @@ let print_program (base:string) (cu:unit_info) (p:program)
     p |> List.collect (fun d ->
       if not (local d) then [] else
       match d with
-      | DLet l when is_macro l -> []
+      | DLet l when is_macro l || is_static_assert l -> []
       | DLet l when Nil? l.dl_binders ->
         [(module_of l.dl_name, guarded l (prologue_of l ^ global_decl l))]
       | _ -> []) in

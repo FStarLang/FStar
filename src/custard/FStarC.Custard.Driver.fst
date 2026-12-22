@@ -644,7 +644,8 @@ let run_phases (deps:Dep.deps) (env:TcEnv.env) : ML unit =
       | DLet l when List.existsb Entrypoint? l.dl_flags ->
         E.raise_error0 E.Fatal_OptionsNotCompatible [
           text "--custard_static_header cannot generate an executable entry point." ]
-      | DLet l when Nil? l.dl_binders && not (List.existsb CMacro? l.dl_flags) ->
+      | DLet l when Nil? l.dl_binders && not (List.existsb CMacro? l.dl_flags) &&
+                    not (List.existsb StaticAssert? l.dl_flags) ->
         E.raise_error0 E.Fatal_OptionsNotCompatible [
           text ("--custard_static_header cannot emit the non-macro global " ^
                 string_of_name l.dl_name ^ ".");

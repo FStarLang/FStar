@@ -579,6 +579,29 @@ val custard_no_monomorphize : unit
     to compiling it. *)
 val custard_compile_time : unit
 
+(** Custard, [--codegen C] and [--codegen KrmlC]: this lemma's statement is
+    a fact about the C build, to be checked by the C compiler (see
+    doc/ref/custard.md, section 140).
+
+    It goes on a lemma about values the C side supplies -- an [assume val]
+    with [custard_extern] whose C name is a constant (an offset, a size, a
+    configuration macro).  The proofs may
+    then rely on the statement, and the generated C carries
+    [_Static_assert(<statement>, "<lemma name>")], so a build whose constants
+    falsify it does not compile.
+
+    The lemma takes only [unit] (or nothing) and has no precondition:
+    [val l : unit -> Lemma p], or [let l : squash p = ...].  The statement is
+    built from [True], [False], [/\], [\/], [==>], [<==>], [~], [b2t], [==],
+    [=], [<>], the comparisons, [+], [-], [*], [/] and [%] on [int] and
+    [nat], integer literals, [v] of an unsigned machine integer, and any
+    [bool] term Custard compiles (such as [UInt64.lt x y]).  The integer
+    arithmetic is computed at [uint64_t], together with the conditions that
+    make that exact (no operand or intermediate result outside [0, 2^64), no
+    zero divisor), so the C check never accepts what the F* statement denies.
+    Anything else is an extraction error naming the subterm. *)
+val custard_c_static_assert : unit
+
 (** Custard: compile this type from its F* definition, but treat its
     representation as fixed elsewhere, so that the layout analysis neither
     erases it nor collapses it as a newtype (see doc/ref/custard.md, 5.2). *)
