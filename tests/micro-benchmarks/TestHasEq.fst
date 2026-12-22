@@ -61,6 +61,21 @@ type t4 (a:Type0) :eqtype =  //this succeeds, since independent of a, t4 hasEq
   | C4 : x:nat -> t4 a
 
 (*
+ * The eqtype annotation is honored on every type of a mutual bundle,
+ * not only on its first one
+ *)
+[@@expect_failure [19]]
+type t5 (a:Type0) = | C5 : x:a -> t5 a
+and t6 (a:Type0) : eqtype = | C6 : x:a -> t6 a
+
+type t7 (a:Type0) = | C7 : x:a -> t7 a
+and t8 (a:Type0) : eqtype = | C8 : x:nat -> t8 a
+
+type t9 (a:Type0) = | C9 : x:a -> t9 a
+
+
+let _ = assert (hasEq (t9 bool))
+(*
  * Reducing basic hasEq axioms in the normalizer
  *)
 #push-options "--no_smt"
@@ -87,3 +102,21 @@ let test (x:erasable_t{C_erasable_t? x}) (y:erasable_t{D_erasable_t? y}) : Tot (
 [@@erasable; expect_failure]
 unopteq type erasable_t2 =
   | C_erasable_2 : erasable_t2
+
+(*
+ * unopteq is restricted to non-recursive types.
+ *)
+let ge (a:Type) = FStar.Ghost.erased bool & a
+
+[@@expect_failure]
+unopteq type ge_t = | GA : ge ge_t -> ge_t | GB : ge_t
+
+[@@expect_failure]
+unopteq type pair_t = | PA : int & pair_t -> pair_t | PB : pair_t
+
+[@@expect_failure]
+unopteq type higher_unopteq : Type u#1 = | Higher : higher_unopteq -> higher_unopteq
+
+[@@expect_failure]
+unopteq type mutual_a = | MA : mutual_b -> mutual_a
+and mutual_b = | MB : mutual_a -> mutual_b

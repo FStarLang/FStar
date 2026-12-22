@@ -72,7 +72,7 @@ let add_opp_r_lemma (a:Type) (cm_add:cm a) (opp:(a -> a)) =
   x:a -> Lemma (x + opp x == cm_add.unit)
 
 [@@canon_attr]
-unopteq
+noeq
 type cr (a:Type) =
   | CR :
     cm_add: cm a ->

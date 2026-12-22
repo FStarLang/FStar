@@ -438,10 +438,12 @@ which the user can address by adding one of two qualifiers to the type.
       :start-after: //SNIPPET_START: noeq$
       :end-before: //SNIPPET_END: noeq$
 
-2. ``unopteq``: This qualifier instructs F* to determine whether a
-   given instance of the type supports equality, even when some of its
-   parameters are not themselves instances of ``eqtype``. This can be
-   useful in situations such as the following:
+2. ``unopteq``: This qualifier uses an alternate equality scheme for
+   non-recursive inductive types. It can determine whether a given
+   instance supports equality even when some of its parameters are not
+   themselves instances of ``eqtype``. Recursive and mutually recursive
+   types are rejected; use ``noeq`` and a user-defined equality function
+   for those types. For example:
 
    .. literalinclude:: ../code/ProvableEquality.fst
       :language: fstar
