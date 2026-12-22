@@ -169,7 +169,7 @@ let by_tactic_interp (pol:pol) (e:Env.env) (t:term) : ML tres =
 
         // If the rewriting succeeded, we return the generated uvar, which is now
         // a synthesized term. Any unsolved goals (gs) are spun off.
-        Simplified (uvtm, gs)
+        if Both? pol then Dual (tm, uvtm, gs) else Simplified (uvtm, gs)
 
     | _ ->
         Unchanged t
@@ -250,7 +250,9 @@ let rec traverse (f: pol -> Env.env -> term -> ML tres) (pol:pol) (e:Env.env) (t
                   let (pn, pp, gs1) = explode r1 in
                   let (qn, qp, gs2) = explode r2 in
                   let t = U.mk_conj (U.mk_imp pn qp) (U.mk_imp qn pp) in
-                  Simplified (t.n, gs1@gs2)
+                  if Both? pol
+                  then Dual ((U.mk_iff pn qn).n, t.n, gs1@gs2)
+                  else Simplified (t.n, gs1@gs2)
                end
 
             | hd, args ->
