@@ -2105,12 +2105,24 @@ noeq type deferred = {
   d_run    : unit -> ML unit;
 }
 let deferred_encodings : ref (list deferred) = mk_ref []
+(* So that pushing and popping a context does not walk [deferred_encodings]
+   when it has nothing to do: the number of dependences' encodings in it, and
+   an upper bound on the depths of the module's own encodings in it. *)
+let pending_dependence_encodings : ref int = mk_ref 0
+let pending_internal_max_depth : ref int = mk_ref 0
 let defer_encoding (f:unit -> ML unit) : ML unit =
+  pending_dependence_encodings := !pending_dependence_encodings + 1;
   deferred_encodings := { d_module = None; d_depth = List.length !last_env; d_run = f } :: !deferred_encodings
+let note_pending_internal_depth (d:int) : ML unit =
+  if d > !pending_internal_max_depth then pending_internal_max_depth := d
 let defer_internal_encoding (m:lident) (f:unit -> ML unit) : ML unit =
-  deferred_encodings := { d_module = Some m; d_depth = List.length !last_env; d_run = f } :: !deferred_encodings
+  let depth = List.length !last_env in
+  note_pending_internal_depth depth;
+  deferred_encodings := { d_module = Some m; d_depth = depth; d_run = f } :: !deferred_encodings
 let drop_deferred_encodings (drop:deferred -> ML bool) : ML unit =
-  deferred_encodings := List.filter (fun d -> not (drop d)) !deferred_encodings
+  deferred_encodings := List.filter (fun d -> not (drop d)) !deferred_encodings;
+  pending_dependence_encodings :=
+    List.fold_left (fun n d -> if None? d.d_module then n + 1 else n) 0 !deferred_encodings
 (* Per-declaration encodings that were forced in a context deeper than the one
    they were deferred in, paired with that depth. Popping such a context
    discards them, so [rollback_encoding] queues them again. *)
@@ -2141,13 +2153,18 @@ let flush_deferred_encodings () : ML unit =
     (* Clear first: the thunks call back into this module, and a nested flush
        must not run them a second time. *)
     deferred_encodings := [];
+    pending_dependence_encodings := 0;
+    pending_internal_max_depth := 0;
     run_deferred fs
 (* Only the dependences' encodings must be replayed at the depth they were
    deferred at; see [snapshot_encoding]. *)
 let flush_deferred_dependence_encodings () : ML unit =
-  let deps, internal = List.partition (fun d -> None? d.d_module) !deferred_encodings in
-  deferred_encodings := internal;
-  run_deferred deps
+  if !pending_dependence_encodings > 0 then begin
+    let deps, internal = List.partition (fun d -> None? d.d_module) !deferred_encodings in
+    deferred_encodings := internal;
+    pending_dependence_encodings := 0;
+    run_deferred deps
+  end
 let push_env () = match !last_env with
     | [] -> failwith "Empty env stack"
     | hd::tl ->
@@ -2162,6 +2179,8 @@ let rollback_env depth = FStarC.Common.rollback "SMTEncoding.Encode.env" pop_env
 
 let init tcenv =
     deferred_encodings := [];
+    pending_dependence_encodings := 0;
+    pending_internal_max_depth := 0;
     forced_internal_encodings := [];
     expect_failure_depths := [];
     init_env tcenv;
@@ -2194,11 +2213,18 @@ let rollback_encoding msg (depth:option encoding_depth) = BU.atomically (fun () 
        inside it were, and must be redone. *)
     let depth = List.length !last_env in
     expect_failure_depths := List.filter (fun d -> d <= depth) !expect_failure_depths;
-    drop_deferred_encodings (fun d -> Some? d.d_module && d.d_depth > depth);
+    if !pending_internal_max_depth > depth then begin
+      drop_deferred_encodings (fun d -> Some? d.d_module && d.d_depth > depth);
+      pending_internal_max_depth := depth
+    end;
     let live = List.filter (fun (d, _) -> d.d_depth <= depth) !forced_internal_encodings in
     let lost, kept = List.partition (fun (_, forced_at) -> forced_at > depth) live in
     forced_internal_encodings := kept;
-    deferred_encodings := !deferred_encodings @ List.map fst lost)
+    match lost with
+    | [] -> ()
+    | _ ->
+      List.iter (fun (d, _) -> note_pending_internal_depth d.d_depth) lost;
+      deferred_encodings := !deferred_encodings @ List.map fst lost)
 let push_encoding_state msg = let _ = snapshot_encoding msg in ()
 let pop_encoding_state msg = rollback_encoding msg None
 
