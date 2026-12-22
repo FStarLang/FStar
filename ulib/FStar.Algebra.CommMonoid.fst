@@ -16,7 +16,7 @@
 module FStar.Algebra.CommMonoid
 
 
-unopteq
+noeq
 type cm (a:Type) =
   | CM :
     unit:a ->

@@ -35,7 +35,7 @@ let left_unitality_lemma (m:Type) (u:m) (mult:m -> m -> m) =
 let associativity_lemma (m:Type) (mult:m -> m -> m) =
   forall (x y z:m). {:pattern (x `mult` y `mult` z)} x `mult` y `mult` z == x `mult` (y `mult` z)
 
-unopteq
+noeq
 type monoid (m:Type) =
   | Monoid :
     unit:m ->
@@ -194,7 +194,7 @@ let mult_act_lemma (m a:Type) (mult:m -> m -> m) (act:m -> a -> a) =
 let unit_act_lemma (m a:Type) (u:m) (act:m -> a -> a) =
   forall (y:a). u `act` y == y
 
-unopteq
+noeq
 type left_action (#m:Type) (mm:monoid m) (a:Type) =
   | LAct :
     act:(m -> a -> a) ->

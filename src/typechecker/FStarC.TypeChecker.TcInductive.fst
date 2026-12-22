@@ -671,20 +671,32 @@ let optimized_haseq_scheme (sig_bndle:sigelt) (tcs:list sigelt) (datas:list sige
 
   ses
 
+let has_recursive_unopteq (tcs:list sigelt) (datas:list sigelt) (env:env_t) : ML bool =
+  let recursive_lids =
+    List.map
+      (fun ty ->
+        match ty.sigel with
+        | Sig_inductive_typ {lid} -> lid
+        | _ -> failwith "Impossible!")
+      tcs
+  in
+  let has_recursive_argument data =
+    let dt = datacon_typ data in
+    match (SS.compress dt).n with
+    | Tm_arrow _ ->
+      let dbs, _ = U.arrow_formals_ln dt in
+      List.existsb
+        (fun b ->
+          let fvars = FStarC.Syntax.Free.fvars b.binder_bv.sort in
+          List.existsb (fun lid -> FStarC.Class.Setlike.mem lid fvars) recursive_lids)
+        dbs
+    | _ -> false
+  in
+  List.existsb has_recursive_argument datas
+
 //folding function for t_datas
 //usubst is the universe substitution, bs are the opened inductive type parameters
-//ind is the inductive applied to all its bs and ibs, ind_sort its type
-let unoptimized_haseq_data (usubst:list subst_elt) (bs:binders) (ind:term) (ind_sort:typ) (acc:term) (data:sigelt) : ML _ =
-
-  let is_rec_occurrence (t:term) : ML bool =
-    let hd, args = U.head_and_args_full t in
-    let ind_hd, ind_args = U.head_and_args_full ind in
-    U.term_eq (U.un_uinst hd) (U.un_uinst ind_hd) && List.length args = List.length ind_args &&
-    List.forall2 (fun (a, _) (b:binder) -> U.term_eq a (S.bv_to_name b.binder_bv))
-                 (fst (List.splitAt (List.length bs) args)) bs
-  in
-
-
+let unoptimized_haseq_data (usubst:list subst_elt) (bs:binders) (acc:term) (data:sigelt) : ML _ =
   let dt = datacon_typ data in
   //apply the universes substitution to dt
   let dt = SS.subst usubst dt in
@@ -698,27 +710,15 @@ let unoptimized_haseq_data (usubst:list subst_elt) (bs:binders) (ind:term) (ind_
     //open dbs
     let dbs = SS.open_binders dbs in
     //fold on dbs, add haseq of its sort to the guard
-    //recursive occurrences of the inductive in the sort become a fresh x, with hasEq x as hypothesis
-    //cond is the conjunct of the hasEq of all the data constructor arguments
-    let cond = List.fold_left (fun (t:term) (b:binder) ->
-      let xs = mk_ref [] in
-      let sort = FStarC.Syntax.Visit.visit_term false (fun t ->
-        if is_rec_occurrence t
-        then (let x = S.new_bv None ind_sort in xs := x :: !xs; S.bv_to_name x)
-        else t) b.binder_bv.sort in
-      let haseq_sort = mk_Tm_app U.t_haseq [S.as_arg sort] Range.dummyRange in
-      let haseq_sort = List.fold_left (fun (t:term) (x:bv) -> U.mk_forall_no_univ x
-        (U.mk_imp (mk_Tm_app U.t_haseq [S.as_arg (S.bv_to_name x)] Range.dummyRange) t)) haseq_sort !xs in
-      U.mk_conj t haseq_sort) U.t_true dbs
+    let cond = List.fold_left (fun (cond:term) (b:binder) ->
+      let haseq_sort = mk_Tm_app U.t_haseq [S.as_arg b.binder_bv.sort] Range.dummyRange in
+      U.mk_conj cond haseq_sort) U.t_true dbs
     in
 
-            //fold right with dbs, close and add a forall b
-                //we are setting the qualifier of the binder to None explicitly, we don't want to make forall binder implicit etc. ?
-            let cond = List.fold_right (fun (b:binder) (t:term) -> mk_Tm_app tforall [ S.as_arg (U.abs [S.mk_binder b.binder_bv] (SS.close [b] t) None) ] Range.dummyRange) dbs cond in
-
-            //new accumulator is old one /\ cond
-            U.mk_conj acc cond
-        | _                -> acc
+    //fold right with dbs, close and add a forall b
+    let cond = List.fold_right (fun (b:binder) (t:term) -> mk_Tm_app tforall [ S.as_arg (U.abs [S.mk_binder b.binder_bv] (SS.close [b] t) None) ] Range.dummyRange) dbs cond in
+    U.mk_conj acc cond
+  | _ -> acc
 
 //this is the folding function for tcs
 //usubst and us are the universe variables substitution and universe names, we open each type constructor type, and data constructor type with these
@@ -764,7 +764,7 @@ let unoptimized_haseq_ty (all_datas_in_the_bundle:list sigelt) (usubst:list subs
   ) all_datas_in_the_bundle in
 
   //fold over t_datas
-  let data_cond = List.fold_left (unoptimized_haseq_data usubst bs ind (snd (U.arrow_formals t))) U.t_true t_datas in
+  let data_cond = List.fold_left (unoptimized_haseq_data usubst bs) U.t_true t_datas in
 
   //make the implication
   let fml = U.mk_imp data_cond haseq_ind in

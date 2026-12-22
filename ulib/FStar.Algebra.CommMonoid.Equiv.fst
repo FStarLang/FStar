@@ -16,7 +16,7 @@
 module FStar.Algebra.CommMonoid.Equiv
 
 
-unopteq
+noeq
 type equiv (a:Type) =
   | EQ :
     eq:(a -> a -> prop) -> 
@@ -45,7 +45,7 @@ let elim_eq_laws #a (eq:equiv a)
 let equality_equiv (a:Type) : equiv a =
   EQ (fun x y -> x == y) (fun x -> ()) (fun x y -> ()) (fun x y z -> ())
 
-unopteq
+noeq
 type cm (a:Type) (eq:equiv a) =
   | CM :
     unit:a ->

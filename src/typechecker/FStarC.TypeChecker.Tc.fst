@@ -221,7 +221,13 @@ let tc_inductive' env ses quals attrs lids =
         else
             let is_unopteq = List.existsb (fun q -> q = Unopteq) quals in
             let ses =
-              if is_unopteq then TcInductive.unoptimized_haseq_scheme sig_bndle tcs datas env
+              if is_unopteq then
+                if TcInductive.has_recursive_unopteq tcs datas env then
+                  raise_error sig_bndle.sigrng Errors.Error_TypeError [
+                    Errors.Msg.text "The `unopteq` qualifier is not allowed on recursive inductive types.";
+                    Errors.Msg.text "Use `noeq` and define an explicit equality function instead."
+                  ]
+                else TcInductive.unoptimized_haseq_scheme sig_bndle tcs datas env
               else TcInductive.optimized_haseq_scheme sig_bndle tcs datas env
             in
             sig_bndle, ses@data_ops_ses in  //append hasEq axiom lids and data projectors and discriminators lids

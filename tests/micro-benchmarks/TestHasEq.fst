@@ -71,6 +71,10 @@ and t6 (a:Type0) : eqtype = | C6 : x:a -> t6 a
 type t7 (a:Type0) = | C7 : x:a -> t7 a
 and t8 (a:Type0) : eqtype = | C8 : x:nat -> t8 a
 
+type t9 (a:Type0) = | C9 : x:a -> t9 a
+
+
+let _ = assert (hasEq (t9 bool))
 (*
  * Reducing basic hasEq axioms in the normalizer
  *)
@@ -100,14 +104,19 @@ unopteq type erasable_t2 =
   | C_erasable_2 : erasable_t2
 
 (*
- * unopteq: a recursive occurrence of the type may be assumed to have hasEq,
- * but not the type around it
+ * unopteq is restricted to non-recursive types.
  *)
 let ge (a:Type) = FStar.Ghost.erased bool & a
+
+[@@expect_failure]
 unopteq type ge_t = | GA : ge ge_t -> ge_t | GB : ge_t
 
-[@@expect_failure [19]]
-let test_ge_t (x y:ge_t) = x = y  //would compare the erased bools, extracted to ()
-
+[@@expect_failure]
 unopteq type pair_t = | PA : int & pair_t -> pair_t | PB : pair_t
-let test_pair_t (x y:pair_t) = x = y
+
+[@@expect_failure]
+unopteq type higher_unopteq : Type u#1 = | Higher : higher_unopteq -> higher_unopteq
+
+[@@expect_failure]
+unopteq type mutual_a = | MA : mutual_b -> mutual_a
+and mutual_b = | MB : mutual_a -> mutual_b
