@@ -61,18 +61,6 @@ type use_cache_t =
 and it's faster. *)
 type free_vars_and_fvars = free_vars & RBSet.t Ident.lident
 
-(* Snoc without duplicates *)
-val snoc : #a:Type -> {| deq a |} -> list a -> a -> ML (list a)
-let rec snoc xx y : ML _ =
-  match xx with
-  | [] -> [y]
-  | x::xx' -> if x =? y then xx
-                        else x :: snoc xx' y
-
-(* Concatenation without duplicates *)
-val (@@) : #a:Type -> {| deq a |} -> list a -> list a -> ML (list a)
-let (@@) xs ys : ML _ = List.fold_left (fun xs y -> snoc xs y) xs ys
-
 let no_free_vars : free_vars_and_fvars = {
     free_names      = empty();
     free_uvars      = empty();
@@ -80,210 +68,227 @@ let no_free_vars : free_vars_and_fvars = {
     free_univ_names = empty();
 }, empty ()
 
-let singleton_fvar fv : ML free_vars_and_fvars =
-    fst no_free_vars,
-    add fv.fv_name (empty ())
+(* The free variables are collected by a single traversal that adds every
+   occurrence to an accumulator. Combining the sets of the subterms with
+   unions instead costs the size of the sets at every node: for a term
+   mentioning many distinct names (e.g., a large list of records of many
+   different types) that is quadratic.
 
-let singleton_bv x : ML _ =
-  {fst no_free_vars with free_names = singleton x}, snd no_free_vars
-let singleton_uv x : ML _ =
-  {fst no_free_vars with free_uvars = singleton x}, snd no_free_vars
-let singleton_univ x : ML _ =
-  {fst no_free_vars with free_univs = singleton x}, snd no_free_vars
-let singleton_univ_name x : ML _ =
-  {fst no_free_vars with free_univ_names = singleton x}, snd no_free_vars
+   The FlatSets keep their elements in the order of their first occurrence,
+   and some clients depend on it (e.g., the order of universe
+   generalization), so the traversal visits subterms in a fixed order.
 
-(* Union of free vars *)
-let ( ++ ) (f1 : free_vars_and_fvars) (f2 : free_vars_and_fvars) : ML _ = {
-    free_names=(fst f1).free_names `union` (fst f2).free_names;
-    free_uvars=FlatSet.union_by (fun u -> UF.uvar_id u.ctx_uvar_head) (fst f1).free_uvars (fst f2).free_uvars;
-    free_univs=FlatSet.union_by UF.univ_uvar_id (fst f1).free_univs (fst f2).free_univs;
-    free_univ_names=(fst f1).free_univ_names `union` (fst f2).free_univ_names; //THE ORDER HERE IS IMPORTANT!
-    //We expect the free_univ_names list to be in fifo order to get the right order of universe generalization
-}, union (snd f1) (snd f2)
+   Only the components in [want] are collected. *)
+noeq type want = {
+  w_names      : bool;
+  w_uvars      : bool;
+  w_univs      : bool;
+  w_univ_names : bool;
+  w_fvars      : bool;
+}
 
-let rec free_univs u : ML _ = match Subst.compress_univ u with
+let want_none = { w_names = false; w_uvars = false; w_univs = false; w_univ_names = false; w_fvars = false }
+
+let add_fvar (w:want) (fv:fv) (acc:free_vars_and_fvars) : ML free_vars_and_fvars =
+  if w.w_fvars then fst acc, add fv.fv_name (snd acc) else acc
+let add_bv (w:want) (x:bv) (acc:free_vars_and_fvars) : ML free_vars_and_fvars =
+  if w.w_names then { fst acc with free_names = add x (fst acc).free_names }, snd acc else acc
+let add_uv (w:want) (x:ctx_uvar) (acc:free_vars_and_fvars) : ML free_vars_and_fvars =
+  if w.w_uvars then { fst acc with free_uvars = add x (fst acc).free_uvars }, snd acc else acc
+let add_univ (w:want) (x:universe_uvar) (acc:free_vars_and_fvars) : ML free_vars_and_fvars =
+  if w.w_univs then { fst acc with free_univs = add x (fst acc).free_univs }, snd acc else acc
+let add_univ_name (w:want) (x:univ_name) (acc:free_vars_and_fvars) : ML free_vars_and_fvars =
+  if w.w_univ_names then { fst acc with free_univ_names = add x (fst acc).free_univ_names }, snd acc else acc
+
+let rec free_univs (w:want) u (acc:free_vars_and_fvars) : ML free_vars_and_fvars =
+  match Subst.compress_univ u with
   | U_zero
   | U_bvar   _
-  | U_unknown -> no_free_vars
-  | U_name uname -> singleton_univ_name uname
-  | U_succ u -> free_univs u
-  | U_max us -> List.fold_left (fun out x -> out ++ free_univs x) no_free_vars us
-  | U_unif u -> singleton_univ u
+  | U_unknown -> acc
+  | U_name uname -> add_univ_name w uname acc
+  | U_succ u -> free_univs w u acc
+  | U_max us -> List.fold_left (fun acc x -> free_univs w x acc) acc us
+  | U_unif u -> add_univ w u acc
 
 //the interface of Syntax.Free now supports getting fvars in a term also
 //fvars are not part of the free_vars record: the functions below compute a
 //tuple, free_vars * set lident, where the second component is the fvars lids
 //the use_cache flag no longer controls any memoization (there is none); it now
-//only says what to collect: Full additionally descends into the types of
-//resolved unification variables, and only Fvars computes the second component,
-//which is empty otherwise: a term mentions many more fvars than names, and
-//building their set was most of the cost of every other query
-let rec free_names_and_uvs' tm (use_cache:use_cache_t) : ML free_vars_and_fvars =
-    let aux_binders (bs : binders) (from_body : free_vars_and_fvars) : ML _ =
-        let from_binders = free_names_and_uvars_binders bs use_cache in
-        from_binders ++ from_body
-    in
+//only says whether to descend into the types of resolved unification
+//variables (Full); what to collect is given by [want]
+let rec free_names_and_uvs' (w:want) tm (use_cache:use_cache_t) (acc:free_vars_and_fvars)
+  : ML free_vars_and_fvars =
     let t = Subst.compress tm in
     match t.n with
       | Tm_delayed _ -> failwith "Impossible"
 
       | Tm_name x ->
-        singleton_bv x
+        add_bv w x acc
 
-      | Tm_uvar (uv, {subst_lists=s}) ->
-        singleton_uv uv ++
-        (if use_cache = Full
-         then free_names_and_uvars (ctx_uvar_typ uv) use_cache
-         else no_free_vars)
+      | Tm_uvar (uv, _) ->
+        let acc = add_uv w uv acc in
+        if use_cache = Full
+        then free_names_and_uvars w (ctx_uvar_typ uv) use_cache acc
+        else acc
 
       | Tm_type u ->
-        free_univs u
+        free_univs w u acc
 
-      | Tm_bvar _ -> no_free_vars
-      | Tm_fvar fv -> if Fvars? use_cache then singleton_fvar fv else no_free_vars
+      | Tm_bvar _ -> acc
+      | Tm_fvar fv -> add_fvar w fv acc
 
       | Tm_constant _
       | Tm_lazy _
       | Tm_unknown ->
-        no_free_vars
+        acc
 
       | Tm_uinst(t, us) ->
-        let f = free_names_and_uvars t use_cache in
-        List.fold_left (fun out u -> out ++ free_univs u) f us
+        let acc = free_names_and_uvars w t use_cache acc in
+        List.fold_left (fun acc u -> free_univs w u acc) acc us
 
       | Tm_abs {b; body=t; rc_opt=ropt} ->
-        aux_binders [b] (free_names_and_uvars t use_cache) ++
+        let acc = free_names_and_uvars_binders w [b] use_cache acc in
+        let acc = free_names_and_uvars w t use_cache acc in
         (match ropt with
-         | Some { residual_typ = Some t } ->  free_names_and_uvars t use_cache
-         | _ -> no_free_vars)
+         | Some { residual_typ = Some t } -> free_names_and_uvars w t use_cache acc
+         | _ -> acc)
 
       | Tm_arrow {b; comp=c} ->
-        aux_binders [b] (free_names_and_uvars_comp c use_cache)
+        let acc = free_names_and_uvars_binders w [b] use_cache acc in
+        free_names_and_uvars_comp w c use_cache acc
 
       | Tm_refine {b=bv; phi=t} ->
-        aux_binders [mk_binder bv] (free_names_and_uvars t use_cache)
+        let acc = free_names_and_uvars_binders w [mk_binder bv] use_cache acc in
+        free_names_and_uvars w t use_cache acc
 
       | Tm_app {hd=t; arg} ->
-        free_names_and_uvars_args [arg] (free_names_and_uvars t use_cache) use_cache
+        let acc = free_names_and_uvars w t use_cache acc in
+        free_names_and_uvars_args w [arg] use_cache acc
 
       | Tm_match {scrutinee=t; ret_opt=asc_opt; brs=pats; rc_opt} ->
-        (match rc_opt with
-         | Some { residual_typ = Some t } -> free_names_and_uvars t use_cache
-         | _ -> no_free_vars) ++
-        begin
-        pats |> List.fold_left (fun n (p, wopt, t) ->
-            let n1 = match wopt with
-                | None ->   no_free_vars
-                | Some w -> free_names_and_uvars w use_cache
-            in
-            let n2 = free_names_and_uvars t use_cache in
-            let n =
-              pat_bvs p |> List.fold_left (fun n x -> n ++ free_names_and_uvars x.sort use_cache) n
-            in
-            n ++ n1 ++ n2)
-            (free_names_and_uvars t use_cache
-             ++ (match asc_opt with
-                 | None -> no_free_vars
-                 | Some (b, asc) ->
-                   free_names_and_uvars_binders [b] use_cache ++
-                   free_names_and_uvars_ascription asc use_cache))
-        end
+        let acc =
+          match rc_opt with
+          | Some { residual_typ = Some t } -> free_names_and_uvars w t use_cache acc
+          | _ -> acc in
+        let acc = free_names_and_uvars w t use_cache acc in
+        let acc =
+          match asc_opt with
+          | None -> acc
+          | Some (b, asc) ->
+            let acc = free_names_and_uvars_binders w [b] use_cache acc in
+            free_names_and_uvars_ascription w asc use_cache acc in
+        pats |> List.fold_left (fun acc (p, wopt, t) ->
+            let acc =
+              pat_bvs p |> List.fold_left (fun acc x -> free_names_and_uvars w x.sort use_cache acc) acc in
+            let acc =
+              match wopt with
+              | None -> acc
+              | Some e -> free_names_and_uvars w e use_cache acc in
+            free_names_and_uvars w t use_cache acc)
+          acc
 
       | Tm_ascribed {tm=t1; asc} ->
-        free_names_and_uvars t1 use_cache ++
-        free_names_and_uvars_ascription asc use_cache
+        let acc = free_names_and_uvars w t1 use_cache acc in
+        free_names_and_uvars_ascription w asc use_cache acc
 
       | Tm_let {lbs; body=t} ->
-        snd lbs |> List.fold_left (fun n lb ->
-          n ++
-          free_names_and_uvars lb.lbtyp use_cache ++
-          free_names_and_uvars lb.lbdef use_cache)
-        (free_names_and_uvars t use_cache)
+        let acc = free_names_and_uvars w t use_cache acc in
+        snd lbs |> List.fold_left (fun acc lb ->
+          let acc = free_names_and_uvars w lb.lbtyp use_cache acc in
+          free_names_and_uvars w lb.lbdef use_cache acc)
+        acc
 
       | Tm_quoted (tm, qi) ->
         begin match qi.qkind with
-        | Quote_static  -> List.fold_left (fun n t -> n ++ free_names_and_uvars t use_cache) no_free_vars (snd qi.antiquotations)
-        | Quote_dynamic -> free_names_and_uvars tm use_cache
+        | Quote_static  -> List.fold_left (fun acc t -> free_names_and_uvars w t use_cache acc) acc (snd qi.antiquotations)
+        | Quote_dynamic -> free_names_and_uvars w tm use_cache acc
         end
 
       | Tm_meta {tm=t; meta=m} ->
-        let u1 = free_names_and_uvars t use_cache in
+        let acc = free_names_and_uvars w t use_cache acc in
         begin match m with
         | Meta_pattern (_, args) ->
-            List.fold_right (fun a acc -> free_names_and_uvars_args a acc use_cache) args u1
+            (* The pattern lists are visited last to first. *)
+            List.fold_left (fun acc a -> free_names_and_uvars_args w a use_cache acc) acc (List.rev args)
 
         | Meta_monadic(_, t') ->
-          u1 ++ free_names_and_uvars t' use_cache
+          free_names_and_uvars w t' use_cache acc
 
         | Meta_monadic_lift(_, _, t') ->
-          u1 ++ free_names_and_uvars t' use_cache
+          free_names_and_uvars w t' use_cache acc
 
         | Meta_labeled _
         | Meta_desugared _
-        | Meta_named _ -> u1
+        | Meta_named _ -> acc
         end
 
 
-and free_names_and_uvars_binders bs use_cache : ML _ =
-  bs |> List.fold_left (fun n b ->
-    n ++ free_names_and_uvars b.binder_bv.sort use_cache) no_free_vars
+and free_names_and_uvars_binders w bs use_cache acc : ML _ =
+  bs |> List.fold_left (fun acc b ->
+    free_names_and_uvars w b.binder_bv.sort use_cache acc) acc
 
 
-and free_names_and_uvars_ascription asc use_cache : ML _ =
+and free_names_and_uvars_ascription w asc use_cache acc : ML _ =
   let asc, tacopt, _ = asc in
-  (match asc with
-   | Inl t -> free_names_and_uvars t use_cache
-   | Inr c -> free_names_and_uvars_comp c use_cache) ++
-  (match tacopt with
-   | None -> no_free_vars
-   | Some tac -> free_names_and_uvars tac use_cache)
+  let acc =
+    match asc with
+    | Inl t -> free_names_and_uvars w t use_cache acc
+    | Inr c -> free_names_and_uvars_comp w c use_cache acc in
+  match tacopt with
+  | None -> acc
+  | Some tac -> free_names_and_uvars w tac use_cache acc
 
-and free_names_and_uvars t use_cache : ML _ =
-  let t = Subst.compress t in
-  free_names_and_uvs' t use_cache
+and free_names_and_uvars w t use_cache acc : ML _ =
+  free_names_and_uvs' w t use_cache acc
 
-and free_names_and_uvars_args args (acc : free_vars_and_fvars) use_cache : ML _ =
-   args |> List.fold_left (fun n (x, _) -> n ++ (free_names_and_uvars x use_cache)) acc
+and free_names_and_uvars_args w args use_cache acc : ML _ =
+   args |> List.fold_left (fun acc (x, _) -> free_names_and_uvars w x use_cache acc) acc
 
-and free_names_and_uvars_comp c use_cache : ML _ =
+and free_names_and_uvars_comp w c use_cache acc : ML _ =
          match c.n with
             | Comp ct ->
-              //collect from the decreases clause
-              let decreases_vars =
+              //return type, then the decreases clause, then the SMT patterns
+              let acc = free_names_and_uvars w ct.result_typ use_cache acc in
+              let acc =
                 match List.tryFind (function DECREASES _ -> true | _ -> false) ct.flags with
-                | None -> no_free_vars
                 | Some (DECREASES dec_order) ->
-                  free_names_and_uvars_dec_order dec_order use_cache
+                  free_names_and_uvars_dec_order w dec_order use_cache acc
+                | _ -> acc
               in
-              let pat_vars =
-                match List.tryFind (function SMTPAT _ -> true | _ -> false) ct.flags with
-                | Some (SMTPAT p) -> free_names_and_uvars p use_cache
-                | _ -> no_free_vars
-              in
-              //decreases clause + return type
-              free_names_and_uvars ct.result_typ use_cache ++ decreases_vars ++ pat_vars
+              match List.tryFind (function SMTPAT _ -> true | _ -> false) ct.flags with
+              | Some (SMTPAT p) -> free_names_and_uvars w p use_cache acc
+              | _ -> acc
 
-and free_names_and_uvars_dec_order dec_order use_cache : ML _ =
+and free_names_and_uvars_dec_order w dec_order use_cache acc : ML _ =
   match dec_order with
   | Decreases_lex l ->
-    l |> List.fold_left (fun acc t -> acc ++ free_names_and_uvars t use_cache) no_free_vars
+    l |> List.fold_left (fun acc t -> free_names_and_uvars w t use_cache acc) acc
   | Decreases_wf (rel, e) ->
-    free_names_and_uvars rel use_cache ++
-    free_names_and_uvars e use_cache
+    let acc = free_names_and_uvars w rel use_cache acc in
+    free_names_and_uvars w e use_cache acc
 
-let names t : ML _ = (fst (free_names_and_uvars t Def)).free_names
-let names_comp c : ML _ = (fst (free_names_and_uvars_comp c Def)).free_names
+let w_names = { want_none with w_names = true }
+let w_uvars = { want_none with w_uvars = true }
+let w_univs = { want_none with w_univs = true }
+let w_univ_names = { want_none with w_univ_names = true }
+let w_fvars = { want_none with w_fvars = true }
+
+let names t : ML _ = (fst (free_names_and_uvars w_names t Def no_free_vars)).free_names
+let names_comp c : ML _ = (fst (free_names_and_uvars_comp w_names c Def no_free_vars)).free_names
 let names_of_binders (bs:binders) : ML _ =
-  ((fst (free_names_and_uvars_binders bs Def)).free_names)
+  ((fst (free_names_and_uvars_binders w_names bs Def no_free_vars)).free_names)
 
-let fvars t : ML _ = snd (free_names_and_uvars t Fvars)
+let fvars t : ML _ = snd (free_names_and_uvars w_fvars t Fvars no_free_vars)
 
-let uvars t : ML _ = (fst (free_names_and_uvars t Def)).free_uvars
-let uvars_uncached t : ML _ = (fst (free_names_and_uvars t Def)).free_uvars
-let uvars_full t : ML _ = (fst (free_names_and_uvars t Full)).free_uvars
+let uvars t : ML _ = (fst (free_names_and_uvars w_uvars t Def no_free_vars)).free_uvars
+let uvars_uncached t : ML _ = (fst (free_names_and_uvars w_uvars t Def no_free_vars)).free_uvars
+let uvars_full t : ML _ = (fst (free_names_and_uvars w_uvars t Full no_free_vars)).free_uvars
 
-let univs t : ML _ = (fst (free_names_and_uvars t Def)).free_univs
+let univs t : ML _ = (fst (free_names_and_uvars w_univs t Def no_free_vars)).free_univs
 
-let univnames t : ML _ = (fst (free_names_and_uvars t Def)).free_univ_names
-let univnames_comp c : ML _ = (fst (free_names_and_uvars_comp c Def)).free_univ_names
+let univnames t : ML _ = (fst (free_names_and_uvars w_univ_names t Def no_free_vars)).free_univ_names
+let univnames_comp c : ML _ = (fst (free_names_and_uvars_comp w_univ_names c Def no_free_vars)).free_univ_names
+
+let has_uvars_or_univ_uvars t : ML bool =
+  let fv = fst (free_names_and_uvars { want_none with w_uvars = true; w_univs = true } t Def no_free_vars) in
+  not (is_empty fv.free_uvars && is_empty fv.free_univs)

@@ -256,7 +256,7 @@ let cache_key (t:term) : result term =
     return key
   | _ ->
     let key = compress_shared t in
-    if Setlike.is_empty (Free.uvars key) && Setlike.is_empty (Free.univs key) then
+    if not (Free.has_uvars_or_univ_uvars key) then
       let compressed_terms = remember_app_terms key cache.compressed_terms in
       let! () = put_cache { cache with compressed_terms } in
       return key
