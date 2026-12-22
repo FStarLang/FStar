@@ -57,6 +57,8 @@ type guard_entry = {
 type cache_t = {
   term_map : FStarC.Syntax.Hash.term_map hash_entry;
   guard_map : FStarC.Syntax.Hash.term_map guard_entry;
+  (* Per-check, stable application nodes whose keys were compressed already. *)
+  compressed_terms : FStarC.Syntax.Hash.term_map (term & term);
 }
 
 (*** The monad *)
