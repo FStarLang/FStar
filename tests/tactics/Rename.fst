@@ -61,3 +61,18 @@ let constr (a b : prop) : Lemma (a ==> b ==> b /\ a) =
           mapply hb;
           mapply ha;
           qed ())
+
+(* [rename_to] must keep the type of the variable from the environment,
+   not take the sort of the binding it is given. *)
+[@@expect_failure [228]]
+let rename_to_sort () : Lemma False =
+  assert (forall (x:unit). False) by (
+    let x = forall_intro () in
+    let y = rename_to { x with sort = (`(squash False)) } "y" in
+    exact (binding_to_term y))
+
+let rename_to_ok (a : prop) : Lemma (a ==> a) =
+  assert (a ==> a) by (
+    let h = implies_intro () in
+    let h' = rename_to h "h'" in
+    exact (binding_to_term h'))

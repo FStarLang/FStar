@@ -1515,7 +1515,8 @@ and do_check (g:env) (e:term)
       (* [synth_by_tactic #t tau] is left for Core by [TcTerm.tc_synth]
          when [t] is a proof goal: its tactic is to prove that goal, here,
          in the context in which Core checks it, as for [assert p by tau].
-         A synthesis at any other type must have been run by the
+         A synthesis at any other type, or applied to more arguments (as
+         a meta-argument tactic may produce), must have been run by the
          elaborator, and replaced by the tactic's result; the declaration
          of [synth_by_tactic] in the library gives no obligation for it. *)
       let! eff, ty, sf = check_app hd args in
@@ -1529,6 +1530,10 @@ and do_check (g:env) (e:term)
            ^/^ fquotes (pp t) ^/^ text "is not a proposition."
            ^/^ text "Synthesis is supported only in the definitions of top-level let-bindings."
          ])
+
+    | _ when U.is_synth_by_tactic hd ->
+      fail [text "This synthesis by a tactic was not run."
+            ^/^ text "Synthesis is supported only in the definitions of top-level let-bindings."]
 
     | _ -> check_app hd args
   )
