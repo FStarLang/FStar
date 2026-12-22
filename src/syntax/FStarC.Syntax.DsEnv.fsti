@@ -140,6 +140,8 @@ val push: env -> ML env
 val pop: unit -> ML env
 val snapshot: env -> ML (int & env)
 val rollback: option int -> ML env
+(* Discards the last snapshot but keeps the current contents of the tables. *)
+val commit: unit -> ML unit
 val export_interface: lident ->  env -> ML env
 val finish_module_or_interface: env -> modul -> ML (env & modul)
 val module_inclusion_info : Type0

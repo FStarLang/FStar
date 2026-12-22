@@ -128,7 +128,7 @@ let coercion_source_and_target env (f:Ident.lident) f_typ : ML (option (fv & fv)
   | Some r -> r
   | None ->
     let r = coercion_source_and_target' env f_typ in
-    HashTable.add env.coercion_tab key r;
+    Journal.add Env.journal env.coercion_tab key r;
     r
 
 (* Every [@@coercion] function in scope, as a relation on head symbols. *)

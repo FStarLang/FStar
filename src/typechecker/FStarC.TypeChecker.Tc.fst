@@ -1259,11 +1259,10 @@ let finish_partial_modul should_pop (loading_from_cache:bool) (en:env) (m:modul)
   );
 
   //we can clear the lid to query index table
-  env.qtbl_name_and_index |> snd |> HashTable.clear;
+  env.qtbl_name_and_index |> snd |> Journal.clear Env.journal;
 
-  //pop BUT ignore the old env
-
-  if should_pop then pop_context env ("Ending modul " ^ string_of_lid m.name) |> ignore;
+  //pop the context of the module, but keep its declarations in the env
+  if should_pop then Env.commit env.solver ("Ending modul " ^ string_of_lid m.name);
 
   if Options.depth () > 0 then (
     Errors.log_issue env Error_MissingPopOptions
@@ -1305,8 +1304,7 @@ let already_loaded_iface_decls (en:env) (m:modul) : ML (list (list string & stri
 (* [push] controls whether the module's sigelts are added under a fresh
    context snapshot.  Callers that go on to [finish_partial_modul true] need it;
    [load_checked_module] does not, since the env it keeps afterwards is the
-   pushed one and the popped one is discarded -- so the snapshot only costs 9
-   [HashTable.copy]s per dependency. *)
+   pushed one and the popped one is discarded. *)
 let load_checked_module_sigelts (push:bool) (en:env) (m:modul) : ML env =
   //This function tries to very carefully mimic the effect of the environment
   //of having checked the module from scratch, i.e., using tc_module below

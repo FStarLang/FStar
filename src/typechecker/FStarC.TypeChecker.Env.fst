@@ -48,6 +48,9 @@ module TcComm = FStarC.TypeChecker.Common
 
 open FStarC.Defensive
 
+(* The undo log of the tables of all environments. *)
+let journal : Journal.t = Journal.create ()
+
 let dbg_ImplicitTrace = Debug.get_toggle "ImplicitTrace"
 let dbg_LayeredEffectsEqns = Debug.get_toggle "LayeredEffectsEqns"
 
@@ -248,10 +251,10 @@ let consume_iface_todo (e:env) (consumed:list sigelt) (remaining:list sigelt) : 
      the sigtab), so flush by hand the memo tables that [add_sigelt] flushes:
      they may hold information computed while the name was still hidden. *)
   lids |> List.iter (fun l ->
-    HashTable.remove e.fv_delta_depths l;
-    HashTable.remove e.strict_args_tab l;
-    HashTable.remove e.disc_proj_tab l);
-  if Cons? lids then (HashTable.clear e.spec_arg_tab; HashTable.clear e.coercion_tab);
+    Journal.remove journal e.fv_delta_depths l;
+    Journal.remove journal e.strict_args_tab l;
+    Journal.remove journal e.disc_proj_tab l);
+  if Cons? lids then (Journal.clear journal e.spec_arg_tab; Journal.clear journal e.coercion_tab);
   (* The attribute table lists the most recent entries first, and e.g.
      typeclass resolution tries instances in that order. An interface
      declaration was entered there when the interface was loaded, i.e. before
@@ -268,7 +271,7 @@ let consume_iface_todo (e:env) (consumed:list sigelt) (remaining:list sigelt) : 
         (match HashTable.try_find e.attrtab key with
          | Some ses when BU.for_some same ses ->
            let mine, others = List.partition same ses in
-           HashTable.add e.attrtab key (mine @ others)
+           Journal.add journal e.attrtab key (mine @ others)
          | _ -> ())
       | _ -> ()));
   let hidden = lids |> List.fold_left (fun s l -> remove l s) e.iface_hidden in
@@ -421,27 +424,23 @@ let add_query_index (ln : (lident & int)) : ML _ = let (l, n) = ln in match !que
 
 let peek_query_indices () : ML _ = List.hd !query_indices
 
-let stack = mk_ref ([] <: list env)
+(* The tables of the environment are not copied: they are shared with the
+   environment of the snapshot, and writes made after it are journaled and
+   undone by [rollback] (see FStarC.Journal). *)
+let stack = mk_ref ([] <: list (env & int))
 let push_stack env : ML _ =
-    stack := env::!stack;
-    {env with sigtab=HashTable.copy (sigtab env);
-              attrtab=HashTable.copy (attrtab env);
-              gamma_cache=HashTable.copy (gamma_cache env);
-              identifier_info=mk_ref !env.identifier_info;
-              qtbl_name_and_index=env.qtbl_name_and_index |> fst, HashTable.copy (env.qtbl_name_and_index |> snd);
-              fv_delta_depths=HashTable.copy env.fv_delta_depths;
-              strict_args_tab=HashTable.copy env.strict_args_tab;
-              disc_proj_tab=HashTable.copy env.disc_proj_tab;
-              erasable_types_tab=HashTable.copy env.erasable_types_tab;
-              spec_arg_tab=HashTable.copy env.spec_arg_tab;
-              coercion_tab=HashTable.copy env.coercion_tab }
+    stack := (env, Journal.mark journal)::!stack;
+    {env with identifier_info=mk_ref !env.identifier_info}
 
-let pop_stack () : ML _ =
+let pop_stack_with (close : int -> ML unit) : ML env =
     match !stack with
-    | env::tl ->
+    | (env, mark)::tl ->
       stack := tl;
+      close mark;
       env
     | _ -> failwith "Impossible: Too many pops"
+
+let pop_stack () : ML _ = pop_stack_with (Journal.undo_to journal)
 
 let snapshot_stack env : ML _ = Common.snapshot "TcEnv.stack" push_stack stack env
 let rollback_stack depth : ML _ = Common.rollback "TcEnv.stack" pop_stack stack depth
@@ -468,6 +467,12 @@ let rollback solver msg depth : ML _ = BU.atomically (fun () ->
       "Inconsistent stack state";
     tcenv)
 
+let commit solver msg : ML unit = BU.atomically (fun () ->
+    solver.rollback msg None;
+    rollback_query_indices None;
+    ignore (Common.rollback "TcEnv.stack" (fun () -> pop_stack_with (Journal.commit_to journal)) stack None);
+    DsEnv.commit ())
+
 let push env msg : ML _ = snd (snapshot env msg)
 let pop env msg : ML _ = rollback env.solver msg None
 
@@ -480,12 +485,12 @@ let incr_query_index env : ML _ =
     | None ->
       let next = n + 1 in
       add_query_index (l, next);
-      HashTable.add tbl (string_of_lid l) next;
+      Journal.add journal tbl (string_of_lid l) next;
       {env with qtbl_name_and_index=Some (l, typ, next), tbl}
     | Some (_, m) ->
       let next = m + 1 in
       add_query_index (l, next);
-      HashTable.add tbl (string_of_lid l) next;
+      Journal.add journal tbl (string_of_lid l) next;
       {env with qtbl_name_and_index=Some (l, typ, next), tbl}
 
 let set_hint_correlator (env:env) (se:sigelt) : ML _ =
@@ -611,7 +616,7 @@ let in_cur_mod env (l:lident) : ML tri =
 
 let lookup_qname env (lid:lident) : ML (qninfo) =
   let cur_mod = in_cur_mod env lid in
-  let cache t = HashTable.add (gamma_cache env) lid t; Some t in
+  let cache t = Journal.add journal (gamma_cache env) lid t; Some t in
   let found =
     if cur_mod <> No
     then match HashTable.try_find (gamma_cache env) lid with
@@ -665,7 +670,7 @@ let lookup_attr (env:env) (attr:string) : ML (list sigelt) =
                not (U.lids_of_sigelt se |> BU.for_some (fun l -> mem l env.iface_hidden)))
 
 let add_se_to_attrtab env se : ML _ =
-    let add_one env se attr = HashTable.add (attrtab env) attr (se :: lookup_attr_all env attr) in
+    let add_one env se attr = Journal.add journal (attrtab env) attr (se :: lookup_attr_all env attr) in
     List.iter (fun attr ->
                 let hd, _ = U.head_and_args_full attr in
                 match (Subst.compress hd).n with
@@ -698,7 +703,7 @@ let try_add_sigelt force env se l : ML _ =
       ]
     )
   );
-  HashTable.add (sigtab env) l se
+  Journal.add journal (sigtab env) l se
 
 let rec add_sigelt force env se : ML _ = match se.sigel with
     | Sig_bundle {ses} -> add_sigelts force env ses
@@ -719,15 +724,15 @@ let rec add_sigelt force env se : ML _ = match se.sigel with
          | Some (Delta_abstract _) ->
            let ns = nsstr l ^ "." in
            HashTable.keys env.fv_delta_depths |> List.iter (fun k ->
-             if BU.starts_with (string_of_lid k) ns then HashTable.remove env.fv_delta_depths k)
+             if BU.starts_with (string_of_lid k) ns then Journal.remove journal env.fv_delta_depths k)
          | _ -> ());
-        HashTable.remove env.fv_delta_depths l;
-        HashTable.remove env.strict_args_tab l;
-        HashTable.remove env.disc_proj_tab l);
+        Journal.remove journal env.fv_delta_depths l;
+        Journal.remove journal env.strict_args_tab l;
+        Journal.remove journal env.disc_proj_tab l);
       (* A replacement may depend on any name in a binder type (an abstract
          type becoming concrete, say), so flush them all. *)
-      HashTable.clear env.spec_arg_tab;
-      HashTable.clear env.coercion_tab;
+      Journal.clear journal env.spec_arg_tab;
+      Journal.clear journal env.coercion_tab;
       add_se_to_attrtab env se
 
 and add_sigelts force env ses : ML _ =
@@ -1152,14 +1157,14 @@ and delta_depth_of_fv (env:env) (fv:S.fv) : ML (delta_depth) =
   lid |> HashTable.try_find env.fv_delta_depths |> (function
   | Some dd -> dd
   | None ->
-    HashTable.add env.fv_delta_depths lid delta_equational;
+    Journal.add journal env.fv_delta_depths lid delta_equational;
     // ^ To prevent an infinite loop on recursive functions, we pre-seed the cache with
     // a delta_equational. If we run into the same function while computing its delta_depth,
     // we will return delta_equational. If not, we override the cache with the correct delta_depth.
     let d = delta_depth_of_qninfo env fv (lookup_qname env fv.fv_name) in
     // if Debug.any () then
     //  Format.print2_error "Memoizing delta_depth_of_fv %s ->\t%s\n" (show lid) (show d);
-    HashTable.add env.fv_delta_depths lid d;
+    Journal.add journal env.fv_delta_depths lid d;
     d)
 
 (* Computes the delta_depth of an fv, but taking into account the visibility
@@ -1246,7 +1251,7 @@ let cache_in_fv_tab (tab:HashTable.t lident 'a) (compute:env -> fv -> ML (bool &
   match HashTable.try_find tab s with
   | None ->
     let should_cache, res = compute env fv in
-    if should_cache then HashTable.add tab s res;
+    if should_cache then Journal.add journal tab s res;
     res
 
   | Some r ->

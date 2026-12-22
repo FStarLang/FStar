@@ -186,8 +186,8 @@ let check_strict_projector (cfg : Cfg.cfg) (hua : fv & universes & args) : ML bo
    normalization, with no extraction involved.
 
    So it lives in the environment instead, as [env.disc_proj_tab], next to the
-   two name-keyed caches that already do.  [push_stack] copies it, [rollback]
-   restores that copy, and [add_sigelt] flushes the names a new declaration
+   two name-keyed caches that already do.  [rollback] undoes the entries
+   added since the snapshot, and [add_sigelt] flushes the names a new declaration
    binds -- which for a record includes its projectors.  The hit rate is
    unchanged within a module, which is where it was measured. *)
 let disc_proj_info_cached env (l:Ident.lident)
@@ -196,7 +196,7 @@ let disc_proj_info_cached env (l:Ident.lident)
   | Some r -> r
   | None ->
     let r = Env.disc_proj_info env l in
-    HashTable.add env.disc_proj_tab l r;
+    Journal.add Env.journal env.disc_proj_tab l r;
     r
 
 (* [disc_proj_head] for the head [h], without checking that iota is enabled. *)
@@ -2571,7 +2571,7 @@ and spec_arg_replacements (cfg:cfg) (fv:fv) : ML (list (option term)) =
             then Some U.exp_unit
             else None)
     in
-    HashTable.add tab k r;
+    Journal.add Env.journal tab k r;
     r
 
 (* The replacement for the next argument of the stuck application [t], if it

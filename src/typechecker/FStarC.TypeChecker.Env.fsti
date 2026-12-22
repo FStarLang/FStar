@@ -27,6 +27,10 @@ open FStarC.Class.Setlike
 module S = FStarC.Syntax.Syntax
 module TcComm = FStarC.TypeChecker.Common
 
+(* The undo log of the environment's tables: every write to one of them must go
+   through the operations of FStarC.Journal with it. *)
+val journal : FStarC.Journal.t
+
 type step =
   | Beta
   | Iota            //pattern matching
@@ -384,6 +388,10 @@ val dsenv : env -> FStarC.Syntax.DsEnv.env
 val snapshot : env -> string -> ML ((tcenv_depth_t & env))
 
 val rollback : solver_t -> string -> option tcenv_depth_t -> ML (env)
+
+(* Discards the last snapshot like [rollback None], but keeps the current
+   contents of the environment's tables. *)
+val commit : solver_t -> string -> ML unit
 
 (* Checking the per-module debug level and position info *)
 
