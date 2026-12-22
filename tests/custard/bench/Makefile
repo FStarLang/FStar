@@ -7,16 +7,25 @@
 #                   mimalloc, and also runs with the system malloc, and with
 #                   the mimalloc and jemalloc shared libraries where installed
 #
-# BACKENDS selects a subset (cherry ocaml fsharp lean koka); F# is left out
-# when no .NET 10 SDK is installed, and Lean and Koka when their compilers
-# (LEAN and LEANC, KOKA) are not found.  lean/ and koka/ hold hand-written
-# ports of the F* programs, for comparison with the reference counting of
-# Lean 4 ("Counting Immutable Beans") and Koka ("Perceus").  Each program
+# BACKENDS selects a subset (cherry ocaml ocaml-hand fsharp lean koka); F# is
+# left out when no .NET 10 SDK is installed, and Lean and Koka when their
+# compilers (LEAN and LEANC, KOKA) are not found.  lean/ and koka/ hold
+# hand-written ports of the F* programs, for comparison with the reference
+# counting of Lean 4 ("Counting Immutable Beans") and Koka ("Perceus"), and
+# ocaml/ hand-written OCaml ones (ocaml-hand), which separate the cost of
+# F*'s OCaml extraction from that of OCaml itself.  Each program
 # checks its own result and exits non-zero on a wrong one, which the runner
 # reports.
 FSTAR_ROOT ?= ../../..
 
-BENCHES ?= BenchRBMap BenchBinaryTrees BenchCFold BenchNQueens BenchStrings BenchClosures
+BENCHES ?= BenchRBMap BenchBinaryTrees BenchCFold BenchNQueens BenchStrings BenchClosures \
+  BenchPoints BenchQSort BenchParse
+
+# Benchmarks a backend does not run: OCaml and F# realize
+# FStar.ImmutableArray.upd by copying the whole array, which makes QSort
+# quadratic in each array's size there.
+SKIP_ocaml ?= BenchQSort
+SKIP_fsharp ?= BenchQSort
 
 DOTNET ?= dotnet
 DOTNET10 := $(shell $(DOTNET) --list-sdks 2>/dev/null | grep -c "^1[0-9]\.")
@@ -25,7 +34,7 @@ LEANC ?= leanc
 KOKA ?= koka
 HAVE_LEAN := $(shell command -v $(LEAN) >/dev/null 2>&1 && command -v $(LEANC) >/dev/null 2>&1 && echo lean)
 HAVE_KOKA := $(shell command -v $(KOKA) >/dev/null 2>&1 && echo koka)
-BACKENDS ?= cherry ocaml $(if $(filter-out 0,$(DOTNET10)),fsharp) $(HAVE_LEAN) $(HAVE_KOKA)
+BACKENDS ?= cherry ocaml ocaml-hand $(if $(filter-out 0,$(DOTNET10)),fsharp) $(HAVE_LEAN) $(HAVE_KOKA)
 
 # Cherry links mimalloc statically (cherry.md, Allocation).  It is also built
 # with the system malloc (cherry+system), which is also run with these mallocs,
@@ -49,6 +58,7 @@ CHERRY_CC ?= $(firstword $(foreach c,clang clang-22 clang-21 clang-20 clang-19 c
 CHERRY_LTO ?= $(if $(shell $(CHERRY_CC) --version 2>/dev/null | grep -i clang),-flto=thin,-flto=auto)
 CHERRY_CFLAGS ?= -O2 -DNDEBUG $(CHERRY_LTO)
 OCAMLOPT_FLAGS ?= -O3
+OCAMLOPT ?= ocamlfind ocamlopt
 LEANC_FLAGS ?= -O3 -DNDEBUG
 KOKA_FLAGS ?= -O2
 
@@ -87,6 +97,15 @@ $(OUTPUT_DIR)/ocaml/%.exe: $(OUTPUT_DIR)/ocaml/%.ml
 	$(Q)$(FSTAR_EXE) --ocamlopt $(OCAMLOPT_FLAGS) $< -o $@ 2>&1 | grep -v "options -O3 .* ignored" || true
 	$(Q)test -x $@
 
+# Compiled in the output directory, where ocamlopt leaves its object files.
+$(OUTPUT_DIR)/ocaml-hand/%.exe: ocaml/%.ml
+	$(call msg, "OCAMLOPT", $*.hand)
+	@mkdir -p $(dir $@)
+	$(Q)cp $< $(OUTPUT_DIR)/ocaml-hand/$*.ml
+	$(Q)$(OCAMLOPT) $(OCAMLOPT_FLAGS) $(OUTPUT_DIR)/ocaml-hand/$*.ml -o $@ 2>&1 \
+	  | grep -v "options -O3 .* ignored" || true
+	$(Q)test -x $@
+
 $(OUTPUT_DIR)/fs/%.built: $(CACHE_DIR)/%.fst.checked $(FSTAR_EXE)
 	$(call msg, "CUSTARD-FS", $*)
 	@mkdir -p $(OUTPUT_DIR)/fs/$*
@@ -119,11 +138,12 @@ $(OUTPUT_DIR)/koka/%.exe: koka/$$(call lc,$$*).kk
 
 exe_cherry = $(OUTPUT_DIR)/cherry/$(1).exe $(OUTPUT_DIR)/cherry/$(1).system.exe
 exe_ocaml  = $(OUTPUT_DIR)/ocaml/$(1).exe
+exe_ocaml-hand = $(OUTPUT_DIR)/ocaml-hand/$(1).exe
 exe_fsharp = $(OUTPUT_DIR)/fs/$(1).built
 exe_lean   = $(OUTPUT_DIR)/lean/$(1).exe
 exe_koka   = $(OUTPUT_DIR)/koka/$(1).exe
 
-EXES = $(foreach b,$(BACKENDS),$(foreach m,$(BENCHES),$(call exe_$(b),$(m))))
+EXES = $(foreach b,$(BACKENDS),$(foreach m,$(filter-out $(SKIP_$(b)),$(BENCHES)),$(call exe_$(b),$(m))))
 
 .PHONY: build bench
 build: $(EXES)
@@ -132,7 +152,8 @@ all: build
 bench: build
 	$(Q)python3 bench.py --runs $(RUNS) --outdir $(OUTPUT_DIR) \
 	  --backends $(subst $(space),$(comma),$(strip $(RUN_BACKENDS))) \
-	  $(foreach p,$(PRELOADS),--preload $(p)) $(BENCHES)
+	  $(foreach p,$(PRELOADS),--preload $(p)) \
+	  $(foreach b,$(BACKENDS),$(foreach m,$(SKIP_$(b)),--skip $(b):$(m))) $(BENCHES)
 
 clean:
 	rm -rf $(OUTPUT_DIR) $(CACHE_DIR) .depend
