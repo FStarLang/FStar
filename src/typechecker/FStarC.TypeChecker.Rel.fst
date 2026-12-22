@@ -3402,6 +3402,49 @@ let rec solve_t_flex_flex env orig wl (lhs:flex_t) (rhs:flex_t) : ML solution =
           match bare_solution with
           | Some (sol, wl) -> solve (solve_prob orig sol wl)
           | None ->
+
+          (* Two bare uvars ?u ~ ?v: solve one directly to the other instead
+             of the quasi-pattern rule's fresh ?w with ?u := ?w and ?v := ?w.
+             Repeating that rule along a chain of problems (e.g. a long list
+             literal's [Cons #?u_i] instantiations) builds solution chains
+             ?u_0 := ?u_1 := ... := ?u_n, so each compress walks O(n) links.
+             We only solve a uvar whose context extends the other's, whose
+             checking mode matches, and which carries no meta, so nothing is
+             lost. The newer uvar is solved to the older one to keep chains
+             shallow. *)
+          let same_check_mode (a b:should_check_uvar) : bool =
+            match a, b with
+            | Allow_unresolved _, Allow_unresolved _
+            | Allow_untyped _, Allow_untyped _
+            | Allow_ghost _, Allow_ghost _
+            | Strict, Strict
+            | Already_checked, Already_checked -> true
+            | _ -> false
+          in
+          let try_solve_bare_bare () : ML (option uvi) =
+            let (Flex (t_l, u_l, args_l)) = lhs in
+            let (Flex (t_r, u_r, args_r)) = rhs in
+            if Cons? args_l || Cons? args_r
+            || not (same_check_mode (U.ctx_uvar_should_check u_l) (U.ctx_uvar_should_check u_r))
+            then None
+            else
+              let _, (ctx_l, ctx_r) =
+                maximal_prefix u_l.ctx_uvar_binders u_r.ctx_uvar_binders in
+              let can_solve (u:ctx_uvar) (other_ctx_rest:binders) =
+                None? u.ctx_uvar_meta && Nil? other_ctx_rest in
+              let solve_l = can_solve u_l ctx_r in
+              let solve_r = can_solve u_r ctx_l in
+              if solve_l && solve_r
+              then if UF.uvar_id u_l.ctx_uvar_head >= UF.uvar_id u_r.ctx_uvar_head
+                   then Some (TERM(u_l, t_r))
+                   else Some (TERM(u_r, t_l))
+              else if solve_l then Some (TERM(u_l, t_r))
+              else if solve_r then Some (TERM(u_r, t_l))
+              else None
+          in
+          match try_solve_bare_bare () with
+          | Some sol -> solve (solve_prob orig [sol] wl)
+          | None ->
           match quasi_pattern env lhs, quasi_pattern env rhs with
           | Some (binders_lhs, t_res_lhs), Some (binders_rhs, t_res_rhs) ->
             let (Flex ({pos=range}, u_lhs, _)) = lhs in
