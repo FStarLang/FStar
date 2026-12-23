@@ -220,6 +220,19 @@ let rec rel_poly2 (a:Type) (r:binrel a) (wf_r:well_founded r) (x:a)
       WFU.elim_lift_binrel r z x;
       1 + rel_poly2 a r wf_r (dsnd z)
 
+//The relation of a well-founded decreases clause must be a well_founded_relation,
+//not just a binrel: any relation would otherwise prove termination (and False)
+let not_well_founded : binrel int = fun _ _ -> True
+
+[@@expect_failure [19]]
+let rec loop_not_well_founded (x:int)
+  : Tot (squash False) (decreases {:well-founded not_well_founded x})
+  = loop_not_well_founded x
+
+let rec count_down (n:nat)
+  : Tot nat (decreases {:well-founded (as_well_founded lt_well_founded) n})
+  = if n = 0 then 0 else count_down (n - 1)
+
 //Examples from PR 2561
 open FStar.WellFoundedRelation
 
