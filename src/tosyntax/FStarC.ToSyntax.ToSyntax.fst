@@ -3016,7 +3016,15 @@ let rec desugar_tycon env (d: AST.decl) (d_attrs_initial:list S.term) quals tcs 
                     | RecordType fns -> [RecordConstructor fns]
                     | _ -> []) in
                 let ntps = List.length data_tpars in
+                let bs0, _ = U.arrow_formals_ln t in
                 let t = U.name_function_binders t in
+                (* As in the record case: both would get one SMT projector. *)
+                List.iter2 (fun b0 b ->
+                  if S.is_null_binder b0 && not (S.is_null_binder b)
+                  && BU.for_some (fun tp -> ident_equals tp.binder_bv.ppname b.binder_bv.ppname) tps
+                  then raise_error id Errors.Error_FieldShadow
+                         (Format.fmt2 "Anonymous field %s of %s shadows a parameter, please rename the parameter"
+                           (show b.binder_bv.ppname) (show id))) bs0 (fst (U.arrow_formals_ln t));
                 let proj_names =
                   let bs, c = U.arrow_formals t in
                   List.mapi (fun i b -> U.mk_field_projector_name name b.binder_bv i) bs
