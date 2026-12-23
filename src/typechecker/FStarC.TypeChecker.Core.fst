@@ -1669,7 +1669,19 @@ and check_binders (g_initial:env) (xs:binders)
 //
 and check_comp (g:env) (c:comp)
   : ML (result universe)
-  = match c.n with
+  = (* As in [TcTerm.tc_comp], [rel] must be a [well_founded_relation]. *)
+    let! _ = U.comp_flags c |> map (function
+      | DECREASES (Decreases_wf (rel, _)) ->
+        let! _, t_rel = check "decreases relation" g rel in
+        let! x, _, _ = is_arrow g t_rel in
+        let a = x.binder_bv.sort in
+        let! u = universe_of g a in
+        let wf_t = S.mk_Tm_app (S.mk_Tm_uinst (S.fvar PC.well_founded_relation_lid None) [u])
+                     [S.as_arg a] rel.pos in
+        let! _ = check_against_typ g rel wf_t in
+        return ()
+      | _ -> return ()) in
+    match c.n with
     (* [Tot] and [GTot] are primitive: they have no signature to apply and no
        representation, so all there is to check is that the result is a type. *)
     | Comp ct when PC.is_tot_or_gtot_lid ct.effect_name ->
