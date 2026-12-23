@@ -417,16 +417,13 @@ let load_tc_result (checked_fn:string) : ML (option (list (string & string) & tc
   | Some ((_,_,s2)) -> Some (s2.deps_dig, tc_result_of_stored checked_fn s2.tc_res)
   | _ -> None
 
-(*
- * Second step for loading checked files, validates the tc data
- * Either the reason why tc_result is invalid
- *   or tc_result
- *)
-let load_checked_file_with_tc_result
+let load_checked_file_with
+  #a
+  (read:string -> ML (option (list (string & string) & a)))
   (deps:Dep.deps)
   (fn:string)
   (checked_fn:string)
-  : ML (either string tc_result)
+  : ML (either string a)
 =
   debug (fun _ -> Format.print1 "Trying to load checked file with tc result %s\n" checked_fn);
 
@@ -435,18 +432,18 @@ let load_checked_file_with_tc_result
      between the two phases, in which case reading the rest of it fails. That
      is not an internal error: just record the entry as invalid, so that the
      caller rechecks the module. *)
-  let vanished () : ML (either string tc_result) =
+  let vanished () : ML string =
     let msg = Format.fmt1 "checked file %s changed while it was being read" checked_fn in
     let _ = add_and_return checked_fn (Invalid msg, Inl msg) in
-    Inl msg
+    msg
   in
 
   let elt = load_checked_file fn checked_fn in  //first step, in case some client calls it directly
   match elt with
   | Invalid msg, _ -> Inl msg
   | Valid _, _ -> (
-    match load_tc_result checked_fn with
-    | None -> vanished ()
+    match read checked_fn with
+    | None -> Inl (vanished ())
     | Some (_, tc_result) -> Inr tc_result
   )
   | Unknown checked_digest, parsing_data ->
@@ -456,8 +453,8 @@ let load_checked_file_with_tc_result
       let _ = add_and_return checked_fn elt in
       Inl msg
     | Inr deps_dig' ->
-    match load_tc_result checked_fn with
-    | None -> vanished ()
+    match read checked_fn with
+    | None -> Inl (vanished ())
     | Some (deps_dig, tc_result) ->
       let module_name = fn |> Dep.module_name_of_file in
       if deps_dig = deps_dig'
@@ -486,7 +483,7 @@ let load_checked_file_with_tc_result
          * validity of implementaton tc data implies validity of iface tc data
          *
          * an alternative is to not do this, but in hash_dependences, if some dependence
-         * is in Unknown state, it could call load_checked_file_with_tc_result
+         *     is in Unknown state, it could validate that dependence first
          *)
         let validate_iface_cache () =
           let iface = fn |> Dep.module_key_of_file |> Dep.interface_of deps in
@@ -530,6 +527,9 @@ let load_checked_file_with_tc_result
         Inl msg
       end
 
+
+let load_checked_file_with_tc_result deps fn checked_fn =
+  load_checked_file_with load_tc_result deps fn checked_fn
 
 let load_parsing_data_from_cache file_name : ML (option Parser.Dep.parsing_data) =
   (*
@@ -583,10 +583,13 @@ let load_parsing_data_from_cache file_name : ML (option Parser.Dep.parsing_data)
    the only thing that identifies which dependence went stale. *)
 let last_failure : ref (option string) = mk_ref None
 
-let load_module_from_cache_internal =
-  //this is only used for supressing more than one cache invalid warnings
-  let already_failed = mk_ref false in
-  fun (try_load:bool) deps fn -> Errors.with_ctx ("While loading module from file " ^ fn) (fun () ->
+let already_failed = mk_ref false
+
+let load_module_from_cache_internal
+  (#[@@@FStar.Attributes.monomorphize] a:Type)
+  (read:string -> ML (option (list (string & string) & a)))
+  (try_load:bool) deps fn =
+  Errors.with_ctx ("While loading module from file " ^ fn) (fun () ->
     let load_it fn () =
       let cache_file = Dep.cache_file_name fn in
       let fail msg cache_file =
@@ -607,7 +610,8 @@ let load_module_from_cache_internal =
           ]
         end
       in
-      match load_checked_file_with_tc_result
+      match load_checked_file_with
+              read
               deps
               fn
               cache_file with
@@ -649,12 +653,16 @@ let load_module_from_cache_internal =
     else load_with_profiling fn
   )
 
-//This functions checks if the checked file for fn exists
-//and if so, whether all its dependences are also checked
-//and the hashes are all valid.
-//It is used in fly_deps mode when starting up the batch mode
-//compiler---if the checked files are all valid, no need to
-//check anything again, just load them and go.
+let load_dependency_digests (checked_fn:string) : ML (option (list (string & string) & unit)) =
+  try_load checked_fn (fun (_, l1, l2, _) ->
+    // The dependency digests precede the syntax payload in stage 2.
+    let s = BU.file_get_range checked_fn (header_size + l1) l2 in
+    let r = FStarC.Serialize.reader_create s (FStarC.SmallInt.of_int 0) in
+    let digests : list (string & string) = deser r in
+    digests, ())
+
+// In fly-deps mode, preflight the dependency hashes without decoding syntax.
+// Batch mode will load the payloads if all of the caches are current.
 let scan_deps_and_check_cache_validity fn : ML (option (list string & Dep.deps)) =
   Dep.with_fly_deps_disabled fun _ ->
   //do it with fly deps disabled so that we compute the full dep graph at once
@@ -672,14 +680,14 @@ let scan_deps_and_check_cache_validity fn : ML (option (list string & Dep.deps))
       | [] ->
         Some (filenames, dep_graph)
       | fn::rest ->
-        match load_module_from_cache_internal false dep_graph fn with
+        match load_module_from_cache_internal load_dependency_digests false dep_graph fn with
         | None -> None
         | Some tcres -> try_load_all rest
     in
     try_load_all filenames
  
 let load_module_from_cache env fn : ML (option tc_result) =
-  load_module_from_cache_internal false (TcEnv.dep_graph env) fn
+  load_module_from_cache_internal load_tc_result false (TcEnv.dep_graph env) fn
 
 let is_validated_in_cache fn : ML bool =
   match try_find_in_cache (Dep.cache_file_name fn) with
@@ -726,7 +734,7 @@ let store_module_to_cache env fn parsing_data_and_direct_deps tc_result : ML uni
             iface
         );
 
-        ignore <| load_module_from_cache_internal true (TcEnv.dep_graph env) iface
+        ignore <| load_module_from_cache_internal load_tc_result true (TcEnv.dep_graph env) iface
     );
     let cache_file =
       match Options.output_to () with
