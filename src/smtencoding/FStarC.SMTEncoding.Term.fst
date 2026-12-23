@@ -24,7 +24,18 @@ open FStarC.List
 
 module BU  = FStarC.Util
 
-let escape (s:string) = BU.replace_char s '\'' '^'
+(* Symbols are printed unquoted, so a character that SMT-LIB does not allow in
+   one is written as its code between '$'s. This keeps distinct names distinct. *)
+let escape (s:string) : string =
+  let esc c =
+    let i = BU.int_of_char c in
+    if c = '\'' then "^"
+    else if (i >= 48 && i <= 57) || (i >= 65 && i <= 90) || (i >= 97 && i <= 122)
+            || BU.contains "~!@%&*_-+=<>.?/" (String.string_of_char c)
+    then String.string_of_char c
+    else "$" ^ string_of_int i ^ "$"
+  in
+  String.concat "" (FStar.List.Tot.map esc (String.list_of_string s))
 
 let render = pretty_string (BU.float_of_string "1.0") 100
 
@@ -1021,7 +1032,7 @@ let rec declToSmt' (print_captions:bool) (z3options:string) (decl:decl) : ML doc
     let fids =
         if print_captions
         then Format.fmt1 ";;; Fact-ids: %s\n"
-                        (String.concat "; " (fact_ids_to_string a.assumption_fact_ids))
+                        (BU.replace_char (String.concat "; " (fact_ids_to_string a.assumption_fact_ids)) '\n' ' ')
         else "" in
     let n = a.assumption_name in
     with_caption a.assumption_caption <|
