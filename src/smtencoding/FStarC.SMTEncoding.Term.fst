@@ -24,7 +24,7 @@ open FStarC.List
 
 module BU  = FStarC.Util
 
-let escape (s:string) = BU.replace_char s '\'' '_'
+let escape (s:string) = BU.replace_char s '\'' '^'
 
 let render = pretty_string (BU.float_of_string "1.0") 100
 
