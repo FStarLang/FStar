@@ -912,7 +912,9 @@ let rec ty_strictly_positive_in_type (env:env)
      if L.existsML (fun mutual -> ty_occurs_in mutual scrutinee) mutuals
      then (
        // type t = | MkT : match f t with | D x -> e
-       // is ok if {t,x} are strictly positive in e
+       // is ok if t is strictly positive in [f t] (x is a field of it)
+       // and {t,x} are strictly positive in e
+       ty_strictly_positive_in_type env mutuals scrutinee unfolded &&
        L.for_all
          (fun (p, _, t) ->
            let bs = L.map mk_binder (pat_bvs p) in

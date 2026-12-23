@@ -243,6 +243,20 @@ noeq
 type neg_match =
   | MNM : (match f Type0 neg_match with | Some t -> (t -> bool) | None -> unit) -> neg_match
 
+(* [t] is a field of the scrutinee, which does not reduce: the type must be
+   strictly positive in the scrutinee too. *)
+[@@expect_failure [3]]
+noeq
+type neg_scrut =
+  | MNS : (match f Type0 (neg_scrut -> False) with | Some t -> t | None -> unit) -> neg_scrut
+
+irreducible
+let f_pos ([@@@strictly_positive] a:Type0) : option Type0 = Some a
+
+noeq
+type pos_scrut =
+  | MPS : (match f_pos pos_scrut with | Some t -> t | None -> unit) -> pos_scrut
+
 type non_uniform (a:Type) =
   | NU : non_uniform (a & a) -> non_uniform a
 
