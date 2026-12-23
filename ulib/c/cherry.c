@@ -1761,8 +1761,9 @@ cherry_string cherry_file_get_range(cherry_string path, uint64_t off, uint64_t l
   if (fstat(fd, &st) != 0) { io_fail(cherry_str_data(path)); close(fd); return str_of_c(""); }
   uint64_t size = (uint64_t)st.st_size;
   uint64_t n = off >= size ? 0 : (len < size - off ? len : size - off);
-  char *buf = (char *)malloc(n ? n : 1);
-  if (buf == NULL) abort();
+  /* Read straight into the string, which is what the caller keeps. */
+  cherry_string_cell *c = str_alloc((size_t)n, (size_t)n + 1);
+  char *buf = c->data;
   uint64_t got = 0;
 #ifdef _WIN32
   if (n > 0 && _lseeki64(fd, (long long)off, SEEK_SET) < 0) { io_fail(cherry_str_data(path)); n = 0; }
@@ -1779,9 +1780,9 @@ cherry_string cherry_file_get_range(cherry_string path, uint64_t off, uint64_t l
     got += (uint64_t)k;
   }
   close(fd);
-  cherry_string r = cherry_str_of_bytes(buf, (size_t)got);
-  free(buf);
-  return r;
+  c->size = (size_t)got;
+  buf[got] = 0;
+  return (cherry_string)c;
 }
 
 /* Writes [path] atomically: to a fresh temporary file in the same
@@ -2476,20 +2477,44 @@ static void md5_block(md5_ctx *c, const unsigned char *b) {
     m[i] = (uint32_t)b[4 * i] | (uint32_t)b[4 * i + 1] << 8 |
            (uint32_t)b[4 * i + 2] << 16 | (uint32_t)b[4 * i + 3] << 24;
   uint32_t a = c->h[0], bb = c->h[1], cc = c->h[2], d = c->h[3];
-  for (int i = 0; i < 64; i++) {
-    uint32_t f;
-    int g;
-    switch (i / 16) {
-      case 0: f = (bb & cc) | (~bb & d); g = i; break;
-      case 1: f = (d & bb) | (~d & cc); g = (5 * i + 1) % 16; break;
-      case 2: f = bb ^ cc ^ d; g = (3 * i + 5) % 16; break;
-      default: f = cc ^ (bb | ~d); g = (7 * i) % 16; break;
-    }
-    f += a + md5_k[i] + m[g];
-    int r = md5_r[(i / 16) * 4 + i % 4];
-    a = d; d = cc; cc = bb;
-    bb += (f << r) | (f >> (32 - r));
+#define MD5_ROT(x, r) (((x) << (r)) | ((x) >> (32 - (r))))
+#define MD5_STEP(F, w, x, y, z, k, s) \
+  w += F(x, y, z) + m[(k) & 15] + md5_k[i++]; w = MD5_ROT(w, s) + x;
+#define MD5_F(x, y, z) ((z) ^ ((x) & ((y) ^ (z))))
+#define MD5_G(x, y, z) ((y) ^ ((z) & ((x) ^ (y))))
+#define MD5_H(x, y, z) ((x) ^ (y) ^ (z))
+#define MD5_I(x, y, z) ((y) ^ ((x) | ~(z)))
+  int i = 0;
+  for (int j = 0; j < 16; j += 4) {
+    MD5_STEP(MD5_F, a, bb, cc, d, j, 7)
+    MD5_STEP(MD5_F, d, a, bb, cc, j + 1, 12)
+    MD5_STEP(MD5_F, cc, d, a, bb, j + 2, 17)
+    MD5_STEP(MD5_F, bb, cc, d, a, j + 3, 22)
   }
+  for (int j = 1; j < 65; j += 20) {
+    MD5_STEP(MD5_G, a, bb, cc, d, j, 5)
+    MD5_STEP(MD5_G, d, a, bb, cc, j + 5, 9)
+    MD5_STEP(MD5_G, cc, d, a, bb, j + 10, 14)
+    MD5_STEP(MD5_G, bb, cc, d, a, j + 15, 20)
+  }
+  for (int j = 5; j < 53; j += 12) {
+    MD5_STEP(MD5_H, a, bb, cc, d, j, 4)
+    MD5_STEP(MD5_H, d, a, bb, cc, j + 3, 11)
+    MD5_STEP(MD5_H, cc, d, a, bb, j + 6, 16)
+    MD5_STEP(MD5_H, bb, cc, d, a, j + 9, 23)
+  }
+  for (int j = 0; j < 112; j += 28) {
+    MD5_STEP(MD5_I, a, bb, cc, d, j, 6)
+    MD5_STEP(MD5_I, d, a, bb, cc, j + 7, 10)
+    MD5_STEP(MD5_I, cc, d, a, bb, j + 14, 15)
+    MD5_STEP(MD5_I, bb, cc, d, a, j + 21, 21)
+  }
+#undef MD5_ROT
+#undef MD5_STEP
+#undef MD5_F
+#undef MD5_G
+#undef MD5_H
+#undef MD5_I
   c->h[0] += a; c->h[1] += bb; c->h[2] += cc; c->h[3] += d;
 }
 
@@ -2500,6 +2525,7 @@ static void md5_init(md5_ctx *c) {
 
 static void md5_update(md5_ctx *c, const unsigned char *p, size_t n) {
   c->len += n;
+  for (; c->n == 0 && n >= 64; p += 64, n -= 64) md5_block(c, p);
   while (n > 0) {
     size_t k = 64 - c->n < n ? 64 - c->n : n;
     memcpy(c->buf + c->n, p, k);
