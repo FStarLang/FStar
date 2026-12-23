@@ -38,6 +38,9 @@ instance val serializable_range  : serializable range
 instance val serializable_ident  : serializable ident
 instance val serializable_lident : serializable lident
 instance val serializable_universe : serializable universe
+(* Forces a top-level definition body that was loaded lazily from a checked
+   file; any other term is returned as is. *)
+val force_checked_body : term -> ML term
 instance val serializable_term   : serializable term
 instance val serializable_qualifier : serializable qualifier
 instance val serializable_open_kind : serializable open_kind

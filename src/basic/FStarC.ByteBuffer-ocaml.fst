@@ -126,6 +126,8 @@ let read_raw r len =
 
 let read_string r = read_raw r (read_uvarint r)
 
+let skip r len = ignore (read_raw r len)
+
 let read_int r =
   let u = read_uvarint r in
   if is_even u then of_small_code u

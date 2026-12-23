@@ -552,7 +552,22 @@ let set_current_module env lid =
   let env = {env with curmodule=lid} in
   {env with dsenv=DsEnv.set_current_module env.dsenv lid}
 let has_interface env l = env.modules |> BU.for_some (fun m -> m.is_interface && lid_equals m.name l)
-let find_in_sigtab env lid : ML _ = HashTable.try_find (sigtab env) lid
+(* A definition loaded from a checked file has its body decoded on demand:
+   force it before handing out the sigelt, and keep the forced version. *)
+let force_sigelt_body env (se:sigelt) : ML sigelt =
+  match se.sigel with
+  | Sig_let {lbs=(is_rec, lbs); lids}
+      when BU.for_some (fun lb -> Tm_lazy? lb.lbdef.n) lbs ->
+    let lbs = List.map (fun lb -> {lb with lbdef = FStarC.Syntax.Serialize.force_checked_body lb.lbdef}) lbs in
+    let se = {se with sigel = Sig_let {lbs=(is_rec, lbs); lids}} in
+    List.iter (fun l -> HashTable.add (sigtab env) l se) lids;
+    se
+  | _ -> se
+
+let find_in_sigtab env lid : ML _ =
+  match HashTable.try_find (sigtab env) lid with
+  | Some se -> Some (force_sigelt_body env se)
+  | None -> None
 
 //Construct a new universe unification variable
 let new_u_univ () : ML _ = U_unif (UF.univ_fresh Range.dummyRange)

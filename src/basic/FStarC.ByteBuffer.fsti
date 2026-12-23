@@ -61,4 +61,6 @@ val read_uvarint : reader -> ML I.t
 val read_varint : reader -> ML I.t
 val read_raw : reader -> len:I.t -> ML string
 val read_string : reader -> ML string
+(* Advances past [len] bytes. *)
+val skip : reader -> len:I.t -> ML unit
 val read_int : reader -> ML int
