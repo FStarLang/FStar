@@ -330,8 +330,8 @@ assume (Projector C2 _0) val Postprocess.__proj__C2__item___0  : (projectee:(uu_
 [@ ]
 visible let rec lift  : (uu___:t1 -> Tot t2) = (fun uu___1 -> (match uu___1@0:(Tm_unknown) as uu___ returns t2 with
 	| (A1 )  -> A2
-	|(B1 i#156)  -> (B2 i@0:(Tm_unknown))
-	|(C1 f#157)  -> (C2 (fun x -> (lift (f@1:(Tm_unknown) x@0:(Tm_unknown)))))))
+	|(B1 i#152)  -> (B2 i@0:(Tm_unknown))
+	|(C1 f#153)  -> (C2 (fun x -> (lift (f@1:(Tm_unknown) x@0:(Tm_unknown)))))))
 [@ ]
 visible let  lemA  : (uu___:unit -> Lemma ((squash (eq2 (lift A1) A2)))) = (fun uu___ -> ())
 [@ ]
@@ -374,67 +374,67 @@ visible let  _onL  : (a:uu___@0:(Tm_unknown) -> b:uu___@1:(Tm_unknown) -> c:uu__
 [@ ]
 visible let  onL  : (uu___:unit -> TAC (unit)) = (fun uu___ -> (apply_lemma `(_onL)[]))
 [@ ]
-visible let rec push_lifts'  : (u:unit -> Tac (unit)) = (fun u -> let  uu___#654  : formula = let  uu___#655  : term = (cur_goal ())
+visible let rec push_lifts'  : (u:unit -> Tac (unit)) = (fun u -> let  uu___#656  : formula = let  uu___#657  : term = (cur_goal ())
 in
 (term_as_formula uu___@0:(Tm_unknown))
 in
 (match uu___@0:(Tm_unknown) as uu___ returns (uu___#177:unit{(match uu___@2:(Tm_unknown) as uu___ returns prop with
-	| (Comp (Eq uu___#659) lhs#660 rhs#661)  -> l_True
-	|uu___#662  -> l_False)}) with
-	| (Comp (Eq uu___#663) lhs#664 rhs#665)  -> let  uu___#666  : named_term_view = (inspect lhs@1:(Tm_unknown))
+	| (Comp (Eq uu___#661) lhs#662 rhs#663)  -> l_True
+	|uu___#664  -> l_False)}) with
+	| (Comp (Eq uu___#665) lhs#666 rhs#667)  -> let  uu___#668  : named_term_view = (inspect lhs@1:(Tm_unknown))
 in
 (match uu___@0:(Tm_unknown) as uu___ returns (uu___#161:unit{(match uu___@2:(Tm_unknown) as uu___ returns prop with
-	| (Tv_App h#670 t#671)  -> l_True
-	|(Tv_Abs uu___#672 uu___#673)  -> l_True
-	|uu___#674  -> l_False)}) with
-	| (Tv_App h#675 t#676)  -> let  uu___#677  : named_term_view = (inspect h@1:(Tm_unknown))
+	| (Tv_App h#672 t#673)  -> l_True
+	|(Tv_Abs uu___#674 uu___#675)  -> l_True
+	|uu___#676  -> l_False)}) with
+	| (Tv_App h#677 t#678)  -> let  uu___#679  : named_term_view = (inspect h@1:(Tm_unknown))
 in
 (match uu___@0:(Tm_unknown) as uu___ returns (uu___#128:unit{(match uu___@2:(Tm_unknown) as uu___ returns prop with
-	| (Tv_FVar fv#681)  -> (match (op_Equals (fv_to_string fv@0:(Tm_unknown)) "Postprocess.lift") as uu___ returns prop with
+	| (Tv_FVar fv#683)  -> (match (op_Equals (fv_to_string fv@0:(Tm_unknown)) "Postprocess.lift") as uu___ returns prop with
 	| true  -> l_True
-	|uu___#683  -> l_False)
-	|uu___#684  -> l_False)}) with
-	| (Tv_FVar fv#685)  -> (match (op_Equals (fv_to_string fv@0:(Tm_unknown)) "Postprocess.lift") as uu___ returns (uu___#116:unit{(match (op_Equals (fv_to_string fv@2:(Tm_unknown)) "Postprocess.lift") as uu___ returns prop with
+	|uu___#685  -> l_False)
+	|uu___#686  -> l_False)}) with
+	| (Tv_FVar fv#687)  -> (match (op_Equals (fv_to_string fv@0:(Tm_unknown)) "Postprocess.lift") as uu___ returns (uu___#116:unit{(match (op_Equals (fv_to_string fv@2:(Tm_unknown)) "Postprocess.lift") as uu___ returns prop with
 	| true  -> l_True
-	|uu___#689  -> l_False)}) with
+	|uu___#691  -> l_False)}) with
 	| true  -> (case_analyze (fst t@2:(Tm_unknown)))
-	|uu___#690  -> (fail "not a lift (1)"))
-	|uu___#691  -> (fail "not a lift (2)"))
-	|(Tv_Abs uu___#692 uu___#693)  -> let  uu___#694  : unit = (fext ())
+	|uu___#692  -> (fail "not a lift (1)"))
+	|uu___#693  -> (fail "not a lift (2)"))
+	|(Tv_Abs uu___#694 uu___#695)  -> let  uu___#696  : unit = (fext ())
 in
 (push_lifts' ())
-	|uu___#695  -> (fail "not a lift (3)"))
-	|uu___#696  -> (fail "not an equality")))
- and case_analyze  : (lhs:term -> Tac (unit)) = (fun lhs -> let  ap#699  : (l:term -> TAC (unit)) = (fun l -> let  uu___#703  : unit = (onL ())
+	|uu___#697  -> (fail "not a lift (3)"))
+	|uu___#698  -> (fail "not an equality")))
+ and case_analyze  : (lhs:term -> Tac (unit)) = (fun lhs -> let  ap#701  : (l:term -> TAC (unit)) = (fun l -> let  uu___#705  : unit = (onL ())
 in
 (apply_lemma l@1:(Tm_unknown)))
 in
-let  lhs#704  : term = (norm_term (Cons weak (Cons hnf (Cons primops (Cons delta (Nil ))))) lhs@1:(Tm_unknown))
+let  lhs#706  : term = (norm_term (Cons weak (Cons hnf (Cons primops (Cons delta (Nil ))))) lhs@1:(Tm_unknown))
 in
-let  uu___#705  : (tuple2 term (list argv)) = (collect_app lhs@0:(Tm_unknown))
-in
-(match uu___@0:(Tm_unknown) as uu___ returns unit with
-	| (Mktuple2 #._ #._ head#707 args#708)  -> let  uu___#709  : named_term_view = (inspect head@1:(Tm_unknown))
+let  uu___#707  : (tuple2 term (list argv)) = (collect_app lhs@0:(Tm_unknown))
 in
 (match uu___@0:(Tm_unknown) as uu___ returns unit with
-	| (Tv_FVar fv#711)  -> (match (op_Equals (fv_to_string fv@0:(Tm_unknown)) "Postprocess.A1") as uu___ returns unit with
+	| (Mktuple2 #._ #._ head#709 args#710)  -> let  uu___#711  : named_term_view = (inspect head@1:(Tm_unknown))
+in
+(match uu___@0:(Tm_unknown) as uu___ returns unit with
+	| (Tv_FVar fv#713)  -> (match (op_Equals (fv_to_string fv@0:(Tm_unknown)) "Postprocess.A1") as uu___ returns unit with
 	| true  -> (apply_lemma `(lemA)[])
-	|uu___#713  -> (match (op_Equals (fv_to_string fv@1:(Tm_unknown)) "Postprocess.B1") as uu___ returns unit with
-	| true  -> let  uu___#715  : unit = (ap@7:(Tm_unknown) `(lemB)[])
+	|uu___#715  -> (match (op_Equals (fv_to_string fv@1:(Tm_unknown)) "Postprocess.B1") as uu___ returns unit with
+	| true  -> let  uu___#717  : unit = (ap@7:(Tm_unknown) `(lemB)[])
 in
-let  uu___#716  : unit = (apply_lemma `(congB)[])
-in
-(push_lifts' ())
-	|uu___#717  -> (match (op_Equals (fv_to_string fv@2:(Tm_unknown)) "Postprocess.C1") as uu___ returns unit with
-	| true  -> let  uu___#719  : unit = (ap@8:(Tm_unknown) `(lemC)[])
-in
-let  uu___#720  : unit = (apply_lemma `(congC)[])
+let  uu___#718  : unit = (apply_lemma `(congB)[])
 in
 (push_lifts' ())
-	|uu___#721  -> let  uu___#722  : unit = (tlabel "unknown fv")
+	|uu___#719  -> (match (op_Equals (fv_to_string fv@2:(Tm_unknown)) "Postprocess.C1") as uu___ returns unit with
+	| true  -> let  uu___#721  : unit = (ap@8:(Tm_unknown) `(lemC)[])
+in
+let  uu___#722  : unit = (apply_lemma `(congC)[])
+in
+(push_lifts' ())
+	|uu___#723  -> let  uu___#724  : unit = (tlabel "unknown fv")
 in
 (trefl ()))))
-	|uu___#723  -> let  uu___#724  : unit = (tlabel "head unk")
+	|uu___#725  -> let  uu___#726  : unit = (tlabel "head unk")
 in
 (trefl ()))))
 [@ ]

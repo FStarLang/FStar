@@ -123,13 +123,9 @@ elaboration, checking, and recording (`postprocess_with`, etc.).
   inhabited, applies tcnorm, and closes the universes.
 * **Recursive `let`.** `Core.check_top_level_letrec` replaces the
   top-level names of the nest by fresh variables and checks the nest as an
-  inner `let rec` (§6.6). The names are substituted back into the guard.
-  The driver binds the names of the nest *before* the binders of the
-  function when it discharges the guard (`is_nest_name`): the SMT encoding
-  closes a query only over the variables at the end of the environment and
-  encodes the others as constants, so a refinement over the binders would
-  otherwise be encoded differently from the function's typing axiom
-  (`FStar.List.Tot.Base.list_refb`).
+  inner `let rec` (§6.6), whose guard is closed over those variables. The
+  driver discharges it without the top-level names, which a tactic could
+  otherwise apply at their declared types (`micro-benchmarks/LetRecTactics`).
 * **Discharging.** The guard is simplified (`Rel.simplify_guard`) before it
   is discharged, as TcTerm simplifies the guards it builds. This matters
   for normalization requests: in `norm [nbe; primops] ("a" ^ "b") == "ab"`,

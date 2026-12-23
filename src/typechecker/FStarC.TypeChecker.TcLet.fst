@@ -412,17 +412,10 @@ let check_let_rec (env:env) (e:term) (lbs:list letbinding) (body:term) : ML (eit
   check_declared_types env_u (List.map (fun (lb:letbinding) -> lb.lbtyp) lbs');
   match Core.check_top_level_letrec env_u lbs' with
   | Inl g ->
-    (* The guard mentions the names of the nest (see
-       [Core.check_top_level_letrec]), bound here, before the binders of the
-       function: the SMT encoding closes a query over the variables at the
-       end of the environment only ([Encode.encode_query]), and encodes the
-       others as constants. Were the binders followed by the names of the
-       nest, a refinement mentioning them, e.g. the [x:a{p x}] in
-       [list_refb #a #p tl : list (x:a{p x})], would be encoded as a
-       constant unrelated to its encoding in the typing axiom of the
-       function, from which the SMT solver gets the type of the recursive
-       call. The quantifiers over the local names of the nest, which the
-       guard no longer mentions, are dropped. *)
+    (* The guard is closed over the local names of the nest (see
+       [Core.check_top_level_letrec]); it is discharged without the
+       top-level names, which a tactic could apply at their declared types.
+       The quantifiers over the local names it does not mention are dropped. *)
     let is_nest_name (x:bv) (body:typ) : ML bool =
       not (Free.names body |> mem x)
       && lbs' |> List.existsb (fun (lb:letbinding) ->
@@ -434,7 +427,7 @@ let check_let_rec (env:env) (e:term) (lbs:list letbinding) (body:term) : ML (eit
       List.fold_left (fun env (lb:letbinding) ->
         Env.push_let_binding env lb.lbname (lb.lbunivs, lb.lbtyp)) env_u lbs' in
     let _, fun_body, _ = U.abs_formals (List.hd lbs').lbdef in
-    discharge is_nest_name (Some fun_body) env_nest g;
+    discharge is_nest_name (Some fun_body) env_u g;
     List.iter (fun (lb:letbinding) -> CoreCheck.check_smt_patterns env_nest lb.lbdef) lbs';
     Inl e
   | Inr err -> Inr err
