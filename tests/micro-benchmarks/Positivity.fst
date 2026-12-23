@@ -489,3 +489,45 @@ val test_unused_3 ( a:Type) : eqtype
 [@@expect_failure]
 type use_unused_3 = 
   | MkUseUnused3: test_unused_3 use_unused_3 -> use_unused_3
+
+////////////////////////////////////////////////////////////////////////////////
+// Non-arity indexes that can hold a type
+////////////////////////////////////////////////////////////////////////////////
+(* An index whose type is not an arity may still hold a type that a field
+   gets back out, unless that type lives in Type0 *)
+noeq type wrap = | Wr : (unit -> Type0) -> wrap
+noeq type wrap_index (w:wrap) : Type0 =
+  | WI : Wr?._0 w () -> wrap_index w
+  | WI2 : wrap_index (Wr (fun _ -> unit)) -> squash False -> wrap_index w
+
+[@@expect_failure [3]]
+noeq type reject_wrap_index =
+  | RWI : wrap_index (Wr (fun _ -> reject_wrap_index -> False)) -> reject_wrap_index
+
+noeq type erased_index (w:FStar.Ghost.erased Type0) : Type0 =
+  | EI : FStar.Ghost.reveal w -> erased_index w
+  | EI2 : erased_index (FStar.Ghost.hide unit) -> squash False -> erased_index w
+
+[@@expect_failure [3]]
+noeq type reject_erased_index =
+  | REI : erased_index (FStar.Ghost.hide (reject_erased_index -> False)) -> reject_erased_index
+
+noeq type tvar_index (k:Type u#1) (x:k) : Type0 =
+  | TI : pf:squash (k == Type0) -> coerce_eq pf x -> tvar_index k x
+  | TI2 : pf:squash (Type0 == k) -> tvar_index k (coerce_eq pf unit) -> squash False -> tvar_index k x
+
+[@@expect_failure [3]]
+noeq type reject_tvar_index (k:Type u#1) =
+  | RTI : pf:squash (Type0 == k) -> tvar_index k (coerce_eq pf (reject_tvar_index k -> False)) -> reject_tvar_index k
+
+(* Indexes whose type is in Type0 may still mention the type being defined *)
+type small_index (#a:Type) : list a -> Type =
+  | SmallIndex : small_index #a []
+type accept_small_index =
+  | ASI : small_index (Nil #accept_small_index) -> accept_small_index
+
+type tvar0_index (k:Type0) : k -> Type0 =
+  | T0I : x:k -> tvar0_index k x
+let pick (#a #b:Type) (_:list a) (x:b) : b = x
+type accept_tvar0_index (k:Type0) (x:k) =
+  | AT0I : tvar0_index k (pick (Nil #(accept_tvar0_index k x)) x) -> accept_tvar0_index k x

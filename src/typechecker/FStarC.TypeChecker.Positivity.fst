@@ -442,9 +442,19 @@ let mark_uniform_type_parameters (env:env_t)
 let may_be_an_arity env (t:term)
   : ML bool
   = let t = normalize env t in
+    (* Only a value whose type is in [Type0] surely holds no type:
+       [erased Type0] is not an arity, but [reveal] gives a type back *)
+    let may_hold_a_type (head_t:option (typ & _)) : ML bool =
+      match head_t with
+      | Some (k, _) ->
+        (match (U.unrefine (normalize env (snd (U.arrow_formals k)))).n with
+         | Tm_type U_zero -> false
+         | _ -> true)
+      | None -> true
+    in
     let rec aux t : ML bool =
       match (SS.compress t).n with
-      | Tm_name _
+      | Tm_name x -> may_hold_a_type (Env.try_lookup_bv env x)
       | Tm_constant _
       | Tm_abs _
       | Tm_lazy _
@@ -464,7 +474,9 @@ let may_be_an_arity env (t:term)
              match se.sigel with
              | Sig_let _ ->
                true //maybe an arity, this definition was not unfolded
-             | _ -> false
+             | _ ->
+               let us = match (SS.compress head).n with Tm_uinst (_, us) -> us | _ -> [] in
+               may_hold_a_type (Env.try_lookup_and_inst_lid env us fv.fv_name)
            )
            
         | _ -> true //maybe
@@ -562,9 +574,10 @@ let check_no_index_occurrences_in_arities env mutuals (t:term) : ML _ =
       if List.length args <= n
       then () //they are all uniform parameters, nothing to check
       else (
-        match Env.try_lookup_lid env fv.fv_name with
+        let us = match (SS.compress head).n with Tm_uinst (_, us) -> us | _ -> [] in
+        match Env.try_lookup_and_inst_lid env us fv.fv_name with
         | None -> no_occurrence_in_indexes fv.fv_name mutuals args
-        | Some ((_us, i_typ), _) ->
+        | Some (i_typ, _) ->
           debug_positivity env (fun _ -> 
             Format.fmt2 "Checking arity indexes of %s (num uniform params = %s)"
                      (show t)
