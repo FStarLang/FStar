@@ -1495,7 +1495,7 @@ let combine_branch_res_typs env (guard_x:bv) (res_t:typ) (lcases:list (formula &
  *)
 let bind_cases env0 (res_t:typ)
   (lcases:list (formula & lident & list cflag & (bool -> ML (comp & guard_t))))
-  (scrutinee:bv) : ML (comp & guard_t) =
+  (scrutinee:bv) (exhaustive:bool) : ML (comp & guard_t) =
     let env = Env.push_binders env0 [scrutinee |> S.mk_binder] in
     let eff = List.fold_left (fun eff (_, eff_label, _, _) -> join_effects env eff eff_label)
                              C.primitive_pure_lid
@@ -1557,7 +1557,9 @@ let bind_cases env0 (res_t:typ)
               Env.conj_guards [g_comp; g_then; g_else; g_conjunction]
             ) lcases neg_branch_conds (comp, g_comp) in
 
-        //strengthen comp with the exhaustiveness check
+        //strengthen comp with the exhaustiveness check, unless the caller
+        //has established it syntactically
+        if exhaustive then comp, g_comp else
         let g =
             let check = U.mk_imp exhaustiveness_branch_cond U.t_false in
             let check = label Err.exhaustiveness_check (Env.get_range env) check   in

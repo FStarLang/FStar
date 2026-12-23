@@ -109,7 +109,7 @@ val get_neg_branch_conds: list formula -> ML (list formula & formula)
    at all, so it must never be used to coarsen a more precise one. *)
 val is_bare_flex: typ -> ML bool
 val combine_branch_res_typs: env -> bv -> typ -> list (formula & typ) -> ML typ
-val bind_cases: env -> typ -> list (typ & lident & list cflag & (bool -> ML (comp & guard_t))) -> bv -> ML (comp & guard_t)
+val bind_cases: env -> typ -> list (typ & lident & list cflag & (bool -> ML (comp & guard_t))) -> bv -> exhaustive:bool -> ML (comp & guard_t)
 
 //
 // Setting the boolean flag to true, clients may say if they want to use equality

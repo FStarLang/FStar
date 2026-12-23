@@ -1351,6 +1351,9 @@ and tc_match (env : Env.env) (top : term) : ML (term & comp & guard_t) =
     let t_eqns = eqns |> List.map (tc_eqn guard_x env_branches ret_opt) in
     let branch_pats = t_eqns |> List.map (fun (_, _, _, _, _, _, _, p) -> p) in
     let t_eqns = t_eqns |> List.map (fun (b, f, l, fl, c, g, e, _) -> (b, f, l, fl, c, g, e)) in
+    let syntactically_exhaustive =
+      Exhaustive.branches_exhaustive env
+        (t_eqns |> List.map (fun ((p, w, _), _, _, _, _, _, _) -> (p, w))) in
 
     (* Discharge the branches' obligations under [guard_x == e1] and eliminate
        [guard_x].  A computation type has no precondition to carry the branch
@@ -1397,7 +1400,7 @@ and tc_match (env : Env.env) (top : term) : ML (term & comp & guard_t) =
           |> TcUtil.label Err.exhaustiveness_check (Env.get_range env)  //label
           |> NonTrivial
           |> Env.guard_of_guard_formula in
-        let g = g ++ g_exhaustiveness in
+        let g = if syntactically_exhaustive then g else g ++ g_exhaustiveness in
         let g = close_guard_x g in
         c,
         mzero,
@@ -1484,7 +1487,7 @@ and tc_match (env : Env.env) (top : term) : ML (term & comp & guard_t) =
                   let (f, _, _, c) = x in f, U.comp_result (fst (c true)) in
                 TcUtil.combine_branch_res_typs env guard_x res_t (cases |> List.map branch)
             | [] -> res_t in
-          let c, g_c = TcUtil.bind_cases env res_t cases guard_x in
+          let c, g_c = TcUtil.bind_cases env res_t cases guard_x syntactically_exhaustive in
           c, g_c, g, erasable
 
         | Some (b, (Inl t, _, _)) ->  //a returns annotation, with type
@@ -1499,7 +1502,7 @@ and tc_match (env : Env.env) (top : term) : ML (term & comp & guard_t) =
                let (f, eff_label, cflags, c) = x in
                (f, eff_label, cflags, (fun b -> let c, g = c b in U.set_result_typ c t, g))) cases in
 
-          let c, g_c = TcUtil.bind_cases env t cases2 guard_x in
+          let c, g_c = TcUtil.bind_cases env t cases2 guard_x syntactically_exhaustive in
           c, g_c, g, erasable
     in
 
@@ -4271,7 +4274,55 @@ and tc_eqn (scrutinee:bv) (env:Env.env) (ret_opt : option match_returns_ascripti
 (* [Prims.nonempty t]. (Lean imposes the same requirement on its              *)
 (* [partial def]s.)                                                           *)
 (******************************************************************************)
+(* A cheap, conservative test that [t] is inhabited, so that the common case
+   of [check_nonempty_result] (an ML-style top-level of a datatype, say) needs
+   no SMT query: [t] is a primitive type, an arrow into an inhabited type, or
+   an inductive type without indices one of whose constructors has only
+   inhabited, non-dependent fields once the parameters are instantiated. *)
+and syntactically_inhabited env (t:typ) : ML bool =
+  let budget = mk_ref 200 in
+  let prims = [Const.int_lid; Const.bool_lid; Const.string_lid; Const.exn_lid;
+               Const.unit_lid; Const.char_lid] in
+  let rec go (t:typ) : ML bool =
+    budget := !budget - 1;
+    !budget > 0 &&
+    (let t = N.unfold_whnf env t in
+     match (SS.compress t).n with
+     | Tm_arrow _ ->
+       let bs, c = U.arrow_formals_comp t in
+       let res = U.comp_result c in
+       let fvs = Free.names res in
+       not (List.existsb (fun (b:binder) -> mem b.binder_bv fvs) bs) && go res
+     | _ ->
+       let head, args = U.head_and_args_full t in
+       match (SS.compress (U.un_uinst head)).n with
+       | Tm_fvar fv ->
+         let l = S.lid_of_fv fv in
+         List.existsb (Ident.lid_equals l) prims ||
+         (match Env.lookup_qname env l with
+          | Some (Inr ({ sigel = Sig_inductive_typ {params; t=k; ds} }, _), _) ->
+            Nil? (fst (U.arrow_formals k)) &&
+            List.length params = List.length args &&
+            ds |> List.existsb (fun d ->
+              match Env.datacon_decl env d with
+              | Some (_, n, (_, dt)) ->
+                let bs, _ = U.arrow_formals dt in
+                List.length bs >= n &&
+                (let ps, fields = List.splitAt n bs in
+                 let sub = List.map2 (fun (p:binder) (a, _) -> NT (p.binder_bv, a)) ps args in
+                 let field_bvs = List.map (fun (b:binder) -> b.binder_bv) fields in
+                 fields |> List.for_all (fun (f:binder) ->
+                   let s = SS.subst sub f.binder_bv.sort in
+                   let fvs = Free.names s in
+                   not (List.existsb (fun x -> mem x fvs) field_bvs) && go s))
+              | None -> false)
+          | _ -> false)
+       | _ -> false)
+  in
+  go t
+
 and check_nonempty_result env (t:typ) : ML unit =
+  if syntactically_inhabited env t then () else
   let u = env.universe_of env t in
   let g =
     Env.guard_of_guard_formula (NonTrivial (U.mk_nonempty u t))
