@@ -2551,7 +2551,16 @@ and check_match (g:env) (r:R.t) (sc:term) (ret:option (binder & typ & bool)) (br
             fail_code Errors.Fatal_WhenClauseNotSupported
               (Errors.mkmsg "When clauses are not yet supported in --verify mode; they will be some day"))
     in
-    let! eff_br, ret, fbs = check_branches [] U.t_true ret ETot branches in
+    (* Matching on a constructor of an erasable type is ghost, as in [TcTerm.tc_pat]. *)
+    let rec erasable (p:pat) : ML bool =
+      match p.v with
+      | Pat_cons (fv, _, pats) ->
+        Env.non_informative g.tcenv (S.fvar (Env.typ_of_datacon g.tcenv fv.fv_name) None)
+        || BU.for_some (fun (p, _) -> erasable p) pats
+      | _ -> false
+    in
+    let eff0 = if BU.for_some (fun (p, _, _) -> erasable p) branches then EGhost else ETot in
+    let! eff_br, ret, fbs = check_branches [] U.t_true ret eff0 branches in
     let! eff = join_eff g eff_sc eff_br in
     match ret with
     | None -> fail_str "could not compute a type for the match"
