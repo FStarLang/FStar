@@ -40,7 +40,7 @@ let withenv c (a, b) = (a,b,c)
 let vargs args = List.filter (function (Inl _, _) -> false | _ -> true) args
 (* ------------------------------------ *)
 (* Some operations on constants *)
-let escape (s:string) = BU.replace_char s '\'' '_'
+let escape (s:string) = FStarC.SMTEncoding.Term.escape s
 let mk_term_projector_name lid (a:bv) =
     escape <| Format.fmt2 "%s_@%s" (string_of_lid lid) (string_of_id a.ppname)
 let mk_univ_projector_name lid (i:int) =
