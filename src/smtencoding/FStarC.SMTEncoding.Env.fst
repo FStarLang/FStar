@@ -71,9 +71,11 @@ let varops =
     let scopes = mk_ref [new_scope ()] in
     let mk_unique y =
         let y = escape y in
-        let y = match BU.find_map (!scopes) (fun names -> HashTable.try_find names y) with
-                  | None -> y
-                  | Some _ -> BU.incr ctr; y ^ "__" ^ (show !ctr) in
+        let rec unique (y' : string) : ML string =
+          match BU.find_map (!scopes) (fun names -> HashTable.try_find names y') with
+          | None -> y'
+          | Some _ -> BU.incr ctr; unique (y ^ "__" ^ (show !ctr)) in
+        let y = unique y in
         let top_scope = List.hd !scopes in
         HashTable.add top_scope y true; y in
     let new_var pp rn = mk_unique <| (string_of_id pp) ^ "__" ^ (show rn) in
