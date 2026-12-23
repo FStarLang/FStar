@@ -1597,7 +1597,7 @@ and do_check (g:env) (e:term)
     let xs = letrec_binders lbs in
     let g' = push_binders g xs in
     with_binders g xs us (
-      check_letrec_defs g None lbs us ;!
+      check_letrec_defs g lbs us ;!
       let! eff, t, fb = check_f "let rec body" g' body in
       let fvs = FStarC.Syntax.Free.names t in
       if xs |> BU.for_some (fun x -> mem x.binder_bv fvs)
@@ -1794,7 +1794,7 @@ and check_against_typ_synth_aux (g:env) (e:term) (t:typ)
       let xs = letrec_binders lbs in
       let! eff, topt, fb =
         with_binders g xs us (
-          check_letrec_defs g None lbs us ;!
+          check_letrec_defs g lbs us ;!
           check_against_typ_synth (push_binders g xs) body t) in
       let sf = letrec_facts xs us fb in
       (* What the body's own type says about it, which [letrec_facts] only
@@ -2199,14 +2199,9 @@ and check_letrec_types (g:env) (lbs:list letbinding)
    types. Other definitions (and other names in the nest) are checked
    assuming the names at their declared types, as is sound for partial
    correctness. *)
-and check_letrec_defs (g:env) (top:option (list subst_elt)) (lbs:list letbinding) (us:list universe)
+and check_letrec_defs (g:env) (lbs:list letbinding) (us:list universe)
   : ML (result unit)
-  = (* [top]: for a top-level nest, maps its local names back to the
-       top-level names; the guard of each body is stated with those,
-       rather than quantified over the local names (see
-       [check_top_level_letrec']).
-
-        A total definition with [@@admit_termination] is not itself known to
+  = (* A total definition with [@@admit_termination] is not itself known to
        terminate, but, as in [TcTerm], its body must still respect the
        termination arguments of the other names in the nest. *)
     let lb_info (lb:letbinding) : ML (option (int & binders & comp)) =
@@ -2312,19 +2307,19 @@ and check_letrec_defs (g:env) (top:option (list subst_elt)) (lbs:list letbinding
           let bs = List.map fst refined @ List.map fst nonterminating in
           let bus = List.map snd refined @ List.map snd nonterminating in
           let g'' = push_binders g' bs in
-          let check_body () =
-            with_context "let rec body" (Some (CtxTerm body)) (fun _ ->
-              check_against_comp g'' body c)
-          in
-          match top with
-          | None -> with_binders g' bs bus (check_body ())
-          | Some back ->
-            with_guard (check_body ()) (function
-              | Inr err -> fail_propagate err
-              | Inl (res, None) -> return res
-              | Inl (res, Some form) ->
-                reemit_guard g' (Subst.subst back form) ;!
-                return res))
+          with_guard (with_context "let rec body" (Some (CtxTerm body)) (fun _ ->
+                        check_against_comp g'' body c)) (function
+            | Inr err -> fail_propagate err
+            | Inl (res, None) -> return res
+            | Inl (res, Some form) ->
+              (* As for a [let] ([close_let_guard]), the names the guard
+                 does not mention are not quantified: the SMT encoding of
+                 their types, e.g. of a lemma, can derail the solver
+                 (Bug4615). *)
+              let fvs = FStarC.Syntax.Free.names form in
+              let bs, bus = List.filter (fun ((b:binder), _) -> mem b.binder_bv fvs) (List.zip bs bus) |> List.unzip in
+              reemit_guard g' (mk_forall_l bus bs form) ;!
+              return res))
 
       | _ ->
         fail_str (Format.fmt1 "Only function literals may be defined recursively; got %s"
@@ -2880,23 +2875,13 @@ let check_top_level_letrec' g (lbs:list letbinding)
       List.map2 (fun lb (_, x) -> { lb with lbname = Inl x; lbdef = replace lb.lbdef }) lbs names
     in
     let! us = check_letrec_types g lbs in
-    (* The guard mentions the names at their declared types: substitute the
-       top-level names back, rather than quantifying over them, as they are
-       in TcTerm's environment when it discharges the guard. *)
-    let back : list subst_elt =
-      List.map2 (fun (lb:letbinding) (fv, x) ->
-        let t = S.fv_to_tm fv in
-        let t = match lb.lbunivs with
-                | [] -> t
-                | us -> S.mk_Tm_uinst t (List.map U_name us) in
-        NT (x, t)) lbs names
-    in
-    with_guard (check_letrec_defs g (Some back) lbs us) (function
-      | Inr err -> fail_propagate err
-      | Inl (_, None) -> return (ETot, S.t_unit)
-      | Inl (_, Some form) ->
-        reemit_guard g (Subst.subst back form) ;!
-        return (ETot, S.t_unit))
+    (* The guard is closed over the names, as for an inner let rec: the
+       body of a terminating definition may only use them at their types
+       refined for termination ([check_letrec_defs]). Were the top-level
+       names substituted back, a tactic run on the guard could apply them
+       at their declared types, at any argument. *)
+    with_binders g (letrec_binders lbs) us (check_letrec_defs g lbs us) ;!
+    return (ETot, S.t_unit)
 
 (* The SMT encoding names a function literal after its body and its type,
    including the residual type of its body (see Bug1595). TcTerm gives a
