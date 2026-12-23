@@ -58,8 +58,8 @@ open FStarC.TypeChecker.Core.Util
 module HashTable = FStarC.HashTable
 
 let table : tc_table = {
-  table = HashTable.create 1048576; //2^20
-  guard_table = HashTable.create 1048576; //2^20
+  table = HashTable.create 1024; (* Grows as needed *)
+  guard_table = HashTable.create 1024;
   counter = mk_ref 0
 } 
 

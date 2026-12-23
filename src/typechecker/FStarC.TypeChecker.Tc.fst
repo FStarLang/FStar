@@ -1319,15 +1319,7 @@ let load_checked_module_sigelts (push:bool) (en:env) (m:modul) : ML env =
   let env = List.fold_left (fun env se ->
              if Cons? loaded && List.mem (sigelt_key se) loaded then env else
              //add every sigelt in the environment
-             let env = add_sigelt_to_env env se true in
-             //and then query it back immediately to populate the environment's internal cache
-             //this is important for extraction to work correctly,
-             //in particular, when extracting a module we want the module's internal symbols
-             //that may be marked "abstract" externally to be visible internally
-             //populating the cache enables this behavior, rather indirectly, sadly : (
-             let lids = Util.lids_of_sigelt se in
-             lids |> List.iter (fun lid -> ignore (Env.lookup_sigelt env lid));
-             env)
+             add_sigelt_to_env env se true)
              env
              m.declarations in
   env
