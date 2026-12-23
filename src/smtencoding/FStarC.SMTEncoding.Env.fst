@@ -70,7 +70,8 @@ let varops =
     let new_scope () : ML (HashTable.t string bool) = HashTable.create 100 in (* a scope records all the names used in that scope *)
     let scopes = mk_ref [new_scope ()] in
     let mk_unique y =
-        let y = escape y in
+        (* '@' is kept for the names of projectors and tokens. *)
+        let y = BU.replace_chars (escape y) '@' "$64$" in
         let rec unique (y' : string) : ML string =
           match BU.find_map (!scopes) (fun names -> HashTable.try_find names y') with
           | None -> y'
