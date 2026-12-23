@@ -47,3 +47,31 @@ exception G1 of exn
 exception G2 of (int -> exn)
 exception G3 of (int -> exn & exn)
 exception G4 of (int -> exn) & exn
+
+(* exn hidden behind other names, which the check must look through *)
+noeq type wrap = | Wr : (exn -> bool) -> wrap
+[@@(expect_failure [3])]
+exception H1 of wrap
+
+noeq type wrap2 = | Wr2 : wrap -> wrap2
+[@@(expect_failure [3])]
+exception H2 of list wrap2
+
+noeq type box = | Box : exn -> box
+[@@(expect_failure [3])]
+exception H3 of (box -> int)
+
+let exn' = exn
+[@@(expect_failure [3])]
+exception H4 of (exn' -> int)
+
+let rec exn_to_int (n:nat) : Type0 = if n = 0 then (exn -> int) else exn_to_int (n - 1)
+[@@(expect_failure [3])]
+exception H5 of exn_to_int 1
+
+(* Good ones: exn strictly positive behind other names *)
+noeq type tree = | Node : list exn -> tree
+exception G5 of tree
+exception G6 of (int -> list tree)
+exception G7 of box & exn'
+exception G8 of FStar.Pervasives.result int
