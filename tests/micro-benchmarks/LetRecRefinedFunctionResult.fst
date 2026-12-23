@@ -56,3 +56,11 @@ let rec g1 (n:nat) : Pure nat (requires True) (ensures fun fp -> qn fp) (decreas
   let _ = (if n = 0 then () else (let _ = g1 (n-1) in ())) in
   let _ = lemn () in
   3
+
+(* A lambda returned by the body must be checked against the refinement. *)
+[@@expect_failure [19]]
+let rec h1 (x:nat) : (g:(nat -> nat){g 0 == 1}) =
+  fun y -> if x = 0 then 0 else h1 (x - 1) y
+
+let rec h2 (x:nat) : (g:(nat -> nat){g 0 == 0}) =
+  fun y -> if x = 0 then 0 else h2 (x - 1) y
