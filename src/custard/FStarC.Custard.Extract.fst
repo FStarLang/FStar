@@ -828,6 +828,23 @@ let has_definition (st:state) (l:Ident.lid) : ML bool =
   | Some (Inr ({sigel = Sig_let _}, _), _) -> true
   | _ -> false
 
+(* Whether [l] is a type abbreviation or type-level function: a [Sig_let]
+   whose type is an arity.  Only these can hide a representation rule from
+   the walks of sections 88 and 109.  Unfolding a value definition instead
+   (a typeclass dictionary builder, say) cannot reveal one that its arguments
+   do not already show, and each unfolding re-normalizes the whole term and
+   walks the result, which on large dictionaries is the dominant cost of
+   extraction. *)
+let has_type_definition (st:state) (l:Ident.lid) : ML bool =
+  match TcEnv.lookup_qname (tcenv st) l with
+  | Some (Inr ({sigel = Sig_let {lbs = (_, lbs)}}, _), _) ->
+    lbs |> List.existsb (fun lb ->
+      (match lb.lbname with
+       | Inr fv -> Ident.lid_equals (S.lid_of_fv fv) l
+       | Inl _ -> false) &&
+      Mono.is_arity (tcenv st) lb.lbtyp)
+  | _ -> false
+
 (* Section 31.  [@@normalize_for_extraction steps] says: reduce this
    definition with exactly these steps before compiling it.  The ML pipeline
    honours it in {!FStarC.Extraction.ML.Modul.extract_sig_let}, and EverParse
@@ -2949,7 +2966,10 @@ and has_builtin_type_rule (st:state) (t:term) : ML bool =
    same reason, so a chain through a second abbreviation reaches this case
    again for that name -- which is what the fuel is for.  An fvar that does
    not unfold, an inductive being the usual case, falls through to its
-   arguments exactly as before.
+   arguments exactly as before.  So does a *value* definition: only a type
+   abbreviation can hide a rule, and unfolding a value -- a typeclass
+   dictionary builder, typically -- was most of the extraction time on
+   OCamlGraph's Pack (see {!has_type_definition}).
 
    This is the partially normalized form the programmer could have written by
    hand, which is why spelling [option (array element)] out was the
@@ -2975,7 +2995,7 @@ and builtin_rules_at (st:state) (fuel:int) (t:term) : ML (list string) =
        | Some (Builtins.Rule_type _) -> Ident.string_of_lid l :: sub args
        | _ ->
          let unfolded =
-           if fuel > 0 && has_definition st l && FStarC.Syntax.CheckLN.is_ln t0
+           if fuel > 0 && has_type_definition st l && FStarC.Syntax.CheckLN.is_ln t0
            then match norm_optional_open st
                         [TcEnv.AllowUnboundUniverses; TcEnv.EraseUniverses;
                          TcEnv.Beta; TcEnv.Iota; TcEnv.UnfoldOnly [l]] t0 with
