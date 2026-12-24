@@ -42,8 +42,15 @@ let mangled_name (n:name) : ML string =
   | None -> base
   | Some s -> base ^ "__" ^ s
 
+(* These are the keys of most of Custard's tables, so building one appends to
+   a single string (in place, under Cherry) rather than going through a list. *)
+let rec qualify (acc:string) (ns:list string) (id:string) : Tot string (decreases ns) =
+  match ns with
+  | [] -> acc ^ id
+  | x :: ns -> qualify ((acc ^ x) ^ ".") ns id
+
 let string_of_name (n:name) : ML string =
-  let base = String.concat "." (n.ns @ [n.id]) in
+  let base = qualify "" n.ns n.id in
   match n.spec with
   | None -> base
   | Some s -> base ^ "@" ^ s
@@ -303,15 +310,18 @@ let name_of_decl (d:decl) : name =
 (* A polynomial hash modulo the Mersenne prime 2^61 - 1, truncated to 40
    bits.  Collisions are resolved by whoever allocates the name, which numbers
    them; at 40 bits that does not happen in practice. *)
-let stable_hash (s:string) : ML string =
+let stable_hash_int (s:string) : ML int =
   let p = 2305843009213693951 in
   let h = List.fold_left (fun h c -> (h * 1099511628211 + BU.int_of_char c + 1) % p)
                          5381 (String.list_of_string s) in
+  h % 1099511627776
+
+let stable_hash (s:string) : ML string =
   let rec hex (n:int) (k:int) : ML string =
     if k = 0 then "" else
     let d = n % 16 in
     hex (n / 16) (k - 1) ^ String.substring "0123456789abcdef" d 1 in
-  hex (h % 1099511627776) 10
+  hex (stable_hash_int s) 10
 
 (* Section 69. *)
 let extern_template_of_flags (fs : list flag) : ML (option (list tmpl_piece)) =

@@ -1919,6 +1919,7 @@ let mentions_float_special (s:string) : bool =
    ([CHERRY_STRING_LIT]), one per distinct literal, defined above the
    functions. *)
 let string_lits : ref (HashTable.t string string) = mk_ref (HashTable.create 0)
+(* In reverse. *)
 let string_lit_defs : ref (list string) = mk_ref []
 
 (* The literal's name is its leading letters and digits, for the reader, and
@@ -1946,8 +1947,8 @@ let string_lit (s:string) : ML string =
   | None ->
     let n = alloc_name ("cherry_lit_" ^ lit_hint s ^ stable_hash s) in
     HashTable.add !string_lits s n;
-    string_lit_defs := !string_lit_defs @
-      ["CHERRY_STRING_LIT(" ^ n ^ ", \"" ^ escape s ^ "\");\n"];
+    string_lit_defs :=
+      ("CHERRY_STRING_LIT(" ^ n ^ ", \"" ^ escape s ^ "\");\n") :: !string_lit_defs;
     n
 
 (* Cherry: an integer literal that is not a small integer on every target is
@@ -1967,9 +1968,9 @@ let int_lit (v:int) : ML string =
       let n = alloc_name ("cherry_intlit_" ^ (if v < 0 then "m" ^ show (- v) else show v)) in
       HashTable.add !int_lits (show v) n;
       let ds = limbs (if v < 0 then - v else v) in
-      string_lit_defs := !string_lit_defs @
-        ["CHERRY_INT_LIT(" ^ n ^ ", " ^ (if v < 0 then "1" else "0") ^ ", " ^
-         show (List.length ds) ^ ", " ^ String.concat ", " ds ^ ");\n"];
+      string_lit_defs :=
+        ("CHERRY_INT_LIT(" ^ n ^ ", " ^ (if v < 0 then "1" else "0") ^ ", " ^
+         show (List.length ds) ^ ", " ^ String.concat ", " ds ^ ");\n") :: !string_lit_defs;
       n in
   if v < 4611686018427387904 && v >= - 4611686018427387904
   then "CHERRY_INT_WIDE(INT64_C(" ^ show v ^ "), " ^ n ^ ")"
@@ -7137,6 +7138,34 @@ let select_items (provides:HashTable.t string (list int)) (uses:int -> ML (list 
       end in
   List.sortWith (fun a b -> a - b) (go roots [])
 
+(* Every specialization is in the file of the module of what it specializes,
+   so [FStarC.List]'s had all of the compiler's copies of [map], [iter] and
+   [fold_left], and the C compiler, and then ThinLTO, worked on that one file
+   long after they were done with all the others.  A module with more than
+   [shard_bytes] of definitions is therefore spread over several files.  The
+   file is picked by a hash of the definition's name, and their number is a
+   power of two, so that an edit does not move the other definitions unless
+   the module doubles or halves in size. *)
+let shard_bytes : int = 1048576
+
+let shards_of (ds:list (string & string)) : ML (list (int & list string)) =
+  let size = List.fold_left (fun n (_, d) -> n + SI.to_int (String.byte_length d)) 0 ds in
+  let rec count (n:int) : ML int = if n * shard_bytes >= size then n else count (2 * n) in
+  let n = count 1 in
+  if n = 1 then [(0, List.map snd ds)] else begin
+    let shards : HashTable.t int (list string) = HashTable.create n in
+    ds |> List.iter (fun (key, d) ->
+      let i = if key = "" then 0 else stable_hash_int key % n in
+      HashTable.add shards i
+        (d :: (match HashTable.try_find shards i with Some l -> l | None -> [])));
+    let rec go (i:int) : ML (list (int & list string)) =
+      if i >= n then [] else
+      match HashTable.try_find shards i with
+      | Some l -> (i, List.rev l) :: go (i + 1)
+      | None -> go (i + 1) in
+    go 0
+  end
+
 let print_program (base:string) (cu:unit_info) (p:program)
   : ML (string & string & list (string & string)) =
   (* Section 42.2.  An imported declaration is in [p] so that the tables below
@@ -7464,8 +7493,9 @@ let print_program (base:string) (cu:unit_info) (p:program)
        inline_of l ^ proto_of l)]
     | _ -> []) in
 
-  (* A definition's text, its F* module, and how a split output treats it:
-     [""] for a plain one, ["#inline"] for one that goes in the shared header
+  (* How a split output treats a definition, its F* module, what picks its
+     file if the module's are too large for one ({!shards_of}), and its text.
+     The first is [""] for a plain one, ["#inline"] for one that goes in the shared header
      (a [static inline] one), or else the tail group it belongs to, which is
      kept in one file, since the group's function and argument buffer are
      [static]. *)
@@ -7475,13 +7505,13 @@ let print_program (base:string) (cu:unit_info) (p:program)
     | DLet l when Nil? l.dl_binders -> []
     | DLet l when Some? (HashTable.try_find !tail_groups (string_of_name l.dl_name)) ->
       let (i, g) = Some?.v (HashTable.try_find !tail_groups (string_of_name l.dl_name)) in
-      [(g.tg_fn, module_of l.dl_name,
+      [(g.tg_fn, module_of l.dl_name, g.tg_fn,
         (if i = 0 then tail_group_decl g else "") ^
         (* Only the group's function may call a member that nothing
            outside the group names. *)
         comment_of l ^ storage l ^ "CHERRY_UNUSED " ^ tail_member_decl i g l)]
     | DLet l -> [((if l.dl_flags |> List.existsb CInline? then "#inline" else ""),
-                  module_of l.dl_name,
+                  module_of l.dl_name, string_of_name l.dl_name,
                   guarded l (comment_of l ^ prologue_of l ^ storage l ^ inline_of l ^
                              let_decl l ^ epilogue_of l))]
     | _ -> [])) in
@@ -7626,12 +7656,12 @@ let print_program (base:string) (cu:unit_info) (p:program)
   String.concat "" pub_decls ^ (match pub_decls with [] -> "" | _ -> "\n") ^
   init_proto ^ (if have_init then "\n" else "") in
 
-  let lits = !string_lit_defs in
+  let lits = List.rev !string_lit_defs in
   let fn_defs, inline_defs =
-    let text (_, _, d) = d in
+    let text (_, _, _, d) = d in
     if not !split_out then List.map text defs, [] else
-    List.map text (List.filter (fun (k, _, _) -> k <> "#inline") defs),
-    List.map text (List.filter (fun (k, _, _) -> k = "#inline") defs) in
+    List.map text (List.filter (fun (k, _, _, _) -> k <> "#inline") defs),
+    List.map text (List.filter (fun (k, _, _, _) -> k = "#inline") defs) in
   (* The pieces of the source before the definitions, each a list of items
      joined by its separator. *)
   let support_groups = [
@@ -7700,21 +7730,24 @@ let print_program (base:string) (cu:unit_info) (p:program)
     hdr, body, []
   else begin
     (* Split: one file per F* module, so that a change to one module changes
-       its file and no other. *)
-    let files : HashTable.t string (list string) = HashTable.create 100 in
+       its file and no other, or several for a large one ({!shards_of}).  Each
+       definition comes with the key that picks its shard, [""] for those that
+       stay in the module's first file. *)
+    let files : HashTable.t string (list (string & string)) = HashTable.create 100 in
     let order : ref (list string) = mk_ref [] in
-    let put (m:string) (d:string) : ML unit =
+    let put_keyed (m:string) (key:string) (d:string) : ML unit =
       match HashTable.try_find files m with
-      | Some l -> HashTable.add files m (d :: l)
-      | None -> order := m :: !order; HashTable.add files m [d] in
+      | Some l -> HashTable.add files m ((key, d) :: l)
+      | None -> order := m :: !order; HashTable.add files m [(key, d)] in
+    let put (m:string) (d:string) : ML unit = put_keyed m "" d in
     (* A tail group goes where its first member does. *)
     let group_home : HashTable.t string string = HashTable.create 50 in
-    defs |> List.iter (fun (k, m, d) ->
+    defs |> List.iter (fun (k, m, key, d) ->
       if k = "#inline" then ()
-      else if k = "" then put m d
+      else if k = "" then put_keyed m key d
       else match HashTable.try_find group_home k with
-        | Some m' -> put m' d
-        | None -> HashTable.add group_home k m; put m d);
+        | Some m' -> put_keyed m' key d
+        | None -> HashTable.add group_home k m; put_keyed m key d);
     global_defs |> List.iter (fun (m, d) -> put m d);
     rc_homed |> List.iter (fun (m, d) -> put m d);
     (* The initializer calls one function per run of consecutive globals of
@@ -7776,9 +7809,10 @@ let print_program (base:string) (cu:unit_info) (p:program)
     let part text = FStarC.Custard.Prof.timed "c.split_part" (fun () -> part text) in
     let body0 = part (String.concat "" (List.rev !split_data) ^ "\n" ^ tail_body) in
     let extras =
-      List.rev !order |> List.map (fun m ->
-        (base ^ "." ^ m ^ ".c",
-         part (String.concat "\n"
-                 (List.rev (match HashTable.try_find files m with Some l -> l | None -> []))))) in
+      List.rev !order |> List.collect (fun m ->
+        let ds = List.rev (match HashTable.try_find files m with Some l -> l | None -> []) in
+        shards_of ds |> List.map (fun (i, ds) ->
+          (base ^ "." ^ m ^ (if i = 0 then "" else "." ^ show i) ^ ".c",
+           part (String.concat "\n" ds)))) in
     hdr, body0, extras
   end)

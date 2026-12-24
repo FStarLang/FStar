@@ -1034,6 +1034,9 @@ val mk : expr' -> cty -> eff -> expr
 val unit_expr : expr
 val name_of_decl : decl -> name
 
+(** The 40-bit integer {!stable_hash} spells. *)
+val stable_hash_int : string -> ML int
+
 (* Ten hex digits that depend only on [s].  For naming a generated helper
    after what it is, so that its name survives edits elsewhere in the
    program.  Not [FStarC.Hash.of_string], which differs between the OCaml and
