@@ -5558,7 +5558,8 @@ let unit_linkable (l:dlet) : ML bool =
 let split_out : ref bool = mk_ref false
 
 (* The F* module a definition comes from, generated ones included: a lifted
-   lambda or a specialization keeps its parent's [ns]. *)
+   lambda or a specialization keeps its parent's [ns].  See {!spec_homes} for
+   the file a split output puts a specialization in. *)
 let module_of (n:name) : string = String.concat "." n.ns
 let split_data : ref (list string) = mk_ref []
 
@@ -7138,10 +7139,9 @@ let select_items (provides:HashTable.t string (list int)) (uses:int -> ML (list 
       end in
   List.sortWith (fun a b -> a - b) (go roots [])
 
-(* Every specialization is in the file of the module of what it specializes,
-   so [FStarC.List]'s had all of the compiler's copies of [map], [iter] and
-   [fold_left], and the C compiler, and then ThinLTO, worked on that one file
-   long after they were done with all the others.  A module with more than
+(* The C compiler, and then ThinLTO, would work on the file of a large module,
+   or of one with many specializations, long after they are done with all the
+   others.  A module with more than
    [shard_bytes] of definitions is therefore spread over several files.  The
    file is picked by a hash of the definition's name, and their number is a
    power of two, so that an edit does not move the other definitions unless
@@ -7165,6 +7165,65 @@ let shards_of (ds:list (string & string)) : ML (list (int & list string)) =
       | None -> go (i + 1) in
     go 0
   end
+
+(* Who uses a specialization, directly or through other specializations. *)
+type users_of =
+  | OneModule : string -> users_of
+  | ManyModules : users_of
+
+(* The module whose file a split output puts each specialization in that only
+   one module uses: that one, not the module of what it specializes.
+   [List.map] at a lambda of [TypeChecker.Rel] is [Rel]'s code, changes with
+   it, and is best compiled with it.  The others, which are not in the table,
+   stay with what they specialize.
+
+   A module is propagated from each definition that is not a specialization to
+   the specializations it reaches.  A specialization's entry changes at most
+   twice, so this is linear, and the result does not depend on the order. *)
+let spec_homes (p:program) : ML (HashTable.t string string) =
+  let specs : HashTable.t string dlet = HashTable.create 5000 in
+  let users : HashTable.t string users_of = HashTable.create 5000 in
+  let deps : HashTable.t string (list string) = HashTable.create 5000 in
+  p |> List.iter (fun d ->
+    match d with
+    | DLet l when local d && Some? l.dl_name.spec && not (is_public l) ->
+      HashTable.add specs (string_of_name l.dl_name) l
+    | _ -> ());
+  let spec_deps (d:decl) : ML (list string) =
+    Simplify.decl_deps d |> List.filter (fun x -> HashTable.mem specs x) in
+  let deps_of (x:string) : ML (list string) =
+    match HashTable.try_find deps x with
+    | Some ds -> ds
+    | None ->
+      let ds = match HashTable.try_find specs x with
+               | Some l -> spec_deps (DLet l)
+               | None -> [] in
+      HashTable.add deps x ds; ds in
+  let rec go (work:list (string & users_of)) : ML unit =
+    match work with
+    | [] -> ()
+    | (x, u) :: work ->
+      let old = HashTable.try_find users x in
+      let now = match old with
+                | None -> u
+                | Some o -> if o = u then o else ManyModules in
+      if old = Some now then go work
+      else begin
+        HashTable.add users x now;
+        go (List.fold_left (fun work y -> (y, now) :: work) work (deps_of x))
+      end in
+  p |> List.iter (fun d ->
+    match d with
+    | DLet l when local d && not (HashTable.mem specs (string_of_name l.dl_name)) ->
+      let u = OneModule (module_of l.dl_name) in
+      go (spec_deps d |> List.map (fun x -> (x, u)))
+    | _ -> ());
+  let homes : HashTable.t string string = HashTable.create 5000 in
+  HashTable.iter users (fun x u ->
+    match u with
+    | OneModule m -> HashTable.add homes x m
+    | ManyModules -> ());
+  homes
 
 let print_program (base:string) (cu:unit_info) (p:program)
   : ML (string & string & list (string & string)) =
@@ -7493,25 +7552,31 @@ let print_program (base:string) (cu:unit_info) (p:program)
        inline_of l ^ proto_of l)]
     | _ -> []) in
 
-  (* How a split output treats a definition, its F* module, what picks its
-     file if the module's are too large for one ({!shards_of}), and its text.
+  (* How a split output treats a definition, the F* module whose file it goes
+     in ({!spec_homes}), what picks the file if the module has several ({!shards_of}), and its text.
      The first is [""] for a plain one, ["#inline"] for one that goes in the shared header
      (a [static inline] one), or else the tail group it belongs to, which is
      kept in one file, since the group's function and argument buffer are
      [static]. *)
+  let homes = FStarC.Custard.Prof.timed "c.spec_homes" (fun () ->
+    if !split_out then spec_homes p else HashTable.create 1) in
+  let file_of (l:dlet) : ML string =
+    match HashTable.try_find homes (string_of_name l.dl_name) with
+    | Some m -> m
+    | None -> module_of l.dl_name in
   let defs = FStarC.Custard.Prof.timed "c.defs" (fun () -> p |> List.collect (fun d ->
     if not (local d) then [] else
     match d with
     | DLet l when Nil? l.dl_binders -> []
     | DLet l when Some? (HashTable.try_find !tail_groups (string_of_name l.dl_name)) ->
       let (i, g) = Some?.v (HashTable.try_find !tail_groups (string_of_name l.dl_name)) in
-      [(g.tg_fn, module_of l.dl_name, g.tg_fn,
+      [(g.tg_fn, file_of l, g.tg_fn,
         (if i = 0 then tail_group_decl g else "") ^
         (* Only the group's function may call a member that nothing
            outside the group names. *)
         comment_of l ^ storage l ^ "CHERRY_UNUSED " ^ tail_member_decl i g l)]
     | DLet l -> [((if l.dl_flags |> List.existsb CInline? then "#inline" else ""),
-                  module_of l.dl_name, string_of_name l.dl_name,
+                  file_of l, string_of_name l.dl_name,
                   guarded l (comment_of l ^ prologue_of l ^ storage l ^ inline_of l ^
                              let_decl l ^ epilogue_of l))]
     | _ -> [])) in
@@ -7522,7 +7587,7 @@ let print_program (base:string) (cu:unit_info) (p:program)
       match d with
       | DLet l when is_macro l -> []
       | DLet l when Nil? l.dl_binders ->
-        [(module_of l.dl_name, guarded l (prologue_of l ^ global_decl l))]
+        [(file_of l, guarded l (prologue_of l ^ global_decl l))]
       | _ -> []) in
 
   (* In declaration order, which the SCC pass has already made a topological
@@ -7754,7 +7819,7 @@ let print_program (base:string) (cu:unit_info) (p:program)
        a module, defined in that module's file: as a single function it was
        slower to compile than everything else together. *)
     let runs = List.fold_left2 (fun (acc:list (string & list c_body)) l i ->
-        let m = module_of l.dl_name in
+        let m = file_of l in
         match acc with
         | (m', is) :: acc' when m' = m -> (m, i :: is) :: acc'
         | _ -> (m, [i]) :: acc) [] init_lets inits |> List.rev in

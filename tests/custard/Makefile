@@ -4427,7 +4427,11 @@ all: $(CHERRY_UNIT_DIR)/CherryUnitApp.chran
 # Cherry with [--custard_split] (cherry.md, "Split output"): one file per
 # F* module, so that calls, globals, exception matches, dyn reads and the
 # initializer cross files.  A tail group stays in one file.
-CHERRY_SPLIT_TESTS = Exceptions AnyException DynPartial MutualTail InitOrder HeapClosures
+CHERRY_SPLIT_TESTS = Exceptions AnyException DynPartial MutualTail InitOrder HeapClosures \
+                     SpecHome
+# The definitions each file has, as FILE:FUNCTION.
+CHERRY_SPLIT_DEFS_SpecHome = SpecHomeMid:SpecHomeLo_iter2__double SpecHomeMid:SpecHomeLo_iter__double \
+                             SpecHome:SpecHomeLo_iter__triple SpecHomeLo:SpecHomeLo_iter__shared
 CHERRY_SPLIT_DIR = $(OUTPUT_DIR)/cherry-split
 
 $(CHERRY_SPLIT_DIR)/%.chsplit: $(CACHE_DIR)/%.fst.checked %.out.expected $(FSTAR_EXE)
@@ -4438,6 +4442,9 @@ $(CHERRY_SPLIT_DIR)/%.chsplit: $(CACHE_DIR)/%.fst.checked %.out.expected $(FSTAR
 	  --custard_main $*.main $*.fst -o $(CHERRY_SPLIT_DIR)/$*/$*.c
 	$(Q)test -f $(CHERRY_SPLIT_DIR)/$*/$*.$*.c \
 	  || { echo "ERROR: $*'s C output was not split"; exit 1; }
+	$(Q)for d in $(CHERRY_SPLIT_DEFS_$*); do \
+	  grep -qE "^[^;]*\b$${d#*:}\(.*\{$$" $(CHERRY_SPLIT_DIR)/$*/$*.$${d%%:*}.c \
+	    || { echo "ERROR: $*: $${d#*:} is not defined in $${d%%:*}'s file"; exit 1; }; done
 	$(Q)$(CHERRY_CC) -std=c11 -Wall -Wextra -Werror -g $(CHERRY_DEBUG) -fsanitize=address,undefined \
 	  -fno-sanitize-recover=undefined $(CHERRY_CFLAGS_$*) -I$(CHERRY_SPLIT_DIR)/$* -I$(CHERRY_INC) \
 	  $(CHERRY_SPLIT_DIR)/$*/*.c $(CHERRY_INC)/cherry.c -o $(CHERRY_SPLIT_DIR)/$*/$*.chexe
