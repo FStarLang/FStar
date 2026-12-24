@@ -384,6 +384,7 @@ let initial_env deps
     erasable_types_tab = HashTable.create 20;
     spec_arg_tab = HashTable.create 100;
     coercions = mk_ref None;
+    speculation_memo = mk_ref [];
     enable_defer_to_tac=true;
     unif_allow_ref_guards=false;
     erase_erasable_args=false;

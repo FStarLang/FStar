@@ -216,6 +216,9 @@ and env = {
   (* [Overload.coercions_in_scope], for the module it was computed in. Dropped
      whenever a coercion is added or revealed, and copied by [push_stack]. *)
   coercions:ref (option (lident & list coercion_info));
+  (* [TcTerm.speculate_base]'s results for the current top-level declaration,
+     most recent first; see there. Reset by [Tc.tc_decl]. *)
+  speculation_memo:ref (list (term & list binding & FStarC.TypeChecker.Overload.Base.base_typ));
   enable_defer_to_tac: bool;                     (* Set by default; unset when running within a tactic itself, since we do not allow
                                                     a tactic to defer problems to another tactic via the attribute mechanism *)
   unif_allow_ref_guards:bool;                     (* Allow guards when unifying refinements, even when SMT is disabled *)

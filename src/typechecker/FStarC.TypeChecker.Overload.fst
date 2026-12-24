@@ -22,6 +22,7 @@ open FStarC.List
 open FStarC.Pprint
 open FStarC.Syntax.Syntax
 open FStarC.TypeChecker.Env
+open FStarC.TypeChecker.Overload.Base
 open FStarC.Class.Show
 open FStarC.Class.PP
 

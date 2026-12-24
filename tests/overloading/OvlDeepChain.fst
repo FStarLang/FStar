@@ -15,3 +15,8 @@ let ( + ) (a b : vec) : vec =
 let z = V (0, 0)
 
 let chain : vec = z + z + z + z + z + z + z + z + z + z + z + z + z + z + z + z + z + z + z + z + z + z + z + z + z
+
+(* The same chain under a binder: the arguments are then delayed
+   substitutions, and the speculative and the real checks must still share
+   their answers. *)
+let chain_fun (x:vec) : vec = x + x + x + x + x + x + x + x + x + x + x + x + x + x + x + x + x + x + x + x

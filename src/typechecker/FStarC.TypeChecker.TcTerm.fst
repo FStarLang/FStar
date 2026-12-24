@@ -512,15 +512,30 @@ let effect_has_primitive_extraction (env:Env.env) (eff: lident) : ML bool =
   let ed = Env.get_effect_decl env eff in
   U.has_attribute ed.eff_attrs Const.primitive_extraction_attr
 
-(* Results of [speculate_base], most recent first. Resolving an overloaded
+(* Memoizing [speculate_base]. Resolving an overloaded
    application speculatively checks its arguments and then checks them again
    for real, so in a nested application such as [((a + b) + c) + d] every level
    doubles the work below it. The same argument term is speculated on again
    when it is checked for real, in the same context, so the answer can be
    reused. The entries hold their terms, so the physical comparison cannot be
-   fooled by a reused address. *)
-let speculation_memo : ref (list (term & list binding & Overload.base_typ)) = mk_ref []
-let speculation_memo_max = 1024
+   fooled by a reused address.
+
+   Under a binder the argument is usually a delayed substitution, and each
+   [compress] of its parent pushes that substitution down into a fresh
+   [Tm_delayed] wrapper, so the speculative and real checks never see the
+   same physical term. Every such wrapper shares the term and substitution it
+   wraps, so two delayed terms are compared by those instead.
+
+   The results are kept in [env.speculation_memo], which only lasts for one
+   top-level declaration: the answer also depends on the global environment,
+   which the key does not capture. *)
+
+let same_speculated_term (e e':term) : bool =
+  BU.physical_equality e e' ||
+  (match e.n, e'.n with
+   | Tm_delayed {tm=t; substs=s}, Tm_delayed {tm=t'; substs=s'} ->
+     BU.physical_equality t t' && BU.physical_equality s s'
+   | _ -> false)
 
 let rec base_typ_known (b:Overload.base_typ) : bool =
   match b with
@@ -1810,37 +1825,30 @@ and speculate_base env (e:term) : ML Overload.base_typ =
      the program means. *)
   let memo_hit =
     List.tryFind (fun (e', g', _) ->
-      BU.physical_equality e e' && BU.physical_equality env.gamma g') !speculation_memo
+      same_speculated_term e e' && BU.physical_equality env.gamma g') !env.speculation_memo
   in
   match memo_hit with
   | Some (_, _, b) -> b
   | None ->
-  let tx = UF.new_transaction () in
-  let res =
-    BU.finally (fun () -> UF.rollback tx) (fun () ->
-      let _, res =
-        Errors.catch_errors_and_ignore_rest (fun () ->
-          let env, _ = Env.clear_expected_typ env in
-          let _, lc, _ = tc_term ({env with admit=true}) e in
-          Overload.base_of_typ env (U.comp_result lc))
-      in
-      res)
-  in
-  match res with
-  | Some b ->
-    (* An unknown head may become known once more unification variables are
-       solved, so only a known answer is reused. *)
-    if base_typ_known b then begin
-      let memo = !speculation_memo in
-      let memo =
-        if List.length memo >= speculation_memo_max
-        then fst (List.splitAt (speculation_memo_max - 1) memo)
-        else memo
-      in
-      speculation_memo := (e, env.gamma, b) :: memo
-    end;
-    b
-  | None -> Overload.Base_unknown
+    let tx = UF.new_transaction () in
+    let res =
+      BU.finally (fun () -> UF.rollback tx) (fun () ->
+        let _, res =
+          Errors.catch_errors_and_ignore_rest (fun () ->
+            let env, _ = Env.clear_expected_typ env in
+            let _, lc, _ = tc_term ({env with admit=true}) e in
+            Overload.base_of_typ env (U.comp_result lc))
+        in
+        res)
+    in
+    match res with
+    | Some b ->
+      (* An unknown head may become known once more unification variables are
+         solved, so only a known answer is reused. *)
+      if base_typ_known b then
+        env.speculation_memo := (e, env.gamma, b) :: !env.speculation_memo;
+      b
+    | None -> Overload.Base_unknown
 
 and resolve_overloaded_head env (lhead:term) (largs:args) : ML term =
   let fv, us =
@@ -2964,15 +2972,15 @@ and check_application_args env head (chead:comp) ghead args expected_topt
       //NS: Maybe redundant strengthen
       // let comp, g = comp, guard in
       let g = TcUtil.simplify_and_label_guard None env (guard ++ g_bind) in
-    (* The first explicit argument, if the caller has already checked it (see
-       the [Unresolved_projector] case of [tc_maybe_toplevel_term]). *)
-    let checked_first_arg = mk_ref checked_first_arg in
-
       if Debug.extreme () then Format.print2 "(d) Monadic app: type of app\n\t(%s)\n\t: %s\n"
         (show app)
         (show comp);
       app, comp, g
     in
+
+    (* The first explicit argument, if the caller has already checked it (see
+       the [Unresolved_projector] case of [tc_maybe_toplevel_term]). *)
+    let checked_first_arg = mk_ref checked_first_arg in
 
     (* When a data constructor is applied at a known expected type with the
        same head, e.g. [Frac f v] at [frac (seq t)], and the constructor's
@@ -3161,7 +3169,7 @@ and check_application_args env head (chead:comp) ghead args expected_topt
                         if Debug.low ()
                         then FStarC.Errors.log_issue tres
                                Errors.Warning_RedundantExplicitCurrying "Potentially redundant explicit currying of a function type";
-                        tc_args head_info ([], [], [], mzero, []) bs args checked_arg
+                        tc_args head_info ([], [], [], mzero, []) bs args
                 | _ when not norm ->
                       let rec norm_tres (tres:term) : ML term =
                         let tres = tres |> N.unfold_whnf env |> U.unascribe in
@@ -3224,7 +3232,7 @@ and check_application_args env head (chead:comp) ghead args expected_topt
                                   (show tf)
                                   (show bs)
                                   (show c);
-            tc_args head_info ([], [], [], guard, []) bs args checked_first_arg
+            tc_args head_info ([], [], [], guard, []) bs args
 
         | Tm_refine {b=bv} ->
             check_function_app bv.sort guard
