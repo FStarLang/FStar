@@ -3935,14 +3935,9 @@ let get_n_binders env n t = get_n_binders' env [] n t
    binders it got back: for a [let rec] annotated
    [x:t -> Pure (f:(y:s -> u){phi})], the refinement [phi] *is* the definition's
    [ensures], and losing it means the definition is never checked against it.
-   So look for binders with the strict splitter, and only fall back to the
-   unrefining one when that finds too few (which cannot lose anything the old
-   behaviour kept). *)
+   So look for binders with the strict splitter only. *)
 let get_n_binders_no_unrefine env n t =
-  let bs, c = get_n_binders_gen U.arrow_formals_comp_strict env [] n t in
-  if List.length bs = n
-  then bs, c
-  else get_n_binders env n t
+  get_n_binders_gen U.arrow_formals_comp_strict env [] n t
 
 let () =
   __get_n_binders := get_n_binders'
