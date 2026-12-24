@@ -518,9 +518,27 @@ let effect_has_primitive_extraction (env:Env.env) (eff: lident) : ML bool =
    doubles the work below it. The same argument term is speculated on again
    when it is checked for real, in the same context, so the answer can be
    reused. The entries hold their terms, so the physical comparison cannot be
-   fooled by a reused address. *)
-let speculation_memo : ref (list (term & list binding & Overload.base_typ)) = mk_ref []
+   fooled by a reused address.
+
+   Under a binder the argument is usually a delayed substitution, and each
+   [compress] of its parent pushes that substitution down into a fresh
+   [Tm_delayed] wrapper, so the speculative and real checks never see the
+   same physical term. Every such wrapper shares the term and substitution it
+   wraps, so a delayed term is keyed by those instead. *)
+let speculation_memo : ref (list (term & option subst_ts & list binding & Overload.base_typ)) = mk_ref []
 let speculation_memo_max = 1024
+
+let speculation_key (e:term) : term & option subst_ts =
+  match e.n with
+  | Tm_delayed {tm; substs} -> tm, Some substs
+  | _ -> e, None
+
+let same_speculation_key (e, s) (e', s') : bool =
+  BU.physical_equality e e' &&
+  (match s, s' with
+   | None, None -> true
+   | Some s, Some s' -> BU.physical_equality s s'
+   | _ -> false)
 
 let rec base_typ_known (b:Overload.base_typ) : bool =
   match b with
@@ -1812,12 +1830,13 @@ and speculate_base env (e:term) : ML Overload.base_typ =
      checking or not: a name must resolve the same way in an interactive
      lax pass and in the full check, or the two would disagree about what
      the program means. *)
+  let key = speculation_key e in
   let memo_hit =
-    List.tryFind (fun (e', g', _) ->
-      BU.physical_equality e e' && BU.physical_equality env.gamma g') !speculation_memo
+    List.tryFind (fun (e', s', g', _) ->
+      same_speculation_key key (e', s') && BU.physical_equality env.gamma g') !speculation_memo
   in
   match memo_hit with
-  | Some (_, _, b) -> b
+  | Some (_, _, _, b) -> b
   | None ->
   let tx = UF.new_transaction () in
   let res =
@@ -1841,7 +1860,7 @@ and speculate_base env (e:term) : ML Overload.base_typ =
         then fst (List.splitAt (speculation_memo_max - 1) memo)
         else memo
       in
-      speculation_memo := (e, env.gamma, b) :: memo
+      speculation_memo := (fst key, snd key, env.gamma, b) :: memo
     end;
     b
   | None -> Overload.Base_unknown
