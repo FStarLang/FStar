@@ -5498,6 +5498,14 @@ let try_subtype env t1 t2 : ML _
        its expected argument types usually compares equal types, which is
        much cheaper to see directly than through the solver. *)
     if TEQ.eq_tm env t1 t2 = TEQ.Equal then Some Env.trivial_guard else
+    (* [eqtype] is a refinement of [Type0], so it is a subtype of [Type u]
+       when [Type0] is: relate the universes without unfolding [eqtype]. *)
+    let eqtype_sub =
+      if U.is_eqtype_no_unrefine t1 && Tm_type? (SS.compress t2).n
+      then try_teq false env U.ktype0 t2
+      else None
+    in
+    if Some? eqtype_sub then eqtype_sub else
     let prob, wl = new_t_prob (empty_worklist env) env t1 SUB t2 in
     let smt_ok = true in
     let g = guard_of_solution <| solve_and_commit (singleton wl prob smt_ok) (fun _ -> None) in
