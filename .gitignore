@@ -26,6 +26,7 @@ _build
 *.sav
 dump*
 cache/
+.lto-cache/
 
 /lib
 
