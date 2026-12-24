@@ -4164,6 +4164,10 @@ let solve_t'_aux (problem:tprob) (wl:worklist) : ML solution =
            the longer side, so we collect each side's whole spine. *)
         let bs1, tbody1, lopt1 = U.abs_formals_ln t1 in
         let bs2, tbody2, lopt2 = U.abs_formals_ln t2 in
+        if List.length bs1 = List.length bs2
+           && not (TEQ.residual_effects_compatible lopt1 lopt2)
+        then giveup_lit wl "lambdas of different effects" orig
+        else
         let mk_t t l = function
             | [] -> t
             | bs -> S.mk_Tm_abs bs t l t.pos in
