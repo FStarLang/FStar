@@ -19,8 +19,9 @@ let bad : False = diverge ()
 [@@expect_failure [19]]
 let bad_refinement : (x: int{x > 0 /\ x < 0}) = diverge ()
 
+(* The refined field keeps the record from being syntactically inhabited. *)
 noeq
-type record = { fst: int; snd: bool }
+type record = { fst: x:int{x > 0}; snd: bool }
 
 [@@expect_failure [19]]
 let bad_record : record = diverge ()
@@ -38,5 +39,5 @@ let ok_string : string = diverge ()
 let ok_fun : int -> string = diverge ()
 
 (* Everything else is discharged by supplying a witness. *)
-let _ : nonempty record = nonempty_intro ({ fst = 0; snd = false })
+let _ : nonempty record = nonempty_intro ({ fst = 1; snd = false })
 let ok_record : record = diverge ()
