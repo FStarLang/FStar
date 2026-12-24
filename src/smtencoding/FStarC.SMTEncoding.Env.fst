@@ -40,7 +40,7 @@ let withenv c (a, b) = (a,b,c)
 let vargs args = List.filter (function (Inl _, _) -> false | _ -> true) args
 (* ------------------------------------ *)
 (* Some operations on constants *)
-let escape (s:string) = BU.replace_char s '\'' '_'
+let escape (s:string) = FStarC.SMTEncoding.Term.escape s
 let mk_term_projector_name lid (a:bv) =
     escape <| Format.fmt2 "%s_@%s" (string_of_lid lid) (string_of_id a.ppname)
 let mk_univ_projector_name lid (i:int) =
@@ -70,10 +70,13 @@ let varops =
     let new_scope () : ML (HashTable.t string bool) = HashTable.create 100 in (* a scope records all the names used in that scope *)
     let scopes = mk_ref [new_scope ()] in
     let mk_unique y =
-        let y = escape y in
-        let y = match BU.find_map (!scopes) (fun names -> HashTable.try_find names y) with
-                  | None -> y
-                  | Some _ -> BU.incr ctr; y ^ "__" ^ (show !ctr) in
+        (* '@' is kept for the names of projectors and tokens. *)
+        let y = BU.replace_chars (escape y) '@' "$64$" in
+        let rec unique (y' : string) : ML string =
+          match BU.find_map (!scopes) (fun names -> HashTable.try_find names y') with
+          | None -> y'
+          | Some _ -> BU.incr ctr; unique (y ^ "__" ^ (show !ctr)) in
+        let y = unique y in
         let top_scope = List.hd !scopes in
         HashTable.add top_scope y true; y in
     let new_var pp rn = mk_unique <| (string_of_id pp) ^ "__" ^ (show rn) in
