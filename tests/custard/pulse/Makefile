@@ -394,8 +394,8 @@ CNOGREP_PulseMono += "(*f)"
 # and the [slprop] invariant must not survive at all.  The program checks its
 # own answer, so a capture from the wrong frame is a nonzero exit.
 C_TESTS += PulseForCapture
-CGREP_PulseForCapture += "PulseForCapture_for_upto__0(uint32_t *"
-CGREP_PulseForCapture += "PulseForCapture_for_upto__0(r, k,"
+CGREP_PulseForCapture += "static void PulseForCapture_for_upto__" "(uint32_t *tmp, uint32_t tmp1,"
+CGREP_PulseForCapture += "(r, k,"
 # Section 58: the loop is here, and its condition is pure, so it is spelled
 # as a C programmer would spell it rather than as [while (true)] with a
 # leading [break].  A stronger assertion than the old "while (true)": that

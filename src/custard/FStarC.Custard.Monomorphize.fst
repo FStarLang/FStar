@@ -284,8 +284,13 @@ let fresh_name (st:state) (key:string) (n:name) (args:list cty) : ML name =
   | None ->
     let hint = String.concat "_" (args |> List.map (hint_of_cty hint_depth)) in
     let base = clip ((match n.spec with Some s -> s ^ "_" | None -> "") ^ hint) in
+    (* Told apart by a hash of the key, not by the order of the requests: that
+       order changes with any edit, and a type's name is in every file that
+       uses it. *)
     let rec pick (i:int) : ML string =
-      let cand = if i = 0 then base else base ^ "_" ^ show i in
+      let cand =
+        if i = 0 then base else
+        base ^ "_" ^ name_hash key ^ (if i = 1 then "" else "_" ^ show i) in
       let k = taken_key n cand in
       if Some? (HashTable.try_find st.taken k) then pick (i + 1)
       else (HashTable.add st.taken k true; cand) in

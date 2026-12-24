@@ -1602,7 +1602,7 @@ let rec hint_of_term (st:state) (fuel:int) (t:term) : ML (option string) =
    name only repeats it.  [parse] specialized at [parser_combinator (t & t)]
    wants to be called [parse__tuple2_t_t], not
    [parse__tuple2_t_t_Mkparser_combinator].  Kept when it is all there is,
-   since a constructor name still beats a sequence number. *)
+   since a constructor name still beats a hash. *)
 and hints_of (st:state) (fuel:int) (ts:list term) : ML (list string) =
   let hs = ts |> List.collect (fun t ->
                    match hint_of_term st fuel t with
@@ -1632,8 +1632,8 @@ let rec dedup (seen:list string) (hs:list string) : ML (list string) =
    the hint fits, since the leftmost argument is the one a reader recognizes;
    the first is kept whatever its length, because a hint of nothing is worse
    than a long one.  Dropping components can make two hints collide, which is
-   exactly the case {!spec_suffix}'s [claim] already handles by falling back
-   to the sequence number. *)
+   exactly the case {!spec_suffix}'s [claim] already handles by adding a
+   hash. *)
 let hint_width : int = 48
 
 (* Section 30.15.  "Whatever its length" was not a figure of speech: one
@@ -1646,7 +1646,7 @@ let hint_width : int = 48
    it was quadratic to print besides.  The first component is truncated rather
    than dropped -- a hint of nothing is still worse than a bad one -- and
    truncation can only make two hints collide, which is what {!spec_suffix}'s
-   [claim] falls back to the sequence number for. *)
+   [claim] adds a hash for. *)
 let truncate_hint (h:string) : ML string =
   if String.length h <= hint_width then h
   else String.substring h 0 hint_width
@@ -1675,9 +1675,12 @@ let hint_of_args (st:state) (args:list (int & term)) : ML (option string) =
    siblings.  A definition that was not specialized at all keeps its bare
    name; every specialization gets a suffix, even when it turns out to be the
    only one, so that a name means the same thing regardless of how many
-   siblings happen to exist.  The readable hint is preferred, and falls back
-   to the sequence number when it is missing or already taken. *)
-let spec_suffix (st:state) (lstr:string) (args:list (int & term)) (n:int)
+   siblings happen to exist.  The readable hint is preferred, and [key]'s
+   {!name_hash} is added when it is missing or already taken.  A key that
+   mentions a variable or a unification variable contains its index, which
+   changes with everything checked before it, so its hash would too: such a
+   specialization gets the sequence number [n]. *)
+let spec_suffix (st:state) (lstr:string) (key:string) (args:list (int & term)) (n:int)
   : ML (option string) =
   if Nil? args then None
   else
@@ -1695,10 +1698,14 @@ let spec_suffix (st:state) (lstr:string) (args:list (int & term)) (n:int)
       if k > 1000 then s
       else if claim s then s
       else fresh (s ^ "_" ^ show k) (k + 1) in
+    let tag () : ML string =
+      if args |> List.existsb (fun (_, t) ->
+           not (is_empty (Free.names t)) || not (is_empty (Free.uvars t)))
+      then show n else name_hash key in
     match hint_of_args st args with
     | Some h when claim h -> Some h
-    | Some h -> Some (fresh (h ^ "_" ^ show n) 1)
-    | None -> Some (fresh (show n) 1)
+    | Some h -> Some (fresh (h ^ "_" ^ tag ()) 1)
+    | None -> Some (fresh (tag ()) 1)
 
 (* -------------------------------------------------------------------- *)
 (* Effects                                                              *)
@@ -2007,7 +2014,7 @@ let rec request (st:state) (k:spec_key) : ML name =
     let lstr = Ident.string_of_lid l in
     let n = (match HashTable.try_find st.counts lstr with None -> 0 | Some n -> n) in
     HashTable.add st.counts lstr (n + 1);
-    let nm = { name_of_lid l with spec = spec_suffix st lstr k.sk_args n } in
+    let nm = { name_of_lid l with spec = spec_suffix st lstr key k.sk_args n } in
     (* Register before translating: a self-reference must find this name
        rather than loop. *)
     HashTable.add st.names key nm;

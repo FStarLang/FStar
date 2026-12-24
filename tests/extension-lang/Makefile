@@ -35,7 +35,9 @@ TinyPlugin.fst.checked: TinyPlugin.fst $(FSTAR_EXE)
 
 # The plugin, extracted for the compiler at hand.  272: a plugin exists for
 # its top-level registration, the effect this warns about.
-TinyPlugin.$(PLUGIN_SRC): TinyPlugin.fst.checked
+# On the compiler too: it leaves a .checked file that is still valid alone, but
+# may name what the plugin refers to differently.
+TinyPlugin.$(PLUGIN_SRC): TinyPlugin.fst.checked $(FSTAR_EXE)
 	$(FSTAR_EXE) --codegen Plugin --odir . --warn_error -272 TinyPlugin.fst
 
 # F* compiles TinyPlugin.ml into TinyPlugin.cmxs only when the .cmxs does not

@@ -323,6 +323,8 @@ let stable_hash (s:string) : ML string =
     hex (n / 16) (k - 1) ^ String.substring "0123456789abcdef" d 1 in
   hex (stable_hash_int s) 10
 
+let name_hash (s:string) : ML string = String.substring (stable_hash s) 4 6
+
 (* Section 69. *)
 let extern_template_of_flags (fs : list flag) : ML (option (list tmpl_piece)) =
   match List.tryPick (fun f -> match f with
