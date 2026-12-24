@@ -43,7 +43,9 @@ let test_f64 () : ML unit =
     line "F64.ieee_eq +0 -0" (string_of_bool (ieee_eq (of_literal "0.0") (of_literal "-0.0")));
     line "F64.bit_eq +0 -0"  (string_of_bool (bit_eq  (of_literal "0.0") (of_literal "-0.0")));
     line "F64.ieee_eq nan nan" (string_of_bool (ieee_eq (of_literal "nan") (of_literal "nan")));
-    line "F64.bit_eq nan nan"  (string_of_bool (bit_eq  (of_literal "nan") (of_literal "nan")))
+    line "F64.bit_eq nan nan"  (string_of_bool (bit_eq  (of_literal "nan") (of_literal "nan")));
+    line "F64.bit_eq nan 0/0"  (string_of_bool (bit_eq  (of_literal "nan") (div zero zero)));
+    line "F64.to_string 0/0"   (to_string (div zero zero))
   )
 
 let main () : ML unit =

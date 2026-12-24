@@ -25,8 +25,9 @@ val lte : t -> t -> bool
    and returns false for NaN values. This is not bit equality. *)
 val ieee_eq  : t -> t -> bool
 
-(* Bit-level equality of floats. Distinguishes +0.0 and -0.0, and,
-   unlike ieee_eq, a NaN is equal to itself. *)
+(* Bit-level equality of floats, except that all NaNs are equal, whatever
+   their sign and payload. Distinguishes +0.0 and -0.0, and, unlike
+   ieee_eq, a NaN is equal to itself. *)
 val bit_eq  : t -> t -> bool
 
 (* Float literal from a string. Must be called with a concrete string;
