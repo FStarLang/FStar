@@ -61,6 +61,10 @@ ab<>cd<><>ef<>|
 ab<>cd<>ef<>gh|
 == split w=80
 <>,<>a<>,<><>,<>b<>;<>c<>,<>|
+== split-utf8 w=80
+aéb|
+== split-utf8 w=80
+é<>,<>ü|
 == arbitrary_string w=5
 ab|
 cd|

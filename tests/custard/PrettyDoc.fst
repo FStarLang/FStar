@@ -67,6 +67,9 @@ let main () : ML unit =
   show "lines" 80 (separate (s "<>") (lines "ab\ncd\n\nef\n"));
   show "words" 80 (separate (s "<>") (words "  ab \t cd\nef\r gh  "));
   show "split" 80 (separate (s "<>") (split (fun c -> c = ',' || c = ';') ",a,,b;c,"));
+  (* [split] never cuts a UTF-8 string inside a character. *)
+  show "split-utf8" 80 (separate (s "<>") (split (fun c -> FStar.Char.int_of_char c >= 0x80) "a\u00e9b"));
+  show "split-utf8" 80 (separate (s "<>") (split (fun c -> c = ',') "\u00e9,\u00fc"));
   show "arbitrary_string" 5 (arbitrary_string "ab\ncd\nef");
   show "arbitrary_string" 80 (group (arbitrary_string "ab\ncd\nef"));
   let ws = words "the quick brown fox jumps over the lazy dog again and again" in
