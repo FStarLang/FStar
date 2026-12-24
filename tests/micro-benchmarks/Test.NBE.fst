@@ -48,3 +48,30 @@ let test3 =
           = [1;2;3;4;5;6;7;8;9])
 
 // #set-options "--debug NBE --fuel 0"
+
+(* NBE without zeta reads back an unreduced mutual local let rec, which
+   pure_subterms_within_computations enables; it used to swap ev and od.
+   Here ev 2 = od 1 = ev 0 = k, so mutual_f 1 2 = 2. *)
+open FStar.Tactics.V2
+
+let mutual_f (n:nat) (k:nat) : nat =
+  let rec ev (i:nat) : Tot nat (decreases i) = if i = 0 then k else od (i-1)
+  and od (i:nat) : Tot nat (decreases i) = if i = 0 then n else ev (i-1) in
+  ev 2
+
+let pswc = delta_qualifier ["pure_subterms_within_computations"]
+
+[@@expect_failure [19]]
+let test_mutual_wrong =
+  assert (mutual_f 1 2 = 1) by (norm [nbe; pswc; delta_only [`%mutual_f]]; compute ())
+
+let test_mutual_right =
+  assert (mutual_f 1 2 = 2) by (norm [nbe; pswc; delta_only [`%mutual_f]]; compute ())
+
+(* A partially applied primop is read back with its arguments in order *)
+let app_bool (f: bool -> bool) (x:bool) : bool = f x
+
+[@@expect_failure [19]]
+let primop_partial_wrong = assert (normal (app_bool ((=) true) true) == false)
+
+let primop_partial_right = assert (normal (app_bool ((=) true) true) == true)

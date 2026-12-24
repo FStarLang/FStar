@@ -29,6 +29,9 @@ open FStarC.TypeChecker.Cfg
    raise it. *)
 exception Budget_exceeded
 
+(* The universe of a type that may mention variables not in [env]. *)
+val universe_of_ln (env:Env.env) (t:typ) : ML universe
+
 (* Rebuild the definition of a declaration-only projector or discriminator
    (see FStarC.TypeChecker.TcInductive.mk_discriminator_and_indexed_projectors):
    an abstraction over the inductive's parameters, indices and the scrutinee
