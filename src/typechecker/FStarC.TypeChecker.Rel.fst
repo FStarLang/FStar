@@ -5494,6 +5494,10 @@ let try_subtype env t1 t2 : ML _
   Profiling.profile (fun () ->
     if !dbg_Rel || !dbg_RelTop
     then Format.print2 "try_subtype of %s and %s\n" (N.term_to_string env t1) (N.term_to_string env t2);
+    (* Every type is a subtype of itself. Checking an application against
+       its expected argument types usually compares equal types, which is
+       much cheaper to see directly than through the solver. *)
+    if TEQ.eq_tm env t1 t2 = TEQ.Equal then Some Env.trivial_guard else
     let prob, wl = new_t_prob (empty_worklist env) env t1 SUB t2 in
     let smt_ok = true in
     let g = guard_of_solution <| solve_and_commit (singleton wl prob smt_ok) (fun _ -> None) in
