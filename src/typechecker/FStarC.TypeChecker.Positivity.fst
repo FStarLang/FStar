@@ -442,9 +442,19 @@ let mark_uniform_type_parameters (env:env_t)
 let may_be_an_arity env (t:term)
   : ML bool
   = let t = normalize env t in
+    (* Only a value whose type is in [Type0] surely holds no type:
+       [erased Type0] is not an arity, but [reveal] gives a type back *)
+    let may_hold_a_type (head_t:option (typ & _)) : ML bool =
+      match head_t with
+      | Some (k, _) ->
+        (match (U.unrefine (normalize env (snd (U.arrow_formals k)))).n with
+         | Tm_type U_zero -> false
+         | _ -> true)
+      | None -> true
+    in
     let rec aux t : ML bool =
       match (SS.compress t).n with
-      | Tm_name _
+      | Tm_name x -> may_hold_a_type (Env.try_lookup_bv env x)
       | Tm_constant _
       | Tm_abs _
       | Tm_lazy _
@@ -464,7 +474,9 @@ let may_be_an_arity env (t:term)
              match se.sigel with
              | Sig_let _ ->
                true //maybe an arity, this definition was not unfolded
-             | _ -> false
+             | _ ->
+               let us = match (SS.compress head).n with Tm_uinst (_, us) -> us | _ -> [] in
+               may_hold_a_type (Env.try_lookup_and_inst_lid env us fv.fv_name)
            )
            
         | _ -> true //maybe
@@ -562,9 +574,10 @@ let check_no_index_occurrences_in_arities env mutuals (t:term) : ML _ =
       if List.length args <= n
       then () //they are all uniform parameters, nothing to check
       else (
-        match Env.try_lookup_lid env fv.fv_name with
+        let us = match (SS.compress head).n with Tm_uinst (_, us) -> us | _ -> [] in
+        match Env.try_lookup_and_inst_lid env us fv.fv_name with
         | None -> no_occurrence_in_indexes fv.fv_name mutuals args
-        | Some ((_us, i_typ), _) ->
+        | Some (i_typ, _) ->
           debug_positivity env (fun _ -> 
             Format.fmt2 "Checking arity indexes of %s (num uniform params = %s)"
                      (show t)
@@ -827,6 +840,8 @@ let rec ty_strictly_positive_in_type (env:env)
                   "Checking strict positivity in the Tm_app node where head lid is %s itself, \
                    checking that ty does not occur in the arguments"
                   (Ident.string_of_lid fv.fv_name));
+              //a mutual of exn can be a definition that did not unfold
+              None? (lookup_definition [NoDelta] env fv.fv_name) &&
               L.for_all (fun (t, _) -> mutuals_unused_in_type mutuals t) args
           )
           else (
@@ -912,7 +927,9 @@ let rec ty_strictly_positive_in_type (env:env)
      if L.existsML (fun mutual -> ty_occurs_in mutual scrutinee) mutuals
      then (
        // type t = | MkT : match f t with | D x -> e
-       // is ok if {t,x} are strictly positive in e
+       // is ok if t is strictly positive in [f t] (x is a field of it)
+       // and {t,x} are strictly positive in e
+       ty_strictly_positive_in_type env mutuals scrutinee unfolded &&
        L.for_all
          (fun (p, _, t) ->
            let bs = L.map mk_binder (pat_bvs p) in
@@ -1328,11 +1345,43 @@ let check_strict_positivity (env:env_t)
                unfolded_inductives)
     datacons
 
-(* Special-casing the check for exceptions, the single open inductive type we handle. *)
+(* Special-casing the check for exceptions, the single open inductive type we handle.
+   Earlier names may mention exn, so those that the exception's type reaches and
+   that reach exn are checked as mutuals of exn. *)
 let check_exn_strict_positivity (env:env_t)
                                 (data_ctor_lid:lid)
   : ML bool
-  = let unfolded_inductives = mk_ref [] in
-    ty_strictly_positive_in_datacon_decl env [C.exn_lid] data_ctor_lid [] [] unfolded_inductives
+  = let fvars_of t : ML (list lident) = elems (Free.fvars t) in
+    let succs (l:lident) : ML (list lident) =
+      match datacons_of_typ env l, lookup_definition [NoDelta] env l with
+      | (true, ds), _ -> L.concatMap (fun d -> fvars_of (snd (lookup_datacon env d))) ds
+      | _, Some (_, def) -> fvars_of def
+      | _ -> []
+    in
+    let rec explore graph (todo:list lident) : ML (list (lident & list lident)) =
+      match todo with
+      | [] -> graph
+      | l::todo ->
+        if lid_equals l C.exn_lid || L.existsb (fun (l', _) -> lid_equals l l') graph
+        then explore graph todo
+        else let ls = succs l in explore ((l, ls)::graph) (ls @ todo)
+    in
+    let graph = explore [] (fvars_of (snd (lookup_datacon env data_ctor_lid))) in
+    let rec reaching_exn mutuals : ML (list lident) =
+      let is_mutual l = L.existsb (lid_equals l) mutuals in
+      match L.filter (fun (l, ls) -> not (is_mutual l) && L.existsb is_mutual ls) graph with
+      | [] -> mutuals
+      | new_mutuals -> reaching_exn (L.map fst new_mutuals @ mutuals)
+    in
+    let mutuals = reaching_exn [C.exn_lid] in
+    let unfolded_inductives = mk_ref [] in
+    ty_strictly_positive_in_datacon_decl env mutuals data_ctor_lid [] [] unfolded_inductives &&
+    L.for_all
+      (fun l ->
+        match lookup_sigelt env l with
+        | Some se when Sig_inductive_typ? se.sigel && not (lid_equals l C.exn_lid) ->
+          check_strict_positivity env mutuals se
+        | _ -> true)
+      mutuals
 
     
