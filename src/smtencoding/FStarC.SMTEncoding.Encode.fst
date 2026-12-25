@@ -1804,6 +1804,16 @@ let rec encode_sigelt (env:env_t) (se:sigelt) : ML (decls_t & env_t) =
     g, env
 
 and encode_sigelt' (env:env_t) (se:sigelt) : ML (decls_t & env_t) =
+    (* The bodies of definitions loaded from a checked file are decoded on
+       demand: the encoding inspects them, so decode them first. *)
+    let se =
+      match se.sigel with
+      | Sig_let {lbs=(is_rec, lbs); lids}
+          when BU.for_some (fun lb -> Tm_lazy? lb.lbdef.n) lbs ->
+        let lbs = List.map (fun lb -> {lb with lbdef = FStarC.Syntax.Serialize.force_checked_body lb.lbdef}) lbs in
+        {se with sigel = Sig_let {lbs=(is_rec, lbs); lids}}
+      | _ -> se
+    in
     if !dbg_SMTEncoding
     then (Format.print1 "@@@Encoding sigelt %s\n" (show se));
 
