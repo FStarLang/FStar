@@ -1428,7 +1428,19 @@ and do_check (g:env) (e:term)
       let pure_arg = is_tot_or_ghost_eff eff_arg in
       with_context "app arg qual" None (fun _ -> check_arg_qual arg_qual x.binder_qual) ;!
       let! eff = join_eff_l g [eff_hd; eff_arr; eff_arg] in
-      let dependent = mem x.binder_bv (FStarC.Syntax.Free.names t') in
+      (* What the type of a variable (or constant) says about it is
+         already in scope, where the variable is bound. *)
+      let atomic =
+        match (Subst.compress (U.unmeta arg)).n with
+        | Tm_name _ | Tm_fvar _ | Tm_uinst _ | Tm_constant _ -> true
+        | _ -> false
+      in
+      (* Whether the rest of the arrow depends on the argument only matters
+         for an effectful or a non-atomic one: skip the free names otherwise. *)
+      let dependent =
+        (not pure_arg || not atomic)
+        && mem x.binder_bv (FStarC.Syntax.Free.names t')
+      in
       (* An effectful argument is not a term we may substitute into a type. *)
       if not pure_arg && dependent
       then fail [
@@ -1436,13 +1448,6 @@ and do_check (g:env) (e:term)
              ^/^ fquotes (pp arg) ^/^ text "which has effect" ^/^ pp (eff_to_lid eff_arg)
            ]
       else
-        (* What the type of a variable (or constant) says about it is
-           already in scope, where the variable is bound. *)
-        let atomic =
-          match (Subst.compress (U.unmeta arg)).n with
-          | Tm_name _ | Tm_fvar _ | Tm_uinst _ | Tm_constant _ -> true
-          | _ -> false
-        in
         return (eff, Subst.subst [NT(x.binder_bv, arg)] t',
                 (if dependent && not atomic then deps @ [(arg, f_arg.f_term)] else deps),
                 f_arg.f_term :: fs)
