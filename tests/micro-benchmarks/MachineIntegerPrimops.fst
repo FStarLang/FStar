@@ -38,3 +38,25 @@ let _ =
   assert_norm (mul_underspec 3uL 2uL == 6uL);
   assert_norm (1uL `add_underspec` 2uL `add_underspec` 3uL `add_underspec` 4uL == 10uL);
   ()
+
+(* The private [__int_to_t] has no precondition, so a tactic can apply it to
+   an out-of-range constant; [v] must not reduce that to the constant. *)
+let mk_int64 (n:int) () : FStar.Tactics.V2.Tac unit =
+  let open FStar.Tactics.V2 in
+  match inspect (quote 5L) with
+  | Tv_App hd (_, q) ->
+    exact (pack (Tv_App hd (pack (Tv_Const (C_Int n (FStar.Sealed.seal FStar.IntegerLiteral.Dec))), q)))
+  | _ -> fail "unexpected shape of 5L"
+
+let too_big : FStar.Int64.t = _ by (mk_int64 9223372036854775808 ())
+
+[@@expect_failure [298]]
+let _ = assert_norm (FStar.Int64.v too_big == 9223372036854775808)
+
+[@@expect_failure [298]]
+let _ = assert (norm [delta; nbe; primops] (FStar.Int64.v too_big == 9223372036854775808))
+
+let biggest : FStar.Int64.t = _ by (mk_int64 9223372036854775807 ())
+
+let _ = assert_norm (FStar.Int64.v biggest == 9223372036854775807)
+let _ = assert (norm [delta; nbe; primops] (FStar.Int64.v biggest == 9223372036854775807))

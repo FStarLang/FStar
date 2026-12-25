@@ -67,6 +67,10 @@ let mask (k:machint_kind) : int =
   | 64  -> 0xffffffffffffffff
   | 128 -> 0xffffffffffffffffffffffffffffffff
 
+let in_range (k:machint_kind) (x:int) : bool =
+  let lo = if is_unsigned k then 0 else - ((mask k + 1) / 2) in
+  lo <= x && x <= lo + mask k
+
 let int_to_t_lid_for (k:machint_kind) : ML Ident.lid =
   let path = "FStar" :: module_name_for k :: (if is_unsigned k then "uint_to_t" else "int_to_t") :: [] in
   Ident.lid_of_path path Range.dummyRange
@@ -140,7 +144,7 @@ instance e_machint (k : machint_kind) : Tot (EMB.embedding (machint k)) =
       | [(a,_)] ->
         let a = U.unlazy_emb a in
         let! a : int = EMB.try_unembed a cb in
-        Some (Mk a m)
+        if in_range k a then Some (Mk a m) else None
       | _ -> None
     )
     | _ ->
@@ -181,7 +185,7 @@ instance nbe_machint (k : machint_kind) : Tot (NBE.embedding (machint k)) =
       match explicit_args args with
       | [(a, _)] ->
         let! a : int = unembed e_int cbs a in
-        Some (Mk a m)
+        if in_range k a then Some (Mk a m) else None
       | _ -> None
     )
     | _ -> None
