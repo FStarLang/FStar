@@ -3429,16 +3429,20 @@ let rec solve_t_flex_flex env orig wl (lhs:flex_t) (rhs:flex_t) : ML solution =
           let try_solve_bare_bare () : ML (option uvi) =
             let (Flex (t_l, u_l, args_l)) = lhs in
             let (Flex (t_r, u_r, args_r)) = rhs in
+            (* The same uvar on both sides (possibly under different delayed
+               substitutions) must not be solved to itself. *)
             if Cons? args_l || Cons? args_r
+            || UF.equiv u_l.ctx_uvar_head u_r.ctx_uvar_head
             || not (same_check_mode (U.ctx_uvar_should_check u_l) (U.ctx_uvar_should_check u_r))
             then None
             else
               let _, (ctx_l, ctx_r) =
                 maximal_prefix u_l.ctx_uvar_binders u_r.ctx_uvar_binders in
-              let can_solve (u:ctx_uvar) (other_ctx_rest:binders) =
-                None? u.ctx_uvar_meta && Nil? other_ctx_rest in
-              let solve_l = can_solve u_l ctx_r in
-              let solve_r = can_solve u_r ctx_l in
+              let can_solve (u:ctx_uvar) (other_ctx_rest:binders) (other:term) =
+                None? u.ctx_uvar_meta && Nil? other_ctx_rest
+                && names_subset_binders (Free.names other) u.ctx_uvar_binders in
+              let solve_l = can_solve u_l ctx_r t_r in
+              let solve_r = can_solve u_r ctx_l t_l in
               if solve_l && solve_r
               then if UF.uvar_id u_l.ctx_uvar_head >= UF.uvar_id u_r.ctx_uvar_head
                    then Some (TERM(u_l, t_r))
