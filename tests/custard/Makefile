@@ -236,7 +236,7 @@ GREP_MonoTypes   += "| Prims_Nil__int ->"
 # Section 12.3: the two 'tweak's must get separate specializations, which they
 # only do if the key printer distinguishes them.  The run itself is the real
 # assertion (the output is "abAB", not "abab"); this checks the shape.
-GREP_KeyNames = "keyNames_apply__tweak" "keyNames_apply__tweak_1" \
+GREP_KeyNames = "keyNames_apply__tweak" "keyNames_apply__tweak_2a9cb3" \
                 "BatString.lowercase_ascii" "BatString.uppercase_ascii"
 
 # Section 8.4: a garbage-collected reference is an OCaml 'ref', not a
@@ -283,7 +283,7 @@ NOGREP_NewtypeInline = "newtypeInline_step" "inline"
 # The dictionary built behind a local [let] is specialized away entirely, so
 # each of the two orderings gets its own copy of [sort] and no [ord] record is
 # ever built at run time.
-GREP_SortBy     = "sortBy_sort_by__int" "sortBy_sort_desc__int" "sortBy_cmp__int_1"
+GREP_SortBy     = "sortBy_sort_by__int" "sortBy_sort_desc__int" "sortBy_cmp__int_e62fbb"
 NOGREP_SortBy   = "sortBy_Mkord" "type .*sortBy_ord"
 
 # The local polymorphic helper is substituted at its uses, so the specializing
@@ -676,7 +676,7 @@ CNOGREP_CInitTrap = "(*CInitTrap_wrapped)" "(*CInitTrap_picked)" \
 C_TESTS += LitStr
 # Section 59: the globals are [= 3] and [= 5] now; a literal is still a
 # constant expression, which is what the static-initializer list selects for.
-CGREP_LitStr  = "_lit__LStr = 3;" "_lit__LStr_1 = 5;"
+CGREP_LitStr  = "_lit__LStr = 3;" "_lit__LStr_41fb9f = 5;"
 CNOGREP_LitStr = "list" "char *"
 
 # Section 30.15.  Nine nested tuple2s spelled out in one identifier is what an
@@ -709,17 +709,17 @@ CNOGREP_CompileTime = "list" "char *"
 
 C_TESTS += RecTyAcc
 CGREP_RecTyAcc = "uint8_t RecTyAcc_by_match__ANode(uint8_t x)" \
-                 "uint32_t RecTyAcc_by_match__ANode_1(uint8_t x)"
+                 "uint32_t RecTyAcc_by_match__ANode_7c36b3(uint8_t x)"
 CNOGREP_RecTyAcc = "void *" "__proj__"
 
 C_TESTS += RecTyField
 CGREP_RecTyField = "uint8_t RecTyField_use_rec__ANode(uint8_t x)" \
-                   "uint32_t RecTyField_use_rec__ANode_1(uint8_t x)"
+                   "uint32_t RecTyField_use_rec__ANode_17d104(uint8_t x)"
 CNOGREP_RecTyField = "void *" "__proj__"
 
 C_TESTS += CTypeField
 CGREP_CTypeField = "CTypeField_pick__Mkspec(bool c, uint8_t x, uint8_t y)" \
-                   "CTypeField_pick__Mkspec_1(bool c, uint32_t x, uint32_t y)"
+                   "CTypeField_pick__Mkspec_7c3d8f(bool c, uint32_t x, uint32_t y)"
 CNOGREP_CTypeField = "void *" "__proj__"
 
 # Section 56.  A type-level function applied to a value.  The three
@@ -4427,7 +4427,11 @@ all: $(CHERRY_UNIT_DIR)/CherryUnitApp.chran
 # Cherry with [--custard_split] (cherry.md, "Split output"): one file per
 # F* module, so that calls, globals, exception matches, dyn reads and the
 # initializer cross files.  A tail group stays in one file.
-CHERRY_SPLIT_TESTS = Exceptions AnyException DynPartial MutualTail InitOrder HeapClosures
+CHERRY_SPLIT_TESTS = Exceptions AnyException DynPartial MutualTail InitOrder HeapClosures \
+                     SpecHome
+# The definitions each file has, as FILE:FUNCTION.
+CHERRY_SPLIT_DEFS_SpecHome = SpecHomeMid:SpecHomeLo_iter2__double SpecHomeMid:SpecHomeLo_iter__double \
+                             SpecHome:SpecHomeLo_iter__triple SpecHomeLo:SpecHomeLo_iter__shared
 CHERRY_SPLIT_DIR = $(OUTPUT_DIR)/cherry-split
 
 $(CHERRY_SPLIT_DIR)/%.chsplit: $(CACHE_DIR)/%.fst.checked %.out.expected $(FSTAR_EXE)
@@ -4438,6 +4442,9 @@ $(CHERRY_SPLIT_DIR)/%.chsplit: $(CACHE_DIR)/%.fst.checked %.out.expected $(FSTAR
 	  --custard_main $*.main $*.fst -o $(CHERRY_SPLIT_DIR)/$*/$*.c
 	$(Q)test -f $(CHERRY_SPLIT_DIR)/$*/$*.$*.c \
 	  || { echo "ERROR: $*'s C output was not split"; exit 1; }
+	$(Q)for d in $(CHERRY_SPLIT_DEFS_$*); do \
+	  grep -qE "^[^;]*\b$${d#*:}\(.*\{$$" $(CHERRY_SPLIT_DIR)/$*/$*.$${d%%:*}.c \
+	    || { echo "ERROR: $*: $${d#*:} is not defined in $${d%%:*}'s file"; exit 1; }; done
 	$(Q)$(CHERRY_CC) -std=c11 -Wall -Wextra -Werror -g $(CHERRY_DEBUG) -fsanitize=address,undefined \
 	  -fno-sanitize-recover=undefined $(CHERRY_CFLAGS_$*) -I$(CHERRY_SPLIT_DIR)/$* -I$(CHERRY_INC) \
 	  $(CHERRY_SPLIT_DIR)/$*/*.c $(CHERRY_INC)/cherry.c -o $(CHERRY_SPLIT_DIR)/$*/$*.chexe

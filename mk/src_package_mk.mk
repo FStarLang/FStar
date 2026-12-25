@@ -142,6 +142,7 @@ ifneq ($(DUNE_ROOT),)
 endif
 	rm -rf cherry
 	rm -f fstarc.c/*.o pulse-plugin.c/*.o
+	rm -rf .lto-cache
 
 clean: trim
 	rm -rf $(CURDIR)/out

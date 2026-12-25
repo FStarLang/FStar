@@ -3,6 +3,10 @@ export FSTAR_ROOT=$(CURDIR)
 # Do NOT rely on it in client code. It is not what FSTAR_HOME was.
 include mk/common.mk
 
+# All stages share one cache of ThinLTO's results (mk/cherry-exe.mk), stage 0
+# too, which is built as a source package with an FSTAR_ROOT of its own.
+export CHERRY_LTO_CACHE ?= $(CURDIR)/.lto-cache
+
 # NOTE: If you are changing any of install rules, run a macos build too.
 # The behavior of cp, find, etc, can differ in subtle ways from that of GNU tools.
 
@@ -928,6 +932,7 @@ clean: trim
 	# ah.. this is just a symlink, recursive calls above should just trim
 	rm -rf out
 	rm -rf bin
+	rm -rf .lto-cache
 	rm -f .*.touch
 
 distclean: clean

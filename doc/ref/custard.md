@@ -326,9 +326,9 @@ type spec_key = lid & list (int & mono_arg)   // binder index -> argument
 hash-consed in the specialization table.  The generated name is
 `<Module>_<id>__<suffix>`, where the suffix is a readable reminder of what the
 specialization was for — the head symbol of the first monomorphized argument
-(`bar__string`) or a literal (`loop_unrolling__10`) — falling back to the
-sequence number when there is nothing readable to say, and to
-`<readable>_<n>` when two specializations would otherwise collide.  This
+(`bar__string`) or a literal (`loop_unrolling__10`) — falling back to a
+six-digit hash of the key when there is nothing readable to say, and to
+`<readable>_<hash>` when two specializations would otherwise collide.  This
 mirrors what karamel already does in `karamel/lib/Monomorphization.ml`.
 Readability of these names is the *only* debugging aid we provide (locations
 are an explicit non-goal, and no `spec_key ↦ name` side table is needed).
@@ -4658,6 +4658,15 @@ would be fine as it stands.  It is nonetheless worth not having: a name that
 says only *when* a specialization was discovered is a name a reader has to
 look up, and the output of this pipeline is meant to be read.
 
+It also changes with every edit.  One more `List.map` in the type checker
+renumbered the later ones, and with Cherry's split output (`cherry.md`)
+that changed 85 of the compiler's C files instead of one.  So what tells
+apart two specializations with the same hint, or names one without a hint, is
+now `Syntax.name_hash` of the key, not a number; `Monomorphize.fresh_name` does
+the same for type instantiations.  The number remains for a key that is not
+closed, whose gensym indices are no more stable than it.  Which of several
+specializations gets the bare hint is still decided by order of discovery.
+
 So the structural scheme `Monomorphize.request` already uses for types
 (`Monomorphize.hint_of_cty`, which is what produces
 `tuple3@tree_int_int_tree_int`) is folded over **all** the `Mono` arguments of
@@ -4692,7 +4701,7 @@ fuel-limited, at three levels.  Four rules do most of the work:
   while its body is extracted, so a local nested in a local inherits in turn.
 
 Dropping a component can make two hints collide, which is the case
-`spec_suffix`'s `claim` already handled by appending the sequence number.
+`spec_suffix`'s `claim` already handled, by appending a number then and the key's hash now.
 
 Measured over the compiler's own extracted output (`stagec/split/*.ml`, 1796
 distinct mangled names): bare numeric suffixes fell from **243 to 121**, the

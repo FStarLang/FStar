@@ -54,7 +54,7 @@ let ctx_uvar_typ (u:ctx_uvar) : ML _ =
 
 type use_cache_t =
   | Def
-  | NoCache
+  | Fvars
   | Full
 
 (* We use an RBSet for the fvars, as order definitely does not matter here
@@ -115,8 +115,10 @@ let rec free_univs u : ML _ = match Subst.compress_univ u with
 //fvars are not part of the free_vars record: the functions below compute a
 //tuple, free_vars * set lident, where the second component is the fvars lids
 //the use_cache flag no longer controls any memoization (there is none); it now
-//only distinguishes Full, which additionally descends into the types of
-//resolved unification variables, from Def/NoCache, which do not
+//only says what to collect: Full additionally descends into the types of
+//resolved unification variables, and only Fvars computes the second component,
+//which is empty otherwise: a term mentions many more fvars than names, and
+//building their set was most of the cost of every other query
 let rec free_names_and_uvs' tm (use_cache:use_cache_t) : ML free_vars_and_fvars =
     let aux_binders (bs : binders) (from_body : free_vars_and_fvars) : ML _ =
         let from_binders = free_names_and_uvars_binders bs use_cache in
@@ -139,7 +141,7 @@ let rec free_names_and_uvs' tm (use_cache:use_cache_t) : ML free_vars_and_fvars 
         free_univs u
 
       | Tm_bvar _ -> no_free_vars
-      | Tm_fvar fv -> singleton_fvar fv
+      | Tm_fvar fv -> if Fvars? use_cache then singleton_fvar fv else no_free_vars
 
       | Tm_constant _
       | Tm_lazy _
@@ -275,10 +277,10 @@ let names_comp c : ML _ = (fst (free_names_and_uvars_comp c Def)).free_names
 let names_of_binders (bs:binders) : ML _ =
   ((fst (free_names_and_uvars_binders bs Def)).free_names)
 
-let fvars t : ML _ = snd (free_names_and_uvars t NoCache)
+let fvars t : ML _ = snd (free_names_and_uvars t Fvars)
 
 let uvars t : ML _ = (fst (free_names_and_uvars t Def)).free_uvars
-let uvars_uncached t : ML _ = (fst (free_names_and_uvars t NoCache)).free_uvars
+let uvars_uncached t : ML _ = (fst (free_names_and_uvars t Def)).free_uvars
 let uvars_full t : ML _ = (fst (free_names_and_uvars t Full)).free_uvars
 
 let univs t : ML _ = (fst (free_names_and_uvars t Def)).free_univs

@@ -1034,11 +1034,21 @@ val mk : expr' -> cty -> eff -> expr
 val unit_expr : expr
 val name_of_decl : decl -> name
 
+(** The 40-bit integer {!stable_hash} spells. *)
+val stable_hash_int : string -> ML int
+
 (* Ten hex digits that depend only on [s].  For naming a generated helper
    after what it is, so that its name survives edits elsewhere in the
    program.  Not [FStarC.Hash.of_string], which differs between the OCaml and
    the Cherry builds of the compiler: the output must not. *)
 val stable_hash : string -> ML string
+
+(** Six digits of {!stable_hash}: what tells apart two names that would
+    otherwise be spelled the same.  A number in order of discovery would do
+    too, but then one more use of [List.map] renames the ones after it, all
+    over the program.  Six are enough for the few that clash; the caller
+    still has to check that the name is free. *)
+val name_hash : string -> ML string
 (** The template pieces of an external declaration's target spelling, if it
     has a target and that target mentions any argument.  The one place that
     decides whether a [TApp] of an external type is a template, so that
