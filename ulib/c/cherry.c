@@ -2469,8 +2469,6 @@ static const uint32_t md5_k[64] = {
   0x6fa87e4f, 0xfe2ce6e0, 0xa3014314, 0x4e0811a1, 0xf7537e82, 0xbd3af235, 0x2ad7d2bb, 0xeb86d391,
 };
 
-static const unsigned char md5_r[16] = { 7, 12, 17, 22, 5, 9, 14, 20, 4, 11, 16, 23, 6, 10, 15, 21 };
-
 static void md5_block(md5_ctx *c, const unsigned char *b) {
   uint32_t m[16];
   for (int i = 0; i < 16; i++)
