@@ -119,6 +119,11 @@ let initial_cache : cache_t = {
   compressed_terms = FStarC.Syntax.Hash.term_map_empty #(term & term)
 }
 
+(* Set by [compress_shared] when it meets an unresolved (universe) uvar, whose
+   solution could later change its result. The parts of a term that it does
+   not traverse are kept as they are, so a uvar there cannot. *)
+let compressed_has_uvars : ref bool = mk_ref false
+
 (* [compress_shared t] is [t] with its delayed substitutions pushed and its
    solved uvars replaced by their solutions throughout. Unlike
    [Compress.deep_compress], it returns [t] itself if [t] is already
@@ -130,6 +135,7 @@ let rec compress_shared (t:term) : ML term =
   let t0 = Subst.compress t in
   let rebuild n = S.mk n t0.pos in
   match t0.n with
+  | Tm_uvar _ -> compressed_has_uvars := true; t0
   | Tm_uinst (f, us) ->
     let f' = compress_shared f in
     let us' = map_shared compress_univ_shared us in
@@ -202,6 +208,7 @@ and compress_univ_shared (u:universe) : ML universe =
   | U_max us ->
     let us' = map_shared compress_univ_shared us in
     if BU.physical_equality us us' then u0 else U_max us'
+  | U_unif _ -> compressed_has_uvars := true; u0
   | _ -> u0
 
 and compress_bv_shared (x:bv) : ML bv =
@@ -255,8 +262,9 @@ let cache_key (t:term) : result term =
   | Some (original, key) when BU.physical_equality original t ->
     return key
   | _ ->
+    compressed_has_uvars := false;
     let key = compress_shared t in
-    if not (Free.has_uvars_or_univ_uvars key) then
+    if not !compressed_has_uvars then
       let compressed_terms = remember_app_terms key cache.compressed_terms in
       let! () = put_cache { cache with compressed_terms } in
       return key

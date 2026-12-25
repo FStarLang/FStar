@@ -37,6 +37,3 @@ val univs            : term -> ML (FlatSet.t universe_uvar)
 
 val univnames        : term -> ML (FlatSet.t univ_name)
 val univnames_comp   : comp -> ML (FlatSet.t univ_name)
-
-(* Whether the term has unification variables, at the type or universe level. *)
-val has_uvars_or_univ_uvars : term -> ML bool

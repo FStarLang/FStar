@@ -288,7 +288,3 @@ let univs t : ML _ = (fst (free_names_and_uvars w_univs t Def no_free_vars)).fre
 
 let univnames t : ML _ = (fst (free_names_and_uvars w_univ_names t Def no_free_vars)).free_univ_names
 let univnames_comp c : ML _ = (fst (free_names_and_uvars_comp w_univ_names c Def no_free_vars)).free_univ_names
-
-let has_uvars_or_univ_uvars t : ML bool =
-  let fv = fst (free_names_and_uvars { want_none with w_uvars = true; w_univs = true } t Def no_free_vars) in
-  not (is_empty fv.free_uvars && is_empty fv.free_univs)
