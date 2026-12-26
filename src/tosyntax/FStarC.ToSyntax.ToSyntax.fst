@@ -3316,14 +3316,13 @@ and desugar_decl_maybe_fail_attr env (d: decl) (attrs : list S.term) : ML (env_t
     | Some (expected_errs, err_rng, lax) ->
       // The `fail` attribute behaves
       // differentrly! We only keep that one on the first new decl.
-      let env0 =
-          Env.snapshot env |> snd  (* we need the snapshot since pushing the let
-                                    * will shadow a previous val *)
-      in
+      (* we need the snapshot since pushing the let will shadow a previous val *)
+      let depth, _ = Env.snapshot env in
       let d = { d with attrs = [] } in
       let errs, r = Errors.catch_errors (fun () ->
                       Options.with_saved_options (fun () ->
                         desugar_decl_core env attrs d)) in
+      let env0 = Env.rollback (Some depth) in
       begin match errs, r with
       | [], Some (env, ses) ->
         (* Succeeded desugaring, carry on, but make a Sig_fail *)

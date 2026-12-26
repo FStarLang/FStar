@@ -476,21 +476,31 @@ and fly_deps_check (filename:string) (env:TcEnv.env) (ast_mod:Ast.modul) : ML (S
       | Ast.Friend _ -> fst (scan_and_load_fly_deps_internal filename env (Inr d))
       | _ -> env) env
   in
-  let mod, env =
+  (* Each fragment appends its sigelts to the module's declarations. Give it
+     a module with none, and collect them here (in reverse), so that checking
+     a module is not quadratic in its number of declarations. *)
+  let mod, rev_ses, env =
     List.fold_left
-      (fun (mod, env) decl ->
+      (fun (mod, rev_ses, env) decl ->
         if Dep.debug_fly_deps() 
         then Format.print1 "fly_deps_check next decl: %s\n" 
           (FStarC.Pprint.render <| FStarC.Class.PP.pp decl);
         
         let env, _ = scan_and_load_fly_deps_internal filename env (Inr decl) in
+        let mod = Option.map (fun (m:Syntax.modul) -> {m with declarations = []}) mod in
         let mod, env, _ = tc_one_fragment is_interface mod env (Inr decl) in
-        mod, env)
-      (None, env)
+        let rev_ses =
+          match mod with
+          | Some m -> List.rev_append m.declarations rev_ses
+          | None -> rev_ses
+        in
+        mod, rev_ses, env)
+      (None, [], env)
       decls 
   in
   if None? mod then failwith "Impossible";
   let Some mod = mod in
+  let mod = {mod with declarations = List.rev rev_ses} in
   let mod, env =
     let dsenv, mod = DsEnv.finish_module_or_interface env.dsenv mod in
     let env = {env with dsenv=dsenv} in

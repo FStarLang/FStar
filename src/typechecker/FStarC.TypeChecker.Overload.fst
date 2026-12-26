@@ -98,7 +98,7 @@ let is_base_lid l b =
 
    A candidate that is not an arrow, or whose last argument or result does not
    have a rigid head, relates nothing: [find_coercion] cannot use it either. *)
-let coercion_source_and_target env f_typ : ML (option (fv & fv)) =
+let coercion_source_and_target' env f_typ : ML (option (fv & fv)) =
   let f_bs, f_c = U.arrow_formals_comp f_typ in
   (* [find_coercion] applies the candidate to a single *explicit* argument, so
      the type it coerces from is that of the last explicit binder.  Anything
@@ -120,20 +120,31 @@ let coercion_source_and_target env f_typ : ML (option (fv & fv)) =
     | Some src, Some tgt -> Some (src, tgt)
     | _ -> None
 
+(* The classification normalizes both ends, and is asked again for every
+   candidate on every coercion search, so it is memoized per function. *)
+let coercion_source_and_target env (f:Ident.lident) f_typ : ML (option (fv & fv)) =
+  let key = Ident.string_of_lid f in
+  match HashTable.try_find env.coercion_tab key with
+  | Some r -> r
+  | None ->
+    let r = coercion_source_and_target' env f_typ in
+    Journal.add Env.journal env.coercion_tab key r;
+    r
+
 (* Every [@@coercion] function in scope, as a relation on head symbols. *)
 let user_coercions env : ML (list (fv & fv)) =
   Env.lookup_attr env (Ident.string_of_lid PC.coercion_lid) |> List.collect (fun se ->
     let typ =
       match se.sigel with
-      | Sig_let {lbs=(_, [lb])} -> Some (lb.lbunivs, lb.lbtyp)
-      | Sig_declare_typ {us; t} -> Some (us, t)
+      | Sig_let {lbs=(_, [lb])} -> Some (lid_of_fv (Inr?.v lb.lbname), lb.lbunivs, lb.lbtyp)
+      | Sig_declare_typ {lid; us; t} -> Some (lid, us, t)
       | _ -> None
     in
     match typ with
     | None -> []
-    | Some (us, t) ->
+    | Some (f, us, t) ->
       let _, t = SS.open_univ_vars us t in
-      match coercion_source_and_target env t with
+      match coercion_source_and_target env f t with
       | Some p -> [p]
       | None -> [])
 

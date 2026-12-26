@@ -49,6 +49,8 @@ val raw_writer : writer -> BB.writer
 (* A reader of [s] from byte offset [off] on. *)
 val reader_create : s:string -> off:I.t -> ML reader
 val raw_reader : reader -> BB.reader
+(* The string [r] reads from. *)
+val reader_source : reader -> string
 
 (* Raises [BB.Malformed], as do the readers on a malformed input. *)
 val malformed (#a:Type) (what:string) : ML a

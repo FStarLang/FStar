@@ -186,8 +186,8 @@ let check_strict_projector (cfg : Cfg.cfg) (hua : fv & universes & args) : ML bo
    normalization, with no extraction involved.
 
    So it lives in the environment instead, as [env.disc_proj_tab], next to the
-   two name-keyed caches that already do.  [push_stack] copies it, [rollback]
-   restores that copy, and [add_sigelt] flushes the names a new declaration
+   two name-keyed caches that already do.  [rollback] undoes the entries
+   added since the snapshot, and [add_sigelt] flushes the names a new declaration
    binds -- which for a record includes its projectors.  The hit rate is
    unchanged within a module, which is where it was measured. *)
 let disc_proj_info_cached env (l:Ident.lident)
@@ -196,8 +196,18 @@ let disc_proj_info_cached env (l:Ident.lident)
   | Some r -> r
   | None ->
     let r = Env.disc_proj_info env l in
-    HashTable.add env.disc_proj_tab l r;
+    Journal.add Env.journal env.disc_proj_tab l r;
     r
+
+(* [disc_proj_head] for the head [h], without checking that iota is enabled. *)
+let disc_proj_fv (cfg : Cfg.cfg) (h : fv) : ML (option (Ident.lident & bool & int & option int)) =
+  match disc_proj_info_cached cfg.tcenv h.fv_name with
+  | None -> None
+  | Some (q, n_indexed, idx) ->
+    match q with
+    | Projector (d, _) -> Some (d, false, n_indexed, idx)
+    | Discriminator d -> Some (d, true, n_indexed, idx)
+    | _ -> failwith "disc_proj_head: impossible"
 
 (* Is [head] a projector or discriminator whose reduction is currently enabled?
    If so, return the data constructor it belongs to, whether it is a
@@ -206,14 +216,7 @@ let disc_proj_info_cached env (l:Ident.lident)
 let disc_proj_head (cfg : Cfg.cfg) (head : term) : ML (option (Ident.lident & bool & int & option int)) =
   if not cfg.steps.iota then None else
   match (U.un_uinst head).n with
-  | Tm_fvar h -> (
-    match disc_proj_info_cached cfg.tcenv h.fv_name with
-    | None -> None
-    | Some (q, n_indexed, idx) ->
-      match q with
-      | Projector (d, _) -> Some (d, false, n_indexed, idx)
-      | Discriminator d -> Some (d, true, n_indexed, idx)
-      | _ -> failwith "disc_proj_head: impossible")
+  | Tm_fvar h -> disc_proj_fv cfg h
   | _ -> None
 
 (* Given the scrutinee's weak head normal form, select the projected field (or
@@ -421,6 +424,9 @@ type cfg_memo 'a = {
   weak_memo   : memo (Cfg.cfg & 'a);
   whnf_memo   : memo (Cfg.cfg & 'a);
   strong_memo : memo (Cfg.cfg & 'a);
+  (* A value of these cells known to satisfy [not (maybe_weakly_reduced t)],
+     compared physically. Saves walking the whole value again at every use. *)
+  inert       : ref (option term);
 }
 
 let fresh_memo (#a:Type) () : ML (memo a) = mk_ref None
@@ -429,6 +435,7 @@ let fresh_cfg_memo (#a:Type) () : ML (cfg_memo a) = {
   weak_memo   = mk_ref None;
   whnf_memo   = mk_ref None;
   strong_memo = mk_ref None;
+  inert       = mk_ref None;
 }
 
 (* Select the memo cell corresponding to the normalization mode of cfg. *)
@@ -1054,6 +1061,23 @@ let rec maybe_weakly_reduced tm :  ML bool =
            | Meta_desugared _
            | Meta_named _ -> false)
 
+(* The value most recently found inert by [memo_value_inert], so that matching
+   on it can pass the knowledge on to the sub-terms it binds. *)
+let last_inert_value : ref (option term) = mk_ref None
+
+let is_physically (r:ref (option term)) (t:term) : ML bool =
+  match !r with
+  | Some t0 -> BU.physical_equality t0 t
+  | None -> false
+
+(* [not (maybe_weakly_reduced t)], where [t] is the value memoized in [m]. *)
+let memo_value_inert (m:closure_memo) (t:term) : ML bool =
+  if is_physically m.inert t
+  then (last_inert_value := Some t; true)
+  else if maybe_weakly_reduced t
+  then false
+  else (m.inert := Some t; last_inert_value := Some t; true)
+
 val decide_unfolding : cfg -> stack -> fv -> qninfo -> ML (option (option cfg & stack))
 let decide_unfolding cfg stack fv qninfo =
     let res =
@@ -1408,6 +1432,105 @@ let with_budget (n:int) (f: unit -> ML 'a) : ML 'a =
    [spec_arg_replacements]).  The cache lives in the environment
    ([env.spec_arg_tab]), which flushes it whenever a declaration is added. *)
 
+(* Whether [t] is an application of a data constructor (or a constructor
+   itself). Normalization rebuilds those as they are: they are never
+   simplified, reduced by a primitive step, projected or unfolded. *)
+let rec ctor_head (t:term) : ML bool =
+  match t.n with
+  | Tm_app {hd} -> ctor_head hd
+  | Tm_uinst (h, _) -> ctor_head h
+  | Tm_fvar {fv_qual=Some Data_ctor}
+  | Tm_fvar {fv_qual=Some (Record_ctor _)} -> true
+  | _ -> false
+
+(* Inert terms: built only from constructors, type constructors, constants,
+   names and simple closed universes. Normalizing one gives it back
+   unchanged, so [norm] returns it without walking it. *)
+let inert_enabled (cfg:cfg) : ML bool =
+  not cfg.steps.erase_universes &&
+  not cfg.steps.for_extraction &&
+  not ((Cfg.cfg_env cfg).erase_erasable_args || cfg.debug.erase_erasable_args)
+
+(* Declared types and constructors that normalization treats specially: the
+   connectives that [Simplify] rewrites, and the types whose inhabitation or
+   equality it decides. *)
+let inert_special : list Ident.lident =
+  [PC.and_lid; PC.or_lid; PC.imp_lid; PC.iff_lid; PC.not_lid;
+   PC.true_lid; PC.false_lid; PC.forall_lid; PC.exists_lid;
+   PC.squash_lid; PC.eq2_lid; PC.c_eq2_lid; PC.haseq_lid;
+   PC.nonempty_lid; PC.b2t_lid; PC.precedes_lid; PC.has_type_lid]
+
+(* Universes that [norm_universe] leaves alone. *)
+let rec inert_univ (u:universe) : ML bool =
+  match u with
+  | U_zero
+  | U_name _ -> true
+  | U_succ u -> inert_univ u
+  | _ -> false
+
+(* When a term turns out not to be inert, the applications on the way to the
+   offending subterm are not inert either. [norm] goes on to visit them in
+   that order, so they are kept here: the next query pops them in O(1)
+   instead of scanning them again, which would be quadratic in, say, a long
+   list whose last element is not inert. Only a hint: a node is checked by
+   physical equality, and a node that is not inert never becomes inert. *)
+let inert_known_bad : ref (list term) = mk_ref []
+
+let is_inert (cfg:cfg) (t:term) : ML bool =
+  match !inert_known_bad with
+  | t0 :: rest when BU.physical_equality t0 t ->
+    inert_known_bad := rest;
+    false
+  | _ ->
+    let seen : ref (list (Ident.lident & bool)) = mk_ref [] in
+    let fv_ok (fv:fv) : ML bool =
+      match fv.fv_qual with
+      | Some Data_ctor
+      | Some (Record_ctor _) -> true
+      | _ ->
+        let l = fv.fv_name in
+        match List.tryFind (fun (l', _) -> Ident.lid_equals l l') !seen with
+        | Some (_, b) -> b
+        | None ->
+          let b =
+            not (List.existsb (Ident.lid_equals l) inert_special) &&
+            Env.is_type_constructor cfg.tcenv l &&
+            None? (find_prim_step cfg fv)
+          in
+          seen := (l, b) :: !seen;
+          b
+    in
+    let path : ref (list term) = mk_ref [] in
+    (* [query]: [norm] will ask about this node (an argument, not the head of
+       an application). Tm_delayed fails rather than being compressed here. *)
+    let rec go (query:bool) (t:term) : ML bool =
+      match t.n with
+      | Tm_constant c ->
+        (match c with
+         | FC.Const_reify _
+         | FC.Const_reflect _
+         | FC.Const_range_of
+         | FC.Const_set_range_of -> false
+         | _ -> true)
+      | Tm_name _ -> true
+      | Tm_fvar fv -> fv_ok fv
+      | Tm_uinst (h, us) -> List.for_all inert_univ us && go false h
+      | Tm_type u -> inert_univ u
+      | Tm_app {hd; arg=(a, _)} ->
+        if go false hd && go true a then true
+        else (if query then path := t :: !path; false)
+      | _ -> false
+    in
+    if go true t then true
+    else begin
+      (* [t] itself is being answered now. *)
+      let rest = match !path with _ :: rest -> rest | [] -> [] in
+      let old = !inert_known_bad in
+      let old = if List.length old > 64 then fst (BU.first_N 64 old) else old in
+      inert_known_bad := rest @ old;
+      false
+    end
+
 let rec norm : cfg -> env -> stack -> term -> ML term =
     fun cfg env stack t ->
         charge_step ();
@@ -1503,12 +1626,12 @@ let rec norm : cfg -> env -> stack -> term -> ML term =
                             log cfg  (fun () -> Format.print2 "Lazy hit: %s cached to %s\n" (show t) (show t'));
                             if Cons? env
                             then norm cfg env stack t'
-                            else if maybe_weakly_reduced t'
-                            then match stack with
-                                 | [] when cfg.steps.weak || cfg.steps.compress_uvars ->
-                                   rebuild cfg env stack t'
-                                 | _ -> norm cfg env stack t'
-                            else rebuild cfg env stack t'
+                            else if (match stack with
+                                     | [] -> cfg.steps.weak || cfg.steps.compress_uvars
+                                     | _ -> false)
+                                 || memo_value_inert r t'
+                            then rebuild cfg env stack t'
+                            else norm cfg env stack t'
                         | None -> norm cfg env (MemoLazy r::stack) t0
                    else norm cfg env stack t0 //Fixpoint steps are excluded; so don't take the recursive knot
             end
@@ -1607,6 +1730,9 @@ let rec norm : cfg -> env -> stack -> term -> ML term =
               fallback ()
             end
 
+          | Tm_app _ when inert_enabled cfg && is_inert cfg t ->
+            rebuild cfg empty_env stack t
+
           | Tm_app _ ->
             (* Recover the whole application spine (head and all arguments); the
                node is now unary, holding a single argument. *)
@@ -1667,7 +1793,7 @@ let rec norm : cfg -> env -> stack -> term -> ML term =
                   let stack = push_args_env args stack in
                   norm cfg empty_env stack def
             in
-            (match disc_proj_head cfg head with
+            (match (if ctor_head head then None else disc_proj_head cfg head) with
              | Some (d, is_disc, n_indexed, idx) when List.length args > n_indexed ->
                let scrutinee0, aq = List.nth args n_indexed in
                let cfg' = whnf_cfg cfg in
@@ -2547,7 +2673,7 @@ and spec_arg_replacements (cfg:cfg) (fv:fv) : ML (list (option term)) =
             then Some U.exp_unit
             else None)
     in
-    HashTable.add tab k r;
+    Journal.add Env.journal tab k r;
     r
 
 (* The replacement for the next argument of the stuck application [t], if it
@@ -2919,10 +3045,16 @@ and rebuild (cfg:cfg) (env:env) (stack:stack) (t:term) : ML term =
   match resume_projector [] [] stack with
   | Some t -> t
   | None ->
-  let f_opt = is_fext_on_domain t in
-  if f_opt |> Some? && (match stack with | Arg _::_ -> true | _ -> false)  //AR: it is crucial to check that (on_domain a #b) is actually applied, else it would be unsound to reduce it to f
-  then f_opt |> Option.must |> norm cfg env stack
-  else
+  if ctor_head t then do_rebuild cfg env stack t else
+  let f_opt =
+    //AR: it is crucial to check that (on_domain a #b) is actually applied, else it would be unsound to reduce it to f
+    match stack with
+    | Arg _::_ -> is_fext_on_domain t
+    | _ -> None
+  in
+  match f_opt with
+  | Some f -> norm cfg env stack f
+  | None ->
     let t, renorm = maybe_simplify cfg env stack t in
     if renorm
     then norm cfg env stack t
@@ -2937,7 +3069,8 @@ and rebuild (cfg:cfg) (env:env) (stack:stack) (t:term) : ML term =
            delta-unfolded --- so the rule of [disc_proj_head] is repeated here.
            This term is already normalized, hence [do_rebuild] below; only an
            over-applied projector needs to keep normalizing. *)
-        match (match disc_proj_head cfg (S.fv_to_tm h) with
+        let projector = if cfg.steps.iota && Cons? args then disc_proj_fv cfg h else None in
+        match (match projector with
                | Some (d, is_disc, n_indexed, idx) when List.length args > n_indexed ->
                  (match reduce_disc_proj cfg d is_disc idx (fst (List.nth args n_indexed)) with
                   | None -> None
@@ -3371,13 +3504,20 @@ and do_rebuild (cfg:cfg) (env:env) (stack:stack) (t:term) : ML term =
         in
 
 
+        (* Whether [matches_pat] unfolded a lazy term, whose sub-terms are then
+           not sub-terms of the scrutinee. *)
+        let unlazied = mk_ref false in
         let rec matches_pat (scrutinee_orig:term) (p:pat)
           : ML (either (list (bv & term)) bool)
             (* Inl ts: p matches t and ts are bindings for the branch *)
             (* Inr false: p definitely does not match t *)
             (* Inr true: p may match t, but p is an open term and we cannot decide for sure *)
           = let scrutinee = U.unmeta scrutinee_orig in
-            let scrutinee = U.unlazy scrutinee in
+            let scrutinee =
+              let t = U.unlazy scrutinee in
+              if not (BU.physical_equality t scrutinee) then unlazied := true;
+              t
+            in
             let head, args = U.head_and_args_full scrutinee in
             match p.v with
             | Pat_var bv -> Inl [(bv, scrutinee_orig)]
@@ -3448,9 +3588,12 @@ and do_rebuild (cfg:cfg) (env:env) (stack:stack) (t:term) : ML term =
                 //weakly reduce the scrutinee. Otherwise the weak reductions of
                 //the enclosing matches would keep recomputing them, making,
                 //e.g., normalizing List.length quadratic (issue #4394).
+                (* Sub-terms of an inert scrutinee are inert too. *)
+                let inert = not !unlazied && is_physically last_inert_value scrutinee in
                 let env = List.fold_left
                       (fun env (bv, t) ->
                         let m = fresh_cfg_memo () in
+                        if inert then m.inert := Some t;
                         if not cfg.steps.hnf then begin
                           m.weak_memo := Some (weak_cfg cfg, ([], t));
                           if not cfg.steps.weak then
@@ -3507,7 +3650,7 @@ let normalize_with_prim_step_set ps s e (t:term) =
   Stats.record "norm_term" fun () ->
   let is_nbe = is_nbe_request s in
   let maybe_nbe = if is_nbe then " (NBE)" else "" in
-  Errors.with_ctx ("While normalizing a term" ^ maybe_nbe) (fun () ->
+  Errors.with_ctx (if is_nbe then "While normalizing a term (NBE)" else "While normalizing a term") (fun () ->
     Profiling.profile (fun () ->
       let c = config_with_prim_step_set ps s e in
       reflection_env_hook := Some e;
@@ -3515,15 +3658,16 @@ let normalize_with_prim_step_set ps s e (t:term) =
       log_top c (fun () -> Format.print2 "\nStarting normalizer%s for (%s) {\n" maybe_nbe (show t));
       log_top c (fun () -> Format.print1 ">>> cfg = %s\n" (show c));
       def_check_scoped t.pos "normalize_with_primitive_steps call" e t;
-      let (r, ms) =
-        Timing.record_ms (fun () ->
-          if is_nbe
-          then nbe_eval c s t
-          else norm c [] [] t
-        )
+      let run () : ML term =
+        if is_nbe
+        then nbe_eval c s t
+        else norm c [] [] t
       in
-      log_top c (fun () -> Format.print3 "}\nNormalization%s result = (%s) in %s ms\n" maybe_nbe (show r) (show ms));
-      r
+      if c.debug.top then (
+        let (r, ms) = Timing.record_ms run in
+        Format.print3 "}\nNormalization%s result = (%s) in %s ms\n" maybe_nbe (show r) (show ms);
+        r
+      ) else run ()
     )
     (Some (Ident.string_of_lid (Env.current_module e)))
     "FStarC.TypeChecker.Normalize.normalize_with_primitive_steps"
@@ -3547,8 +3691,9 @@ let normalize_comp s e c =
     log_top cfg (fun () -> Format.print1 ">>> cfg = %s\n" (show cfg));
     def_check_scoped c.pos "normalize_comp call" e c;
     let (c, ms) = Errors.with_ctx "While normalizing a computation type" (fun () ->
-                    Timing.record_ms (fun () ->
-                      norm_comp cfg [] c))
+                    if cfg.debug.top
+                    then Timing.record_ms (fun () -> norm_comp cfg [] c)
+                    else (norm_comp cfg [] c, 0))
     in
     log_top cfg (fun () -> Format.print2 "}\nNormalization result = (%s) in %s ms\n" (show c) (show ms));
     c)

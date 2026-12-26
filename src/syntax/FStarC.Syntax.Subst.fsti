@@ -47,6 +47,16 @@ val subst_ascription:   list subst_elt -> ascription -> ML ascription
 val subst_decreasing_order:
                         list subst_elt -> decreases_order -> ML decreases_order
 val subst_residual_comp:list subst_elt -> residual_comp -> ML residual_comp
+
+(* An opening substitution for a telescope of binders, extended one binder
+   at a time in constant time (extending a [subst_t] shifts all its
+   entries). *)
+val telescope_subst : Type0
+val tele_empty      : telescope_subst
+val tele_push_db    : bv -> telescope_subst -> telescope_subst
+val tele_to_subst   : telescope_subst -> ML subst_t
+val tele_subst      : telescope_subst -> term -> ML term
+val tele_subst_bqual: telescope_subst -> bqual -> ML bqual
 val open_binders':      binders -> ML (binders & subst_t)
 val open_binders:       binders -> ML binders
 val open_term':         binders -> term -> ML (binders & term & subst_t)

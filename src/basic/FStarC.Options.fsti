@@ -113,6 +113,12 @@ val pop                         : unit -> ML unit
 
 val set                         : optionstate -> ML unit
 
+(* The complete option state: options, debug toggles, --ext settings and
+   whether Stats are enabled. *)
+val full_state                  : Type0
+val save_full_state             : unit -> ML full_state
+val restore_full_state          : full_state -> ML unit
+
 val depth                       : unit -> ML int (* number of elements in internal option stack, besides current. If >0, internal_pop should succeed. *)
 
 val snapshot                    : unit -> ML (int & unit)
@@ -476,6 +482,10 @@ val z3_version                  : unit    -> ML string
 val no_positivity               : unit    -> ML bool
 
 val use_nbe                     : unit    -> ML bool
+
+(* Changes whenever the options do, so that callers can memoize values
+   derived from them. *)
+val options_generation          : unit    -> ML int
 
 
 val trivial_pre_for_unannotated_effectful_fns

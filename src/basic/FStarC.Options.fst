@@ -173,6 +173,10 @@ let pop () = // already signal-atomic
 let set o =
   set_fstar_options o
 
+let full_state = history1
+let save_full_state () = snapshot_all ()
+let restore_full_state s = restore_all s
+
 let depth () =
   let lev::_ = !history in
   List.length lev
@@ -2626,6 +2630,7 @@ let z3_seed                      () = get_z3seed                      ()
 let z3_version                   () = get_z3version                   ()
 let no_positivity                () = get_no_positivity               ()
 let use_nbe                      () = get_use_nbe                     ()
+let options_generation           () = !fstar_options_gen
 let trivial_pre_for_unannotated_effectful_fns
                                  () = get_trivial_pre_for_unannotated_effectful_fns ()
 

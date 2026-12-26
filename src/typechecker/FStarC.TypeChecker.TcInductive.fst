@@ -616,6 +616,180 @@ let optimized_haseq_ty (all_datas_in_the_bundle:sigelts) (usubst:list subst_elt)
   l_axioms @ [axiom_lid, fml], env, U.mk_conj guard' guard, cond' @ [U.is_eqtype_no_unrefine (snd (U.arrow_formals t)), cond]
 
 
+(* A syntactic check of the hasEq soundness condition, for inductives whose
+   fields are built from types that already support decidable equality.
+
+   Every inductive [T] checked with [optimized_haseq_scheme] comes with the
+   axiom [forall xs. (/\ hasEq x_i) ==> hasEq (T xs)], where the [x_i] are its
+   type parameters. A field type [T as] therefore supports decidable equality
+   if the arguments [a_i] at those positions do; and so does any [t as] where
+   [t] is declared to be an [eqtype] (e.g. [int], [string]). We read the
+   required positions from the axiom itself, so this is sound by construction,
+   and only discharge the condition when every field is covered in this way,
+   otherwise we fall back to the SMT query. *)
+
+let fvar_app (l:lident) (t:term) : ML (option args) =
+  let hd, args = U.head_and_args_full (U.unmeta t) in
+  match (SS.compress (U.un_uinst hd)).n with
+  | Tm_fvar fv when fv_eq_lid fv l -> Some args
+  | _ -> None
+
+(* The names [x] of a conjunction of [hasEq x] and [l_True]. *)
+let rec haseq_names (t:term) : ML (option (list bv)) =
+  if U.is_t_true (U.unmeta t) then Some [] else
+  match fvar_app C.and_lid t with
+  | Some [(a, _); (b, _)] ->
+    (match haseq_names a with
+     | Some xs -> (match haseq_names b with Some ys -> Some (xs @ ys) | None -> None)
+     | None -> None)
+  | _ ->
+    match fvar_app C.haseq_lid t with
+    | Some [(x, _)] ->
+      (match (SS.compress x).n with
+       | Tm_name x -> Some [x]
+       | _ -> None)
+    | _ -> None
+
+let rec strip_foralls (xs:list bv) (t:term) : ML (list bv & term) =
+  match fvar_app C.forall_lid t with
+  | Some args when Cons? args ->
+    (match (SS.compress (fst (List.last args))).n with
+     | Tm_abs {b; body} ->
+       let bs, body = SS.open_term [b] body in
+       strip_foralls ((List.hd bs).binder_bv :: xs) body
+     | _ -> List.rev xs, t)
+  | _ -> List.rev xs, t
+
+let is_name_of (x:bv) (a:term) : ML bool =
+  match (SS.compress a).n with
+  | Tm_name y -> S.bv_eq x y
+  | _ -> false
+
+(* Reads [forall xs. (/\ hasEq x_i) ==> hasEq (T xs)]: for each argument of
+   [T], whether its hasEq is required. *)
+let haseq_axiom_mask (lid:lident) (phi:term) : ML (option (list bool)) =
+  let xs, body = strip_foralls [] phi in
+  match fvar_app C.imp_lid body with
+  | Some [(lhs, _); (rhs, _)] ->
+    (match haseq_names lhs, fvar_app C.haseq_lid rhs with
+     | Some ns, Some [(ind, _)] ->
+       (match fvar_app lid ind with
+        | Some args
+          when List.length args = List.length xs
+            && List.forall2 (fun (a, _) x -> is_name_of x a) args xs
+            && List.for_all (fun n -> List.existsb (S.bv_eq n) xs) ns ->
+          Some (List.map (fun x -> List.existsb (S.bv_eq x) ns) xs)
+        | _ -> None)
+     | _ -> None)
+  | _ -> None
+
+(* Memoizes [haseq_axiom_mask] per inductive, valid while its axiom is the
+   same sigelt. *)
+let haseq_mask_cache : ref (PSMap.t (sigelt & option (list bool))) = mk_ref (PSMap.empty ())
+
+let haseq_head_mask (env:env_t) (lid:lident) : ML (option (list bool)) =
+  match Env.lookup_sigelt env (get_haseq_axiom_lid lid) with
+  | Some ax ->
+    (match ax.sigel with
+     | Sig_assume {phi} ->
+       let key = string_of_lid lid in
+       (match PSMap.try_find !haseq_mask_cache key with
+        | Some (ax', mask) when BU.physical_equality ax ax' -> mask
+        | _ ->
+          let mask = haseq_axiom_mask lid phi in
+          haseq_mask_cache := PSMap.add !haseq_mask_cache key (ax, mask);
+          mask)
+     | _ -> None)
+  | None -> None
+
+let is_eqtype_head (env:env_t) (lid:lident) : ML bool =
+  match Env.try_lookup_lid env lid with
+  | Some ((_, t), _) -> U.is_eqtype_no_unrefine (snd (U.arrow_formals t))
+  | None -> false
+
+(* Whether [hasEq t] follows syntactically, given [hasEq x] for the names
+   [hyps] and the axioms of the inductives [mutuals], with their masks. *)
+let rec haseq_holds (env:env_t) (hyps:list bv) (mutuals:list (lident & list bool)) (fuel:int) (t:term) : ML bool =
+  let t = U.unrefine t in
+  let hd, args = U.head_and_args_full t in
+  let args_hold (mask:list bool) : ML bool =
+    List.length mask = List.length args
+    && List.forall2 (fun m (a, _) -> not m || haseq_holds env hyps mutuals fuel a) mask args
+  in
+  let unfold_retry () : ML bool =
+    fuel > 0 && haseq_holds env hyps mutuals (fuel - 1) (unfold_whnf env t)
+  in
+  match (SS.compress (U.un_uinst hd)).n with
+  | Tm_name x -> Nil? args && List.existsb (S.bv_eq x) hyps
+  | Tm_fvar fv ->
+    let lid = lid_of_fv fv in
+    (match List.tryFind (fun (l, _) -> lid_equals l lid) mutuals with
+     | Some (_, mask) -> args_hold mask
+     | None ->
+       if is_eqtype_head env lid then true
+       else match haseq_head_mask env lid with
+            | Some mask -> args_hold mask
+            | None -> unfold_retry ())
+  | _ -> unfold_retry ()
+
+(* The field binders of [data], opened with the type parameters [bs], as in
+   [optimized_haseq_soundness_for_data]. *)
+let haseq_data_fields (data:sigelt) (usubst:list subst_elt) (bs:binders) : ML binders =
+  let dt = SS.subst usubst (datacon_typ data) in
+  match (SS.compress dt).n with
+  | Tm_arrow _ ->
+    let dbs, _ = U.arrow_formals_ln dt in
+    let dbs = snd (List.splitAt (List.length bs) dbs) in
+    SS.open_binders (SS.subst_binders (SS.opening_of_binders bs) dbs)
+  | _ -> []
+
+(* The hasEq axioms of the bundle, if its soundness condition holds
+   syntactically. *)
+let optimized_haseq_fast (tcs:list sigelt) (datas:list sigelt) (usubst:list subst_elt) (us:univ_names) (env0:env_t)
+  : ML (option (list (lident & term)))
+  = let env = Env.push_univ_vars env0 us in
+    let infos = tcs |> List.map (fun ty ->
+      let lid = match ty.sigel with
+        | Sig_inductive_typ {lid} -> lid
+        | _ -> failwith "Impossible!" in
+      let axiom_lid, fml, bs, ibs, haseq_bs = get_optimized_haseq_axiom env ty usubst us in
+      lid, axiom_lid, fml, bs, ibs, haseq_names haseq_bs)
+    in
+    if infos |> List.existsb (fun (_, _, _, _, _, hyps) -> None? hyps) then None else
+    let mutuals = infos |> List.map (fun (lid, _, _, bs, ibs, hyps) ->
+      lid, List.map (fun (b:binder) -> List.existsb (S.bv_eq b.binder_bv) (Some?.v hyps)) (bs @ ibs))
+    in
+    let type_holds info : ML bool =
+      let lid, _, _, bs, ibs, hyps = info in
+      let hyps = Some?.v hyps in
+      let env = Env.push_binders (Env.push_binders env bs) ibs in
+      datas |> List.for_all (fun d ->
+        match d.sigel with
+        | Sig_datacon {ty_lid} when lid_equals ty_lid lid ->
+          let _, ok =
+            List.fold_left (fun (env, ok) (b:binder) ->
+              Env.push_binders env [b],
+              ok && haseq_holds env hyps mutuals 4 b.binder_bv.sort)
+              (env, true) (haseq_data_fields d usubst bs)
+          in
+          ok
+        | _ -> true)
+    in
+    if List.for_all type_holds infos
+    then Some (List.map (fun (_, axiom_lid, fml, _, _, _) -> axiom_lid, fml) infos)
+    else None
+
+let haseq_assumes (us:univ_names) (axioms:list (lident & term)) : ML (list sigelt) =
+  axioms |> List.map (fun (lid, fml) ->
+    let fml = SS.close_univ_vars us fml in
+    { sigel = Sig_assume {lid; us; phi=fml};
+      sigquals = [InternalAssumption];
+      sigrng = Range.dummyRange;
+      sigmeta = default_sigmeta;
+      sigattrs = [];
+      sigopts = None;
+      sigopens_and_abbrevs = []; })
+
 let optimized_haseq_scheme (sig_bndle:sigelt) (tcs:list sigelt) (datas:list sigelt) (env0:env_t) : ML (list sigelt) =
   let us =
     let ty = List.hd tcs in
@@ -624,6 +798,15 @@ let optimized_haseq_scheme (sig_bndle:sigelt) (tcs:list sigelt) (datas:list sige
     | _                                     -> failwith "Impossible!"
   in
   let usubst, us = SS.univ_var_opening us in
+  (* The fast path assumes [hasEq] of the parameters, which an [eqtype]
+     annotation on any type of the bundle does not allow. *)
+  let is_eqtype = tcs |> BU.for_some (fun ty ->
+    match ty.sigel with
+    | Sig_inductive_typ {t} -> U.is_eqtype_no_unrefine (snd (U.arrow_formals t))
+    | _ -> false) in
+  match (if is_eqtype then None else optimized_haseq_fast tcs datas usubst us env0) with
+  | Some axioms -> haseq_assumes us axioms
+  | None ->
 
   // We need the sigbundle for the inductive to be in the type environment.
   // We can force this push as this is only temporary, it will be rolled back
@@ -655,17 +838,7 @@ let optimized_haseq_scheme (sig_bndle:sigelt) (tcs:list sigelt) (datas:list sige
     else ()
   in
 
-  //create Sig_assume for the axioms, FIXME: docs?
-  let ses = List.fold_left (fun (l:list sigelt) (lid, fml) ->
-    let fml = SS.close_univ_vars us fml in
-    l @ [ { sigel = Sig_assume {lid; us; phi=fml};
-            sigquals = [InternalAssumption];
-            sigrng = Range.dummyRange;
-            sigmeta = default_sigmeta;
-            sigattrs = [];
-            sigopts = None;
-            sigopens_and_abbrevs = []; } ]
-  ) [] axioms in
+  let ses = haseq_assumes us axioms in
 
   ignore (Env.pop env "haseq");
 

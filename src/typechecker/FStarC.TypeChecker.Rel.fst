@@ -683,6 +683,11 @@ let whnf env t : ML _
 
   Profiling.profile
     (fun () ->
+      let t0 = SS.compress (U.unmeta t) in
+      match t0.n with
+      (* Already in head normal form: only the universe can change. *)
+      | Tm_type u -> S.mk (Tm_type (N.normalize_universe env u)) t0.pos
+      | _ ->
       let steps =
         (if should_strongly_reduce t
           then [Env.Exclude Env.Zeta; Env.UnfoldUntil delta_constant]
@@ -3402,6 +3407,53 @@ let rec solve_t_flex_flex env orig wl (lhs:flex_t) (rhs:flex_t) : ML solution =
           match bare_solution with
           | Some (sol, wl) -> solve (solve_prob orig sol wl)
           | None ->
+
+          (* Two bare uvars ?u ~ ?v: solve one directly to the other instead
+             of the quasi-pattern rule's fresh ?w with ?u := ?w and ?v := ?w.
+             Repeating that rule along a chain of problems (e.g. a long list
+             literal's [Cons #?u_i] instantiations) builds solution chains
+             ?u_0 := ?u_1 := ... := ?u_n, so each compress walks O(n) links.
+             We only solve a uvar whose context extends the other's, whose
+             checking mode matches, and which carries no meta, so nothing is
+             lost. The newer uvar is solved to the older one to keep chains
+             shallow. *)
+          let same_check_mode (a b:should_check_uvar) : bool =
+            match a, b with
+            | Allow_unresolved _, Allow_unresolved _
+            | Allow_untyped _, Allow_untyped _
+            | Allow_ghost _, Allow_ghost _
+            | Strict, Strict
+            | Already_checked, Already_checked -> true
+            | _ -> false
+          in
+          let try_solve_bare_bare () : ML (option uvi) =
+            let (Flex (t_l, u_l, args_l)) = lhs in
+            let (Flex (t_r, u_r, args_r)) = rhs in
+            (* The same uvar on both sides (possibly under different delayed
+               substitutions) must not be solved to itself. *)
+            if Cons? args_l || Cons? args_r
+            || UF.equiv u_l.ctx_uvar_head u_r.ctx_uvar_head
+            || not (same_check_mode (U.ctx_uvar_should_check u_l) (U.ctx_uvar_should_check u_r))
+            then None
+            else
+              let _, (ctx_l, ctx_r) =
+                maximal_prefix u_l.ctx_uvar_binders u_r.ctx_uvar_binders in
+              let can_solve (u:ctx_uvar) (other_ctx_rest:binders) (other:term) =
+                None? u.ctx_uvar_meta && Nil? other_ctx_rest
+                && names_subset_binders (Free.names other) u.ctx_uvar_binders in
+              let solve_l = can_solve u_l ctx_r t_r in
+              let solve_r = can_solve u_r ctx_l t_l in
+              if solve_l && solve_r
+              then if UF.uvar_id u_l.ctx_uvar_head >= UF.uvar_id u_r.ctx_uvar_head
+                   then Some (TERM(u_l, t_r))
+                   else Some (TERM(u_r, t_l))
+              else if solve_l then Some (TERM(u_l, t_r))
+              else if solve_r then Some (TERM(u_r, t_l))
+              else None
+          in
+          match try_solve_bare_bare () with
+          | Some sol -> solve (solve_prob orig [sol] wl)
+          | None ->
           match quasi_pattern env lhs, quasi_pattern env rhs with
           | Some (binders_lhs, t_res_lhs), Some (binders_rhs, t_res_rhs) ->
             let (Flex ({pos=range}, u_lhs, _)) = lhs in
@@ -3532,7 +3584,7 @@ let solve_binders (bs1:binders) (bs2:binders) (orig:prob) (wl:worklist)
    let rec aux wl scope subst (xs:binders) (ys:binders) : ML (either probs string & worklist) =
         match xs, ys with
         | [], [] ->
-          let rhs_prob, wl = rhs wl scope subst in
+          let rhs_prob, wl = rhs wl scope (SS.tele_to_subst subst) in
           if !dbg_Rel
           then Format.print1 "rhs_prob = %s\n" (prob_to_string (p_env wl rhs_prob) rhs_prob);
           Inl [rhs_prob], wl
@@ -3542,11 +3594,11 @@ let solve_binders (bs1:binders) (bs2:binders) (orig:prob) (wl:worklist)
                 compat_positivity_qualifiers x.binder_positivity y.binder_positivity) ->
            let hd1, imp = x.binder_bv, x.binder_qual in
            let hd2, imp' = y.binder_bv, y.binder_qual in
-           let hd1 = {hd1 with sort=Subst.subst subst hd1.sort} in //open both binders
-           let hd2 = {hd2 with sort=Subst.subst subst hd2.sort} in
+           let hd1 = {hd1 with sort=SS.tele_subst subst hd1.sort} in //open both binders
+           let hd2 = {hd2 with sort=SS.tele_subst subst hd2.sort} in
            let prob, wl = mk_t_problem wl scope orig hd1.sort (invert_rel <| p_rel orig) hd2.sort "Formal parameter" in
            let hd1 = freshen_bv hd1 in
-           let subst = DB(0, hd1)::SS.shift_subst 1 subst in  //extend the substitution
+           let subst = SS.tele_push_db hd1 subst in  //extend the substitution
            begin
            match aux wl (scope @ [{x with binder_bv=hd1}]) subst xs ys with
            | Inl sub_probs, wl ->
@@ -3557,7 +3609,7 @@ let solve_binders (bs1:binders) (bs2:binders) (orig:prob) (wl:worklist)
 
         | _ -> Inr "arity or argument-qualifier mismatch", wl in
 
-   match aux wl [] [] bs1 bs2 with
+   match aux wl [] SS.tele_empty bs1 bs2 with
    | Inr msg, wl -> giveup_lit wl msg orig
    | Inl sub_probs, wl ->
      let wl = solve_prob orig [] wl in
@@ -4983,9 +5035,25 @@ let guard_of_solution dopt : option guard_t =
              univ_ineqs=(empty, empty);
              implicits=implicits})
 
+(* [Type u1] and [Type u2] are related, by equality as well as by
+   subtyping, exactly when their universes are equal. Solve that directly,
+   without a worklist, and leave the solver everything but an immediate
+   solution, so that its deferral and error reporting are unchanged. *)
+let try_solve_types_eq env t1 t2 : ML (option guard_t) =
+  match (SS.compress t1).n, (SS.compress t2).n with
+  | Tm_type u1, Tm_type u2 ->
+    let tx = UF.new_transaction () in
+    (match solve_universe_eq (-1) (empty_worklist env) u1 u2 with
+     | USolved _ -> UF.commit tx; Some Env.trivial_guard
+     | _ -> UF.rollback tx; None)
+  | _ -> None
+
 let try_teq smt_ok env t1 t2 : ML (option guard_t) =
   def_check_scoped t1.pos "try_teq.1" env t1;
   def_check_scoped t2.pos "try_teq.2" env t2;
+  match try_solve_types_eq env t1 t2 with
+  | Some g -> Some g
+  | None ->
   Profiling.profile
     (fun () ->
       if !dbg_RelTop then
@@ -5451,6 +5519,20 @@ let try_subtype env t1 t2 : ML _
   Profiling.profile (fun () ->
     if !dbg_Rel || !dbg_RelTop
     then Format.print2 "try_subtype of %s and %s\n" (N.term_to_string env t1) (N.term_to_string env t2);
+    (* Every type is a subtype of itself. Checking an application against
+       its expected argument types usually compares equal types, which is
+       much cheaper to see directly than through the solver. *)
+    if TEQ.eq_tm env t1 t2 = TEQ.Equal then Some Env.trivial_guard else
+    (* [eqtype] is a refinement of [Type0], so it is a subtype of [Type u]
+       when [Type0] is: relate the universes without unfolding [eqtype]. *)
+    let eqtype_sub =
+      if U.is_eqtype_no_unrefine t1 && Tm_type? (SS.compress t2).n
+      then try_teq false env U.ktype0 t2
+      else None
+    in
+    if Some? eqtype_sub then eqtype_sub else
+    let types_eq = try_solve_types_eq env t1 t2 in
+    if Some? types_eq then types_eq else
     let prob, wl = new_t_prob (empty_worklist env) env t1 SUB t2 in
     let smt_ok = true in
     let g = guard_of_solution <| solve_and_commit (singleton wl prob smt_ok) (fun _ -> None) in

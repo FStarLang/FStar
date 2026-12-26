@@ -27,6 +27,10 @@ open FStarC.Class.Setlike
 module S = FStarC.Syntax.Syntax
 module TcComm = FStarC.TypeChecker.Common
 
+(* The undo log of the environment's tables: every write to one of them must go
+   through the operations of FStarC.Journal with it. *)
+val journal : FStarC.Journal.t
+
 type step =
   | Beta
   | Iota            //pattern matching
@@ -203,6 +207,10 @@ and env = {
      name in its binder types, so unlike the tables above it is flushed
      entirely whenever a declaration is added or revealed. *)
   spec_arg_tab:HashTable.t string (list (option term));
+  (* [Overload.coercion_source_and_target] of each [@@coercion] function, by
+     name. It depends on the meaning of the names in the function's type,
+     so it is flushed like [spec_arg_tab]. *)
+  coercion_tab:HashTable.t string (option (fv & fv));
   enable_defer_to_tac: bool;                     (* Set by default; unset when running within a tactic itself, since we do not allow
                                                     a tactic to defer problems to another tactic via the attribute mechanism *)
   unif_allow_ref_guards:bool;                     (* Allow guards when unifying refinements, even when SMT is disabled *)
@@ -380,6 +388,10 @@ val dsenv : env -> FStarC.Syntax.DsEnv.env
 val snapshot : env -> string -> ML ((tcenv_depth_t & env))
 
 val rollback : solver_t -> string -> option tcenv_depth_t -> ML (env)
+
+(* Discards the last snapshot like [rollback None], but keeps the current
+   contents of the environment's tables. *)
+val commit : solver_t -> string -> ML unit
 
 (* Checking the per-module debug level and position info *)
 

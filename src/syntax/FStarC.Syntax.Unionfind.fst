@@ -173,6 +173,7 @@ let find_core u : ML _ = PU.puf_find (get_term_graph()) (chk_v_t u)
 let find u : ML _     = fst (find_core u)
 let find_decoration u : ML _ = snd (find_core u)
 let change u t : ML _ = let _, dec = find_core u in set_term_graph (PU.puf_change (get_term_graph()) (chk_v_t u) (Some t, dec))
+let compress_solution u t : ML unit = if not (get ()).ro then change u t
 let change_decoration u d : ML _ =  let t, _ = find_core u in set_term_graph (PU.puf_change (get_term_graph()) (chk_v_t u) (t, d))
 let equiv u v : ML _  = PU.puf_equivalent (get_term_graph()) (chk_v_t u) (chk_v_t v)
 let union  u v : ML _ = set_term_graph (PU.puf_union (get_term_graph()) (chk_v_t u) (chk_v_t v))

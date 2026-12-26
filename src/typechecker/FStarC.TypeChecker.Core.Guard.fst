@@ -99,9 +99,8 @@ let weaken_subtyping (p:term) (g:term)
 
 let guard (g:env) (guard:typ)
   : result unit
-  = fun ctx cache ->
-    let guard = cache_key guard in
-    (match! raw_lookup_guard guard with
+  = let! guard = cache_key guard in
+    match! raw_lookup_guard guard with
      | Some ge ->
        if ge.ge_gamma `context_included` g.tcenv.gamma
        then return () //cache hit 
@@ -111,7 +110,7 @@ let guard (g:env) (guard:typ)
        )
      | _ ->
        insert_guard g guard ;!
-       return_with_guard () (Some guard)) ctx cache
+       return_with_guard () (Some guard)
 
 (* Emit [guard], a transformation (closure, weakening) of a guard that a
    sub-computation emitted and whose guard the caller has consumed. It must
@@ -120,10 +119,9 @@ let guard (g:env) (guard:typ)
    sub-computation, whose guard is not otherwise part of the result. *)
 let reemit_guard (g:env) (guard:typ)
   : result unit
-  = fun ctx cache ->
-    let guard = cache_key guard in
-    (insert_guard g guard ;!
-     return_with_guard () (Some guard)) ctx cache
+  = let! guard = cache_key guard in
+    insert_guard g guard ;!
+    return_with_guard () (Some guard)
 
 let guard_if_trivial (g:env) (f:result unit)
   : result unit

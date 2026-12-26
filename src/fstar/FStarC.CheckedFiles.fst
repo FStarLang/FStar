@@ -42,7 +42,7 @@ let debug (f:unit -> ML unit) : ML unit = if !dbg then f () else ()
  * Bumped whenever the format of checked files changes, see the container
  * format below and FStarC.Serialize.
  *)
-let cache_version_number = 104
+let cache_version_number = 105
 
 (*
  * Abbreviation for what we store in the checked files (stages as described below)
@@ -61,14 +61,15 @@ type checked_file_entry_stage1 =
 
 //The persisted part of a tc_result. The SMT encoding's declarations are not
 //included: they are written as a third value in the checked file so that they
-//can be read on demand. Their index is small and is stored here, since it is
-//needed as soon as the module is loaded.
+//can be read on demand. Their index and fvar bindings are stored here, as a
+//length-prefixed blob that is only decoded when the encoding is given to the
+//solver, which many runs never do.
 type tc_result_stored =
 {
   stored_checked_module: Syntax.modul;
   stored_mii: DsEnv.module_inclusion_info;
-  stored_smt_index: list FStarC.SMTEncoding.Pruning.elt_summary;
-  stored_smt_fvbs: list FStarC.SMTEncoding.Env.fvar_binding
+  stored_smt_index: unit -> ML (list FStarC.SMTEncoding.Pruning.elt_summary);
+  stored_smt_fvbs: unit -> ML (list FStarC.SMTEncoding.Env.fvar_binding)
 }
 
 type checked_file_entry_stage2 =
@@ -104,14 +105,27 @@ instance _ : serializable tc_result_stored = {
   ser = (fun w e ->
     ser w e.stored_checked_module;
     ser w e.stored_mii;
-    ser w e.stored_smt_index;
-    ser w e.stored_smt_fvbs);
+    let w' = writer_create () in
+    let idx : list FStarC.SMTEncoding.Pruning.elt_summary = e.stored_smt_index () in
+    let fvbs : list fvar_binding = e.stored_smt_fvbs () in
+    ser w' idx;
+    ser w' fvbs;
+    FStarC.ByteBuffer.write_string (raw_writer w) (writer_contents w'));
   deser = (fun r ->
     let stored_checked_module : Syntax.modul = deser r in
     let stored_mii : DsEnv.module_inclusion_info = deser r in
-    let stored_smt_index : list FStarC.SMTEncoding.Pruning.elt_summary = deser r in
-    let stored_smt_fvbs : list fvar_binding = deser r in
-    { stored_checked_module; stored_mii; stored_smt_index; stored_smt_fvbs });
+    let len = FStarC.ByteBuffer.read_uvarint (raw_reader r) in
+    let off = FStarC.ByteBuffer.reader_pos (raw_reader r) in
+    FStarC.ByteBuffer.skip (raw_reader r) len;
+    let src = reader_source r in
+    let th = FStarC.Thunk.mk (fun () ->
+      let r' = reader_create src off in
+      let idx : list FStarC.SMTEncoding.Pruning.elt_summary = deser r' in
+      let fvbs : list fvar_binding = deser r' in
+      (idx, fvbs)) in
+    { stored_checked_module; stored_mii;
+      stored_smt_index = (fun () -> fst (FStarC.Thunk.force th));
+      stored_smt_fvbs = (fun () -> snd (FStarC.Thunk.force th)) });
 }
 
 instance _ : serializable checked_file_entry_stage2 = {
@@ -197,40 +211,62 @@ let deser_at (#a:Type) {| FStarC.Serialize.serializable a |} (s:string) (off len
   then FStarC.Serialize.malformed "length mismatch";
   x
 
-(* The digest and the lengths of the three values. *)
-let read_header (fn:string) : ML (option (string & int & int & int)) =
-  let h = BU.file_get_range fn 0 header_size in
-  if blen h <> header_size then None else
-  let num (i:int) = BU.safe_int_of_string (String.substring h (32 + 16 * i) 16) in
+(* The digest and the lengths of the three values, with a prefix of the
+   file. A checked file is typically read three times (its parsing data, its
+   dependence digests, and its payload), which the prefix often covers, so
+   both are cached, until the file is written. *)
+let header_cache : HashTable.t string ((string & int & int & int) & string) = HashTable.create 50
+
+let prefix_size = 16384
+
+let read_header_prefix (fn:string) : ML (option ((string & int & int & int) & string)) =
+  match HashTable.try_find header_cache fn with
+  | Some h -> Some h
+  | None ->
+  let p = BU.file_get_range fn 0 prefix_size in
+  if blen p < header_size then None else
+  (* The prefix is binary beyond the header: slice it by bytes. *)
+  let bsub (i n:int) = String.byte_substring p (FStarC.SmallInt.of_int i) (FStarC.SmallInt.of_int (i + n)) in
+  let num (i:int) = BU.safe_int_of_string (bsub (32 + 16 * i) 16) in
   match num 0, num 1, num 2 with
-  | Some l1, Some l2, Some l3 -> Some (String.substring h 0 32, l1, l2, l3)
+  | Some l1, Some l2, Some l3 when l1 >= 0 && l2 >= 0 && l3 >= 0 ->
+    let r = ((bsub 0 32, l1, l2, l3), p) in
+    HashTable.add header_cache fn r;
+    Some r
   | _ -> None
 
+(* Bytes [off, off+len) of [fn], as a string and an offset into it. *)
+let read_range (fn:string) (p:string) (off len:int) : ML (string & int) =
+  if off + len <= blen p then (p, off)
+  else (BU.file_get_range fn off len, 0)
+
 (* [None] if the file does not exist or is malformed. *)
-let try_load (#a:Type) (fn:string) (f:string & int & int & int -> ML a) : ML (option a) =
+let try_load (#a:Type) (fn:string) (f:string & int & int & int -> string -> ML a) : ML (option a) =
   try
-    match read_header fn with
-    | Some h -> Some (f h)
+    match read_header_prefix fn with
+    | Some (h, p) -> Some (f h p)
     | None -> None
   with
   | _ -> None
 
 let load_stage1 (fn:string) : ML (option (string & checked_file_entry_stage1)) =
-  try_load fn (fun (dig, l1, _, _) ->
-    let s = BU.file_get_range fn header_size l1 in
-    let s1 : checked_file_entry_stage1 = deser_at s 0 l1 in
+  try_load fn (fun (dig, l1, _, _) p ->
+    let s, o = read_range fn p header_size l1 in
+    let s1 : checked_file_entry_stage1 = deser_at s o l1 in
     (dig, s1))
 
 let load_stages (fn:string)
   : ML (option (string & checked_file_entry_stage1 & checked_file_entry_stage2)) =
-  try_load fn (fun (dig, l1, l2, _) ->
-    let s = BU.file_get_range fn header_size (l1 + l2) in
-    let s1 : checked_file_entry_stage1 = deser_at s 0 l1 in
-    let s2 : checked_file_entry_stage2 = deser_at s l1 l2 in
+  try_load fn (fun (dig, l1, l2, l3) p ->
+    let s, o = read_range fn p header_size (l1 + l2) in
+    let s1 : checked_file_entry_stage1 = deser_at s o l1 in
+    let s2 : checked_file_entry_stage2 = deser_at s (o + l1) l2 in
+    (* The payload is the last read of the prefix. *)
+    HashTable.add header_cache fn ((dig, l1, l2, l3), "");
     (dig, s1, s2))
 
 let load_smt_decls (fn:string) : ML (option decls_t) =
-  try_load fn (fun (_, l1, l2, l3) ->
+  try_load fn (fun (_, l1, l2, l3) _ ->
     let s = BU.file_get_range fn (header_size + l1 + l2) l3 in
     (deser_at s 0 l3 <: decls_t))
 
@@ -247,6 +283,7 @@ let save_checked_file (fn:string)
   let dig = BU.digest_of_string (BU.digest_of_string (b1 ^ b2) ^ BU.digest_of_string b3) in
   let contents = dig ^ pad16 (blen b1) ^ pad16 (blen b2) ^ pad16 (blen b3) ^ b1 ^ b2 ^ b3 in
   if blen dig <> 32 then failwith "save_checked_file: unexpected digest length";
+  HashTable.remove header_cache fn;
   (try BU.write_file_atomic fn contents
    with
    (* The atomic write leaves [fn] untouched on failure, but an older, now
@@ -281,13 +318,14 @@ let load_checked_file (fn:string) (checked_fn:string) : ML cache_t =
     elt |> Option.must
   ) else
     let add_and_return = add_and_return checked_fn in
-    if not (Filepath.file_exists checked_fn)
-    then let msg = Format.fmt1 "checked file %s does not exist" checked_fn in
-         add_and_return (Invalid msg, Inl msg)
-    else let entry :option (string & checked_file_entry_stage1) = load_stage1 checked_fn in
+    let entry :option (string & checked_file_entry_stage1) = load_stage1 checked_fn in
          match entry with
          | None ->
-           let msg = Format.fmt1 "checked file %s is corrupt" checked_fn in
+           let msg =
+             if Filepath.file_exists checked_fn
+             then Format.fmt1 "checked file %s is corrupt" checked_fn
+             else Format.fmt1 "checked file %s does not exist" checked_fn
+           in
            add_and_return (Invalid msg, Inl msg)
          | Some (checked_digest, x) ->
            if x.version <> cache_version_number
@@ -417,16 +455,13 @@ let load_tc_result (checked_fn:string) : ML (option (list (string & string) & tc
   | Some ((_,_,s2)) -> Some (s2.deps_dig, tc_result_of_stored checked_fn s2.tc_res)
   | _ -> None
 
-(*
- * Second step for loading checked files, validates the tc data
- * Either the reason why tc_result is invalid
- *   or tc_result
- *)
-let load_checked_file_with_tc_result
+let load_checked_file_with
+  #a
+  (read:string -> ML (option (list (string & string) & a)))
   (deps:Dep.deps)
   (fn:string)
   (checked_fn:string)
-  : ML (either string tc_result)
+  : ML (either string a)
 =
   debug (fun _ -> Format.print1 "Trying to load checked file with tc result %s\n" checked_fn);
 
@@ -435,18 +470,18 @@ let load_checked_file_with_tc_result
      between the two phases, in which case reading the rest of it fails. That
      is not an internal error: just record the entry as invalid, so that the
      caller rechecks the module. *)
-  let vanished () : ML (either string tc_result) =
+  let vanished () : ML string =
     let msg = Format.fmt1 "checked file %s changed while it was being read" checked_fn in
     let _ = add_and_return checked_fn (Invalid msg, Inl msg) in
-    Inl msg
+    msg
   in
 
   let elt = load_checked_file fn checked_fn in  //first step, in case some client calls it directly
   match elt with
   | Invalid msg, _ -> Inl msg
   | Valid _, _ -> (
-    match load_tc_result checked_fn with
-    | None -> vanished ()
+    match read checked_fn with
+    | None -> Inl (vanished ())
     | Some (_, tc_result) -> Inr tc_result
   )
   | Unknown checked_digest, parsing_data ->
@@ -456,8 +491,8 @@ let load_checked_file_with_tc_result
       let _ = add_and_return checked_fn elt in
       Inl msg
     | Inr deps_dig' ->
-    match load_tc_result checked_fn with
-    | None -> vanished ()
+    match read checked_fn with
+    | None -> Inl (vanished ())
     | Some (deps_dig, tc_result) ->
       let module_name = fn |> Dep.module_name_of_file in
       if deps_dig = deps_dig'
@@ -486,7 +521,7 @@ let load_checked_file_with_tc_result
          * validity of implementaton tc data implies validity of iface tc data
          *
          * an alternative is to not do this, but in hash_dependences, if some dependence
-         * is in Unknown state, it could call load_checked_file_with_tc_result
+         *     is in Unknown state, it could validate that dependence first
          *)
         let validate_iface_cache () =
           let iface = fn |> Dep.module_key_of_file |> Dep.interface_of deps in
@@ -530,6 +565,9 @@ let load_checked_file_with_tc_result
         Inl msg
       end
 
+
+let load_checked_file_with_tc_result deps fn checked_fn =
+  load_checked_file_with load_tc_result deps fn checked_fn
 
 let load_parsing_data_from_cache file_name : ML (option Parser.Dep.parsing_data) =
   (*
@@ -583,10 +621,13 @@ let load_parsing_data_from_cache file_name : ML (option Parser.Dep.parsing_data)
    the only thing that identifies which dependence went stale. *)
 let last_failure : ref (option string) = mk_ref None
 
-let load_module_from_cache_internal =
-  //this is only used for supressing more than one cache invalid warnings
-  let already_failed = mk_ref false in
-  fun (try_load:bool) deps fn -> Errors.with_ctx ("While loading module from file " ^ fn) (fun () ->
+let already_failed = mk_ref false
+
+let load_module_from_cache_internal
+  (#[@@@FStar.Attributes.monomorphize] a:Type)
+  (read:string -> ML (option (list (string & string) & a)))
+  (try_load:bool) deps fn =
+  Errors.with_ctx ("While loading module from file " ^ fn) (fun () ->
     let load_it fn () =
       let cache_file = Dep.cache_file_name fn in
       let fail msg cache_file =
@@ -607,7 +648,8 @@ let load_module_from_cache_internal =
           ]
         end
       in
-      match load_checked_file_with_tc_result
+      match load_checked_file_with
+              read
               deps
               fn
               cache_file with
@@ -649,12 +691,35 @@ let load_module_from_cache_internal =
     else load_with_profiling fn
   )
 
-//This functions checks if the checked file for fn exists
-//and if so, whether all its dependences are also checked
-//and the hashes are all valid.
-//It is used in fly_deps mode when starting up the batch mode
-//compiler---if the checked files are all valid, no need to
-//check anything again, just load them and go.
+let load_dependency_digests (checked_fn:string) : ML (option (list (string & string) & unit)) =
+  try_load checked_fn (fun (_, l1, l2, _) p ->
+    // The dependency digests precede the syntax payload in stage 2, so a
+    // prefix of it is usually enough.
+    let read (s:string) (start:int) : ML (list (string & string)) =
+      let r = FStarC.Serialize.reader_create s (FStarC.SmallInt.of_int start) in
+      let ds : list (string & string) = deser r in
+      let stop = FStarC.ByteBuffer.reader_pos (FStarC.Serialize.raw_reader r) in
+      if FStarC.SmallInt.to_int stop > start + l2 then
+        FStarC.Serialize.malformed "dependency digests overrun stage 2";
+      ds
+    in
+    let off = header_size + l1 in
+    let read_prefix () =
+      if l2 <= prefix_size then read (BU.file_get_range checked_fn off l2) 0
+      else
+        try read (BU.file_get_range checked_fn off prefix_size) 0 with
+        | FStarC.ByteBuffer.Malformed _ -> read (BU.file_get_range checked_fn off l2) 0
+    in
+    let digests =
+      if off + l2 <= blen p then read p off
+      else if off >= blen p then read_prefix ()
+      else try read p off with
+           | FStarC.ByteBuffer.Malformed _ -> read_prefix ()
+    in
+    digests, ())
+
+// In fly-deps mode, preflight the dependency hashes without decoding syntax.
+// Batch mode will load the payloads if all of the caches are current.
 let scan_deps_and_check_cache_validity fn : ML (option (list string & Dep.deps)) =
   Dep.with_fly_deps_disabled fun _ ->
   //do it with fly deps disabled so that we compute the full dep graph at once
@@ -672,14 +737,14 @@ let scan_deps_and_check_cache_validity fn : ML (option (list string & Dep.deps))
       | [] ->
         Some (filenames, dep_graph)
       | fn::rest ->
-        match load_module_from_cache_internal false dep_graph fn with
+        match load_module_from_cache_internal load_dependency_digests false dep_graph fn with
         | None -> None
         | Some tcres -> try_load_all rest
     in
     try_load_all filenames
  
 let load_module_from_cache env fn : ML (option tc_result) =
-  load_module_from_cache_internal false (TcEnv.dep_graph env) fn
+  load_module_from_cache_internal load_tc_result false (TcEnv.dep_graph env) fn
 
 let is_validated_in_cache fn : ML bool =
   match try_find_in_cache (Dep.cache_file_name fn) with
@@ -726,7 +791,7 @@ let store_module_to_cache env fn parsing_data_and_direct_deps tc_result : ML uni
             iface
         );
 
-        ignore <| load_module_from_cache_internal true (TcEnv.dep_graph env) iface
+        ignore <| load_module_from_cache_internal load_tc_result true (TcEnv.dep_graph env) iface
     );
     let cache_file =
       match Options.output_to () with

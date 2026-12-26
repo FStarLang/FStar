@@ -638,6 +638,7 @@ let cache_file_name =
         let expected_cache_file = Find.prepend_cache_dir cache_fn in
         if Some? (Options.dep()) //if we're in the dependence analysis
             && not (Options.should_be_already_cached mname) //and checked file is in the
+            && path <> expected_cache_file
             && (not (Filepath.file_exists expected_cache_file) //wrong spot ... complain
                 || not (Filepath.paths_to_same_file path expected_cache_file))
         then (
@@ -657,7 +658,8 @@ let cache_file_name =
          * preference to relative filenames. This is mostly since
          * GNU make doesn't resolve paths in targets, so we try
          * to keep target paths relative. See issue #1978. *)
-        if Filepath.file_exists expected_cache_file && Filepath.paths_to_same_file path expected_cache_file
+        if path = expected_cache_file
+           || (Filepath.file_exists expected_cache_file && Filepath.paths_to_same_file path expected_cache_file)
         then expected_cache_file
         else path
       | None ->
@@ -1159,6 +1161,33 @@ let enter_namespace
   );
   Cons? entries
 
+(* Every file starts by opening the [FStar] namespace, which adds hundreds of
+   entries to a fresh copy of the module map. The result of entering a
+   namespace into an unmodified copy of [original_map] depends only on its
+   arguments, so compute it once and let each file copy it (cheap). Memoized
+   on the map itself, like [namespace_index]. *)
+let pristine_ns_memo : ref (option (files_for_module_name & HashTable.t string (bool & files_for_module_name))) =
+  mk_ref None
+
+let entered_namespace_of_pristine (original_map:files_for_module_name) (key:string) (implicit_open:bool)
+  : ML (bool & files_for_module_name) =
+  let memo =
+    match !pristine_ns_memo with
+    | Some (m', memo) when BU.physical_equality original_map m' -> memo
+    | _ ->
+      let memo = HashTable.create 4 in
+      pristine_ns_memo := Some (original_map, memo);
+      memo
+  in
+  let mkey = (if implicit_open then "i:" else "e:") ^ key in
+  match HashTable.try_find memo mkey with
+  | Some res -> res
+  | None ->
+    let m = HashTable.copy original_map in
+    let r = enter_namespace original_map m key implicit_open in
+    HashTable.add memo mkey (r, m);
+    (r, m)
+
 let prelude_lid = Ident.lid_of_str "FStar.Prelude"
 let prelude : list (open_kind & lid) = [
    (Open_namespace, Const.fstar_ns_lid);
@@ -1635,7 +1664,10 @@ let deps_from_parsing_data (pd:parsing_data) (original_map:files_for_module_name
       @open_module_ns
   in
 
-  let working_map = HashTable.copy original_map in
+  let working_map = mk_ref (HashTable.copy original_map) in
+  (* Whether [working_map] is still an unmodified copy of [original_map]. *)
+  let pristine = mk_ref true in
+  let resolved : HashTable.t string bool = HashTable.create 64 in
 
   let set_interface_inlining () =
     if is_interface filename
@@ -1717,7 +1749,7 @@ let deps_from_parsing_data (pd:parsing_data) (original_map:files_for_module_name
     //           where UInt64 must resolve to either
     //           a module or a namespace for F# compatibility
     //           So, use the original map, disregarding opened namespaces
-    if (let_open     && add_dependence_edge working_map lid false)
+    if (let_open     && add_dependence_edge !working_map lid false)
     || (not let_open && add_dependence_edge original_map lid false)
     then true
     else begin
@@ -1730,7 +1762,15 @@ let deps_from_parsing_data (pd:parsing_data) (original_map:files_for_module_name
 
   let record_open_namespace lid (implicit_open:bool) =
     let key = lowercase_join_longident lid true in
-    let r = enter_namespace original_map working_map key implicit_open in
+    let r =
+      if !pristine then begin
+        pristine := false;
+        let r, m = entered_namespace_of_pristine original_map key implicit_open in
+        working_map := HashTable.copy m;
+        r
+      end else enter_namespace original_map !working_map key implicit_open
+    in
+    HashTable.clear resolved;
     if not r && not implicit_open then  //suppress the warning for implicit opens
       log_issue lid Errors.Warning_ModuleOrFileNotFoundWarning
         (Format.fmt1 "No modules in namespace %s and no file with that name either" (string_of_lid lid true))
@@ -1755,7 +1795,9 @@ let deps_from_parsing_data (pd:parsing_data) (original_map:files_for_module_name
     // Only fully qualified module aliases are allowed.
     match resolve_dep original_map lid full false with
     | Some alias ->
-      HashTable.add working_map key (Option.must (HashTable.try_find original_map alias));
+      pristine := false;
+      HashTable.add !working_map key (Option.must (HashTable.try_find original_map alias));
+      HashTable.clear resolved;
       add_dep (dep_edge alias false);
       true
     | None ->
@@ -1767,7 +1809,18 @@ let deps_from_parsing_data (pd:parsing_data) (original_map:files_for_module_name
   let add_dep_on_module (module_name : lid) (is_friend : bool) =
     if !dbg then
       Format.print1 "Adding dep on module %s ..\n" (show module_name);
-    if add_dependence_edge working_map module_name is_friend
+    if (if is_friend then add_dependence_edge !working_map module_name is_friend
+        else begin
+          (* Many references share a module: resolve each key once until the
+             working map changes. *)
+          let key = lowercase_join_longident module_name true in
+          match HashTable.try_find resolved key with
+          | Some r -> r
+          | None ->
+            let r = add_dependence_edge !working_map module_name is_friend in
+            HashTable.add resolved key r;
+            r
+        end)
     then ()
     else if !dbg then
       log_issue module_name Errors.Warning_UnboundModuleReference
@@ -1788,7 +1841,9 @@ let deps_from_parsing_data (pd:parsing_data) (original_map:files_for_module_name
   let begin_module lid =
     if Cons? (ns_of_lid lid) then (
       if !dbg then Format.print1 "Begin module %s ..\n" (show lid);
-      ignore (enter_namespace original_map working_map (String.lowercase (namespace_of_lid lid)))
+      pristine := false;
+      ignore (enter_namespace original_map !working_map (String.lowercase (namespace_of_lid lid)));
+      HashTable.clear resolved
     )
   in
 

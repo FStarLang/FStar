@@ -581,6 +581,8 @@ let rec check_relation' (g:env) (rel:relation) (t0 t1:typ)
           None
           "FStarC.TypeChecker.Core.beta_iota_reduce"
     in
+    (* Equal terms are related; see that before normalizing both. *)
+    if equal_term t0 t1 then return () else
     let t0 = Subst.compress (beta_iota_reduce t0) |> U.unlazy_emb in
     let t1 = Subst.compress (beta_iota_reduce t1) |> U.unlazy_emb in
     let check_relation g rel t0 t1 =
@@ -610,6 +612,11 @@ let rec check_relation' (g:env) (rel:relation) (t0 t1:typ)
       | _, Tm_meta {tm=t1; meta=Meta_desugared _}
       | _, Tm_ascribed {tm=t1} ->
         check_relation g rel t0 t1
+
+      (* [eqtype] is a refinement of [Type0]: relate [Type0] instead of
+         unfolding it. *)
+      | Tm_fvar fv, Tm_type _ when SUBTYPING? rel && S.fv_eq_lid fv PC.eqtype_lid ->
+        check_relation g rel (mk_type U_zero) t1
 
       | Tm_uinst (f0, us0), Tm_uinst(f1, us1) ->
         if equal_term f0 f1
@@ -1122,7 +1129,7 @@ and check_subtype (g:env) (e:option witness) (t0 t1:typ)
 
 and memo_check (g:env) (e:term)
   : ML (result (eff & typ & facts))
-  = let key = cache_key e in
+  = let! key = cache_key e in
     let e = key in
     let check_then_memo g e =
       with_guard (do_check_and_promote g e)
@@ -1421,7 +1428,19 @@ and do_check (g:env) (e:term)
       let pure_arg = is_tot_or_ghost_eff eff_arg in
       with_context "app arg qual" None (fun _ -> check_arg_qual arg_qual x.binder_qual) ;!
       let! eff = join_eff_l g [eff_hd; eff_arr; eff_arg] in
-      let dependent = mem x.binder_bv (FStarC.Syntax.Free.names t') in
+      (* What the type of a variable (or constant) says about it is
+         already in scope, where the variable is bound. *)
+      let atomic =
+        match (Subst.compress (U.unmeta arg)).n with
+        | Tm_name _ | Tm_fvar _ | Tm_uinst _ | Tm_constant _ -> true
+        | _ -> false
+      in
+      (* Whether the rest of the arrow depends on the argument only matters
+         for an effectful or a non-atomic one: skip the free names otherwise. *)
+      let dependent =
+        (not pure_arg || not atomic)
+        && mem x.binder_bv (FStarC.Syntax.Free.names t')
+      in
       (* An effectful argument is not a term we may substitute into a type. *)
       if not pure_arg && dependent
       then fail [
@@ -1429,13 +1448,6 @@ and do_check (g:env) (e:term)
              ^/^ fquotes (pp arg) ^/^ text "which has effect" ^/^ pp (eff_to_lid eff_arg)
            ]
       else
-        (* What the type of a variable (or constant) says about it is
-           already in scope, where the variable is bound. *)
-        let atomic =
-          match (Subst.compress (U.unmeta arg)).n with
-          | Tm_name _ | Tm_fvar _ | Tm_uinst _ | Tm_constant _ -> true
-          | _ -> false
-        in
         return (eff, Subst.subst [NT(x.binder_bv, arg)] t',
                 (if dependent && not atomic then deps @ [(arg, f_arg.f_term)] else deps),
                 f_arg.f_term :: fs)

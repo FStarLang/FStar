@@ -735,6 +735,13 @@ let unit_shape_of (env:env) (t:term) : ML unit_shape =
     | Tm_fvar fv -> S.fv_eq_lid fv C.unit_lid
     | _ -> false
   in
+  (* An application of a type constructor other than [unit] is in normal
+     form and is not [unit]: no need to normalize it. *)
+  let head = U.un_uinst (U.leftmost_head t) in
+  match (SS.compress head).n with
+  | Tm_fvar fv when not (S.fv_eq_lid fv C.unit_lid)
+                 && Env.is_type_constructor env fv.fv_name -> Not_unit
+  | _ ->
   let t = N.normalize_refinement N.whnf_steps env t in
   match t.n with
   | Tm_refine {b; phi} when is_unit_fv b.sort ->
@@ -1495,7 +1502,7 @@ let combine_branch_res_typs env (guard_x:bv) (res_t:typ) (lcases:list (formula &
  *)
 let bind_cases env0 (res_t:typ)
   (lcases:list (formula & lident & list cflag & (bool -> ML (comp & guard_t))))
-  (scrutinee:bv) : ML (comp & guard_t) =
+  (scrutinee:bv) (exhaustive:bool) : ML (comp & guard_t) =
     let env = Env.push_binders env0 [scrutinee |> S.mk_binder] in
     let eff = List.fold_left (fun eff (_, eff_label, _, _) -> join_effects env eff eff_label)
                              C.primitive_pure_lid
@@ -1557,7 +1564,9 @@ let bind_cases env0 (res_t:typ)
               Env.conj_guards [g_comp; g_then; g_else; g_conjunction]
             ) lcases neg_branch_conds (comp, g_comp) in
 
-        //strengthen comp with the exhaustiveness check
+        //strengthen comp with the exhaustiveness check, unless the caller
+        //has established it syntactically
+        if exhaustive then comp, g_comp else
         let g =
             let check = U.mk_imp exhaustiveness_branch_cond U.t_false in
             let check = label Err.exhaustiveness_check (Env.get_range env) check   in
@@ -1911,7 +1920,7 @@ let find_coercion (env:Env.env) (checked: comp) (exp_t: typ) (e:term)
          `Overload.coercion_source_and_target` computes; overload resolution
          consults the same function to decide which types a coercion can bridge,
          so the two cannot disagree about which coercions exist. *)
-      let? src_fv, tgt_fv = Overload.coercion_source_and_target env f_typ in
+      let? src_fv, tgt_fv = Overload.coercion_source_and_target env f_name f_typ in
       bool_guard (lid_equals computed_head_lid (S.lid_of_fv src_fv));?
       bool_guard (lid_equals exp_head_lid (S.lid_of_fv tgt_fv));?
 
@@ -1948,11 +1957,17 @@ let maybe_coerce_lc env (e:term) (lc:comp) (exp_t:term) : ML (term & comp & guar
   let head_types_equal t0 t1 =
     match (U.un_uinst (U.unrefine t0)).n, (U.un_uinst (U.unrefine t1)).n with
     | Tm_fvar fv0, Tm_fvar fv1 -> S.fv_eq fv0 fv1
+    (* A type is never coerced to [Type]: [eqtype] is a refinement of
+       [Type0], related by subtyping. *)
+    | Tm_type _, Tm_type _ -> true
+    | Tm_fvar fv0, Tm_type _ -> S.fv_eq_lid fv0 C.eqtype_lid
     | _ -> false
   in
   let should_coerce =
       not env.nocoerce &&
-      not (head_types_equal (U.comp_result lc) exp_t)
+      not (head_types_equal (U.comp_result lc) exp_t) &&
+      (* Nothing to coerce between equal types. *)
+      TEQ.eq_tm env (U.comp_result lc) exp_t <> TEQ.Equal
   in
   if not should_coerce then (
     if !dbg_Coercions then
@@ -2091,6 +2106,9 @@ let try_eta_expand_to_expected_typ env (cheap:bool) (e:term) (t1:typ) (t2:typ) (
      syntactically arrows, and leave the rest to the caller that runs after
      ordinary subtyping has failed. *)
   if cheap && not (Tm_arrow? (SS.compress t1).n && Tm_arrow? (SS.compress t2).n)
+  then None
+  (* Equal types have equal arities: there is nothing to eta-expand. *)
+  else if TEQ.eq_tm env t1 t2 = TEQ.Equal
   then None
   else
   let whnf t = if cheap then t else N.unfold_whnf env t in
@@ -2318,7 +2336,18 @@ let maybe_instantiate (env:Env.env) (e:term) (t:typ) : ML (term & typ & guard_t)
         * definitions. TODO: Move to library? Revise other uses
         * of arrow_formals{,_comp}?*)
        let unfolded_arrow_formals env (t:term) : ML (list binder) =
+         (* Types that cannot unfold to an arrow: [Type], [eqtype], and
+            applications of type constructors. *)
+         let not_an_arrow (t:term) : ML bool =
+           match (SS.compress t).n with
+           | Tm_type _ -> true
+           | _ ->
+             match (SS.compress (U.un_uinst (U.leftmost_head t))).n with
+             | Tm_fvar fv -> S.fv_eq_lid fv C.eqtype_lid || Env.is_type_constructor env fv.fv_name
+             | _ -> false
+         in
          let rec aux (env:Env.env) (bs:list binder) (t:term) : ML (list binder) =
+           if not_an_arrow t then bs else
            let t = N.unfold_whnf env t in
            let bs', t = U.arrow_formals t in
            match bs' with

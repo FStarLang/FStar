@@ -107,10 +107,37 @@ let delay (t:term) (s : subst_ts) : ML term =
       than Tm_uvar then the fastpath out match in compress will
       need to be updated.
 *)
+(* The solution of [uv], if any, with any chain of uvar-to-uvar solutions
+   followed to its end. A solution that is itself a solved uvar is replaced by
+   the end of the chain in the unionfind graph, so later lookups take O(1)
+   steps instead of re-walking the chain. This is sound: the new solution is
+   equal to the old one after forcing, and the graph is persistent, so a
+   rollback that reverts a link of the chain also reverts the shortcut. *)
+let rec resolve_uvar_solution (uv:uvar) : ML (option term) =
+  match Unionfind.find uv with
+  | None -> None
+  | Some t ->
+    let link =
+      match t.n with
+      | Tm_uvar ({ctx_uvar_head=uv'}, s') -> Some (uv', s')
+      | Tm_delayed {tm={n=Tm_uvar ({ctx_uvar_head=uv'}, s')}; substs=s} ->
+        Some (uv', compose_subst s' s)
+      | _ -> None
+    in
+    match link with
+    | None -> Some t
+    | Some (uv', s') ->
+      match resolve_uvar_solution uv' with
+      | None -> Some t
+      | Some t' ->
+        let t' = delay t' s' in
+        Unionfind.compress_solution uv t';
+        Some t'
+
 let rec force_uvar' t : ML _ =
   match t.n with
   | Tm_uvar ({ctx_uvar_head=uv}, s) ->
-      (match Unionfind.find uv with
+      (match resolve_uvar_solution uv with
           | Some t' -> fst (force_uvar' (delay t' s)), true
           | _ -> t, false)
   | _ -> t, false
@@ -438,8 +465,10 @@ let rec push_subst_aux (resolve_uvars:bool) s t : ML _ =
       in
       if not resolve_uvars
       then fallback ()
-      else (match (Unionfind.find uv.ctx_uvar_head) with
+      else (match resolve_uvar_solution uv.ctx_uvar_head with
             | None -> fallback ()
+            | Some {n=Tm_delayed {tm=t; substs=sd}} ->
+              push_subst_aux resolve_uvars (compose_subst sd (compose_subst s0 s)) t
             | Some t -> push_subst_aux resolve_uvars (compose_subst s0 s) t)
 
     | Tm_type u ->
@@ -606,17 +635,40 @@ let subst_residual_comp s rc : ML _ =
   | Some t -> {rc with residual_typ=subst s t |> Some}
 let closing_subst (bs:binders) : ML _ =
     List.fold_right (fun b (subst, n)  -> (NM(b.binder_bv, n)::subst, n+1)) bs ([], 0) |> fst
+
+(* Extending a plain substitution by a binder shifts all of its entries, so
+   building one binder at a time is quadratic. Here the entry for the m-th
+   binder (from 0) is stored at index -(m+1), and the binder count is applied
+   as the lazy [subst_shift], giving it the effective index count-1-m. *)
+type telescope_subst = {
+  tele_entries : list subst_elt;
+  tele_count : int;
+}
+let tele_empty : telescope_subst = { tele_entries = []; tele_count = 0 }
+let tele_subst_ts (t:telescope_subst) : subst_ts =
+  { subst_lists = [t.tele_entries]; subst_shift = t.tele_count; subst_use_range = NoUseRange }
+let tele_push_db (x:bv) (t:telescope_subst) : telescope_subst =
+  { tele_entries = DB(0 - (t.tele_count + 1), x) :: t.tele_entries; tele_count = t.tele_count + 1 }
+let tele_push_nm (x:bv) (t:telescope_subst) : telescope_subst =
+  { tele_entries = NM(x, 0 - (t.tele_count + 1)) :: t.tele_entries; tele_count = t.tele_count + 1 }
+let tele_to_subst (t:telescope_subst) : ML subst_t = shift_subst t.tele_count t.tele_entries
+let tele_subst (t:telescope_subst) (tm:term) : ML term = subst' (tele_subst_ts t) tm
+let tele_subst_bqual (t:telescope_subst) (q:bqual) : ML bqual = subst_bqual' (tele_subst_ts t) q
+let tele_subst_univs_opt (t:telescope_subst) (us_opt:option universes) : ML (option universes) =
+  Option.map (List.map (subst_univ_k true t.tele_count [t.tele_entries])) us_opt
+
 let open_binders' bs : ML _ =
    let rec aux bs o : ML _ = match bs with
         | [] -> [], o
         | b::bs' ->
-          let x' = {freshen_bv b.binder_bv with sort=subst o b.binder_bv.sort} in
-          let imp = subst_bqual o b.binder_qual in
-          let attrs = b.binder_attrs |> List.map (subst o) in
-          let o = DB(0, x')::shift_subst 1 o in
+          let x' = {freshen_bv b.binder_bv with sort=tele_subst o b.binder_bv.sort} in
+          let imp = tele_subst_bqual o b.binder_qual in
+          let attrs = b.binder_attrs |> List.map (tele_subst o) in
+          let o = tele_push_db x' o in
           let bs', o = aux bs' o in
           (S.mk_binder_with_attrs x' imp b.binder_positivity attrs)::bs', o in
-   aux bs []
+   let bs', o = aux bs tele_empty in
+   bs', tele_to_subst o
 let open_binders (bs:binders) : ML _ = fst (open_binders' bs)
 let open_term' (bs:binders) t : ML _ =
    let bs', opening = open_binders' bs in
@@ -637,22 +689,23 @@ let open_pat (p:pat) : ML (pat & subst_t) =
         | Pat_constant _ -> p, sub
 
         | Pat_cons(fv, us_opt, pats) ->
-            let us_opt = subst_univs_opt [sub] us_opt in
+            let us_opt = tele_subst_univs_opt sub us_opt in
             let pats, sub = pats |> List.fold_left (fun (pats, sub) (p, imp) ->
                 let p, sub = open_pat_aux sub p in
                 ((p,imp)::pats, sub)) ([], sub) in
             {p with v=Pat_cons(fv, us_opt, List.rev pats)}, sub
 
         | Pat_var x ->
-            let x' = {freshen_bv x with sort=subst sub x.sort} in
-            let sub = DB(0, x')::shift_subst 1 sub in
+            let x' = {freshen_bv x with sort=tele_subst sub x.sort} in
+            let sub = tele_push_db x' sub in
             {p with v=Pat_var x'}, sub
 
         | Pat_dot_term eopt ->
-            let eopt = Option.map (subst sub) eopt in
+            let eopt = Option.map (tele_subst sub) eopt in
             {p with v=Pat_dot_term eopt}, sub
     in
-    open_pat_aux [] p
+    let p, sub = open_pat_aux tele_empty p in
+    p, tele_to_subst sub
 
 let open_branch' br : ML _ =
     let (p, wopt, e) = br in
@@ -673,12 +726,12 @@ let close_binders (bs:binders) : ML binders =
     let rec aux s (bs:binders) : ML _ = match bs with
         | [] -> []
         | b::tl ->
-          let x = {b.binder_bv with sort=subst s b.binder_bv.sort} in
-          let imp = subst_bqual s b.binder_qual in
-          let attrs = b.binder_attrs |> List.map (subst s) in
-          let s' = NM(x, 0)::shift_subst 1 s in
+          let x = {b.binder_bv with sort=tele_subst s b.binder_bv.sort} in
+          let imp = tele_subst_bqual s b.binder_qual in
+          let attrs = b.binder_attrs |> List.map (tele_subst s) in
+          let s' = tele_push_nm x s in
           (S.mk_binder_with_attrs x imp b.binder_positivity attrs)::aux s' tl in
-    aux [] bs
+    aux tele_empty bs
 let close_ascription (bs:binders) (asc:ascription) : ML _ =
   subst_ascription (closing_subst bs) asc
 
@@ -687,29 +740,29 @@ let close_pat p : ML _ =
        | Pat_constant _ -> p, sub
 
        | Pat_cons(fv, us_opt, pats) ->
-         let us_opt = subst_univs_opt [sub] us_opt in         
+         let us_opt = tele_subst_univs_opt sub us_opt in
          let pats, sub = pats |> List.fold_left (fun (pats, sub) (p, imp) ->
              let p, sub = aux sub p in
              ((p,imp)::pats, sub)) ([], sub) in
          {p with v=Pat_cons(fv, us_opt, List.rev pats)}, sub
 
        | Pat_var x ->
-         let x = {x with sort=subst sub x.sort} in
-         let sub = NM(x, 0)::shift_subst 1 sub in
+         let x = {x with sort=tele_subst sub x.sort} in
+         let sub = tele_push_nm x sub in
          {p with v=Pat_var x}, sub
 
        | Pat_dot_term eopt ->
-         let eopt = Option.map (subst sub) eopt in
+         let eopt = Option.map (tele_subst sub) eopt in
          {p with v=Pat_dot_term eopt}, sub in
-    aux [] p
+    aux tele_empty p
 
 let close_branch br : ML _ =
     let (p, wopt, e) = br in
     let p, closing = close_pat p in
     let wopt = match wopt with
         | None -> None
-        | Some w -> Some (subst closing w) in
-    let e = subst closing e in
+        | Some w -> Some (tele_subst closing w) in
+    let e = tele_subst closing e in
     (p, wopt, e)
 
 let univ_var_opening (us:univ_names) : ML _ =

@@ -110,8 +110,9 @@ val base_head_fv : env -> typ -> ML (option fv)
     [Util.find_coercion] declines such a candidate for exactly that reason.
 
     Exported so that [find_coercion] and [coercible] agree by construction on
-    which coercions exist. *)
-val coercion_source_and_target : env -> typ -> ML (option (fv & fv))
+    which coercions exist. Memoized by the name [f] of the function, in
+    [env.coercion_tab]. *)
+val coercion_source_and_target : env -> f:Ident.lident -> f_typ:typ -> ML (option (fv & fv))
 
 (** Could a term whose type classifies as [src] *possibly* be passed where a
     [tgt] is expected?

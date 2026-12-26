@@ -50,8 +50,14 @@ let path_of_lid lid : ML path = List.map string_of_id (lid.ns@[lid.ident])
 let ns_of_lid lid = lid.ns
 let ids_of_lid lid = lid.ns@[lid.ident]
 let lid_of_ns_and_id ns id : ML lident =
-    let nsstr = List.map string_of_id ns |> text_of_path in
-    let str = if nsstr="" then id.idText else nsstr ^ "." ^ id.idText in
+    let nsstr =
+      match ns with
+      | [] -> ""
+      | [i] -> i.idText
+      | _ -> List.map string_of_id ns |> text_of_path in
+    (* Right-nested, so that under Cherry neither append grows its left
+       operand in place, which would leave [str] with spare capacity. *)
+    let str = if nsstr="" then id.idText else nsstr ^ ("." ^ id.idText) in
     {ns=ns;
      ident=id;
      nsstr=nsstr;

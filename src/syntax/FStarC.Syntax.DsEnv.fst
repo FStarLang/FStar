@@ -298,6 +298,8 @@ let syntax_only env = env.syntax_only
 let set_syntax_only env b = { env with syntax_only = b }
 let ds_hooks env = env.ds_hooks
 let set_ds_hooks env hooks = { env with ds_hooks = hooks }
+(* The undo log of the tables of all environments. *)
+let journal : Journal.t = Journal.create ()
 let new_sigmap () : ML _ = HashTable.create #string 100
 let empty_env deps : ML _ = {curmodule=None;
                     curmonad=None;
@@ -1419,7 +1421,7 @@ let push_sigelt' fail_on_dup env s : ML _ =
     in
     let is_iface = env.iface && not env.admitted_iface in
     // printfn "Adding %s at key %s with flag %A" (FStarC.Syntax.Print.sigelt_to_string_short se) (string_of_lid lid) is_iface;
-    HashTable.add (sigmap env) (string_of_lid lid) (se, env.iface && not env.admitted_iface);
+    Journal.add journal (sigmap env) (string_of_lid lid) (se, env.iface && not env.admitted_iface);
     ()
   in
   lss |> List.iter (fun (lids, se) ->
@@ -1704,7 +1706,7 @@ let check_admits env m : ML _ =
               ]
             end;
             let quals = Assumption :: se.sigquals in
-            HashTable.add (sigmap env) (string_of_lid l) ({ se with sigquals = quals }, false);
+            Journal.add journal (sigmap env) (string_of_lid l) ({ se with sigquals = quals }, false);
             l::lids
         end
       | _ -> lids) []
@@ -1719,24 +1721,24 @@ let finish env modul : ML _ =
       if List.contains Private quals
       then ses |> List.iter (fun se -> match se.sigel with
                 | Sig_datacon {lid} ->
-                  HashTable.remove (sigmap env) (string_of_lid lid)
+                  Journal.remove journal (sigmap env) (string_of_lid lid)
                 | Sig_inductive_typ {lid;us=univ_names;params=binders;t=typ} ->
-                  HashTable.remove (sigmap env) (string_of_lid lid);
+                  Journal.remove journal (sigmap env) (string_of_lid lid);
                   if not (List.contains Private quals)
                   then //it's only abstract; add it back to the environment as an abstract type
                        let sigel = Sig_declare_typ {lid;us=univ_names;t=S.mk_Tm_arrow binders (S.mk_Total typ) (Ident.range_of_lid lid)} in
                        let se = {se with sigel=sigel; sigquals=Assumption::quals} in
-                       HashTable.add (sigmap env) (string_of_lid lid) (se, false)
+                       Journal.add journal (sigmap env) (string_of_lid lid) (se, false)
                 | _ -> ())
 
     | Sig_declare_typ {lid} ->
       if List.contains Private quals
-      then HashTable.remove (sigmap env) (string_of_lid lid)
+      then Journal.remove journal (sigmap env) (string_of_lid lid)
 
     | Sig_let {lbs=(_,lbs)} ->
       if List.contains Private quals
       then begin
-           lbs |> List.iter (fun lb -> HashTable.remove (sigmap env) (string_of_lid (Inr?.v lb.lbname).fv_name))
+           lbs |> List.iter (fun lb -> Journal.remove journal (sigmap env) (string_of_lid (Inr?.v lb.lbname).fv_name))
       end
 
     | _ -> ());
@@ -1763,25 +1765,30 @@ let finish env modul : ML _ =
     sigaccum=[];
   }
 
-let stack: ref (list env) = mk_ref []
+(* The tables of the environment are shared between a snapshot and the
+   environments derived from it: writes made after the snapshot are journaled,
+   and undone when it is rolled back (see FStarC.Journal). *)
+let stack: ref (list (env & int)) = mk_ref []
 let push env : ML _ = BU.atomically (fun () ->
   push_record_cache();
-  stack := env::!stack;
-  {env with exported_ids = HashTable.copy env.exported_ids;
-            trans_exported_ids = HashTable.copy env.trans_exported_ids;
-            includes = HashTable.copy env.includes;
-            sigmap = HashTable.copy env.sigmap })
+  stack := (env, Journal.mark journal)::!stack;
+  env)
 
-let pop () : ML _ = BU.atomically (fun () ->
+let pop_with (close : int -> ML unit) : ML env = BU.atomically (fun () ->
   match !stack with
-  | env::tl ->
+  | (env, mark)::tl ->
     pop_record_cache();
     stack := tl;
+    close mark;
     env
   | _ -> failwith "Impossible: Too many pops")
 
+let pop () : ML _ = pop_with (Journal.undo_to journal)
+
 let snapshot env : ML _ = Common.snapshot "DsEnv" push stack env
 let rollback depth : ML _ = Common.rollback "DsEnv" pop stack depth
+let commit () : ML unit =
+  ignore (Common.rollback "DsEnv" (fun () -> pop_with (Journal.commit_to journal)) stack None)
 
 (* Flip the "declared in an interface" flag of every sigmap entry belonging to
    module [m]. Setting it lets the implementation of [m] define the names its
@@ -1821,8 +1828,8 @@ let set_module_iface_flag (env:env) (m:lident) (from_ to_ : bool) : ML unit =
   HashTable.keys sm |> List.iter (fun k ->
     match HashTable.try_find sm k with
     | Some (se, b) when b = from_ && sigelt_in_m se && is_iface_val se ->
-      HashTable.remove sm k;
-      HashTable.add sm k (adjust_quals se, to_)
+      Journal.remove journal sm k;
+      Journal.add journal sm k (adjust_quals se, to_)
     | _ -> ())
 
 let export_interface (m:lident) env : ML _ =
@@ -1838,13 +1845,13 @@ let export_interface (m:lident) env : ML _ =
     keys |> List.iter (fun k ->
     match HashTable.try_find sm' k with
         | Some (se, true) when sigelt_in_m se ->
-          HashTable.remove sm' k;
+          Journal.remove journal sm' k;
 //          printfn "Exporting %s" k;
           let se = match se.sigel with
             | Sig_declare_typ {lid=l; us=u; t} ->
               { se with sigquals = Assumption::se.sigquals }
             | _ -> se in
-          HashTable.add sm' k (se, false)
+          Journal.add journal sm' k (se, false)
         | _ -> ());
     env
 
@@ -2005,11 +2012,11 @@ let prepare_module_or_interface no_prelude intf admitted env mname (mii:module_i
     let auto_open = namespace_scope_of_module mname @ List.rev auto_open in
 
     (* Create new empty set of exported identifiers for the current module, for 'include' *)
-    let () = HashTable.add env.exported_ids (string_of_lid mname) (as_exported_id_set mii.mii_exported_ids) in
+    let () = Journal.add journal env.exported_ids (string_of_lid mname) (as_exported_id_set mii.mii_exported_ids) in
     (* Create new empty set of transitively exported identifiers for the current module, for 'include' *)
-    let () = HashTable.add env.trans_exported_ids (string_of_lid mname) (as_exported_id_set mii.mii_trans_exported_ids) in
+    let () = Journal.add journal env.trans_exported_ids (string_of_lid mname) (as_exported_id_set mii.mii_trans_exported_ids) in
     (* Create new empty list of includes for the current module *)
-    let () = HashTable.add env.includes (string_of_lid mname) (as_includes mii.mii_includes) in
+    let () = Journal.add journal env.includes (string_of_lid mname) (as_includes mii.mii_includes) in
     let env' = {
       env with curmodule=Some mname;
       sigmap=env.sigmap;

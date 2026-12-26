@@ -149,6 +149,13 @@ let read_raw ([@@@FStar.Attributes.cherry_borrowed] r) len = raw r (u64 len)
 
 let read_string ([@@@FStar.Attributes.cherry_borrowed] r) = raw r (uvarint_from r !r.pos 0UL 0ul)
 
+let skip ([@@@FStar.Attributes.cherry_borrowed] r) len =
+  let len = u64 len in
+  let i = !r.pos in
+  if U64.gte len 0x8000000000000000UL || U64.lt (U64.sub_mod r.size i) len then
+    malformed "unexpected end of input"
+  else r.pos := U64.add_mod i len
+
 let read_int ([@@@FStar.Attributes.cherry_borrowed] r) =
   let u = uvarint_from r !r.pos 0UL 0ul in
   if U64.logand u 1UL = 0UL then I.to_int (small (unzigzag (U64.shift_right u 1ul)))

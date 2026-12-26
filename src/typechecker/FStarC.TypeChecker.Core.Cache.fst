@@ -38,6 +38,8 @@ module UniverseOf = FStarC.TypeChecker.UniverseOf
 module Termination = FStarC.TypeChecker.Termination
 module Err = FStarC.TypeChecker.Err
 module Hash = FStarC.Syntax.Hash
+module Free = FStarC.Syntax.Free
+module Setlike = FStarC.Class.Setlike
 module Subst = FStarC.Syntax.Subst
 module TEQ = FStarC.TypeChecker.TermEqAndSimplify
 module Visit = FStarC.Syntax.Visit
@@ -56,8 +58,8 @@ open FStarC.TypeChecker.Core.Util
 module HashTable = FStarC.HashTable
 
 let table : tc_table = {
-  table = HashTable.create 1048576; //2^20
-  guard_table = HashTable.create 1048576; //2^20
+  table = HashTable.create 1024; (* Grows as needed *)
+  guard_table = HashTable.create 1024;
   counter = mk_ref 0
 } 
 
@@ -113,8 +115,14 @@ let commit_guard_core (g:guard_commit_token) : ML unit =
 
 let initial_cache : cache_t = { 
   term_map = FStarC.Syntax.Hash.term_map_empty #hash_entry;
-  guard_map = FStarC.Syntax.Hash.term_map_empty #guard_entry 
+  guard_map = FStarC.Syntax.Hash.term_map_empty #guard_entry;
+  compressed_terms = FStarC.Syntax.Hash.term_map_empty #(term & term)
 }
+
+(* Set by [compress_shared] when it meets an unresolved (universe) uvar, whose
+   solution could later change its result. The parts of a term that it does
+   not traverse are kept as they are, so a uvar there cannot. *)
+let compressed_has_uvars : ref bool = mk_ref false
 
 (* [compress_shared t] is [t] with its delayed substitutions pushed and its
    solved uvars replaced by their solutions throughout. Unlike
@@ -127,6 +135,7 @@ let rec compress_shared (t:term) : ML term =
   let t0 = Subst.compress t in
   let rebuild n = S.mk n t0.pos in
   match t0.n with
+  | Tm_uvar _ -> compressed_has_uvars := true; t0
   | Tm_uinst (f, us) ->
     let f' = compress_shared f in
     let us' = map_shared compress_univ_shared us in
@@ -199,6 +208,7 @@ and compress_univ_shared (u:universe) : ML universe =
   | U_max us ->
     let us' = map_shared compress_univ_shared us in
     if BU.physical_equality us us' then u0 else U_max us'
+  | U_unif _ -> compressed_has_uvars := true; u0
   | _ -> u0
 
 and compress_bv_shared (x:bv) : ML bv =
@@ -234,7 +244,31 @@ and compress_letbinding_shared (lb:letbinding) : ML letbinding =
    copy per cache entry would be quadratic in the depth of the term. Parts of
    a term that [compress_shared] does not compress (e.g., attributes) can
    only cause cache misses. *)
-let cache_key (t:term) : ML term = compress_shared t
+let rec remember_app_terms (t:term) (cache:Hash.term_map (term & term))
+  : ML (Hash.term_map (term & term)) =
+  match t.n with
+  | Tm_app {hd; arg=(a, _)} ->
+    let cache = Hash.term_map_add t (t, t) cache in
+    let cache = remember_app_terms hd cache in
+    remember_app_terms a cache
+  | _ -> cache
+
+(* A compressed application subterm with no unresolved uvars cannot change
+   underneath the checker. Remember those shared nodes so a child check does
+   not walk every remaining suffix of a large application tree. *)
+let cache_key (t:term) : result term =
+  let! cache = get_cache () in
+  match Hash.term_map_lookup t cache.compressed_terms with
+  | Some (original, key) when BU.physical_equality original t ->
+    return key
+  | _ ->
+    compressed_has_uvars := false;
+    let key = compress_shared t in
+    if not !compressed_has_uvars then
+      let compressed_terms = remember_app_terms key cache.compressed_terms in
+      let! () = put_cache { cache with compressed_terms } in
+      return key
+    else return key
 
 let rec context_included (g0 g1: list binding) : ML bool =
   if BU.physical_equality g0 g1 then true else

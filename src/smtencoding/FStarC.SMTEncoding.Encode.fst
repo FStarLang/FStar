@@ -1804,6 +1804,16 @@ let rec encode_sigelt (env:env_t) (se:sigelt) : ML (decls_t & env_t) =
     g, env
 
 and encode_sigelt' (env:env_t) (se:sigelt) : ML (decls_t & env_t) =
+    (* The bodies of definitions loaded from a checked file are decoded on
+       demand: the encoding inspects them, so decode them first. *)
+    let se =
+      match se.sigel with
+      | Sig_let {lbs=(is_rec, lbs); lids}
+          when BU.for_some (fun lb -> Tm_lazy? lb.lbdef.n) lbs ->
+        let lbs = List.map (fun lb -> {lb with lbdef = FStarC.Syntax.Serialize.force_checked_body lb.lbdef}) lbs in
+        {se with sigel = Sig_let {lbs=(is_rec, lbs); lids}}
+      | _ -> se
+    in
     if !dbg_SMTEncoding
     then (Format.print1 "@@@Encoding sigelt %s\n" (show se));
 
@@ -2093,11 +2103,59 @@ let set_env env = match !last_env with
     | _::tl -> last_env := env::tl
 let get_current_env tcenv = get_env (Env.current_module tcenv) tcenv
 
-(* Encodings of dependency modules loaded from their .checked files are
-   deferred; see the comment on [defer_encoding] in the interface. *)
-let deferred_encodings : ref (list (unit -> ML unit)) = mk_ref []
+(* Pending encodings, most recent first. Encodings of dependency modules loaded
+   from their .checked files are deferred; see the comment on [defer_encoding]
+   in the interface. So are, in batch mode, the per-declaration encodings of the
+   module being checked ([d_module = Some m]), see [encode_sig]; these are
+   dropped when the context they were deferred in is rolled back, or when [m]'s
+   own encoding is recomputed from scratch by [encode_modul_aux]. *)
+noeq type deferred = {
+  d_module : option lident;
+  d_depth  : int;
+  d_run    : unit -> ML unit;
+}
+let deferred_encodings : ref (list deferred) = mk_ref []
+(* So that pushing and popping a context does not walk [deferred_encodings]
+   when it has nothing to do: the number of dependences' encodings in it, and
+   an upper bound on the depths of the module's own encodings in it. *)
+let pending_dependence_encodings : ref int = mk_ref 0
+let pending_internal_max_depth : ref int = mk_ref 0
 let defer_encoding (f:unit -> ML unit) : ML unit =
-  deferred_encodings := f :: !deferred_encodings
+  pending_dependence_encodings := !pending_dependence_encodings + 1;
+  deferred_encodings := { d_module = None; d_depth = List.length !last_env; d_run = f } :: !deferred_encodings
+let note_pending_internal_depth (d:int) : ML unit =
+  if d > !pending_internal_max_depth then pending_internal_max_depth := d
+let defer_internal_encoding (m:lident) (f:unit -> ML unit) : ML unit =
+  let depth = List.length !last_env in
+  note_pending_internal_depth depth;
+  deferred_encodings := { d_module = Some m; d_depth = depth; d_run = f } :: !deferred_encodings
+let drop_deferred_encodings (drop:deferred -> ML bool) : ML unit =
+  deferred_encodings := List.filter (fun d -> not (drop d)) !deferred_encodings;
+  pending_dependence_encodings :=
+    List.fold_left (fun n d -> if None? d.d_module then n + 1 else n) 0 !deferred_encodings
+(* Per-declaration encodings that were forced in a context deeper than the one
+   they were deferred in, paired with that depth. Popping such a context
+   discards them, so [rollback_encoding] queues them again. *)
+let forced_internal_encodings : ref (list (deferred & int)) = mk_ref []
+(* Depths of the open [expect_failure] contexts, innermost first. Errors raised
+   by an encoding must surface while the declaration that caused them is being
+   checked: inside such a context, where they are what is expected, and not
+   inside one opened later, where they would be mistaken for expected ones. So
+   pending encodings are forced on entering such a context, and declarations
+   checked inside it are encoded right away. *)
+let expect_failure_depths : ref (list int) = mk_ref []
+let run_deferred (l:list deferred) : ML unit =
+  let rec run (l:list deferred) : ML unit =
+    match l with
+    | [] -> ()
+    | f :: tl ->
+      let depth = List.length !last_env in
+      if Some? f.d_module && depth > f.d_depth
+      then forced_internal_encodings := (f, depth) :: !forced_internal_encodings;
+      f.d_run ();
+      run tl
+  in
+  run (List.rev l)
 let flush_deferred_encodings () : ML unit =
   match !deferred_encodings with
   | [] -> ()
@@ -2105,12 +2163,18 @@ let flush_deferred_encodings () : ML unit =
     (* Clear first: the thunks call back into this module, and a nested flush
        must not run them a second time. *)
     deferred_encodings := [];
-    let rec run (l:list (unit -> ML unit)) : ML unit =
-      match l with
-      | [] -> ()
-      | f :: tl -> f (); run tl
-    in
-    run (List.rev fs)
+    pending_dependence_encodings := 0;
+    pending_internal_max_depth := 0;
+    run_deferred fs
+(* Only the dependences' encodings must be replayed at the depth they were
+   deferred at; see [snapshot_encoding]. *)
+let flush_deferred_dependence_encodings () : ML unit =
+  if !pending_dependence_encodings > 0 then begin
+    let deps, internal = List.partition (fun d -> None? d.d_module) !deferred_encodings in
+    deferred_encodings := internal;
+    pending_dependence_encodings := 0;
+    run_deferred deps
+  end
 let push_env () = match !last_env with
     | [] -> failwith "Empty env stack"
     | hd::tl ->
@@ -2125,13 +2189,26 @@ let rollback_env depth = FStarC.Common.rollback "SMTEncoding.Encode.env" pop_env
 
 let init tcenv =
     deferred_encodings := [];
+    pending_dependence_encodings := 0;
+    pending_internal_max_depth := 0;
+    forced_internal_encodings := [];
+    expect_failure_depths := [];
     init_env tcenv;
     Z3.giveZ3 [DefPrelude]
 let snapshot_encoding msg = BU.atomically (fun () ->
-    (* Anything still pending belongs below the context we are about to push. *)
-    flush_deferred_encodings ();
+    (* Pending dependences belong below the context we are about to push. The
+       module's own pending declarations stay pending: they can still be forced
+       from inside the new context, and are replayed if that is popped --
+       except for an [expect_failure] context (the message is the one
+       [FStarC.TypeChecker.Tc] pushes), see [expect_failure_depths]. *)
+    let expect_failure = msg = "expect_failure" in
+    if expect_failure
+    then flush_deferred_encodings ()
+    else flush_deferred_dependence_encodings ();
     if Debug.medium () then Format.print1 "Encode.snapshot_encoding: %s\n" msg;
     let env_depth, () = snapshot_env () in
+    if expect_failure
+    then expect_failure_depths := List.length !last_env :: !expect_failure_depths;
     let varops_depth, () = varops.snapshot () in
     (env_depth, varops_depth))
 let rollback_encoding msg (depth:option encoding_depth) = BU.atomically (fun () ->
@@ -2140,7 +2217,24 @@ let rollback_encoding msg (depth:option encoding_depth) = BU.atomically (fun () 
         | Some (s1, s2) -> Some s1, Some s2
         | None -> None, None in
     rollback_env env_depth;
-    varops.rollback varops_depth)
+    varops.rollback varops_depth;
+    (* Per-declaration encodings deferred inside the rolled-back context would
+       have been discarded along with it; those deferred outside it but forced
+       inside it were, and must be redone. *)
+    let depth = List.length !last_env in
+    expect_failure_depths := List.filter (fun d -> d <= depth) !expect_failure_depths;
+    if !pending_internal_max_depth > depth then begin
+      drop_deferred_encodings (fun d -> Some? d.d_module && d.d_depth > depth);
+      pending_internal_max_depth := depth
+    end;
+    let live = List.filter (fun (d, _) -> d.d_depth <= depth) !forced_internal_encodings in
+    let lost, kept = List.partition (fun (_, forced_at) -> forced_at > depth) live in
+    forced_internal_encodings := kept;
+    match lost with
+    | [] -> ()
+    | _ ->
+      List.iter (fun (d, _) -> note_pending_internal_depth d.d_depth) lost;
+      deferred_encodings := !deferred_encodings @ List.map fst lost)
 let push_encoding_state msg = let _ = snapshot_encoding msg in ()
 let pop_encoding_state msg = rollback_encoding msg None
 
@@ -2192,7 +2286,7 @@ let recover_caching_and_update_env (env:env_t) (decls:decls_t) : ML decls_t =
     )
   )
 
-let encode_sig tcenv se =
+let encode_sig_now tcenv se =
    Stats.record "encode_sig" fun () ->
    let caption decls =
     if Options.log_queries()
@@ -2205,6 +2299,23 @@ let encode_sig tcenv se =
    let decls, env = encode_top_level_facts env se in
    set_env env;
    Z3.giveZ3 (caption (decls |> recover_caching_and_update_env env |> decls_list_of))
+
+(* In batch mode, queue each declaration with its current options. A query
+   forces the queue, but a solver push alone does not. The module's export
+   pass discards any of its own pending declarations before re-encoding them. *)
+let encode_sig tcenv se =
+   if Options.interactive () || Cons? !expect_failure_depths
+   then encode_sig_now tcenv se
+   else
+     let opts = Options.save_full_state () in
+     (* The thunk may be forced outside the typechecker, e.g. when a module
+        loaded on the fly flushes the pending encodings of the module that
+        loaded it, where the unionfind graph is read-only. *)
+     defer_internal_encoding (Env.current_module tcenv) (fun () ->
+       UF.with_uf_enabled (fun () ->
+       Options.with_saved_options (fun () ->
+         Options.restore_full_state opts;
+         encode_sig_now tcenv se)))
 
 (* Register a whole module's encoding with the solver.
 
@@ -2307,7 +2418,15 @@ instance instance_showable_smap (#a:Type) {|_:showable a|} : Tot (showable (Hash
    live axioms) must not be visible while checking the implementation. *)
 let encode_modul_aux (give_to_z3:bool) tcenv modul =
   begin
-    (* The dependences' declarations must reach the solver before this module's. *)
+    (* This module's own pending declarations are superseded by the encoding
+       computed below. The dependences' declarations must reach the solver
+       before this module's. *)
+    let own (d:deferred) =
+      match d.d_module with
+      | Some m -> Ident.lid_equals m modul.name
+      | None -> false in
+    drop_deferred_encodings own;
+    forced_internal_encodings := List.filter (fun (d, _) -> not (own d)) !forced_internal_encodings;
     flush_deferred_encodings ();
     let tcenv = Env.set_current_module tcenv modul.name in
     UF.with_uf_enabled (fun () ->
@@ -2368,8 +2487,9 @@ let encode_modul_aux (give_to_z3:bool) tcenv modul =
     let index = Pruning.summarize_elts decls in
     if give_to_z3 then give_index_to_z3_and_set_env env name index (fun _ -> decls);
     if Debug.medium () then Format.print1 "Done encoding externals for %s\n" name;
-    { me_index = index;
-      me_fvbs = env |> get_current_module_fvbs;
+    let fvbs = env |> get_current_module_fvbs in
+    { me_index = (fun () -> index);
+      me_fvbs = (fun () -> fvbs);
       me_decls = (fun _ -> decls) }
   ) end
 
@@ -2380,13 +2500,13 @@ let encode_modul_from_cache tcenv tcmod (me:module_encoding) =
   let tcenv = Env.set_current_module tcenv tcmod.name in
     let name = Format.fmt2 "%s %s" (if tcmod.is_interface then "interface" else "module") (string_of_lid tcmod.name) in
     if Debug.medium ()
-    then Format.print2 "+++++++++++Encoding externals from cache for %s ... %s decls\n" name (List.length me.me_index |> show);
+    then Format.print2 "+++++++++++Encoding externals from cache for %s ... %s decls\n" name (List.length (me.me_index ()) |> show);
     let env = get_env tcmod.name tcenv |> reset_current_module_fvbs in
     let env =
-      me.me_fvbs |> List.rev |> List.fold_left (fun env fvb ->
+      me.me_fvbs () |> List.rev |> List.fold_left (fun env fvb ->
         add_fvar_binding_to_env fvb env
       ) env in
-    give_index_to_z3_and_set_env env name me.me_index me.me_decls;
+    give_index_to_z3_and_set_env env name (me.me_index ()) me.me_decls;
     if Debug.medium () then Format.print1 "Done encoding externals from cache for %s\n" name
 
 open FStarC.SMTEncoding.Z3
