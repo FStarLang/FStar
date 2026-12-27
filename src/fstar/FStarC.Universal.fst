@@ -153,7 +153,21 @@ let parse_frag frag lang_decls : ML _ =
   | Some {d=UseLangDecls lang} ->
     Parser.Driver.parse_fragment (Some lang) frag
 
-//This is the main driver of the typechecker, checking one declaration at a time    
+(* Earlier declarations are in env. Return only the sigelts produced by
+   this fragment; interactive and batch callers accumulate them differently. *)
+let tc_fragment_decls (env:TcEnv.env) (mname:lident) (decls:list Ast.decl)
+  : ML (Syntax.sigelts & TcEnv.env) =
+  let desugar () = with_dsenv_of_tcenv env (Desugar.decls_to_sigelts decls) in
+  if DsEnv.syntax_only env.dsenv then
+    let _, env = desugar () in
+    [], env
+  else
+    let ses, env = Errors.with_ctx ("While desugaring module " ^ show mname) desugar in
+    Tc.tc_decls env ses
+
+let log_fragment (d:Ast.decl) : ML unit =
+  if Debug.low() then Format.print1 "tc_one_fragment: %s\n" (show d)
+
 let tc_one_fragment is_interface curmod (env:TcEnv.env_t) frag
   : ML _ =
   let open FStarC.Parser.AST in
@@ -214,24 +228,15 @@ let tc_one_fragment is_interface curmod (env:TcEnv.env_t) frag
       let { Parser.AST.drange = rng } = List.hd ast_decls in
       Errors.raise_error rng Errors.Fatal_ModuleFirstStatement "First statement must be a module declaration"
     | Some modul ->
-      let modul, _, env  = 
-        if DsEnv.syntax_only env.dsenv 
-        then let _, env = with_dsenv_of_tcenv env <| Desugar.decls_to_sigelts ast_decls in
-             (modul, [], env)
-        else (
-          let ses, env = 
-          Errors.with_ctx ("While desugaring module " ^ Class.Show.show (modul.name)) (fun _ -> 
-            with_dsenv_of_tcenv env <| Desugar.decls_to_sigelts ast_decls
-          ) in
-          Tc.tc_more_partial_modul env modul ses
-        ) 
-      in
-
+      let ses, env = tc_fragment_decls env modul.name ast_decls in
+      let modul = match ses with
+        | [] -> modul
+        | _ -> {modul with declarations = modul.declarations @ ses} in
       Some modul, env, List.filter filter_lang_decls ast_decls
   in
   match frag with
   | Inr d -> (
-    if Debug.low() then Format.print1 "tc_one_fragment: %s\n" (show d);
+    log_fragment d;
     //We already have a parsed decl, usually from FStarC.Interactive.Incremental
     match d.d with
     | FStarC.Parser.AST.TopLevelModule lid ->
@@ -460,8 +465,8 @@ and tc_one_file_no_frame
 
 and fly_deps_check (filename:string) (env:TcEnv.env) (ast_mod:Ast.modul) : ML (Syntax.modul & TcEnv.env) =
   let decls = Ast.decls_of_modul ast_mod in
-  let mname = match decls with
-    | {d=Ast.TopLevelModule lid} :: rest -> lid
+  let header, body = match decls with
+    | header :: rest when Ast.TopLevelModule? header.Ast.d -> header, rest
     | _ -> failwith "Impossible: first decl is not a module"
   in
   if Dep.debug_fly_deps() then Format.print1 "Before fly load deps: %s\n" (FStarC.Pprint.render <| FStarC.Class.PP.pp decls);
@@ -476,30 +481,25 @@ and fly_deps_check (filename:string) (env:TcEnv.env) (ast_mod:Ast.modul) : ML (S
       | Ast.Friend _ -> fst (scan_and_load_fly_deps_internal filename env (Inr d))
       | _ -> env) env
   in
-  (* Each fragment appends its sigelts to the module's declarations. Give it
-     a module with none, and collect them here (in reverse), so that checking
-     a module is not quadratic in its number of declarations. *)
-  let mod, rev_ses, env =
-    List.fold_left
-      (fun (mod, rev_ses, env) decl ->
-        if Dep.debug_fly_deps() 
-        then Format.print1 "fly_deps_check next decl: %s\n" 
-          (FStarC.Pprint.render <| FStarC.Class.PP.pp decl);
-        
-        let env, _ = scan_and_load_fly_deps_internal filename env (Inr decl) in
-        let mod = Option.map (fun (m:Syntax.modul) -> {m with declarations = []}) mod in
-        let mod, env, _ = tc_one_fragment is_interface mod env (Inr decl) in
-        let rev_ses =
-          match mod with
-          | Some m -> List.rev_append m.declarations rev_ses
-          | None -> rev_ses
-        in
-        mod, rev_ses, env)
-      (None, [], env)
-      decls 
+  let scan env decl =
+    if Dep.debug_fly_deps() then
+      Format.print1 "fly_deps_check next decl: %s\n" (FStarC.Pprint.render <| FStarC.Class.PP.pp decl);
+    fst (scan_and_load_fly_deps_internal filename env (Inr decl))
   in
-  if None? mod then failwith "Impossible";
+  let env = scan env header in
+  let mod, env, _ = tc_one_fragment is_interface None env (Inr header) in
   let Some mod = mod in
+  (* Batch checking needs the complete module only at the end. *)
+  let rev_ses, env =
+    List.fold_left
+      (fun (rev_ses, env) decl ->
+        let env = scan env decl in
+        log_fragment decl;
+        let ses, env = tc_fragment_decls env mod.name [decl] in
+        List.rev_append ses rev_ses, env)
+      (List.rev mod.declarations, env)
+      body
+  in
   let mod = {mod with declarations = List.rev rev_ses} in
   let mod, env =
     let dsenv, mod = DsEnv.finish_module_or_interface env.dsenv mod in
