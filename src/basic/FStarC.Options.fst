@@ -2626,6 +2626,7 @@ let z3_seed                      () = get_z3seed                      ()
 let z3_version                   () = get_z3version                   ()
 let no_positivity                () = get_no_positivity               ()
 let use_nbe                      () = get_use_nbe                     ()
+let options_generation           () = !fstar_options_gen
 let trivial_pre_for_unannotated_effectful_fns
                                  () = get_trivial_pre_for_unannotated_effectful_fns ()
 

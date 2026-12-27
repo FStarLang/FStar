@@ -445,7 +445,9 @@ let dbg_print_normalized = Debug.get_toggle "print_normalized_terms"
 let dbg_NBE = Debug.get_toggle "NBE"
 let dbg_UNSOUND_EraseErasableArgs = Debug.get_toggle "UNSOUND_EraseErasableArgs"
 
-let config_with_prim_step_set psteps s e : ML cfg =
+(* What [config_with_prim_step_set] derives from the steps alone: the delta
+   levels, the flags, whether [NormDebug] is set, and [normalize_pure_lets]. *)
+let translate_steps (s : list step) : ML (list delta_level & fsteps & bool & bool) =
     let d = s |> List.collect (function
         | UnfoldUntil k -> [Env.Unfold k]
         | Eager_unfolding -> [Env.Eager_unfolding_only]
@@ -460,6 +462,34 @@ let config_with_prim_step_set psteps s e : ML cfg =
         | _ -> d in
     let steps = to_fsteps s |> add_nbe in
     let dbg_flag = List.contains NormDebug s in
+    let normalize_pure_lets = (not steps.pure_subterms_within_computations) || Options.normalize_pure_terms_for_extraction() in
+    d, steps, dbg_flag, normalize_pure_lets
+
+let rec eq_steps (s1 s2 : list step) : ML bool =
+    match s1, s2 with
+    | [], [] -> true
+    | a :: s1, b :: s2 -> a =? b && eq_steps s1 s2
+    | _ -> false
+
+(* The normalizer is called very often, with few distinct lists of steps, so
+   [translate_steps] is memoized for the most recent ones. It also depends on
+   the options, so the cache is dropped when they change. *)
+let translated_steps_cache : ref (int & list (list step & (list delta_level & fsteps & bool & bool))) =
+    mk_ref (-1, [])
+
+let cached_translate_steps (s : list step) : ML (list delta_level & fsteps & bool & bool) =
+    let gen = Options.options_generation () in
+    let g, entries = !translated_steps_cache in
+    let entries = if g = gen then entries else [] in
+    match List.tryFind (fun (s', _) -> BU.physical_equality s s' || eq_steps s s') entries with
+    | Some (_, r) -> r
+    | None ->
+      let r = translate_steps s in
+      translated_steps_cache := (gen, (s, r) :: (if List.length entries >= 16 then fst (List.splitAt 15 entries) else entries));
+      r
+
+let config_with_prim_step_set psteps s e : ML cfg =
+    let d, steps, dbg_flag, normalize_pure_lets = cached_translate_steps s in
     {
       tcenv = e;
       debug = {
@@ -485,7 +515,7 @@ let config_with_prim_step_set psteps s e : ML cfg =
       env_dependent_steps = Primops.env_dependent_op;
       strong = false;
       memoize_lazy = true;
-      normalize_pure_lets = (not steps.pure_subterms_within_computations) || Options.normalize_pure_terms_for_extraction();
+      normalize_pure_lets = normalize_pure_lets;
       reifying = false;
       compat_memo_ignore_cfg = Options.Ext.enabled "compat:normalizer_memo_ignore_cfg";
    }
