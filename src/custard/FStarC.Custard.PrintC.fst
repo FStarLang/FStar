@@ -2704,8 +2704,7 @@ let reset_program_state () : ML unit =
   nonplain_tbl := HashTable.create 0;
   taken_names := HashTable.create 50;
   tail_groups := HashTable.create 0;
-  scope := [];
-  declared := HashTable.create 0;
+  reset_scope ();
   ctr := 0
 
 (* Statement-shaped: a form that C has no expression for.  These are the
