@@ -62,6 +62,10 @@ val bclass_to_string : bclass -> string
 
 instance val showable_bclass : Class.Show.showable bclass
 
+(** [is_arity env t]: [t] is [Type] or an arrow ending in [Type], possibly
+    behind an abbreviation; that is, [t] classifies types. *)
+val is_arity (env:TcEnv.env) (t:typ) : ML bool
+
 (** True when a binder carries no runtime value, either because it is a type
     (types are compiled uniformly, section 5.0, so a type argument cannot
     change any layout) or because its sort is non-informative (section 5.1).

@@ -181,10 +181,12 @@ let rec is_arity_aux (normed:bool) (env:TcEnv.env) (t:typ) : ML bool =
      the truth: [loop 0] classifies values, not types. *)
   | Tm_fvar _ | Tm_app _ | Tm_uinst _ ->
     not normed &&
+    (* HNF can expose a refinement without reducing its sort. Peel it
+       during normalization so an alias in that sort is unfolded too. *)
     is_arity_aux true env
       (norm_bounded env "a binder's sort"
                     [TcEnv.AllowUnboundUniverses; TcEnv.EraseUniverses;
-                     TcEnv.Beta; TcEnv.Iota; TcEnv.Weak; TcEnv.HNF;
+                     TcEnv.Beta; TcEnv.Iota; TcEnv.Weak; TcEnv.HNF; TcEnv.Unrefine;
                      TcEnv.UnfoldUntil delta_constant]
                     t)
   | _ -> false
