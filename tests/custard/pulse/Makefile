@@ -205,6 +205,13 @@ CGREP_TupAlias += "static uint32_t TupAlias_pfst__t_option_array_bool(FStar_Perv
 CGREP_TupAlias += "static uint32_t TupAlias_psnd__option_array_element_t(FStar_Pervasives_Native_tuple2__option_element_ptr_uint32 x) {"
 CGREP_TupAlias += "static uint32_t TupAlias_psnd__option_array_bool_t(FStar_Pervasives_Native_tuple2__option_bool_ptr_uint32 x) {"
 
+# The model unfolds [array a] to [array'], erasing the element type.
+# The two calls must still get distinct, well-typed C specializations.
+C_TESTS += TupAliasRefined
+EXTRA_TupAliasRefined = --target model
+# The model and Cherry provide competing implementations of FStar.Pprint.
+CHERRY_C_SKIP += TupAliasRefined
+
 # Section 136.  Pulse.Lib.Closure: a closure is a pointer to a header holding
 # the code pointer, followed by the captured environment, and a call goes
 # through the code pointer.
