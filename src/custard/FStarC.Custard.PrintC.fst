@@ -2570,18 +2570,23 @@ let postfix_text (d:c_expression) : string =
    wants the pointer takes its address. *)
 let scope : ref (list (string & (c_expression & bool))) = mk_ref []
 let declared : ref (HashTable.t string bool) = mk_ref (HashTable.create 0)
+let next_name_suffix : ref (HashTable.t string int) = mk_ref (HashTable.create 0)
 
 let reset_scope () : ML unit =
-  scope := []; declared := HashTable.create 20
+  scope := [];
+  declared := HashTable.create 20;
+  next_name_suffix := HashTable.create 20
 
 (* A name no local of the definition being printed has, nor any global. *)
 let reserve_name (base:string) : ML string =
-  let rec pick (i:int) : ML string =
+  let rec pick (i:int) : ML (string & int) =
     let cand = if i = 0 then base else base ^ "_" ^ show i in
     if Some? (HashTable.try_find !declared cand) ||
        Some? (HashTable.try_find !taken_names cand)
-    then pick (i + 1) else cand in
-  let nm = pick 0 in
+    then pick (i + 1) else cand, i + 1 in
+  let start = Option.dflt 0 (HashTable.try_find !next_name_suffix base) in
+  let nm, next = pick start in
+  HashTable.add !next_name_suffix base next;
   HashTable.add !declared nm true;
   nm
 
