@@ -28,8 +28,10 @@ type vec (a:Type) = ref (IA.t a)
 
 let singleton #a x = mk_ref (IA.push (IA.of_list []) x)
 
+[@@custard_inline]
 let length #a ([@@@FStar.Attributes.cherry_borrowed] v) = S.of_int (IA.length !v)
 
+[@@custard_inline]
 let get #a ([@@@FStar.Attributes.cherry_borrowed] v) i =
   let cur = !v in
   if S.(i >= zero && i < of_int (IA.length cur)) then begin
