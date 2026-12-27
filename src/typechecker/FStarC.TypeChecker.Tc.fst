@@ -1226,11 +1226,6 @@ let tc_partial_modul env modul =
     {modul with declarations=ses}, env
   )
 
-let tc_more_partial_modul env modul decls =
-  let ses, env = tc_decls env decls in
-  let modul = {modul with declarations=modul.declarations@ses} in
-  modul, ses, env
-
 let finish_partial_modul should_pop (loading_from_cache:bool) (en:env) (m:modul) : ML (modul & env) =
   //AR: do we ever call finish_partial_modul for current buffer in the interactive mode?
   if Debug.low () then
