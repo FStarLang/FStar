@@ -24,6 +24,7 @@ open FStarC.Syntax.Syntax
 open FStarC.Tests.Pars
 module S = FStarC.Syntax.Syntax
 module U = FStarC.Syntax.Util
+module UF = FStarC.Syntax.Unionfind
 module N = FStarC.TypeChecker.Normalize
 module Rel = FStarC.TypeChecker.Rel
 module Env = FStarC.TypeChecker.Env
@@ -146,6 +147,51 @@ let inst n tm : ML _ =
          aux (u::out) (n - 1) in
    let us = aux [] n in
    norm (app tm us), us
+
+(* Compressing a term may shortcut chains of uvar solutions in the unionfind
+   graph: the result must not depend on it, and a rollback must undo it. *)
+let test_uvar_chains () : ML unit =
+    let check msg t expected : ML unit =
+      if not (term_eq t expected)
+      then fail (Format.fmt3 "Uvar chain test (%s) failed: expected %s, got %s\n"
+                   msg (show expected) (show t)) in
+    let fresh () : ML ctx_uvar =
+      let dec = { uvar_decoration_typ = S.tun;
+                  uvar_decoration_typedness_depends_on = [];
+                  uvar_decoration_should_check = Strict;
+                  uvar_decoration_should_unrefine = false } in
+      { ctx_uvar_head = UF.fresh dec dummyRange; ctx_uvar_gamma = [];
+        ctx_uvar_binders = []; ctx_uvar_reason = "";
+        ctx_uvar_range = dummyRange; ctx_uvar_meta = None } in
+    let uv u (s:list subst_elt) : ML term =
+      S.mk (Tm_uvar (u, { subst_lists = (if Nil? s then [] else [s]);
+                          subst_shift = 0;
+                          subst_use_range = NoUseRange })) dummyRange in
+    let solve u t : ML unit = UF.change u.ctx_uvar_head t in
+    let a, b, c, d = fresh (), fresh (), fresh (), fresh () in
+    let x = S.gen_bv "x" None S.tun in
+    let y = S.gen_bv "y" None S.tun in
+
+    //a -> b -> c -> d, where the substitutions only give () in the right order
+    solve a (uv b []);
+    solve b (uv c [NT (y, S.unit_const)]);
+    let tx = UF.new_transaction () in
+    solve c (uv d [NT (x, S.bv_to_name y)]);
+    solve d (S.bv_to_name x);
+    check "substitutions" (uv a []) S.unit_const;
+    check "substitutions, again" (uv a []) S.unit_const;
+    UF.rollback tx;
+    check "rollback" (uv a []) (uv c []);
+
+    //a -> e -> f, with no substitution at all, solved in the transaction
+    let a, e, f = fresh (), fresh (), fresh () in
+    solve a (uv e []);
+    let tx = UF.new_transaction () in
+    solve e (uv f []);
+    solve f S.unit_const;
+    check "direct chain" (uv a []) S.unit_const;
+    UF.rollback tx;
+    check "rollback of a direct chain" (uv a []) (uv e [])
 
 let run_all () : ML bool =
     Format.print_string "Testing the unifier\n";
@@ -335,6 +381,8 @@ let run_all () : ML bool =
       t0, ty
     in
     check_core_typing 21 tm ty;
+
+    test_uvar_chains ();
 
     if !success
     then Format.print_string "Unifier ok\n";
