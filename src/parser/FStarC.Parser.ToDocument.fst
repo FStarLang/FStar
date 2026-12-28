@@ -672,6 +672,7 @@ let p_lidentOrOperator' l s_l (p_l: _ -> ML _) : ML _ =
 
 let p_char_literal' quote_char (c: FStarC.BaseTypes.char): document =
   (match c with
+  | '\\' -> "\\\\"
   | '\b' -> "\\b"
   | '\f' -> "\\f"
   | '\n' -> "\\n"
@@ -850,9 +851,9 @@ and p_rawDecl d : ML _ = match d.d with
 
 and p_pragma : _ -> ML _ = function
   | ShowOptions -> str "#show-options"
-  | SetOptions s -> str "#set-options" ^^ space ^^ dquotes (str s)
-  | ResetOptions s_opt -> str "#reset-options" ^^ optional (fun s -> space ^^ dquotes (str s)) s_opt
-  | PushOptions s_opt -> str "#push-options" ^^ optional (fun s -> space ^^ dquotes (str s)) s_opt
+  | SetOptions s -> str "#set-options" ^^ space ^^ p_string_literal s
+  | ResetOptions s_opt -> str "#reset-options" ^^ optional (fun s -> space ^^ p_string_literal s) s_opt
+  | PushOptions s_opt -> str "#push-options" ^^ optional (fun s -> space ^^ p_string_literal s) s_opt
   | PopOptions -> str "#pop-options"
   | RestartSolver -> str "#restart-solver"
   | PrintEffectsGraph -> str "#print-effects-graph"

@@ -144,7 +144,7 @@ let rec for_all (p : 'a -> 'b -> bool) (s : t 'a 'b) : bool =
 let rec for_any (p : 'a -> 'b -> bool) (s : t 'a 'b) : bool =
   match s with
   | L -> false
-  | N (_, a, x, vx, b) -> p x vx || for_all p a && for_all p b
+  | N (_, a, x, vx, b) -> p x vx || for_any p a || for_any p b
 
 // Make this faster
 let from_list {| ord 'a |} (xs : list ('a & 'b)) : t 'a 'b =
