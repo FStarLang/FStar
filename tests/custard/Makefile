@@ -4010,6 +4010,20 @@ $(CHERRY_DIR)/CherryTupleMatch.chgrep: $(CHERRY_DIR)/CherryTupleMatch.chc
 	$(Q)touch $@
 all: $(CHERRY_DIR)/CherryTupleMatch.chgrep
 
+# Cherry: the branches of a match that test one component are grouped by its
+# constructor, and a fallback that is not small is printed once (cherry.md,
+# "Matching on a tuple").
+CUSTARD_TESTS += CherryMatchGroup
+$(CHERRY_DIR)/CherryMatchGroup.chgrep: $(CHERRY_DIR)/CherryMatchGroup.chc
+	$(Q)awk "/CherryMatchGroup_same\\(.*\\{\$$/,/^}/" $< | grep -q 'if (cherry_tag' \
+	  || { echo "ERROR: CherryMatchGroup's C output has no same"; exit 1; }
+	$(Q)! awk "/CherryMatchGroup_(same|ret|ints)\\(.*\\{\$$/,/^}/" $< | grep -q ' && ' \
+	  || { echo "ERROR: CherryMatchGroup tests two components at once"; exit 1; }
+	$(Q)test "$$(awk "/CherryMatchGroup_bound\\(.*\\{\$$/,/^}/" $< | grep -c 'cherry_lit_fallback')" -eq 1 \
+	  || { echo "ERROR: CherryMatchGroup's bound does not print its fallback once"; exit 1; }
+	$(Q)touch $@
+all: $(CHERRY_DIR)/CherryMatchGroup.chgrep
+
 # Cherry: an update of an unboxed record that dies moves its fields.
 CUSTARD_TESTS += CherryUnboxedUpdate
 $(CHERRY_DIR)/CherryUnboxedUpdate.chgrep: $(CHERRY_DIR)/CherryUnboxedUpdate.chc

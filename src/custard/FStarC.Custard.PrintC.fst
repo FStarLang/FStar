@@ -2578,6 +2578,41 @@ let c_postfix (s:string) : c_expression = { c_text = s; c_prec = CPostfix }
 let c_unary (s:string) : c_expression = { c_text = s; c_prec = CUnary }
 let c_opaque (s:string) : c_expression = { c_text = s; c_prec = COpaque }
 
+(* One test of a pattern.  [pt_key] is the C expression the test compares and
+   the constant it compares it with, when tests of one expression with two
+   different constants cannot both succeed ({!emit_match} groups on it). *)
+type pat_test = {
+  pt_text: string;
+  pt_key: option (string & string)
+}
+
+let opaque_test (s:string) : pat_test = { pt_text = s; pt_key = None }
+
+(* Spelled by value, so that [0x10] and [16] are one constant. *)
+let const_test (path:string) (c:Custard.Syntax.constant) (s:string) : ML pat_test =
+  let k = match c with
+    | CInt (v, _, _) -> Some (show v)
+    | CBool b -> Some (show b)
+    | CChar c -> Some (show (BU.int_of_char c))
+    | _ -> None in
+  { pt_text = s; pt_key = (match k with Some k -> Some (path, k) | None -> None) }
+
+let tests_text (ts:list pat_test) : ML string =
+  String.concat " && " (ts |> List.map (fun t -> t.pt_text))
+
+(* The tests of a branch, without the one that compares [path], and that one. *)
+let rec take_test (path:string) (ts:list pat_test)
+    : ML (option (string & pat_test & list pat_test)) =
+  match ts with
+  | [] -> None
+  | t :: ts ->
+    match t.pt_key with
+    | Some (p, k) when p = path -> Some (k, t, ts)
+    | _ ->
+      match take_test path ts with
+      | Some (k, t', rest) -> Some (k, t', t :: rest)
+      | None -> None
+
 let postfix_text (d:c_expression) : string =
   match d.c_prec with
   | CPostfix -> d.c_text
@@ -2732,6 +2767,57 @@ let reset_program_state () : ML unit =
   tail_groups := HashTable.create 0;
   reset_scope ();
   ctr := 0
+
+(* A branch of a match being printed: the tests left to make, the pattern and
+   the body. *)
+type match_row = list pat_test & pat & expr
+
+(* The rows that make one test, without it. *)
+type match_group = pat_test & list match_row
+
+(* A chain of branches with one [&&] test each,
+
+     if (a == A && b == A) .. else if (a == B && b == B) .. else ..
+
+   costs a test per branch, and the C compiler cannot make it a jump table: a
+   value that fails on [b] goes on to the next branch.  So the longest prefix
+   of [rows] whose rows all compare the expression that the first one tests
+   first is split by the constant they compare it with.  Rows that compare it
+   with different constants never match the same value, so they can be
+   reordered; the order within a group is kept.
+
+   It is safe to make that test first in every row: the first row makes it
+   before any other.  [None] if grouping would not save a test. *)
+let match_groups (rows:list match_row) : ML (option (list match_group & list match_row)) =
+  match rows with
+  | (({ pt_key = Some (path, _) }) :: _, _, _) :: _ ->
+    let rec split (rows:list match_row)
+        : ML (list (string & pat_test & match_row) & list match_row) =
+      match rows with
+      | [] -> [], []
+      | (ts, p, b) :: tl ->
+        match take_test path ts with
+        | None -> [], rows
+        | Some (k, t, ts) ->
+          let g, rest = split tl in
+          (k, t, (ts, p, b)) :: g, rest in
+    let tested, rest = split rows in
+    if List.length tested < 2 ||
+       not (tested |> List.existsb (fun (_, _, (ts, _, _)) -> Cons? ts)) then None else
+    let rec group (l:list (string & pat_test & match_row)) : ML (list match_group) =
+      match l with
+      | [] -> []
+      | (k, t, r) :: tl ->
+        let same, others = tl |> List.partition (fun (k', _, _) -> k' = k) in
+        (t, r :: (same |> List.map (fun (_, _, r) -> r))) :: group others in
+    Some (group tested, rest)
+  | _ -> None
+
+(* An arm that is as short as the jump that would avoid repeating it. *)
+let is_small_arm (b:expr) : bool =
+  match b.e with
+  | EConst _ | EVar _ | ECtor (_, []) -> true
+  | _ -> false
 
 (* Statement-shaped: a form that C has no expression for.  These are the
    forms [c_expr] has to hoist and [emit] compiles directly. *)
@@ -4442,9 +4528,11 @@ and emit_alloc (ind:string) (d:dest) (nm:option string)
    introduced by it, both expressed as C against a *path* -- the C expression
    that reaches the sub-value the pattern is matching.  Compiling to an
    if/else chain rather than a [switch] is what lets a nested pattern, a
-   constant pattern and a variable pattern all be handled by one mechanism. *)
+   constant pattern and a variable pattern all be handled by one mechanism;
+   {!match_groups} arranges the chain so that the C compiler can make the
+   [switch]. *)
 and pat_tests (path:c_expression) (t:cty) (p:pat)
-    : ML (list string & list (string & c_expression)) =
+    : ML (list pat_test & list (string & c_expression)) =
   match p with
   | PWild -> ([], [])
   | PVar x -> ([], [(x, path)])
@@ -4454,21 +4542,22 @@ and pat_tests (path:c_expression) (t:cty) (p:pat)
      without looking at the constant. *)
   (* A Cherry integer literal that is not a small integer is a cell, so the
      test compares contents. *)
-  | PConst (CInt (v, _, None))
+  | PConst (CInt (v, base, None))
     when Options.custard_cherry () &&
          not (v < 1073741824 && v > -1073741824) ->
-    (["cherry_int_eq(" ^ path.c_text ^ ", " ^ int_lit v ^ ")"], [])
+    ([const_test path.c_text (CInt (v, base, None))
+        ("cherry_int_eq(" ^ path.c_text ^ ", " ^ int_lit v ^ ")")], [])
   | PConst c when Some? (content_eq t "" "") ->
     (match content_eq t path.c_text (constant c) with
-     | Some c -> ([c], [])
+     | Some eq -> ([const_test path.c_text c eq], [])
      | None -> ([], []))
   (* Section 59.3.  The path carries the type -- [t] is it, and a path is
      never a literal -- so a constant pattern is the one-literal-operand case
      of a comparison and the cast repeats what the scrutinee already says. *)
   | PConst c ->
     (match converted_int t t c with
-     | Some v -> ([path.c_text ^ " == " ^ v], [])
-     | None -> ([path.c_text ^ " == " ^ constant c], []))
+     | Some v -> ([const_test path.c_text c (path.c_text ^ " == " ^ v)], [])
+     | None -> ([const_test path.c_text c (path.c_text ^ " == " ^ constant c)], []))
   | PTuple _ ->
     reject "an anonymous tuple pattern"
       ["Tuples reach the backend as FStar.Pervasives.Native.MktupleN."]
@@ -4491,7 +4580,7 @@ and pat_tests (path:c_expression) (t:cty) (p:pat)
   | PCtor (cn, ps) when Some? (find_exn cn) ->
     let fields = Some?.v (find_exn cn) in
     let rec go (fs : list (string & cty)) (ps : list pat)
-             : ML (list string & list (string & c_expression)) =
+             : ML (list pat_test & list (string & c_expression)) =
       match fs, ps with
       | (f, ft) :: fs, p :: ps ->
         let t1, b1 = pat_tests (c_postfix (exn_field (postfix_text path) cn f)) ft p in
@@ -4499,21 +4588,24 @@ and pat_tests (path:c_expression) (t:cty) (p:pat)
         (t1 @ t2, b1 @ b2)
       | _ -> ([], []) in
     let ts, bs = go fields ps in
-    (("cherry_exn_is(" ^ path.c_text ^ ", &" ^ exn_info cn ^ ")") :: ts, bs)
+    (opaque_test ("cherry_exn_is(" ^ path.c_text ^ ", &" ^ exn_info cn ^ ")") :: ts, bs)
   | PCtor (cn, ps) ->
     (match find_ctor cn with
      | None -> reject ("the constructor " ^ string_of_name cn)
                  ["It belongs to no type declaration in the program."]
      | Some (d, fields) ->
        let tests = if single_ctor d then []
-                   else [tag_of (postfix_text path) d ^ " == " ^ c_tag cn] in
+                   else begin
+                    let tag = tag_of (postfix_text path) d in
+                    [{ pt_text = tag ^ " == " ^ c_tag cn; pt_key = Some (tag, c_tag cn) }]
+                  end in
        let sub (f:string) : ML c_expression =
          let base = postfix_text path in
          c_postfix (if is_boxed d then cell_field base d cn f
          else if single_ctor d then base ^ "." ^ c_var f
          else base ^ arm_sel cn fields f) in
        let rec go (fs : list (string & cty)) (ps : list pat)
-                : ML (list string & list (string & c_expression)) =
+                : ML (list pat_test & list (string & c_expression)) =
          match fs, ps with
          | (f, ft) :: fs, p :: ps ->
            let t1, b1 = pat_tests (sub f) ft p in
@@ -4626,21 +4718,36 @@ and emit_match (ind:string) (d:dest) (scrut:expr) (brs:list branch) : ML c_body 
   else
   let head = if direct then !out
              else !out ++ typed_local ind scrut.ty x (Some sv) in
-  let rec go (first:bool) (brs:list branch) : ML c_body =
+  let rows : list match_row = kept |> List.map (fun ((p, g, b):branch) ->
+    if Some? g then guard_rejected ();
+    let tests, _ = pat_tests xd scrut.ty p in
+    (tests, p, b)) in
+  let done_label = "custard" ^ fresh "matched" in
+  let label_used = mk_ref false in
+  let arms_return = D_Return? d && not !void_ret in
+  let arm (bi:string) (leave:bool) (p:pat) (b:expr) : ML c_body =
+    let body = branch_body bi p b in
+    if leave && not arms_return then begin
+      label_used := true;
+      body ++ CText (bi ^ "goto " ^ done_label ^ ";\n")
+    end else body in
+  (* The code of [rows] at [ind].
+     [first]: no [if] of this chain has been printed yet.
+     [leave]: code that must not run after an arm follows, so an arm that
+     does not return jumps to the end of the match.
+     [complete]: one of the rows matches.  Otherwise control falls off the
+     end when none does. *)
+  let rec go (ind:string) (first leave complete:bool) (rows:list match_row) : ML c_body =
+    let ind' = ind ^ "  " in
     (* The arm that runs when no earlier one did.  With no [if] before it there
        is nothing to attach a block to, so it is emitted flat -- otherwise the
        rest of the function would sit inside a pair of braces that says
        nothing. *)
-    let last (chk:list string) (p:pat) (b:expr) : ML c_body =
-      (* Cherry's debug mode checks that it does match, before its bindings
-         read the scrutinee (cherry.h, CHERRY_DEBUG). *)
-      let check (bi:string) : ML string =
-        if Nil? chk || not (Options.custard_cherry ()) then "" else
-        bi ^ "CHERRY_ASSUME(" ^ String.concat " && " chk ^ ", " ^
-        debug_what "incomplete match" ^ ");\n" in
-      if first then CText (check ind) ++ branch_body ind p b
-      else CText (ind ^ "else") ++ brace ind (CText (check ind') ++ branch_body ind' p b) in
-    match brs with
+    let last (chk:list pat_test) (p:pat) (b:expr) : ML c_body =
+      if first then CText (match_check ind chk) ++ arm ind leave p b
+      else CText (ind ^ "else") ++
+           brace ind (CText (match_check ind' chk) ++ arm ind' leave p b) in
+    match rows with
     | [] -> empty_body
     (* F* has already checked that the match is exhaustive, so the last branch
        is the one that runs when no earlier one did: its tests would always
@@ -4648,13 +4755,8 @@ and emit_match (ind:string) (d:dest) (scrut:expr) (brs:list branch) : ML c_body 
        is dead.  This is the same reasoning that lets a projector be emitted
        without a tag check.  Unless arms were trimmed, in which case it is not
        the last branch of the match any more. *)
-    | [(p, g, b)] when not all_tested ->
-      if Some? g then guard_rejected ();
-      let tests, _ = pat_tests xd scrut.ty p in
-      last tests p b
-    | (p, g, b) :: rest ->
-      if Some? g then guard_rejected ();
-      let tests, _ = pat_tests xd scrut.ty p in
+    | [(tests, p, b)] when complete -> last tests p b
+    | (tests, p, b) :: rest ->
       (* Irrefutable, so it is the last branch that can run; anything after it
          is dead and C would warn about it. *)
       if Nil? tests then last [] p b
@@ -4663,13 +4765,13 @@ and emit_match (ind:string) (d:dest) (scrut:expr) (brs:list branch) : ML c_body 
          the start of the chain: once an arm is in an [else], so are the
          rest. *)
       else if first && flattens d then begin
-        let body = in_early_branch (fun () -> branch_body ind' p b) in
-        let test = CText (ind ^ "if (" ^ String.concat " && " tests ^ ")") in
+        let body = in_early_branch (fun () -> arm ind' leave p b) in
+        let test = CText (ind ^ "if (" ^ tests_text tests ^ ")") in
         (* A [void] arm that does nothing would let its inputs fall through
            to the later arms: it keeps the [else] chain. *)
-        if body_empty body then test ++ brace ind body ++ go false rest
+        if body_empty body then test ++ brace ind body ++ go ind false leave complete rest
         else begin
-          let after = go true rest in
+          let after = go ind true leave complete rest in
           early_flat := true;
           test ++
           brace ind (if !void_ret && not (body_empty after)
@@ -4678,12 +4780,80 @@ and emit_match (ind:string) (d:dest) (scrut:expr) (brs:list branch) : ML c_body 
         end
       end
       else
-        let after = go false rest in
-        CText ((if first then ind else ind ^ "else ") ^
-        "if (" ^ String.concat " && " tests ^ ")") ++
-        brace ind (branch_body ind' p b) ++
-        after in
-  head ++ go true kept
+        match (if Options.custard_cherry () && not (flattens d)
+               then match_groups rows else None) with
+        | Some (groups, rest) -> go_groups ind first leave complete groups rest
+        | None ->
+          let body = arm ind' leave p b in
+          let after = go ind false leave complete rest in
+          CText ((if first then ind else ind ^ "else ") ^
+                 "if (" ^ tests_text tests ^ ")") ++
+          brace ind body ++
+          after
+  (* Rows that test one expression, by the constant they compare it with, and
+     then [rest].  A value that no row of its group matches goes on to
+     [rest], which is printed once: it follows the groups, whose arms leave
+     the match -- unless it is small enough to be repeated in each group. *)
+  and go_groups (ind:string) (first leave complete:bool)
+                (groups:list match_group) (rest:list match_row) : ML c_body =
+    let ind' = ind ^ "  " in
+    let misses (g:match_group) : ML bool =
+      let _, rows = g in
+      let ts, _, _ = List.last rows in
+      Cons? ts in
+    let chain (first leave:bool) (inner:match_group -> ML (bool & list match_row))
+              (else_last:bool) : ML c_body =
+      let n = List.length groups in
+      groups |> List.mapi (fun i (g:match_group) ->
+        let complete, rows = inner g in
+        let is_last = else_last && i = n - 1 in
+        let body = go ind' true leave complete rows in
+        let kw = if first && i = 0 then ind else ind ^ "else " in
+        if is_last
+        then CText (ind ^ "else") ++ brace ind (CText (match_check ind' [fst g]) ++ body)
+        else CText (kw ^ "if (" ^ (fst g).pt_text ^ ")") ++ brace ind body)
+      |> List.fold_left ( ++ ) empty_body in
+    match rest with
+    (* One group that every value is in: there is nothing to test. *)
+    | [] when complete && List.length groups = 1 ->
+      let g = List.hd groups in
+      if first then CText (match_check ind [fst g]) ++ go ind true leave true (snd g)
+      else CText (ind ^ "else") ++
+           brace ind (CText (match_check ind' [fst g]) ++ go ind' true leave true (snd g))
+    | [] -> chain first leave (fun g -> (complete, snd g)) complete
+    | ([], _, b) :: _ when is_small_arm b ->
+      let dflt = List.hd rest in
+      let c = chain first leave (fun g ->
+        (true, (if misses g then snd g @ [dflt] else snd g))) false in
+      c ++ go ind false leave complete [dflt]
+    | _ ->
+      if not (List.existsb misses groups) then begin
+        let c = chain first leave (fun g -> (true, snd g)) false in
+        c ++ go ind false leave complete rest
+      end
+      else if not first then
+        CText (ind ^ "else") ++
+        brace ind (go_groups ind' true leave complete groups rest)
+      else begin
+        let c = chain true true (fun g -> (not (misses g), snd g)) false in
+        if arms_return then c ++ go ind true leave complete rest
+        else begin
+          (* A block, since C++ has no jump past an initialization in the
+             same scope, nor C past a variable-length array. *)
+          let after = go ind' true leave complete rest in
+          c ++ CBlock (ind ^ "{\n", after, ind ^ "}\n")
+        end
+      end in
+  let body = go ind true false (not all_tested) rows in
+  head ++ body ++
+  (if !label_used then CText (ind ^ done_label ^ ":;\n") else empty_body)
+
+(* Cherry's debug mode checks that the arm that is not tested does match,
+   before its bindings read the scrutinee (cherry.h, CHERRY_DEBUG). *)
+and match_check (ind:string) (chk:list pat_test) : ML string =
+  if Nil? chk || not (Options.custard_cherry ()) then "" else
+  ind ^ "CHERRY_ASSUME(" ^ tests_text chk ^ ", " ^
+  debug_what "incomplete match" ^ ");\n"
 
 (* -------------------------------------------------------------------- *)
 (* Declarations                                                         *)
