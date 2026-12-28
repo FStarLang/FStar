@@ -172,8 +172,8 @@ let trans_qual (r:Range.t) maybe_effect_id (_x_:AST.qualifier) : ML _ = match _x
     raise_error r Errors.Fatal_UnsupportedQualifier "Unsupported qualifier"
 
 let as_imp (_x_:imp) : ML _ = match _x_ with
-    | Hash -> S.as_aqual_implicit true
-    | _ -> None
+    | Hash -> S.Q_Implicit
+    | _ -> S.Q_Explicit
 let arg_withimp_t imp t =
     t, as_imp imp
 
@@ -383,7 +383,7 @@ type bnd =
 
 let is_implicit (b:bnd) : bool =
   match b with
-  | LocalBinder (_, Some S.Implicit, _) -> true
+  | LocalBinder (_, S.BQ_Implicit, _) -> true
   | _ -> false
 
 let binder_of_bnd (_x_:bnd) : ML _ = match _x_ with
@@ -637,7 +637,7 @@ let rest_pat_for_lid (env : env_t) (l : lid) : ML (list pattern) =
     bs |> List.map (fun b ->
       let q =
         match b.binder_qual with
-        | Some Syntax.Implicit -> Some Implicit
+        | Syntax.BQ_Implicit -> Some Implicit
         | _ -> None
       in
       mk_pattern (PatWild (q, [])) (pos l))
@@ -901,7 +901,7 @@ let rec desugar_data_pat
 
       | PatConst c ->
         let x = S.new_bv (Some p.prange) (tun_r p.prange) in
-        loc, aqs, env, LocalBinder(x, None, []), pos <| Pat_constant c, []
+        loc, aqs, env, LocalBinder(x, S.BQ_Explicit, []), pos <| Pat_constant c, []
 
       | PatVQuote e ->
         // Here, we desugar [PatVQuote e] into a [PatConst s] where
@@ -919,7 +919,7 @@ let rec desugar_data_pat
       | PatName l ->
         let l, _ = fail_or env (try_lookup_datacon env) l in
         let x = S.new_bv (Some p.prange) (tun_r p.prange) in
-        loc, aqs, env, LocalBinder(x,  None, []), pos <| Pat_cons(l, None, []), []
+        loc, aqs, env, LocalBinder(x, S.BQ_Explicit, []), pos <| Pat_cons(l, None, []), []
 
       (* Detect matches of the form
            | C ..
@@ -947,7 +947,7 @@ let rec desugar_data_pat
           (loc, aqs, env, ans@annots, (arg, imp)::args)) args (loc, aqs, env, [], []) in
         let l, _ = fail_or env  (try_lookup_datacon env) l in
         let x = S.new_bv (Some p.prange) (tun_r p.prange) in
-        loc, aqs, env, LocalBinder(x, None, []), pos <| Pat_cons(l, None, args), annots
+        loc, aqs, env, LocalBinder(x, S.BQ_Explicit, []), pos <| Pat_cons(l, None, args), annots
 
       | PatApp _ -> raise_error p Errors.Fatal_UnexpectedPattern "Unexpected pattern"
 
@@ -960,7 +960,7 @@ let rec desugar_data_pat
             pos_r r <| Pat_cons(S.lid_and_dd_as_fv C.cons_lid (Some Data_ctor), None, [(hd, false);(tl, false)])) pats
                         (pos_r (Range.end_range p.prange) <| Pat_cons(S.lid_and_dd_as_fv C.nil_lid (Some Data_ctor), None, [])) in
         let x = S.new_bv (Some p.prange) (tun_r p.prange) in
-        loc, aqs, env, LocalBinder(x, None, []), pat, annots
+        loc, aqs, env, LocalBinder(x, S.BQ_Explicit, []), pat, annots
 
       | PatTuple(args, dep) ->
         let loc, aqs, env, annots, args = List.fold_left (fun (loc, aqs, env, annots, pats) p ->
@@ -974,7 +974,7 @@ let rec desugar_data_pat
           | Tm_fvar fv -> fv
           | _ -> failwith "impossible" in
         let x = S.new_bv (Some p.prange) (tun_r p.prange) in
-        loc, aqs, env, LocalBinder(x, None, []), pos <| Pat_cons(l, None, args), annots
+        loc, aqs, env, LocalBinder(x, S.BQ_Explicit, []), pos <| Pat_cons(l, None, args), annots
 
       | PatRecord (fields) ->
         (* Record patterns have to wait for type information to be fully resolved *)
@@ -1011,7 +1011,7 @@ let rec desugar_data_pat
            and resolve the pattern fully in tc_pat *)
         let pat = pos <| Pat_cons(candidate_constructor, None, pats) in
         let x = S.new_bv (Some p.prange) (tun_r p.prange) in
-        loc, aqs, env, LocalBinder(x, None, []), pat, annots
+        loc, aqs, env, LocalBinder(x, S.BQ_Explicit, []), pat, annots
   and aux loc aqs env p : ML _ = aux' false loc aqs env p
   in
 
@@ -1134,7 +1134,7 @@ and desugar_machine_integer env (repr:int) (base:int_base) (_sw_:(FStarC.Const.s
       raise_error range Errors.Fatal_UnexpectedNumericLiteral
         (Format.fmt1 "Unexpected numeric literal.  Restart F* to load %s." tnm) in
   let repr' = S.mk (Tm_constant (Const_int (repr, base))) range in
-  let app = S.mk_Tm_app lid [repr', S.as_aqual_implicit false] range in
+  let app = S.mk_Tm_app lid [repr', S.Q_Explicit] range in
   S.mk (Tm_meta {tm=app;
                  meta=Meta_desugared (Machine_integer (signedness, width))}) range
 
@@ -1157,7 +1157,7 @@ and desugar_term_maybe_top (top_level:bool) (env:env_t) (top:term) : ML (S.term 
   in
   let unqual_bv_of_binder b =
       match b with
-      | {binder_bv=x; binder_qual=None; binder_attrs=[]} -> x
+      | {binder_bv=x; binder_qual=BQ_Explicit; binder_attrs=[]} -> x
       | _ ->
         raise_error b Fatal_UnexpectedTerm "Unexpected qualified binder in ELIM_EXISTS"
   in
@@ -1207,7 +1207,7 @@ and desugar_term_maybe_top (top_level:bool) (env:env_t) (top:term) : ML (S.term 
       | Some op ->
             if Cons? args then
               let args, aqs = args |> List.map (fun t -> let t', s = desugar_term_aq env t in
-                                                         (t', None), s) |> List.unzip in
+                                                         (t', S.Q_Explicit), s) |> List.unzip in
               S.mk_Tm_app op args top.range, join_aqs aqs
             else
               op, noaqs
@@ -1325,7 +1325,7 @@ and desugar_term_maybe_top (top_level:bool) (env:env_t) (top:term) : ML (S.term 
                     match xopt with
                     | None -> env, S.new_bv (Some top.range) (setpos tun)
                     | Some x -> push_bv env x in
-                (env, tparams@[mk_binder_with_attrs ({x with sort=t}) None attrs],
+                (env, tparams@[mk_binder_with_attrs ({x with sort=t}) S.BQ_Explicit attrs],
                  typs@[as_arg <| no_annot_abs tparams t]))
         (env, [], [])
         (binders@[Inl <| mk_binder (NoName t) t.range Type_level None]) in
@@ -1345,7 +1345,7 @@ and desugar_term_maybe_top (top_level:bool) (env:env_t) (top:term) : ML (S.term 
             if U.is_t_true pre then bs
             else
               let x = S.new_bv (Some pre.pos) (U.mk_squash pre) in
-              S.mk_binder_with_attrs x (Some S.imp_tag) None [] :: bs
+              S.mk_binder_with_attrs x (S.BQ_Implicit) None [] :: bs
           in
           setpos <| U.arrow (List.rev bs) cod, aqs
 
@@ -1878,7 +1878,7 @@ and desugar_term_maybe_top (top_level:bool) (env:env_t) (top:term) : ML (S.term 
          them, close, open etc. which I wanted to avoid.
       *)
       let field_names, assignments = List.unzip fields in
-      let args = List.map (fun f -> f, None) assignments in
+      let args = List.map (fun f -> f, S.Q_Explicit) assignments in
       let aqs = List.flatten aqs in
       let uc =
         match record_opt with
@@ -1907,13 +1907,13 @@ and desugar_term_maybe_top (top_level:bool) (env:env_t) (top:term) : ML (S.term 
           | Tm_name _
           | Tm_fvar _ ->
             //no need to hoist
-            mk_result ((e, None)::args)
+            mk_result ((e, S.Q_Explicit)::args)
           | _ ->
             (* If the base term is not a name, we hoist it *)
             let x = FStarC.Ident.gen e.pos in
             let env', bv_x = push_bv env x in
             let nm = S.bv_to_name bv_x in
-            let body = mk_result ((nm, None)::args) in
+            let body = mk_result ((nm, S.Q_Explicit)::args) in
             let body = SS.close [S.mk_binder bv_x] body in
             let lb = mk_lb ([], Inl bv_x, S.tun, e, e.pos) in
             mk (Tm_let {lbs=(false, [lb]); body})
@@ -2068,9 +2068,9 @@ and desugar_term_maybe_top (top_level:bool) (env:env_t) (top:term) : ML (S.term 
        *)
       let mk_forall_intro t p pf =
         let head = S.fv_to_tm (S.lid_and_dd_as_fv C.forall_intro_lid None) in
-        let args = [(t, None);
-                    (p, None);
-                    (pf, None)] in
+        let args = [(t, S.Q_Explicit);
+                    (p, S.Q_Explicit);
+                    (pf, S.Q_Explicit)] in
         S.mk_Tm_app head args top.range
       in
       let rec aux bs : ML _ =
@@ -2103,10 +2103,10 @@ and desugar_term_maybe_top (top_level:bool) (env:env_t) (top:term) : ML (S.term 
       *)
       let mk_exists_intro t p v e =
         let head = S.fv_to_tm (S.lid_and_dd_as_fv C.exists_intro_lid None) in
-        let args = [(t, None);
-                    (p, None);
-                    (v, None);
-                    (mk_thunk e, None)] in
+        let args = [(t, S.Q_Explicit);
+                    (p, S.Q_Explicit);
+                    (v, S.Q_Explicit);
+                    (mk_thunk e, S.Q_Explicit)] in
         S.mk_Tm_app head args top.range
       in
       let rec aux bs vs sub token : ML _ =
@@ -2136,9 +2136,9 @@ and desugar_term_maybe_top (top_level:bool) (env:env_t) (top:term) : ML (S.term 
          variable so that it is still available to the SMT solver. *)
       let x = S.mk_binder (S.new_bv (Some e.pos) S.tun) in
       let head = S.fv_to_tm (S.lid_and_dd_as_fv C.implies_intro_lid None) in
-      let args = [(p, None);
-                  (mk_thunk q, None);
-                  (U.abs [x] e None, None)] in
+      let args = [(p, S.Q_Explicit);
+                  (mk_thunk q, S.Q_Explicit);
+                  (U.abs [x] e None, S.Q_Explicit)] in
       S.mk_Tm_app head args top.range, noaqs
 
 
@@ -2152,9 +2152,9 @@ and desugar_term_maybe_top (top_level:bool) (env:env_t) (top:term) : ML (S.term 
         else C.or_intro_right_lid
       in
       let head = S.fv_to_tm (S.lid_and_dd_as_fv lid None) in
-      let args = [(p, None);
-                  (mk_thunk q, None);
-                  (mk_thunk e, None)] in
+      let args = [(p, S.Q_Explicit);
+                  (mk_thunk q, S.Q_Explicit);
+                  (mk_thunk e, S.Q_Explicit)] in
       S.mk_Tm_app head args top.range, noaqs
 
     | IntroAnd (p, q, e1, e2) ->
@@ -2163,10 +2163,10 @@ and desugar_term_maybe_top (top_level:bool) (env:env_t) (top:term) : ML (S.term 
       let e1 = desugar_term env e1 in
       let e2 = desugar_term env e2 in
       let head = S.fv_to_tm (S.lid_and_dd_as_fv C.and_intro_lid None) in
-      let args = [(p, None);
-                  (mk_thunk q, None);
-                  (mk_thunk e1, None);
-                  (mk_thunk e2, None)] in
+      let args = [(p, S.Q_Explicit);
+                  (mk_thunk q, S.Q_Explicit);
+                  (mk_thunk e1, S.Q_Explicit);
+                  (mk_thunk e2, S.Q_Explicit)] in
       S.mk_Tm_app head args top.range, noaqs
 
     | ElimForall (bs, p, vs) ->
@@ -2181,10 +2181,10 @@ and desugar_term_maybe_top (top_level:bool) (env:env_t) (top:term) : ML (S.term 
       *)
       let mk_forall_elim a p v tok =
         let head = S.fv_to_tm (S.lid_and_dd_as_fv C.forall_elim_lid None) in
-        let args = [(a, S.as_aqual_implicit true);
-                    (p, S.as_aqual_implicit true);
-                    (v, None);
-                    (tok, None)] in
+        let args = [(a, S.Q_Implicit);
+                    (p, S.Q_Implicit);
+                    (v, S.Q_Explicit);
+                    (tok, S.Q_Explicit)] in
         S.mk_Tm_app head args tok.pos
       in
       let rec aux bs vs sub token : ML S.term =
@@ -2279,10 +2279,10 @@ and desugar_term_maybe_top (top_level:bool) (env:env_t) (top:term) : ML (S.term 
       let q = desugar_term env q in
       let e = desugar_term env e in
       let head = S.fv_to_tm (S.lid_and_dd_as_fv C.implies_elim_lid None) in
-      let args = [(p, None);
-                  (q, None);
-                  ({ U.exp_unit with pos = Range.union_ranges p.pos q.pos }, None);
-                  (mk_thunk e, None)] in
+      let args = [(p, S.Q_Explicit);
+                  (q, S.Q_Explicit);
+                  ({ U.exp_unit with pos = Range.union_ranges p.pos q.pos }, S.Q_Explicit);
+                  (mk_thunk e, S.Q_Explicit)] in
       mk_Tm_app head args top.range, noaqs
 
     | ElimOr(p, q, e1, e2) ->
@@ -2510,7 +2510,7 @@ and desugar_comp r (allow_type_promotion:bool) env t : ML _ =
               let pattern =
                 S.fvar_with_dd (Ident.set_lid_range Const.pattern_lid pat.pos) None
               in
-              S.mk_Tm_app nil [(pattern, S.as_aqual_implicit true)] pat.pos
+              S.mk_Tm_app nil [(pattern, S.Q_Implicit)] pat.pos
             | _ -> pat
           in
           [SMTPAT (S.mk (Tm_meta {tm=pat;meta=Meta_desugared Meta_smt_pat}) pat.pos)]
@@ -2680,12 +2680,12 @@ and as_binder env imp (_x_:(option ident & S.term & list S.attribute)) : ML _ = 
     (mk_binder_with_attrs ({a with sort=k}) (trans_bqual env imp) attrs), env
 
 and trans_bqual env (_x_:option AST.arg_qualifier) : ML _ = match _x_ with
-  | Some AST.Implicit -> Some S.imp_tag
-  | Some AST.Equality -> Some S.Equality
+  | Some AST.Implicit -> S.BQ_Implicit
+  | Some AST.Equality -> S.BQ_Equality
   | Some (AST.Meta t) ->
-    Some (S.Meta (desugar_term env t))
-  | Some (AST.TypeClassArg) -> Some S.TcArg
-  | None -> None
+    S.BQ_Meta (desugar_term env t)
+  | Some (AST.TypeClassArg) -> S.BQ_TcArg
+  | None -> S.BQ_Explicit
 
 let typars_of_binders env bs : ML (_ & binders) =
     let env, tpars = List.fold_left (fun (env, out) b ->
@@ -2758,7 +2758,7 @@ let rec desugar_tycon env (d: AST.decl) (d_attrs_initial:list S.term) quals tcs 
                     let desugar_attr_fv = {fv_name = setPos range FStarC.Parser.Const.desugar_of_variant_record_lid; fv_qual = None} in
                     let desugar_attr = S.mk (Tm_fvar desugar_attr_fv) range in
                     let cid_as_constant = EMB.embed (string_of_lid (qualify env cid)) range None EMB.id_norm_cb in
-                    S.mk_Tm_app desugar_attr [(cid_as_constant, None)] range
+                    S.mk_Tm_app desugar_attr [(cid_as_constant, S.Q_Explicit)] range
                   in
                   (TyconRecord (record_id, bds, None, attrs, r), desugar_marker::d_attrs_initial) |> Some
                 , (cid, Some ( match k with
@@ -2999,7 +2999,7 @@ let rec desugar_tycon env (d: AST.decl) (d_attrs_initial:list S.term) quals tcs 
             mk_term (App(tot, t, Nothing)) t.range t.level in
           let tycon = (tname, tpars, k) in
           let env_tps, tps = push_tparams env tpars in
-          let data_tpars = List.map (fun tp -> { tp with S.binder_qual = Some S.Implicit }) tps in
+          let data_tpars = List.map (fun tp -> { tp with S.binder_qual = S.BQ_Implicit }) tps in
           let tot_tconstr = mk_tot tconstr in
           let val_attrs = Env.lookup_letbinding_quals_and_attrs env0 tname |> snd in
           let constrNames, constrs = List.split <|

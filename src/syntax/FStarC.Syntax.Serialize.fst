@@ -355,16 +355,17 @@ and ser_fv_qual (w:writer) (q:fv_qual) : ML unit =
 
 and ser_binder (w:writer) (b:binder) : ML unit =
   ser_bv w b.binder_bv;
-  ser_option ser_binder_qualifier w b.binder_qual;
+  ser_bqual w b.binder_qual;
   ser_option ser_positivity w b.binder_positivity;
   ser_list ser_term w b.binder_attrs
 
-and ser_binder_qualifier (w:writer) (q:binder_qualifier) : ML unit =
+and ser_bqual (w:writer) (q:bqual) : ML unit =
   match q with
-  | Implicit -> write_tag w 0uy
-  | Meta t -> write_tag w 1uy; ser_term w t
-  | Equality -> write_tag w 2uy
-  | TcArg -> write_tag w 3uy
+  | BQ_Explicit -> write_tag w 0uy
+  | BQ_Implicit -> write_tag w 1uy
+  | BQ_Meta t -> write_tag w 2uy; ser_term w t
+  | BQ_Equality -> write_tag w 3uy
+  | BQ_TcArg -> write_tag w 4uy
 
 and ser_positivity (w:writer) (q:positivity_qualifier) : ML unit =
   match q with
@@ -373,10 +374,12 @@ and ser_positivity (w:writer) (q:positivity_qualifier) : ML unit =
 
 and ser_arg (w:writer) (a:arg) : ML unit =
   ser_term w (fst a);
-  ser_option ser_arg_qualifier w (snd a)
+  ser_aqual w (snd a)
 
-and ser_arg_qualifier (w:writer) (q:arg_qualifier) : ML unit =
-  ser w q.aqual_implicit
+and ser_aqual (w:writer) (q:aqual) : ML unit =
+  match q with
+  | Q_Explicit -> write_tag w 0uy
+  | Q_Implicit -> write_tag w 1uy
 
 and ser_comp (w:writer) (c:comp) : ML unit =
   ser w c.pos;
@@ -492,7 +495,7 @@ and deser_term_node (r:reader) : ML term =
       (* Not [deser_arg]: the pair is stored flat in the node, so building
          it separately would allocate a tuple only to take it apart. *)
       let t = deser_term r in
-      let q = deser_option deser_arg_qualifier r in
+      let q = deser_aqual r in
       Tm_app {hd; arg=(t, q)}
     | 10uy ->
       let scrutinee = deser_term r in
@@ -564,18 +567,19 @@ and deser_fv_qual (r:reader) : ML fv_qual =
 
 and deser_binder (r:reader) : ML binder =
   let binder_bv = deser_bv r in
-  let binder_qual = deser_option deser_binder_qualifier r in
+  let binder_qual = deser_bqual r in
   let binder_positivity = deser_option deser_positivity r in
   let binder_attrs = deser_list deser_term r in
   {binder_bv; binder_qual; binder_positivity; binder_attrs}
 
-and deser_binder_qualifier (r:reader) : ML binder_qualifier =
+and deser_bqual (r:reader) : ML bqual =
   match read_tag r with
-  | 0uy -> Implicit
-  | 1uy -> Meta (deser_term r)
-  | 2uy -> Equality
-  | 3uy -> TcArg
-  | t -> bad_tag "binder_qualifier" t
+  | 0uy -> BQ_Explicit
+  | 1uy -> BQ_Implicit
+  | 2uy -> BQ_Meta (deser_term r)
+  | 3uy -> BQ_Equality
+  | 4uy -> BQ_TcArg
+  | t -> bad_tag "bqual" t
 
 and deser_positivity (r:reader) : ML positivity_qualifier =
   match read_tag r with
@@ -585,12 +589,14 @@ and deser_positivity (r:reader) : ML positivity_qualifier =
 
 and deser_arg (r:reader) : ML arg =
   let t = deser_term r in
-  let q = deser_option deser_arg_qualifier r in
+  let q = deser_aqual r in
   (t, q)
 
-and deser_arg_qualifier (r:reader) : ML arg_qualifier =
-  let aqual_implicit : bool = deser r in
-  {aqual_implicit}
+and deser_aqual (r:reader) : ML aqual =
+  match read_tag r with
+  | 0uy -> Q_Explicit
+  | 1uy -> Q_Implicit
+  | t -> bad_tag "aqual" t
 
 and deser_comp (r:reader) : ML comp =
   let pos : range = deser r in

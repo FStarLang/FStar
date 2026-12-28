@@ -57,8 +57,7 @@ let guard_letrecs (inst_univs:bool) env actuals expected_c : ML (list (lbname&ty
          (see [ToSyntax.desugar_comp]): it is proof-irrelevant, so it can
          neither carry the termination measure nor be part of one. *)
       let is_precondition_binder env (b:binder) : ML bool =
-        Some? b.binder_qual
-        && Implicit? (Some?.v b.binder_qual)
+        BQ_Implicit? b.binder_qual
         && is_squash_typ env b.binder_bv.sort
       in
 

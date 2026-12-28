@@ -31,7 +31,7 @@ instance e_bv_literal : EMB.embedding bv_literal =
   let un t _norm =
     let head, args = U.head_and_args_full t in
     match (U.un_uinst head).n, args with
-    | Tm_fvar fv, [(width, Some _); (value, None)]
+    | Tm_fvar fv, [(width, Q_Implicit); (value, Q_Explicit)]
       when fv_eq_lid fv PC.nat_to_bv_lid ->
       begin match try_unembed_simple width, try_unembed_simple value with
       | Some width, Some value -> Some {width; value}

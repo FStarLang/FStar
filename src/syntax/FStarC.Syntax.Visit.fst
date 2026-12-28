@@ -197,7 +197,7 @@ and f_binder (pq:bool) ([@@@A.monomorphize] vt : term -> ML term)
   let binder_bv = f_binding_bv pq vt vu b.binder_bv in
   let binder_qual =
     match b.binder_qual with
-    | Some (Meta t) -> Some (Meta (f_term pq vt vu t))
+    | BQ_Meta t -> BQ_Meta (f_term pq vt vu t)
     | q -> q in
   let binder_positivity = b.binder_positivity in
   let binder_attrs = f_terms pq vt vu b.binder_attrs in

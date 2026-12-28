@@ -95,8 +95,8 @@ let rec term_eq' t1 t2 : ML bool =
         let hd2, args2 = U.head_and_args_full t2 in
         //Unification produces equality applications that may have unconstrained implicit arguments
         (match (SS.compress hd1).n, args1, (SS.compress hd2).n, args2 with
-         | Tm_fvar fv_eq_1, [(_, Some ({ aqual_implicit = true })); a1; a2],
-           Tm_fvar fv_eq_2, [(_, Some ({ aqual_implicit = true })); b1; b2]
+         | Tm_fvar fv_eq_1, [(_, Q_Implicit); a1; a2],
+           Tm_fvar fv_eq_2, [(_, Q_Implicit); b1; b2]
              when S.fv_eq_lid fv_eq_1 Const.eq2_lid
                && S.fv_eq_lid fv_eq_2 Const.eq2_lid ->
            args_eq [a1;a2] [b1;b2]

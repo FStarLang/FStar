@@ -198,8 +198,10 @@ let on_sub_binding_bv #m {|d : lvm m |} (x : bv) : ML (m bv) =
 
 let on_sub_binder #m {|d : lvm m |} (b : binder) : ML (m binder) =
   let! binder_bv = b.binder_bv |> f_binding_bv in
-  let! binder_qual = b.binder_qual |> map_optM (function Meta t -> Meta <$> f_term t
-                                                       | q -> return q) in
+  let! binder_qual =
+    match b.binder_qual with
+    | BQ_Meta t -> BQ_Meta <$> f_term t
+    | q -> return q in
   let binder_positivity = b.binder_positivity in
   let! binder_attrs = b.binder_attrs |> mapM f_term in
   return <| {

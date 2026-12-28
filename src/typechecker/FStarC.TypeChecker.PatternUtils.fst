@@ -74,7 +74,7 @@ let rec elaborate_pat env p : ML pat = //Adds missing implicit patterns to const
                 (fun i fml ->
                     let t, imp = fml.binder_bv, fml.binder_qual in
                     match imp with
-                    | Some Implicit ->
+                    | BQ_Implicit ->
                     let a = Syntax.new_bv (Some (Syntax.range_of_bv t)) tun in
                     let r = range_of_lid fv.fv_name in
                     maybe_dot (i < n) a r, true
@@ -87,7 +87,7 @@ let rec elaborate_pat env p : ML pat = //Adds missing implicit patterns to const
             | f::formals', (p, p_imp)::pats' ->
             begin
             match f.binder_bv, f.binder_qual with
-            | (_, Some Implicit)
+            | (_, BQ_Implicit)
                 when inaccessible && p_imp -> //we have an inaccessible pattern but the user wrote a pattern there explicitly
               begin
               match p.v with
@@ -106,18 +106,18 @@ let rec elaborate_pat env p : ML pat = //Adds missing implicit patterns to const
                                          (show p))
               end
 
-            | (_, Some Implicit)
-            | (_, Some TcArg)
-            | (_, Some (Meta _)) when p_imp ->
+            | (_, BQ_Implicit)
+            | (_, BQ_TcArg)
+            | (_, BQ_Meta _) when p_imp ->
                 (p, true)::aux (n - 1) formals' pats'
 
-            | (_, Some Implicit) ->
+            | (_, BQ_Implicit) ->
                 let a = Syntax.new_bv (Some p.p) tun in
                 let p = maybe_dot inaccessible a (range_of_lid fv.fv_name) in
                 (p, true)::aux (n - 1) formals' pats
 
-            | (_, Some TcArg)
-            | (_, Some (Meta _)) ->
+            | (_, BQ_TcArg)
+            | (_, BQ_Meta _) ->
                 let a = Syntax.new_bv (Some p.p) tun in
                 let p = maybe_dot false a (range_of_lid fv.fv_name) in
                 (p, true)::aux (n - 1) formals' pats

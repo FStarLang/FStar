@@ -602,7 +602,7 @@ let rec translate (cfg:config) (bs:list t) (e:term) : ML t =
           debug (fun () ->
                  Format.print1 "Match args: %s\n"
                             (args
-                             |> List.map (fun (x, q) -> (if Some? q then "#" else "") ^ t_to_string x)
+                             |> List.map (fun (x, q) -> (if Q_Implicit? q then "#" else "") ^ t_to_string x)
                              |> String.concat "; "));
           begin
           match pickBranch cfg scrut branches with

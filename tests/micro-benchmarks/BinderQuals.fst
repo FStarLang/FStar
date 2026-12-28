@@ -17,7 +17,7 @@ module BinderQuals
 
 /// Binder qualifiers are elaboration metadata, so equality of arrow types
 /// must not distinguish an [Implicit] binder from a [Meta] one: both
-/// elaborate to an argument with [aqual_implicit = true], and the
+/// elaborate to an argument with [Q_Implicit], and the
 /// metaprogram of a [Meta] binder only says how the argument is *solved*.
 ///
 /// All the paths that decide equality of arrows agree on this, via

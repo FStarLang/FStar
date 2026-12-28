@@ -2225,7 +2225,7 @@ let uvar_meta_for_binder (env:env) (b:binder) : ML (option ctx_uvar_meta_t & boo
     match b.binder_qual with
     | _ when U.is_tc_bqual b.binder_qual ->
       Some (Ctx_uvar_meta_tc (tc_scope_of env))
-    | Some (Meta tau) ->
+    | BQ_Meta tau ->
       (* Meta qualifier (e.g typeclass constraints) *)
       Some (Ctx_uvar_meta_tac tau)
     | _ ->
@@ -2238,7 +2238,7 @@ let uvar_meta_for_binder (env:env) (b:binder) : ML (option ctx_uvar_meta_t & boo
         let hd, args = U.head_and_args_full t in
         let hd = U.un_uinst hd in
         match (SS.compress hd).n, args with
-        | Tm_fvar fv, [(_, Some ({aqual_implicit = true})); (a, None)]
+        | Tm_fvar fv, [(_, Q_Implicit); (a, Q_Explicit)]
           when S.fv_eq_lid fv Const.unification_tag_lid ->
           Some a
         | _ -> None

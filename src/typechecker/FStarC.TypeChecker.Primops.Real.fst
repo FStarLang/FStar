@@ -93,7 +93,7 @@ let is_nbe_one  = is_nbe_lit (Real.of_int 1)
 let add_op : psc -> FStarC.Syntax.Embeddings.norm_cb -> universes -> args -> ML (option term)
 = fun psc _norm_cb _us args ->
   match args with
-  | [(a1, None); (a2, None)] ->
+  | [(a1, Q_Explicit); (a2, Q_Explicit)] ->
     if is_zero a1 then Some a2
     else if is_zero a2 then Some a1
     else None
@@ -102,7 +102,7 @@ let add_op : psc -> FStarC.Syntax.Embeddings.norm_cb -> universes -> args -> ML 
 let mul_op : psc -> FStarC.Syntax.Embeddings.norm_cb -> universes -> args -> ML (option term)
 = fun psc _norm_cb _us args ->
   match args with
-  | [(a1, None); (a2, None)] ->
+  | [(a1, Q_Explicit); (a2, Q_Explicit)] ->
     if is_one a1 then Some a2
     else if is_one a2 then Some a1
     else None
@@ -111,7 +111,7 @@ let mul_op : psc -> FStarC.Syntax.Embeddings.norm_cb -> universes -> args -> ML 
 let add_op_nbe : nbe_interp_t =
   fun _cbs univs args ->
     match args with 
-    | [(r, None); (l, None)] ->
+    | [(r, Q_Explicit); (l, Q_Explicit)] ->
       if is_nbe_zero l then Some r
       else if is_nbe_zero r then Some l
       else None
@@ -120,7 +120,7 @@ let add_op_nbe : nbe_interp_t =
 let mul_op_nbe : nbe_interp_t =
   fun _cbs univs args ->
     match args with 
-    | [(r, None); (l, None)] ->
+    | [(r, Q_Explicit); (l, Q_Explicit)] ->
       if is_nbe_one l then Some r
       else if is_nbe_one r then Some l
       else None

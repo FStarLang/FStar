@@ -239,9 +239,9 @@ let tc_tycon (env:env_t)     (* environment that contains all mutually defined t
 the projectors and discriminators. We always make them implicit, but
 the argument already had a meta-qualifier, we must retain it. See bug #2591. *)
 let mk_implicit : bqual -> bqual = function
-  | Some (Meta q) -> Some (Meta q)
-  | Some TcArg -> Some TcArg
-  | _ -> Some Implicit
+  | BQ_Meta q -> BQ_Meta q
+  | BQ_TcArg -> BQ_TcArg
+  | _ -> BQ_Implicit
 
 (* 2. Checking each datacon *)
 let tc_data (env:env_t) (tcs : list (sigelt & universe))
@@ -256,7 +256,7 @@ let tc_data (env:env_t) (tcs : list (sigelt & universe))
                 if lid_equals tc_lid (Option.must (U.lid_of_sigelt se))
                 then match se.sigel with
                      | Sig_inductive_typ {params=tps} ->
-                        let tps = tps |> SS.subst_binders usubst |> List.map (fun x -> {x with binder_qual=Some S.imp_tag}) in
+                        let tps = tps |> SS.subst_binders usubst |> List.map (fun x -> {x with binder_qual=S.BQ_Implicit}) in
                         let tps = Subst.open_binders tps in
                         Some (Env.push_binders env tps, tps, u_tc)
                      | _ -> failwith "Impossible"
@@ -354,7 +354,7 @@ let tc_data (env:env_t) (tcs : list (sigelt & universe))
                                                 (show ty))
          end;
 
-(*close*)let t = U.arrow ((tps |> List.map (fun b -> {b with binder_qual=Some Implicit}))@arguments) (S.mk_Total result) in
+(*close*)let t = U.arrow ((tps |> List.map (fun b -> {b with binder_qual=BQ_Implicit}))@arguments) (S.mk_Total result) in
                         //NB: the tps are implicit arguments of the data constructor
          let t = SS.close_univ_vars _uvs t in
          { se with sigel = Sig_datacon {lid=c;
@@ -1230,7 +1230,7 @@ let mk_discriminator_and_indexed_projectors iquals                   (* Qualifie
 
 
     let ntps = List.length tps in
-    let all_params = List.map (fun b -> {b with binder_qual=Some S.imp_tag}) tps @ fields in
+    let all_params = List.map (fun b -> {b with binder_qual=S.BQ_Implicit}) tps @ fields in
 
     let imp_binders = tps @ indices |> List.map (fun b -> {b with binder_qual=mk_implicit b.binder_qual}) in
 

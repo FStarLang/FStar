@@ -989,7 +989,7 @@ let rec has_uvar_needing_congruence env (t:term) : ML bool =
     has_uvar_needing_congruence env hd
     || args |> List.existsb (fun (a, q) ->
          (match q with
-          | Some ({ aqual_implicit = true }) when hd_interpreted -> false
+          | Q_Implicit when hd_interpreted -> false
           | _ -> has_uvar_needing_congruence env a))
   | _ -> not (Setlike.is_empty (Free.uvars t))
 
@@ -1936,7 +1936,7 @@ type reveal_hide_t =
 
 let payload_of_hide_reveal h args : ML (option (universe & typ & term)) =
   match h.n, args with
-  | Tm_uinst(_, [u]), [(ty, Some ({ aqual_implicit = true })); (t, _)] ->
+  | Tm_uinst(_, [u]), [(ty, Q_Implicit); (t, _)] ->
     Some (u, ty, t)
   | _ -> None
 
@@ -2844,8 +2844,8 @@ let rec solve_t_flex_rigid_eq (orig:prob) (wl:worklist) (lhs:(flex_t & (subst_ts
           in
           let binder_matches_aqual b aq =
             match b.binder_qual with
-            | None -> not (S.is_aqual_implicit aq)
-            | Some Implicit -> S.is_aqual_implicit aq
+            | BQ_Explicit -> not (S.is_aqual_implicit aq)
+            | BQ_Implicit -> S.is_aqual_implicit aq
             | _ -> false
           in
           let rhs_hd, rhs_args = U.head_and_args_full rhs in
@@ -3688,7 +3688,7 @@ let solve_t'_aux (problem:tprob) (wl:worklist) : ML solution =
               let mk_sub_probs wl =
                    let argp =
                        if need_unif
-                       then List.zip ((head1, None)::args1) ((head2, None)::args2)
+                       then List.zip ((head1, Q_Explicit)::args1) ((head2, Q_Explicit)::args2)
                        else List.zip args1 args2
                    in
                    let subprobs, wl =
@@ -3760,13 +3760,13 @@ let solve_t'_aux (problem:tprob) (wl:worklist) : ML solution =
                 match is_reveal_or_hide t1, is_reveal_or_hide t2 with
                 // reveal ?u =?= reveal t   ~~>   ?u =?= hide (reveal t)
                 | Some (Reveal (u, ty, lhs)), Some (Reveal _) when is_flex lhs ->
-                  let rhs = mk_fv_app env PC.hide u [(ty, S.as_aqual_implicit true); (t2, None)] t2.pos in
+                  let rhs = mk_fv_app env PC.hide u [(ty, S.Q_Implicit); (t2, Q_Explicit)] t2.pos in
                   let torig' = { torig with lhs; rhs } in
                   (if !dbg_Rel then Format.print1 "reveal-reveal heuristic: %s\n" (prob_to_string env (TProb torig')));
                   solve_t torig' wl
                 // reveal t =?= reveal ?u   ~~>   hide (reveal t) =?= ?u
                 | Some (Reveal _), Some (Reveal (u, ty, rhs)) when is_flex rhs ->
-                  let lhs = mk_fv_app env PC.hide u [(ty, S.as_aqual_implicit true); (t1, None)] t1.pos in
+                  let lhs = mk_fv_app env PC.hide u [(ty, S.Q_Implicit); (t1, Q_Explicit)] t1.pos in
                   let torig' = { torig with lhs; rhs } in
                   (if !dbg_Rel then Format.print1 "reveal-reveal heuristic: %s\n" (prob_to_string env (TProb torig')));
                   solve_t torig' wl
@@ -4049,28 +4049,28 @@ let solve_t'_aux (problem:tprob) (wl:worklist) : ML solution =
                 | Some (Reveal (u, ty, lhs)), None when is_flex lhs ->
                   // reveal (?u _) / _
                   //add hide to rhs and simplify lhs
-                  let rhs = mk_fv_app PC.hide u [(ty, S.as_aqual_implicit true); (t2, None)] t2.pos in
+                  let rhs = mk_fv_app PC.hide u [(ty, S.Q_Implicit); (t2, Q_Explicit)] t2.pos in
                   Some (lhs, rhs)
 
                 | Some (Hide _), Some (Reveal (u, ty, rhs))
                 | None,          Some (Reveal (u, ty, rhs)) when is_flex rhs ->
                   // _ / reveal (?u _)
                   //add hide to lhs and simplify rhs
-                  let lhs = mk_fv_app PC.hide u [(ty, S.as_aqual_implicit true); (t1, None)] t1.pos in
+                  let lhs = mk_fv_app PC.hide u [(ty, S.Q_Implicit); (t1, Q_Explicit)] t1.pos in
                   Some (lhs, rhs)
 
                 | Some (Hide (u, ty, lhs)), Some (Reveal _)
                 | Some (Hide (u, ty, lhs)), None ->
                   // hide _ / _
                   //add reveal to rhs and simplify lhs
-                  let rhs = mk_fv_app PC.reveal u [(ty,S.as_aqual_implicit true); (t2, None)] t2.pos in
+                  let rhs = mk_fv_app PC.reveal u [(ty,S.Q_Implicit); (t2, Q_Explicit)] t2.pos in
                   Some (lhs, rhs)
 
                 | Some (Reveal _), Some (Hide (u, ty, rhs))
                 | None,            Some (Hide (u, ty, rhs)) ->
                   // _ / hide _
                   //add reveal to lhs and simplify rhs
-                  let lhs = mk_fv_app PC.reveal u [(ty,S.as_aqual_implicit true); (t1, None)] t1.pos in
+                  let lhs = mk_fv_app PC.reveal u [(ty,S.Q_Implicit); (t1, Q_Explicit)] t1.pos in
                   Some (lhs, rhs)
 
                 | _ -> None

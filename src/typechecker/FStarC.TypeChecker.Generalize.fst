@@ -211,7 +211,7 @@ let gen env (is_rec:bool) (lecs:list (lbname & term & comp)) : ML (option (list 
               U.set_uvar u.ctx_uvar_head t;
                //t clearly has a free variable; this is the one place we break the
                //invariant of a uvar always being resolved to a term well-typed in its given context
-              [a, S.as_bqual_implicit true]
+              [a, S.BQ_Implicit]
 
            | _ ->
              (* This uvar was not a type. Do not generalize it and

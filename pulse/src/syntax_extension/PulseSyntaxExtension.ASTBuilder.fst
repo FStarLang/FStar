@@ -242,7 +242,7 @@ let desugar_pulse_decl_callback
     let blob = FStarC.Syntax.Util.mk_lazy d S.t_bool (S.Lazy_extension "pulse_decl") (Some rng) in
     let splicer =
       let head = S.lid_as_fv pulse_checker_after_desugar_tac None |> S.fv_to_tm in
-      S.mk_Tm_app head [(blob, None)] rng
+      S.mk_Tm_app head [(blob, S.Q_Explicit)] rng
     in
     [S.Sig_splice {is_typed=true; lids; tac=splicer}]
 

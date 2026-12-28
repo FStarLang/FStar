@@ -552,7 +552,7 @@ val post_of_result_typ (t:typ) : ML term
    differ only by these qualifiers denote the same type?
 
    Binder qualifiers are elaboration metadata: an [Implicit] and a [Meta]
-   binder both elaborate to an argument with [aqual_implicit = true], and
+   binder both elaborate to an argument with [Q_Implicit], and
    the metaprogram in a [Meta] binder only affects how an argument is
    *solved*, never what the arrow means. So type equality must not
    distinguish them. Ditto for the [Equality] qualifier, which only

@@ -263,25 +263,26 @@ let hash_constant (c:sconst) : ML H.hash_code =
   | Const_reify _ -> hc 367
   | Const_reflect l -> H.mix (hc 373) (hash_lid l)
 
-let hash_arg_qualifier (aq:arg_qualifier) : ML H.hash_code =
-  hash_bool aq.aqual_implicit
+let hash_aqual (aq:aqual) : ML H.hash_code =
+  hash_bool (Q_Implicit? aq)
 
-let hash_arg_parts (t:term) (aq:option arg_qualifier) : ML H.hash_code =
-  H.mix t.hash_code (hash_option hash_arg_qualifier aq)
+let hash_arg_parts (t:term) (aq:aqual) : ML H.hash_code =
+  H.mix t.hash_code (hash_aqual aq)
 
 let hash_arg (a:arg) : ML H.hash_code =
   let t, aq = a in
   hash_arg_parts t aq
 
-let hash_bqual (bq:binder_qualifier) : H.hash_code =
+let hash_bqual (bq:bqual) : H.hash_code =
   match bq with
-  | Implicit -> hc 421
-  | Meta t -> H.mix (hc 431) t.hash_code
-  | Equality -> hc 433
-  | TcArg -> hc 439
+  | BQ_Explicit -> hc 419
+  | BQ_Implicit -> hc 421
+  | BQ_Meta t -> H.mix (hc 431) t.hash_code
+  | BQ_Equality -> hc 433
+  | BQ_TcArg -> hc 439
 
 let hash_binder (b:binder) : ML H.hash_code =
-  mix3 (hash_bv b.binder_bv) (hash_option hash_bqual b.binder_qual)
+  mix3 (hash_bv b.binder_bv) (hash_bqual b.binder_qual)
        (hash_list hash_of b.binder_attrs)
 
 let hash_ascription (a:ascription) : ML H.hash_code =
@@ -562,13 +563,12 @@ let mk_binder_with_attrs bv aqual pqual attrs = {
   binder_positivity = pqual;
   binder_attrs = attrs
 }
-let mk_binder a = mk_binder_with_attrs a None None []
+let mk_binder a = mk_binder_with_attrs a BQ_Explicit None []
 let binders_of_list fvs : ML binders = (fvs |> List.map (fun t -> mk_binder t))
 let binders_of_freenames (fvs:freenames) : ML binders = elems fvs |> binders_of_list
 let null_binder t : ML binder = mk_binder (null_bv t)
-let as_arg t : arg = t, None
-let imp_tag = Implicit
-let iarg t : arg = t, Some ({ aqual_implicit = true })
+let as_arg t : arg = t, Q_Explicit
+let iarg t : arg = t, Q_Implicit
 
 let is_null_bv (b:bv) = string_of_id b.ppname = string_of_id null_id
 let is_null_binder (b:binder) = is_null_bv b.binder_bv
@@ -584,11 +584,11 @@ let pat_bvs (p:pat) : ML (list bv) =
     in
   List.rev <| aux [] p
 
-let is_bqual_implicit = function Some Implicit -> true | _ -> false
-let is_aqual_implicit = function Some { aqual_implicit = b } -> b | _ -> false
-let is_bqual_implicit_or_meta = function Some Implicit | Some (Meta _) | Some TcArg -> true | _ -> false
-let as_bqual_implicit = function true -> Some imp_tag | _ -> None
-let as_aqual_implicit = function true -> Some ({aqual_implicit=true}) | _ -> None
+let is_bqual_implicit = function BQ_Implicit -> true | _ -> false
+let is_aqual_implicit = function Q_Implicit -> true | Q_Explicit -> false
+let is_bqual_implicit_or_meta = function BQ_Implicit | BQ_Meta _ | BQ_TcArg -> true | _ -> false
+let as_bqual_implicit = function true -> BQ_Implicit | _ -> BQ_Explicit
+let as_aqual_implicit = function true -> Q_Implicit | _ -> Q_Explicit
 
 let is_top_level = function
     | {lbname=Inr _}::_ -> true

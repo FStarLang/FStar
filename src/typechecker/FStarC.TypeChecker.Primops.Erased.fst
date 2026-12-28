@@ -36,10 +36,10 @@ instance e_erased (a:Type) (d : EMB.embedding a) : Tot (EMB.embedding (emb_erase
   let un (t:term) cbs : ML (option (emb_erased term a)) =
     let head, args = U.head_and_args_full t in
     match (U.un_uinst head).n, args with
-    | Tm_fvar fv, [(ty, Some _); (a, None)] when fv_eq_lid fv PC.hide ->
+    | Tm_fvar fv, [(ty, Q_Implicit); (a, Q_Explicit)] when fv_eq_lid fv PC.hide ->
       let! v = EMB.unembed a cbs in
       return (Hide ty v)
-    | Tm_fvar fv, [(ty, Some _); (a, None)] when fv_eq_lid fv PC.reveal ->
+    | Tm_fvar fv, [(ty, Q_Implicit); (a, Q_Explicit)] when fv_eq_lid fv PC.reveal ->
       let! v = EMB.unembed a cbs in
       return (Reveal ty v)
     | _ ->

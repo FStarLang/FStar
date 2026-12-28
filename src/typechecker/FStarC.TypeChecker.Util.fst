@@ -436,7 +436,7 @@ let extract_let_rec_annotation env (lb:letbinding) :
 //                | [], [] -> pkg (Pat_cons(fv, List.rev matched_pats))
 //                | arg::args, (argpat, _)::argpats ->
 //                  begin match arg, argpat.v with
-//                        | (e, Some Implicit), Pat_dot_term _ ->
+//                        | (e, BQ_Implicit), Pat_dot_term _ ->
 //                          let x = Syntax.new_bv (Some p.p) S.tun in
 //                          let q = withinfo (Pat_dot_term(x, e)) p.p in
 //                          match_args ((q, true)::matched_pats) args argpats
@@ -1976,8 +1976,8 @@ let maybe_coerce_lc env (e:term) (lc:comp) (exp_t:term) : ML (term & comp & guar
         match (SS.compress hd).n, args with
         | Tm_uinst (hd, _), [(_, aq_t); (e, aq_e)]
           when U.is_fvar hide_or_reveal hd &&
-               Some? aq_t && (Some?.v aq_t).aqual_implicit &&
-               (None? aq_e || not (Some?.v aq_e).aqual_implicit) ->
+               Q_Implicit? aq_t &&
+               Q_Explicit? aq_e ->
           Some e
         | _ -> None
       in
@@ -2247,9 +2247,9 @@ let remove_reify (t: S.term): ML S.term =
 (*********************************************************************************************)
 let maybe_implicit_with_meta_or_attr aq (attrs:list attribute) : ML _ =
   match aq, attrs with
-  | Some (Meta _), _
-  | Some TcArg, _
-  | Some Implicit, _::_ -> true
+  | BQ_Meta _, _
+  | BQ_TcArg, _
+  | BQ_Implicit, _::_ -> true
   | _ -> false
 
 (* Instantiation of implicit arguments (meta or implicit)
@@ -2321,7 +2321,7 @@ let maybe_instantiate (env:Env.env) (e:term) (t:typ) : ML (term & typ & guard_t)
        let number_of_implicits t =
             let formals = unfolded_arrow_formals env t in
             let n_implicits =
-            match formals |> BU.prefix_until (fun ({binder_qual=imp}) -> None? imp || U.eq_bqual imp (Some Equality)) with
+            match formals |> BU.prefix_until (fun ({binder_qual=imp}) -> BQ_Explicit? imp || BQ_Equality? imp) with
                 | None -> List.length formals
                 | Some (implicits, _first_explicit, _rest) -> List.length implicits in
             n_implicits
@@ -2352,9 +2352,9 @@ let maybe_instantiate (env:Env.env) (e:term) (t:typ) : ML (term & typ & guard_t)
               let rec aux (subst:list subst_elt) inst_n bs : ML _ =
                   match inst_n, bs with
                   | Some 0, _ -> [], bs, subst, Env.trivial_guard //no more instantiations to do
-                  | _, {binder_qual = Some Implicit} ::rest
-                  | _, {binder_qual = Some TcArg} ::rest
-                  | _, {binder_qual = Some (Meta _)} ::rest ->
+                  | _, {binder_qual = BQ_Implicit} ::rest
+                  | _, {binder_qual = BQ_TcArg} ::rest
+                  | _, {binder_qual = BQ_Meta _} ::rest ->
                       let b = List.hd bs in
                       let b = SS.subst_binder subst b in
                       let tm, ty, aq, g = instantiate_one_binder env e.pos b in
@@ -2480,9 +2480,9 @@ let maybe_add_implicit_binders (env:env) (bs:binders) : ML binders =
     let is_implicit_binder (b:binder) : ML bool =
         let q = b.binder_qual in
         match q with
-        | Some Implicit
-        | Some TcArg
-        | Some (Meta _) -> true
+        | BQ_Implicit
+        | BQ_TcArg
+        | BQ_Meta _ -> true
         | _ -> false in
 
     let pos bs = match bs with

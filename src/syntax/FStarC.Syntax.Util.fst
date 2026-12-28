@@ -64,14 +64,17 @@ let is_name (lid:lident) =
 let aqual_of_binder (b:binder)
   : aqual
   = match b.binder_qual with
-    | Some Implicit
-    | Some TcArg
-    | Some (Meta _) -> as_aqual_implicit true
-    | _ -> None
+    | BQ_Implicit
+    | BQ_TcArg
+    | BQ_Meta _ -> Q_Implicit
+    | BQ_Explicit
+    | BQ_Equality -> Q_Explicit
 
 let bqual_of_aqual (a:aqual)
   : bqual
-  = if is_aqual_implicit a then Some imp_tag else None
+  = match a with
+    | Q_Implicit -> BQ_Implicit
+    | Q_Explicit -> BQ_Explicit
 
 let arg_of_non_null_binder b = (bv_to_name b.binder_bv, aqual_of_binder b)
 
@@ -1500,13 +1503,11 @@ and antiquotations_eq_dbg (dbg:bool) (a1 a2 : list term) : ML bool =
 
 and bqual_eq_dbg (dbg : bool) (a1 a2 : bqual) : ML bool =
     match a1, a2 with
-    | None, None -> true
-    | None, _
-    | _, None -> false
-    | Some Implicit, Some Implicit -> true
-    | Some (Meta t1), Some (Meta t2) -> term_eq_dbg dbg t1 t2
-    | Some Equality, Some Equality -> true
-    | Some TcArg, Some TcArg -> true
+    | BQ_Explicit, BQ_Explicit -> true
+    | BQ_Implicit, BQ_Implicit -> true
+    | BQ_Meta t1, BQ_Meta t2 -> term_eq_dbg dbg t1 t2
+    | BQ_Equality, BQ_Equality -> true
+    | BQ_TcArg, BQ_TcArg -> true
     | _ -> false
 
 and aqual_eq_dbg (dbg : bool) (a1 a2 : aqual) : ML bool =
@@ -1587,21 +1588,21 @@ let post_of_result_typ (t:typ) : ML term =
 (* See the comment on the declaration in the interface. *)
 let bqual_compat (b1 b2 : bqual) : bool =
     match b1, b2 with
-    | None, None -> true
+    | BQ_Explicit, BQ_Explicit -> true
     (* [Implicit] and [Meta] binders are interchangeable, and we never
        compare the metaprograms of two [Meta] binders. *)
-    | Some Implicit, Some Implicit
-    | Some Implicit, Some (Meta _)
-    | Some (Meta _), Some Implicit
-    | Some (Meta _), Some (Meta _)
-    | Some TcArg, Some Implicit
-    | Some TcArg, Some (Meta _)
-    | Some Implicit, Some TcArg
-    | Some (Meta _), Some TcArg
-    | Some TcArg, Some TcArg -> true
-    | Some Equality, Some Equality
-    | Some Equality, None
-    | None, Some Equality -> true
+    | BQ_Implicit, BQ_Implicit
+    | BQ_Implicit, BQ_Meta _
+    | BQ_Meta _, BQ_Implicit
+    | BQ_Meta _, BQ_Meta _
+    | BQ_TcArg, BQ_Implicit
+    | BQ_TcArg, BQ_Meta _
+    | BQ_Implicit, BQ_TcArg
+    | BQ_Meta _, BQ_TcArg
+    | BQ_TcArg, BQ_TcArg -> true
+    | BQ_Equality, BQ_Equality
+    | BQ_Equality, BQ_Explicit
+    | BQ_Explicit, BQ_Equality -> true
     | _ -> false
 
 // An estimation of the size of a term, only for debugging
@@ -1895,7 +1896,7 @@ let rec list_elements (e:term) : ML (option (list term)) =
    would leave those names unbound. *)
 let split_squash_binders (used:list term) (bs:binders) : ML (binders & term) =
   match List.rev bs with
-  | b :: rev_rest when (match b.binder_qual with Some Implicit -> true | _ -> false) ->
+  | b :: rev_rest when (match b.binder_qual with BQ_Implicit -> true | _ -> false) ->
     (match un_squash b.binder_bv.sort with
      | Some p when not (used |> List.existsb (fun t -> mem b.binder_bv (Free.names t))) ->
        List.rev rev_rest, p
@@ -2165,5 +2166,5 @@ let hua (t:term) : ML (option (fv & list universe & args)) =
 
 let is_tc_bqual (q:bqual) : ML bool =
   match q with
-  | Some TcArg -> true
+  | BQ_TcArg -> true
   | _ -> false

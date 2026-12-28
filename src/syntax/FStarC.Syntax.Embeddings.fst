@@ -796,8 +796,8 @@ let e_list (ea:embedding 'a) =
                 | Tm_fvar fv, _
                     when S.fv_eq_lid fv PC.nil_lid -> Some []
 
-                | Tm_fvar fv, [(_, Some ({aqual_implicit=true})); (hd, None); (tl, None)]
-                | Tm_fvar fv, [(hd, None); (tl, None)]
+                | Tm_fvar fv, [(_, Q_Implicit); (hd, Q_Explicit); (tl, Q_Explicit)]
+                | Tm_fvar fv, [(hd, Q_Explicit); (tl, Q_Explicit)]
                     when S.fv_eq_lid fv PC.cons_lid ->
                     Option.bind (try_unembed hd norm) (fun hd ->
                     Option.bind (un tl norm) (fun tl ->

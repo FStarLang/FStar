@@ -32,7 +32,7 @@ let as_primitive_step is_strong l arity u_arity (f:interp_t) (f_nbe : nbe_interp
 let and_op : psc -> EMB.norm_cb -> universes -> args -> ML (option term)
   = fun psc _norm_cb _us args ->
     match args with
-    | [(a1, None); (a2, None)] ->
+    | [(a1, Q_Explicit); (a2, Q_Explicit)] ->
         begin match try_unembed_simple a1 with
         | Some false ->
           Some (embed_simple psc.psc_range false)
@@ -45,7 +45,7 @@ let and_op : psc -> EMB.norm_cb -> universes -> args -> ML (option term)
 let or_op : psc -> EMB.norm_cb -> universes -> args -> ML (option term)
   = fun psc _norm_cb _us args ->
     match args with
-    | [(a1, None); (a2, None)] ->
+    | [(a1, Q_Explicit); (a2, Q_Explicit)] ->
         begin match try_unembed_simple a1 with
         | Some true ->
           Some (embed_simple psc.psc_range true)

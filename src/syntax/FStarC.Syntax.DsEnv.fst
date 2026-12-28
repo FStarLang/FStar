@@ -1501,7 +1501,7 @@ let elab_restriction (f: env -> lident -> restriction -> ML env) env ns restrict
               let! sigelt = match sigelt.sigel with | Sig_bundle {ses} -> ses | _ -> [] in
               let! lid = lids_of_sigelt sigelt in
               match U.get_attribute Const.desugar_of_variant_record_lid sigelt.sigattrs with
-            | Some [({n = Tm_constant (FStarC.Const.Const_string (s, _))}, None)]
+            | Some [({n = Tm_constant (FStarC.Const.Const_string (s, _))}, Q_Explicit)]
                 -> [(lid_of_str s, lid)]
             | _ -> []
         end

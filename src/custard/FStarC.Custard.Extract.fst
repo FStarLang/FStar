@@ -862,7 +862,7 @@ let has_type_definition (st:state) (l:Ident.lid) : ML bool =
 let nfe_steps (st:state) (se:sigelt) : ML (option (list TcEnv.step)) =
   match U.extract_attr' PC.normalize_for_extraction_lid se.sigattrs with
   | None -> None
-  | Some (_, (steps, None) :: _) ->
+  | Some (_, (steps, Q_Explicit) :: _) ->
     let steps = N.normalize [TcEnv.UnfoldUntil delta_constant; TcEnv.Zeta;
                              TcEnv.Iota; TcEnv.Primops]
                             (tcenv st) steps in

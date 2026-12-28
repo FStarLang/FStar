@@ -104,19 +104,19 @@ let resugar_pulse_type (e:DsEnv.env) (t:S.term) : ML A.term =
   let Some (fv, us, args) = r in
   let tag, a, opens, pre, post =
     match args with
-    | [(a, None); (pre, None); (post, None)]
+    | [(a, S.Q_Explicit); (pre, S.Q_Explicit); (post, S.Q_Explicit)]
       when S.fv_eq_lid fv stt_lid ->
         ("", a, tm_emp_inames, pre, post)
 
-    | [(a, None); (pre, None); (post, None)]
+    | [(a, S.Q_Explicit); (pre, S.Q_Explicit); (post, S.Q_Explicit)]
       when S.fv_eq_lid fv stt_div_lid ->
         ("divergent", a, tm_emp_inames, pre, post)
 
-    | [(a, None); _obs; (opens, None); (pre, None); (post, None)]
+    | [(a, S.Q_Explicit); _obs; (opens, S.Q_Explicit); (pre, S.Q_Explicit); (post, S.Q_Explicit)]
       when S.fv_eq_lid fv stt_atomic_lid ->
         ("atomic", a, opens, pre, post)
 
-    | [(a, None); (opens, None); (pre, None); (post, None)]
+    | [(a, S.Q_Explicit); (opens, S.Q_Explicit); (pre, S.Q_Explicit); (post, S.Q_Explicit)]
       when S.fv_eq_lid fv stt_ghost_lid ->
         ("ghost", a, opens, pre, post)
 

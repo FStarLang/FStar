@@ -274,7 +274,7 @@ let subst_flags' s flags : ML _ =
 
 let subst_bqual' s i =
   match i with
-  | Some (Meta t) -> Some (Meta (subst' s t))
+  | BQ_Meta t -> BQ_Meta (subst' s t)
   | _ -> i
 
 let subst_comp_typ' s t : ML _ =

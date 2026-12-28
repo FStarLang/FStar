@@ -52,7 +52,7 @@ instance val showable_letbinding : showable letbinding
 instance val showable_modul      : showable modul
 instance val showable_metadata  : showable metadata
 instance val showable_ctx_uvar_meta : showable ctx_uvar_meta_t
-instance val showable_bqual     : showable binder_qualifier
+instance val showable_bqual     : showable bqual
 instance val showable_aqual     : showable aqual
 
 (* Prints as <u1,..,un>ty instead of a pair. *)

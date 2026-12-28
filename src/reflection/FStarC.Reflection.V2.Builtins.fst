@@ -85,31 +85,31 @@ let get_env () : ML Env.env =
 (* private *)
 let inspect_bqual (bq : bqual) : aqualv =
     match bq with
-    | Some Implicit -> Data.Q_Implicit
-    | Some (Meta t)     -> Data.Q_Meta t
-    | Some Equality     -> Data.Q_Equality
-    | Some TcArg        -> Data.Q_TcArg
-    | None              -> Data.Q_Explicit
+    | BQ_Implicit -> Data.Q_Implicit
+    | BQ_Meta t     -> Data.Q_Meta t
+    | BQ_Equality     -> Data.Q_Equality
+    | BQ_TcArg        -> Data.Q_TcArg
+    | BQ_Explicit     -> Data.Q_Explicit
 
 let inspect_aqual (aq : aqual) : aqualv =
     match aq with
-    | Some ({ aqual_implicit = true }) -> Data.Q_Implicit
-    | _ -> Data.Q_Explicit
+    | S.Q_Implicit -> Data.Q_Implicit
+    | S.Q_Explicit -> Data.Q_Explicit
 
 (* private *)
 let pack_bqual (aqv : aqualv) : bqual =
     match aqv with
-    | Data.Q_Implicit -> Some Implicit
-    | Data.Q_Meta t   -> Some (Meta t)
-    | Data.Q_TcArg    -> Some TcArg
-    | Data.Q_Equality -> Some Equality
-    | Data.Q_Explicit -> None
+    | Data.Q_Implicit -> BQ_Implicit
+    | Data.Q_Meta t   -> BQ_Meta t
+    | Data.Q_TcArg    -> BQ_TcArg
+    | Data.Q_Equality -> BQ_Equality
+    | Data.Q_Explicit -> BQ_Explicit
 
 let pack_aqual (aqv : aqualv) : ML aqual =
     match aqv with
     | Data.Q_Implicit
-    | Data.Q_TcArg -> S.as_aqual_implicit true
-    | _ -> None
+    | Data.Q_TcArg -> S.Q_Implicit
+    | _ -> S.Q_Explicit
 
 let inspect_fv (fv:fv) : ML (list string) =
     Ident.path_of_lid (lid_of_fv fv)
@@ -834,11 +834,11 @@ and arg_eq (arg1 : argv) (arg2 : argv) : ML bool =
 
 and aqual_eq (aq1 : aqualv) (aq2 : aqualv) : ML bool =
   match aq1, aq2 with
-  | Q_Implicit, Q_Implicit -> true
-  | Q_Explicit, Q_Explicit -> true
-  | Q_Meta t1, Q_Meta t2 -> term_eq t1 t2
-  | Q_Equality, Q_Equality -> true
-  | Q_TcArg, Q_TcArg -> true
+  | Data.Q_Implicit, Data.Q_Implicit -> true
+  | Data.Q_Explicit, Data.Q_Explicit -> true
+  | Data.Q_Meta t1, Data.Q_Meta t2 -> term_eq t1 t2
+  | Data.Q_Equality, Data.Q_Equality -> true
+  | Data.Q_TcArg, Data.Q_TcArg -> true
   | _ -> false
 
 and binder_eq (b1 : binder) (b2 : binder) : ML bool =
