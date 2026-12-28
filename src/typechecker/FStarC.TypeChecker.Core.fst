@@ -581,6 +581,8 @@ let rec check_relation' (g:env) (rel:relation) (t0 t1:typ)
           None
           "FStarC.TypeChecker.Core.beta_iota_reduce"
     in
+    (* Equal terms are related; see that before normalizing both. *)
+    if equal_term t0 t1 then return () else
     let t0 = Subst.compress (beta_iota_reduce t0) |> U.unlazy_emb in
     let t1 = Subst.compress (beta_iota_reduce t1) |> U.unlazy_emb in
     let check_relation g rel t0 t1 =
@@ -610,6 +612,11 @@ let rec check_relation' (g:env) (rel:relation) (t0 t1:typ)
       | _, Tm_meta {tm=t1; meta=Meta_desugared _}
       | _, Tm_ascribed {tm=t1} ->
         check_relation g rel t0 t1
+
+      (* [eqtype] is a refinement of [Type0]: relate [Type0] instead of
+         unfolding it. *)
+      | Tm_fvar fv, Tm_type _ when SUBTYPING? rel && S.fv_eq_lid fv PC.eqtype_lid ->
+        check_relation g rel (mk_type U_zero) t1
 
       | Tm_uinst (f0, us0), Tm_uinst(f1, us1) ->
         if equal_term f0 f1
