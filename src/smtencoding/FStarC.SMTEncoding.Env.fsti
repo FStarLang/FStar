@@ -69,18 +69,19 @@ type fvar_binding = {
 
 (* A module's SMT encoding, as it is registered with the solver.
 
-   Everything but [me_decls] is small, and is loaded eagerly from the module's
-   .checked file; [me_decls] holds the bulk of the encoding and is read on
-   demand, if and when context pruning decides that some of the module's
+   All of it is read from the module's .checked file on demand: [me_index]
+   and [me_fvbs] when the encoding is given to the solver (which is deferred
+   until a query is issued), and [me_decls], which holds the bulk of the
+   encoding, if and when context pruning decides that some of the module's
    declarations are relevant to a query. *)
 type module_encoding = {
   (* One entry per [decls_elt] of [me_decls] *)
-  me_index: list FStarC.SMTEncoding.Pruning.elt_summary;
-  me_fvbs: list fvar_binding;
+  me_index: unit -> ML (list FStarC.SMTEncoding.Pruning.elt_summary);
+  me_fvbs: unit -> ML (list fvar_binding);
   me_decls: unit -> ML decls_t;
 }
 
-let is_empty_encoding (me:module_encoding) = Nil? me.me_index && Nil? me.me_fvbs
+let is_empty_encoding (me:module_encoding) : ML bool = Nil? (me.me_index ()) && Nil? (me.me_fvbs ())
 
 val list_of : int -> (int -> ML 'a) -> ML (list 'a)
 val kick_partial_app : fvar_binding -> ML (option term)

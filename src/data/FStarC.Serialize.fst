@@ -50,6 +50,7 @@ noeq type writer = {
    there is one).  Boxed, since a reader is passed to every deserializer. *)
 [@@cherry_boxed]
 noeq type reader = {
+  rsrc    : string;
   rbuf    : BB.reader;
   rtables : A.array (option D.dyn);
 }
@@ -59,8 +60,9 @@ let writer_contents w = BB.writer_contents w.wbuf
 let raw_writer w = w.wbuf
 
 let reader_create s off =
-  { rbuf = BB.reader_create s off; rtables = A.make max_slots None }
+  { rsrc = s; rbuf = BB.reader_create s off; rtables = A.make max_slots None }
 let raw_reader r = r.rbuf
+let reader_source r = r.rsrc
 
 let malformed #a what = raise (BB.Malformed what)
 
