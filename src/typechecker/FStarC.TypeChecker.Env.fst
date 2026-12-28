@@ -233,8 +233,13 @@ let rec is_instance_sigelt (se:sigelt) : ML bool =
   | Sig_bundle {ses} -> List.existsb is_instance_sigelt ses
   | _ -> List.existsb (U.is_fvar Const.tcinstance_lid) se.sigattrs
 
+let is_coercion_sigelt (se:sigelt) : ML bool =
+  List.existsb (U.is_fvar Const.coercion_lid) se.sigattrs
+
 let set_iface_todo (e:env) (ses:list sigelt) : ML env =
   let e = reset_tc_global e in
+  (* Hiding the interface's coercions changes which ones [lookup_attr] returns. *)
+  e.coercions := None;
   { e with iface_todo = ses;
            iface_hidden = ses |> List.collect lids_of_sigelt |> from_list }
 
@@ -251,6 +256,9 @@ let consume_iface_todo (e:env) (consumed:list sigelt) (remaining:list sigelt) : 
     HashTable.remove e.strict_args_tab l;
     HashTable.remove e.disc_proj_tab l);
   if Cons? lids then HashTable.clear e.spec_arg_tab;
+  (* Revealing a coercion changes which ones [lookup_attr] returns, and their
+     order. *)
+  if consumed |> List.existsb is_coercion_sigelt then e.coercions := None;
   (* The attribute table lists the most recent entries first, and e.g.
      typeclass resolution tries instances in that order. An interface
      declaration was entered there when the interface was loaded, i.e. before
@@ -375,6 +383,8 @@ let initial_env deps
     disc_proj_tab = HashTable.create 50;
     erasable_types_tab = HashTable.create 20;
     spec_arg_tab = HashTable.create 100;
+    coercions = mk_ref None;
+    speculation_memo = mk_ref [];
     enable_defer_to_tac=true;
     unif_allow_ref_guards=false;
     erase_erasable_args=false;
@@ -431,7 +441,8 @@ let push_stack env : ML _ =
               strict_args_tab=HashTable.copy env.strict_args_tab;
               disc_proj_tab=HashTable.copy env.disc_proj_tab;
               erasable_types_tab=HashTable.copy env.erasable_types_tab;
-              spec_arg_tab=HashTable.copy env.spec_arg_tab }
+              spec_arg_tab=HashTable.copy env.spec_arg_tab;
+              coercions=mk_ref !env.coercions }
 
 let pop_stack () : ML _ =
     match !stack with
@@ -662,6 +673,7 @@ let lookup_attr (env:env) (attr:string) : ML (list sigelt) =
                not (U.lids_of_sigelt se |> BU.for_some (fun l -> mem l env.iface_hidden)))
 
 let add_se_to_attrtab env se : ML _ =
+    if is_coercion_sigelt se then env.coercions := None;
     let add_one env se attr = HashTable.add (attrtab env) attr (se :: lookup_attr_all env attr) in
     List.iter (fun attr ->
                 let hd, _ = U.head_and_args_full attr in

@@ -681,6 +681,7 @@ let tc_decl' env0 se: ML (list sigelt & list sigelt & Env.env) =
 let tc_decl env se: ML (list sigelt & list sigelt & Env.env) =
   FStarC.GenSym.reset_gensym();
   FStarC.TypeChecker.Overload.reset_ambiguity_reports();
+  env.speculation_memo := [];
   let env0 = env in
   let env = Env.set_hint_correlator env se in
   let env =

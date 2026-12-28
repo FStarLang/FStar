@@ -44,38 +44,7 @@ open FStarC.TypeChecker.Env
 
 module S = FStarC.Syntax.Syntax
 
-(** The classification of a type for the purposes of overload resolution: the
-    head symbol of its unrefined weak-head normal form. *)
-type base_typ =
-  (** The head is an fvar that weak-head normalization could not unfold: an
-      abstract or assumed type, or a type constructor. Compared by head symbol
-      only, so [list int] and [list bool] both classify as [Base_rigid list] and
-      are indistinguishable. That is intentional: it keeps the test purely
-      syntactic and immune to unification variables appearing in the type
-      arguments, which is what makes it safe to run speculatively. *)
-  | Base_rigid of fv
-  (** The head is a universe. The universe itself is deliberately not recorded:
-      comparing universes would make universe-polymorphic candidates look
-      incompatible when they are not. *)
-  | Base_type
-  (** The head is [FStar.Ghost.erased], applied to one argument: the [fv] is
-      that head and the [base_typ] is the classification of the argument.
-
-      [erased t] is the one head whose arguments matter, because it is the one
-      head the elaborator will strip: [maybe_coerce_lc] inserts [reveal] to
-      turn an [erased t] into a [t] and [hide] to turn a [t] into an [erased
-      t], and those are the only types those two coercions relate. Recording
-      the argument is what lets [coercible] say that [erased nat] can reach an
-      [int] but not a [FStar.UInt32.t]; classifying it as a rigid [erased]
-      alone leaves no way to tell those apart, and treating [erased] as
-      compatible with everything makes every machine-integer overload survive
-      a ghost argument. *)
-  | Base_erased of fv & base_typ
-  (** A unification variable, a bound or type variable, an unresolved implicit,
-      an arrow, or a type we simply could not compute. Never eliminates
-      anything. Arrows land here on purpose, since a candidate's formal may be a
-      type abbreviation we chose not to unfold. *)
-  | Base_unknown
+include FStarC.TypeChecker.Overload.Base
 
 (** Toggle for [--debug Overload]. *)
 val dbg : ref bool
@@ -109,9 +78,15 @@ val base_head_fv : env -> typ -> ML (option fv)
     [None] when [f_typ] is not an arrow, or when either end has no rigid head;
     [Util.find_coercion] declines such a candidate for exactly that reason.
 
-    Exported so that [find_coercion] and [coercible] agree by construction on
-    which coercions exist. *)
+    [find_coercion] and [coercible] both use it, through
+    [coercions_in_scope], so they agree by construction on which coercions
+    exist. *)
 val coercion_source_and_target : env -> typ -> ML (option (fv & fv))
+
+(** Every [@@coercion] function in scope that [coercion_source_and_target]
+    classifies, in the order [Env.lookup_attr] returns them. Computed once per
+    module and kept in [env.coercions]. *)
+val coercions_in_scope : env -> ML (list Env.coercion_info)
 
 (** Could a term whose type classifies as [src] *possibly* be passed where a
     [tgt] is expected?

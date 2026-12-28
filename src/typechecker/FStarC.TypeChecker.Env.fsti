@@ -94,6 +94,16 @@ type proof_namespace = list (name_prefix & bool)
 type cached_elt = (either (universes & typ) (sigelt & option universes)) & Range.t
 type goal = term
 
+(* A [@@coercion] function in scope, with the head symbols of the types it
+   converts from and to (see [Overload.coercion_source_and_target]). *)
+type coercion_info = {
+  coe_name : lident;
+  coe_us   : univ_names;
+  coe_typ  : typ;       (* closed over [coe_us] *)
+  coe_src  : fv;
+  coe_tgt  : fv;
+}
+
 type must_tot = bool
 
 (*
@@ -203,6 +213,12 @@ and env = {
      name in its binder types, so unlike the tables above it is flushed
      entirely whenever a declaration is added or revealed. *)
   spec_arg_tab:HashTable.t string (list (option term));
+  (* [Overload.coercions_in_scope], for the module it was computed in. Dropped
+     whenever a coercion is added or revealed, and copied by [push_stack]. *)
+  coercions:ref (option (lident & list coercion_info));
+  (* [TcTerm.speculate_base]'s results for the current top-level declaration,
+     most recent first; see there. Reset by [Tc.tc_decl]. *)
+  speculation_memo:ref (list (term & list binding & FStarC.TypeChecker.Overload.Base.base_typ));
   enable_defer_to_tac: bool;                     (* Set by default; unset when running within a tactic itself, since we do not allow
                                                     a tactic to defer problems to another tactic via the attribute mechanism *)
   unif_allow_ref_guards:bool;                     (* Allow guards when unifying refinements, even when SMT is disabled *)

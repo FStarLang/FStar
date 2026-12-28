@@ -3,20 +3,20 @@
   - Current context:
       foo x
   - In typing environment:
-      y#198 : int
-      x#196 : int
+      y#142 : int
+      x#140 : int
 
-      goto _return#231 requires foo x
+      goto _return#161 requires foo x
 
 * Info at AdmitDoesNotSimpl.fst(20,2-20,9):
   - Admitting continuation.
   - Current context:
       foo x
   - In typing environment:
-      y#198 : int
-      x#196 : int
+      y#128 : int
+      x#126 : int
 
-      goto _return#231 requires foo x
+      goto _return#147 requires foo x
 
 * Info at AdmitDoesNotSimpl.fst(27,2-27,9):
   - Admitting continuation.
