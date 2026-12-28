@@ -105,17 +105,17 @@ let open_binders (g:env) (bs:binders)
   = let g, bs_rev, subst =
         List.fold_left
           (fun (g, bs, subst) b ->
-            let bv = { b.binder_bv with sort = Subst.subst subst b.binder_bv.sort } in
+            let bv = { b.binder_bv with sort = Subst.tele_subst subst b.binder_bv.sort } in
             let b = { binder_bv = bv;
-                      binder_qual = Subst.subst_bqual subst b.binder_qual;
+                      binder_qual = Subst.tele_subst_bqual subst b.binder_qual;
                       binder_positivity = b.binder_positivity;
-                      binder_attrs = List.map (Subst.subst subst) b.binder_attrs } in
+                      binder_attrs = List.map (Subst.tele_subst subst) b.binder_attrs } in
             let g, b' = fresh_binder g b in
-            g, b'::bs, DB(0, b'.binder_bv)::Subst.shift_subst 1 subst)
-          (g, [], [])
+            g, b'::bs, Subst.tele_push_db b'.binder_bv subst)
+          (g, [], Subst.tele_empty)
           bs
     in
-    g, List.rev bs_rev, subst
+    g, List.rev bs_rev, Subst.tele_to_subst subst
 
 let open_pat (g:env) (p:pat)
   : ML (env & pat & subst_t)
@@ -135,16 +135,17 @@ let open_pat (g:env) (p:pat)
             g, {p with v=Pat_cons(fv, us_opt, List.rev pats)}, sub
 
         | Pat_var x ->
-          let bx = S.mk_binder {x with sort = Subst.subst sub x.sort} in
+          let bx = S.mk_binder {x with sort = Subst.tele_subst sub x.sort} in
           let g, bx' = fresh_binder g bx in
-          let sub = DB(0, bx'.binder_bv)::Subst.shift_subst 1 sub in
+          let sub = Subst.tele_push_db bx'.binder_bv sub in
           g, {p with v=Pat_var bx'.binder_bv}, sub
 
         | Pat_dot_term eopt ->
-          let eopt = Option.map (Subst.subst sub) eopt in
+          let eopt = Option.map (Subst.tele_subst sub) eopt in
           g, {p with v=Pat_dot_term eopt}, sub
     in
-    open_pat_aux g p []
+    let g, p, sub = open_pat_aux g p Subst.tele_empty in
+    g, p, Subst.tele_to_subst sub
 
 let open_term (g:env) (b:binder) (t:term)
   : ML (env & binder & term)

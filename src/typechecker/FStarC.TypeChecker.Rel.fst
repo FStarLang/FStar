@@ -3532,7 +3532,7 @@ let solve_binders (bs1:binders) (bs2:binders) (orig:prob) (wl:worklist)
    let rec aux wl scope subst (xs:binders) (ys:binders) : ML (either probs string & worklist) =
         match xs, ys with
         | [], [] ->
-          let rhs_prob, wl = rhs wl scope subst in
+          let rhs_prob, wl = rhs wl scope (SS.tele_to_subst subst) in
           if !dbg_Rel
           then Format.print1 "rhs_prob = %s\n" (prob_to_string (p_env wl rhs_prob) rhs_prob);
           Inl [rhs_prob], wl
@@ -3542,11 +3542,11 @@ let solve_binders (bs1:binders) (bs2:binders) (orig:prob) (wl:worklist)
                 compat_positivity_qualifiers x.binder_positivity y.binder_positivity) ->
            let hd1, imp = x.binder_bv, x.binder_qual in
            let hd2, imp' = y.binder_bv, y.binder_qual in
-           let hd1 = {hd1 with sort=Subst.subst subst hd1.sort} in //open both binders
-           let hd2 = {hd2 with sort=Subst.subst subst hd2.sort} in
+           let hd1 = {hd1 with sort=SS.tele_subst subst hd1.sort} in //open both binders
+           let hd2 = {hd2 with sort=SS.tele_subst subst hd2.sort} in
            let prob, wl = mk_t_problem wl scope orig hd1.sort (invert_rel <| p_rel orig) hd2.sort "Formal parameter" in
            let hd1 = freshen_bv hd1 in
-           let subst = DB(0, hd1)::SS.shift_subst 1 subst in  //extend the substitution
+           let subst = SS.tele_push_db hd1 subst in  //extend the substitution
            begin
            match aux wl (scope @ [{x with binder_bv=hd1}]) subst xs ys with
            | Inl sub_probs, wl ->
@@ -3557,7 +3557,7 @@ let solve_binders (bs1:binders) (bs2:binders) (orig:prob) (wl:worklist)
 
         | _ -> Inr "arity or argument-qualifier mismatch", wl in
 
-   match aux wl [] [] bs1 bs2 with
+   match aux wl [] SS.tele_empty bs1 bs2 with
    | Inr msg, wl -> giveup_lit wl msg orig
    | Inl sub_probs, wl ->
      let wl = solve_prob orig [] wl in
