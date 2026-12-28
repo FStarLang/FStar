@@ -50,6 +50,10 @@ val uvar_unique_id     : S.uvar -> ML int
 val find               : S.uvar -> ML (option S.term)
 val find_decoration    : S.uvar -> ML S.uvar_decoration
 val change             : S.uvar -> S.term -> ML unit
+(* Replace the solution of a solved uvar by an equivalent term (e.g. to
+   shortcut a chain of uvar-to-uvar solutions). Does nothing when the graph
+   is read-only. *)
+val compress_solution  : S.uvar -> S.term -> ML unit
 val change_decoration  : S.uvar -> S.uvar_decoration -> ML unit
 val equiv              : S.uvar -> S.uvar -> ML bool
 val union              : S.uvar -> S.uvar -> ML unit
