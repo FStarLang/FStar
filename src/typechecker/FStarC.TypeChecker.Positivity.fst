@@ -606,9 +606,30 @@ let check_no_index_occurrences_in_arities env mutuals (t:term) : ML _ =
 // Or, if they do, do they only instantiate unused parameters?
 // Expects t to be normalized
 ////////////////////////////////////////////////////////////////////////////////
-let mutuals_unused_in_type (mutuals:list lident) t : ML _ =
+let mutuals_unused_in_type (env:env) (mutuals:list lident) t : ML _ =
   let mutuals_occur_in t = BU.for_some (fun lid -> ty_occurs_in lid t) mutuals in
-  let rec ok t : ML bool =
+  (* The binders of the type of [head], as many as needed for [n] arguments if
+     possible. Heads whose type we do not know get none. *)
+  let head_binders env (head:term) (n:int) : ML binders =
+    let rec formals (t:typ) (n:int) : ML binders =
+      if n <= 0 then [] else
+      match U.arrow_formals (N.unfold_whnf env t) with
+      | [], _ -> []
+      | bs, t -> bs @ formals t (n - List.length bs)
+    in
+    let topt =
+      match (U.un_uinst head).n with
+      | Tm_fvar fv ->
+        Option.map (fun ((_, t), _) -> t) (try_lookup_lid env fv.fv_name)
+      | Tm_name x ->
+        Option.map fst (try_lookup_bv env x)
+      | _ -> None
+    in
+    match topt with
+    | None -> []
+    | Some t -> formals t n
+  in
+  let rec ok env t : ML bool =
     if not (mutuals_occur_in t) then true else
     // fv_lid is used in t
     // but we need to check that its occurrences only occur as arguments
@@ -626,48 +647,54 @@ let mutuals_unused_in_type (mutuals:list lident) t : ML _ =
       //in these cases, fv_lid is used in t
        false
      | Tm_abs {b; body=t} ->
-       binders_ok [b] && ok t
+       let bs, t = SS.open_term [b] t in
+       binders_ok env bs && ok (push_binders env bs) t
      | Tm_arrow {b; comp=c} ->
-       binders_ok [b] && ok_comp c
+       let bs, c = SS.open_comp [b] c in
+       binders_ok env bs && ok_comp (push_binders env bs) c
      | Tm_refine {b=bv; phi=t} ->
-       ok bv.sort && ok t
+       let bs, t = SS.open_term [S.mk_binder bv] t in
+       ok env bv.sort && ok (push_binders env bs) t
      | Tm_app _ ->
        let head, args = U.head_and_args_full t in
        if mutuals_occur_in head
        then false
-       else L.for_all
-              (fun (a, qual) -> 
-                (match qual with
-                 | None -> false
-                 | Some q -> U.contains_unused_attribute q.aqual_attributes) ||
-                ok a)
-              args
+       else
+         let rec args_ok (bs:binders) (args:S.args) : ML bool =
+           match bs, args with
+           | _, [] -> true
+           | b::bs, (a, _)::args -> (U.is_binder_unused b || ok env a) && args_ok bs args
+           | [], (a, _)::args -> ok env a && args_ok [] args
+         in
+         args_ok (head_binders env head (List.length args)) args
       | Tm_match {scrutinee=t; brs=branches} ->
-        ok t &&
+        ok env t &&
         L.for_all
-            (fun (_, _, br) -> ok br)
+            (fun br ->
+              let p, _, br = SS.open_branch br in
+              ok (push_bvs env (S.pat_bvs p)) br)
              branches
       | Tm_ascribed {tm=t; asc} ->
-        ok t
+        ok env t
       | Tm_let {lbs=(_, lbs); body=t} ->
-        List.for_all (fun lb -> ok lb.lbtyp && ok lb.lbdef) lbs
-        && ok t
+        List.for_all (fun lb -> ok env lb.lbtyp && ok env lb.lbdef) lbs
+        && ok env t
       | Tm_uvar _ ->
         false
       | Tm_delayed _ ->
         false
       | Tm_meta {tm=t} ->
-        ok t
+        ok env t
       | _ ->
         false
-  and binders_ok bs : ML bool =
-    L.for_all (fun b -> ok b.binder_bv.sort) bs
-  and ok_comp c : ML bool =
+  and binders_ok env bs : ML bool =
+    L.for_all (fun b -> ok env b.binder_bv.sort) bs
+  and ok_comp env c : ML bool =
     match c.n with
     | Comp c ->
-      ok c.result_typ
+      ok env c.result_typ
   in
-  ok t
+  ok env t
 
 ////////////////////////////////////////////////////////////////////////////////
 // Main strict positivity check
@@ -827,7 +854,7 @@ let rec ty_strictly_positive_in_type (env:env)
                   "Checking strict positivity in the Tm_app node where head lid is %s itself, \
                    checking that ty does not occur in the arguments"
                   (Ident.string_of_lid fv.fv_name));
-              L.for_all (fun (t, _) -> mutuals_unused_in_type mutuals t) args
+              L.for_all (fun (t, _) -> mutuals_unused_in_type env mutuals t) args
           )
           else (
             //check that the application is either to an inductive
@@ -879,16 +906,17 @@ let rec ty_strictly_positive_in_type (env:env)
           the result type.  (See
           https://github.com/FStarLang/FStar/issues/4252, which was about
           effect arguments.) *)
+       let env_sbs = push_binders env sbs in
        let ty_lid_not_to_left_of_arrow =
             L.for_all 
-               (fun ({binder_bv=b}) -> mutuals_unused_in_type mutuals b.sort)
+               (fun ({binder_bv=b}) -> mutuals_unused_in_type env_sbs mutuals b.sort)
                sbs
        in
        if ty_lid_not_to_left_of_arrow
        then (
          (* and is strictly positive also in the return type  *)
          ty_strictly_positive_in_type 
-           (push_binders env sbs)
+           env_sbs
            mutuals
            return_type
            unfolded
@@ -989,7 +1017,7 @@ and ty_strictly_positive_in_args (env:env)
           //Are beneath a computation type
           //In this case, we just insist that ty_lid simply does not occur
           //in the remaining arguments
-          L.for_all (fun (arg, _) -> mutuals_unused_in_type mutuals arg) args
+          L.for_all (fun (arg, _) -> mutuals_unused_in_type env mutuals arg) args
           
         | b::bs, (arg, _)::args ->
           debug_positivity env (fun _ -> 
@@ -1000,7 +1028,7 @@ and ty_strictly_positive_in_args (env:env)
                        
           let this_occurrence_ok = 
             // either the ty_lid does not occur at all in the argument
-            mutuals_unused_in_type mutuals arg ||
+            mutuals_unused_in_type env mutuals arg ||
             // Or the binder is marked unused
             // E.g., val f ([@@@unused] a : Type) : Type
             // the binder is ([@@@unused] a : Type)
@@ -1230,7 +1258,7 @@ let name_strictly_positive_in_type env (bv:bv) t : ML _ =
 let name_unused_in_type env (bv:bv) t : ML _ =
   let t, fv_lid = name_as_fv_in_t t bv in
   not (ty_occurs_in fv_lid t) ||
-  mutuals_unused_in_type [fv_lid] (normalize env t)
+  mutuals_unused_in_type env [fv_lid] (normalize env t)
 
 (*  Check that the mutuals are
     strictly positive in every field of the data constructor dlid

@@ -264,7 +264,7 @@ let hash_constant (c:sconst) : ML H.hash_code =
   | Const_reflect l -> H.mix (hc 373) (hash_lid l)
 
 let hash_arg_qualifier (aq:arg_qualifier) : ML H.hash_code =
-  H.mix (hash_bool aq.aqual_implicit) (hash_list hash_of aq.aqual_attributes)
+  hash_bool aq.aqual_implicit
 
 let hash_arg_parts (t:term) (aq:option arg_qualifier) : ML H.hash_code =
   H.mix t.hash_code (hash_option hash_arg_qualifier aq)
@@ -568,7 +568,7 @@ let binders_of_freenames (fvs:freenames) : ML binders = elems fvs |> binders_of_
 let null_binder t : ML binder = mk_binder (null_bv t)
 let as_arg t : arg = t, None
 let imp_tag = Implicit
-let iarg t : arg = t, Some ({ aqual_implicit = true; aqual_attributes = [] })
+let iarg t : arg = t, Some ({ aqual_implicit = true })
 
 let is_null_bv (b:bv) = string_of_id b.ppname = string_of_id null_id
 let is_null_binder (b:binder) = is_null_bv b.binder_bv
@@ -588,7 +588,7 @@ let is_bqual_implicit = function Some Implicit -> true | _ -> false
 let is_aqual_implicit = function Some { aqual_implicit = b } -> b | _ -> false
 let is_bqual_implicit_or_meta = function Some Implicit | Some (Meta _) | Some TcArg -> true | _ -> false
 let as_bqual_implicit = function true -> Some imp_tag | _ -> None
-let as_aqual_implicit = function true -> Some ({aqual_implicit=true; aqual_attributes=[]}) | _ -> None
+let as_aqual_implicit = function true -> Some ({aqual_implicit=true}) | _ -> None
 
 let is_top_level = function
     | {lbname=Inr _}::_ -> true

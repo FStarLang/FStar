@@ -48,7 +48,7 @@ val is_name (lid:lident) : ML bool
 
 val aqual_of_binder (b:binder) : aqual
 
-val bqual_and_attrs_of_aqual (a:aqual) : bqual & list attribute
+val bqual_of_aqual (a:aqual) : bqual
 
 val arg_of_non_null_binder (b:binder) : ML arg
 
@@ -646,8 +646,6 @@ val get_bind_repr   (ed:eff_decl) : option tscheme
 val get_repr_universe (ed:eff_decl) : option tscheme
 val apply_eff_combinators (f:tscheme -> ML tscheme) (combs:eff_combinators) : ML eff_combinators
 
-val aqual_is_erasable (aq:aqual) : ML bool
-
 val is_erased_head (t:term) : ML (option (universe & term))
 
 val apply_reveal (u:universe) (ty:term) (v:term) : ML term
@@ -675,9 +673,6 @@ val contains_unused_attribute (attrs:list attribute) : ML bool
 
 //retains the original attributes as is, while deciding if they contains
 //the "strictly_positive" attribute
-//we retain the attributes since they will then be carried in arguments
-//that are applied to the corresponding binder, which is used in embeddings
-//and Rel to construct binders from arguments alone
 val parse_positivity_attributes (attrs:list attribute)
 : ML (option positivity_qualifier & list attribute)
 

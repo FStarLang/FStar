@@ -130,20 +130,11 @@ let bound_of_flex (require_ground:bool) (ds : TcComm.deferred) (t : term) : ML (
    the user is expected to write f #a to apply f, matching the
    implicit qualifier at the binding site.
 
-   However, users do not provide the attributes of the
-   binding site at the application site. NEVERTHELESS, we do
-   internally add the attributes in the application node, and
-   as we sometimes re-check terms, aq could contain attributes.
-   These should just be ignored and replaced by those of b.
-
-   So, this function checks that the implicit flags match and takes
-   the attributes from the binding site, i.e., expected_aq.
+   Returns the qualifier to use for the argument.
 *)
 let check_expected_aqual_for_binder (aq:aqual) (b:binder) (pos:Range.t) : ML aqual =
   let expected_aq = U.aqual_of_binder b in
-  // All we check is that the "plicity" matches, and
-  // keep attributes of the binder.
-  let is_imp (a:aqual) : bool = match a with | Some a -> a.aqual_implicit | _ -> false in
+  let is_imp = S.is_aqual_implicit in
   if is_imp aq <> is_imp expected_aq then begin
     let open FStarC.Pprint in
     let open FStarC.Errors.Msg in

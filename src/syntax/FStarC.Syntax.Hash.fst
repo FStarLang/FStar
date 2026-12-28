@@ -366,8 +366,7 @@ and equal_decreases_order (c:bool) d1 d2
 and equal_arg_qualifier (c:bool) a1 a2
   : ML bool
   =
-  a1.aqual_implicit = a2.aqual_implicit &&
-  equal_list (equal_term_c c) a1.aqual_attributes a2.aqual_attributes
+  a1.aqual_implicit = a2.aqual_implicit
 
 and equal_lbname (c:bool) l1 l2
   : ML bool

@@ -489,6 +489,11 @@ val num_datacon_non_injective_ty_params  : env -> lident -> ML (option int)
 (* The number of type parameters of the inductive this data constructor
    belongs to, i.e. how many of the constructor's arguments precede its
    fields. *)
+(* [erase_erasable_args env head args]: when [head] is a top-level name, replaces
+   by [()] every argument whose binder, in the declared type of [head], is
+   marked [@@@erasable]. Other heads are left alone. *)
+val erase_erasable_args    : env -> head:term -> args -> ML args
+
 val num_datacon_ty_params  : env -> lident -> ML (option int)
 val datacon_decl           : env -> lident -> ML (option (fv_qual & int & tscheme))
 

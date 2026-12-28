@@ -63,23 +63,15 @@ let is_name (lid:lident) =
 
 let aqual_of_binder (b:binder)
   : aqual
-  = match b.binder_qual, b.binder_attrs with
-    | Some Implicit, _
-    | Some TcArg, _
-    | Some (Meta _), _ ->
-      Some ({ aqual_implicit = true;
-              aqual_attributes = b.binder_attrs })
-    | _, _::_ ->
-      Some ({ aqual_implicit = false;
-              aqual_attributes = b.binder_attrs })
+  = match b.binder_qual with
+    | Some Implicit
+    | Some TcArg
+    | Some (Meta _) -> as_aqual_implicit true
     | _ -> None
 
-let bqual_and_attrs_of_aqual (a:aqual)
-  : bqual & list attribute
-  = match a with
-    | None -> None, []
-    | Some a -> (if a.aqual_implicit then Some imp_tag else None),
-               a.aqual_attributes
+let bqual_of_aqual (a:aqual)
+  : bqual
+  = if is_aqual_implicit a then Some imp_tag else None
 
 let arg_of_non_null_binder b = (bv_to_name b.binder_bv, aqual_of_binder b)
 
@@ -1518,23 +1510,7 @@ and bqual_eq_dbg (dbg : bool) (a1 a2 : bqual) : ML bool =
     | _ -> false
 
 and aqual_eq_dbg (dbg : bool) (a1 a2 : aqual) : ML bool =
-  match a1, a2 with
-  | Some a1, Some a2 ->
-    if a1.aqual_implicit = a2.aqual_implicit
-    && List.length a1.aqual_attributes = List.length a2.aqual_attributes
-    then List.fold_left2
-           (fun out t1 t2 ->
-            if not out
-            then false
-            else term_eq_dbg dbg t1 t2)
-           true
-           a1.aqual_attributes
-           a2.aqual_attributes
-    else false
-  | None, None ->
-    true
-  | _ ->
-    false
+  is_aqual_implicit a1 = is_aqual_implicit a2
 
 let eq_aqual a1 a2 = aqual_eq_dbg false a1 a2
 let eq_bqual b1 b2 = bqual_eq_dbg false b1 b2
@@ -2062,11 +2038,6 @@ let apply_eff_combinators f combs = {
   repr_universe = f combs.repr_universe;
 }
 
-let aqual_is_erasable (aq:aqual) =
-  match aq with
-  | None -> false
-  | Some aq -> U.for_some (is_fvar PC.erasable_attr) aq.aqual_attributes
-
 let is_erased_head (t:term) : ML (option (universe & term)) = 
   let head, args = head_and_args_full t in
   match head.n, args with
@@ -2144,9 +2115,6 @@ let contains_unused_attribute (attrs:list attribute)
 
 //retains the original attributes as is, while deciding if they contains
 //the "strictly_positive" attribute
-//we retain the attributes since they will then be carried in arguments
-//that are applied to the corresponding binder, which is used in embeddings
-//and Rel to construct binders from arguments alone
 let parse_positivity_attributes (attrs:list attribute)
 : ML (option positivity_qualifier & list attribute)
 = if contains_unused_attribute attrs

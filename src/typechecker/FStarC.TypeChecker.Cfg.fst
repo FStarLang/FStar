@@ -547,3 +547,11 @@ let translate_norm_steps s : ML (list Env.step) =
     let s = add_exclude s Zeta in
     let s = add_exclude s Iota in
     s
+
+let maybe_erase_erasable_args (cfg:cfg) (head:term) (xs:args) : ML args =
+  let env = cfg_env cfg in
+  if env.erase_erasable_args ||
+     cfg.steps.for_extraction ||
+     cfg.debug.erase_erasable_args
+  then Env.erase_erasable_args env head xs
+  else xs

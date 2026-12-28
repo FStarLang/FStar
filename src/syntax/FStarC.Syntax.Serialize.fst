@@ -376,8 +376,7 @@ and ser_arg (w:writer) (a:arg) : ML unit =
   ser_option ser_arg_qualifier w (snd a)
 
 and ser_arg_qualifier (w:writer) (q:arg_qualifier) : ML unit =
-  ser w q.aqual_implicit;
-  ser_list ser_term w q.aqual_attributes
+  ser w q.aqual_implicit
 
 and ser_comp (w:writer) (c:comp) : ML unit =
   ser w c.pos;
@@ -591,8 +590,7 @@ and deser_arg (r:reader) : ML arg =
 
 and deser_arg_qualifier (r:reader) : ML arg_qualifier =
   let aqual_implicit : bool = deser r in
-  let aqual_attributes = deser_list deser_term r in
-  {aqual_implicit; aqual_attributes}
+  {aqual_implicit}
 
 and deser_comp (r:reader) : ML comp =
   let pos : range = deser r in

@@ -476,7 +476,6 @@ and binder_qualifier =
 and bqual = option binder_qualifier
 and arg_qualifier = {
   aqual_implicit : bool;
-  aqual_attributes : list attribute
 }
 and aqual = option arg_qualifier
 

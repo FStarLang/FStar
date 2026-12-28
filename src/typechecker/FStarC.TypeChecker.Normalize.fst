@@ -489,14 +489,6 @@ type stack = list stack_elt
 
 let push_arg (cfg:cfg) (r:Range.t) (env:env) (arg:arg) (st:stack) : ML stack =
   let a, aq = arg in
-  let a =
-    if ((Cfg.cfg_env cfg).erase_erasable_args ||
-        cfg.steps.for_extraction ||
-        cfg.debug.erase_erasable_args)
-       && U.aqual_is_erasable aq
-    then U.exp_unit
-    else a
-  in
   let env =
     match (Subst.compress a).n with
     | Tm_name _
@@ -1614,6 +1606,7 @@ let rec norm : cfg -> env -> stack -> term -> ML term =
             (* Recover the whole application spine (head and all arguments); the
                node is now unary, holding a single argument. *)
             let head, args = U.head_and_args_full t in
+            let args = maybe_erase_erasable_args cfg head args in
             (* Each argument is pushed together with the environment it lives
                in: they are usually all under [env], but a scrutinee that we
                have already reduced (see below) is closed. *)

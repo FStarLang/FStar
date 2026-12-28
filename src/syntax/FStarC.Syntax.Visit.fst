@@ -56,17 +56,10 @@ and f_terms (pq:bool) ([@@@A.monomorphize] vt : term -> ML term)
             ([@@@A.monomorphize] vu : universe -> ML universe) (ts:list term) : ML (list term) =
   map (f_term pq vt vu) ts
 
-and f_aqual (pq:bool) ([@@@A.monomorphize] vt : term -> ML term)
-            ([@@@A.monomorphize] vu : universe -> ML universe) (aq:arg_qualifier) : ML arg_qualifier =
-  let {aqual_implicit=i; aqual_attributes=attrs} = aq in
-  let attrs = f_terms pq vt vu attrs in
-  {aqual_implicit=i; aqual_attributes=attrs}
-
 and f_arg (pq:bool) ([@@@A.monomorphize] vt : term -> ML term)
           ([@@@A.monomorphize] vu : universe -> ML universe) (a:arg) : ML arg =
   let (t, q) = a in
   let t = f_term pq vt vu t in
-  let q = map_opt (f_aqual pq vt vu) q in
   (t, q)
 
 and f_args (pq:bool) ([@@@A.monomorphize] vt : term -> ML term)
