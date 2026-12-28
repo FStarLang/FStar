@@ -29,7 +29,7 @@ val term_to_doc'          : DsEnv.env -> term -> ML Pprint.document
 val comp_to_doc'          : DsEnv.env -> comp -> ML Pprint.document
 val sigelt_to_doc'        : DsEnv.env -> sigelt -> ML Pprint.document
 
-(* Prints sugar, 'Implicit _' prints as '#', etc *)
+(* Prints sugar, 'Implicit' prints as '#', etc *)
 val bqual_to_string       : bqual -> ML string
 
 (* Use the instances if possible! *)

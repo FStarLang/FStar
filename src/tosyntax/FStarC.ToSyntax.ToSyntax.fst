@@ -383,7 +383,7 @@ type bnd =
 
 let is_implicit (b:bnd) : bool =
   match b with
-  | LocalBinder (_, Some (S.Implicit _), _) -> true
+  | LocalBinder (_, Some S.Implicit, _) -> true
   | _ -> false
 
 let binder_of_bnd (_x_:bnd) : ML _ = match _x_ with
@@ -637,7 +637,7 @@ let rest_pat_for_lid (env : env_t) (l : lid) : ML (list pattern) =
     bs |> List.map (fun b ->
       let q =
         match b.binder_qual with
-        | Some (Syntax.Implicit _) -> Some Implicit
+        | Some Syntax.Implicit -> Some Implicit
         | _ -> None
       in
       mk_pattern (PatWild (q, [])) (pos l))
@@ -2999,7 +2999,7 @@ let rec desugar_tycon env (d: AST.decl) (d_attrs_initial:list S.term) quals tcs 
             mk_term (App(tot, t, Nothing)) t.range t.level in
           let tycon = (tname, tpars, k) in
           let env_tps, tps = push_tparams env tpars in
-          let data_tpars = List.map (fun tp -> { tp with S.binder_qual = Some (S.Implicit true) }) tps in
+          let data_tpars = List.map (fun tp -> { tp with S.binder_qual = Some S.Implicit }) tps in
           let tot_tconstr = mk_tot tconstr in
           let val_attrs = Env.lookup_letbinding_quals_and_attrs env0 tname |> snd in
           let constrNames, constrs = List.split <|

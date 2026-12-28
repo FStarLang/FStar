@@ -321,8 +321,6 @@ val abs_formals_maybe_unascribe_body : bool -> term -> ML (binders & term & opti
 
 val abs_formals (t:term) : ML (binders & term & option residual_comp)
 
-val remove_inacc (t:term) : ML term
-
 val mk_letbinding
   (lbname : either bv fv)
   (univ_vars : list univ_name)

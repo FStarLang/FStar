@@ -2809,7 +2809,7 @@ let rec solve_t_flex_rigid_eq (orig:prob) (wl:worklist) (lhs:(flex_t & (subst_ts
           let binder_matches_aqual b aq =
             match b.binder_qual, aq with
             | None, None -> true
-            | Some (Implicit _), Some a ->
+            | Some Implicit, Some a ->
               a.aqual_implicit &&
               U.eqlist (fun x y -> TEQ.eq_tm env x y = TEQ.Equal)
                        b.binder_attrs

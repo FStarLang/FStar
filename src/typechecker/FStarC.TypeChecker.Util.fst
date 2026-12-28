@@ -436,7 +436,7 @@ let extract_let_rec_annotation env (lb:letbinding) :
 //                | [], [] -> pkg (Pat_cons(fv, List.rev matched_pats))
 //                | arg::args, (argpat, _)::argpats ->
 //                  begin match arg, argpat.v with
-//                        | (e, Some (Implicit true)), Pat_dot_term _ ->
+//                        | (e, Some Implicit), Pat_dot_term _ ->
 //                          let x = Syntax.new_bv (Some p.p) S.tun in
 //                          let q = withinfo (Pat_dot_term(x, e)) p.p in
 //                          match_args ((q, true)::matched_pats) args argpats
@@ -2249,7 +2249,7 @@ let maybe_implicit_with_meta_or_attr aq (attrs:list attribute) : ML _ =
   match aq, attrs with
   | Some (Meta _), _
   | Some TcArg, _
-  | Some (Implicit _), _::_ -> true
+  | Some Implicit, _::_ -> true
   | _ -> false
 
 (* Instantiation of implicit arguments (meta or implicit)
@@ -2352,7 +2352,7 @@ let maybe_instantiate (env:Env.env) (e:term) (t:typ) : ML (term & typ & guard_t)
               let rec aux (subst:list subst_elt) inst_n bs : ML _ =
                   match inst_n, bs with
                   | Some 0, _ -> [], bs, subst, Env.trivial_guard //no more instantiations to do
-                  | _, {binder_qual = Some (Implicit _)} ::rest
+                  | _, {binder_qual = Some Implicit} ::rest
                   | _, {binder_qual = Some TcArg} ::rest
                   | _, {binder_qual = Some (Meta _)} ::rest ->
                       let b = List.hd bs in
@@ -2480,7 +2480,7 @@ let maybe_add_implicit_binders (env:env) (bs:binders) : ML binders =
     let is_implicit_binder (b:binder) : ML bool =
         let q = b.binder_qual in
         match q with
-        | Some (Implicit _)
+        | Some Implicit
         | Some TcArg
         | Some (Meta _) -> true
         | _ -> false in
@@ -2545,7 +2545,9 @@ let get_field_projector_name env datacon index : ML _ =
   let bs, _ = U.arrow_formals_comp_ln_strict t in
   match bs with
   | _::_ ->
-    let bs = bs |> List.filter (fun ({binder_qual=q}) -> match q with | Some (Implicit true) -> false | _ -> true) in
+    (* The index counts the fields only, not the type parameters. *)
+    let n_params = Option.dflt 0 (Env.num_datacon_ty_params env datacon) in
+    let _, bs = BU.first_N n_params bs in
     if List.length bs <= index then err (List.length bs)
     else
       let b = List.nth bs index in

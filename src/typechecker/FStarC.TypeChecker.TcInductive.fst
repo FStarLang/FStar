@@ -241,7 +241,7 @@ the argument already had a meta-qualifier, we must retain it. See bug #2591. *)
 let mk_implicit : bqual -> bqual = function
   | Some (Meta q) -> Some (Meta q)
   | Some TcArg -> Some TcArg
-  | _ -> Some (Implicit false)
+  | _ -> Some Implicit
 
 (* 2. Checking each datacon *)
 let tc_data (env:env_t) (tcs : list (sigelt & universe))
@@ -354,8 +354,8 @@ let tc_data (env:env_t) (tcs : list (sigelt & universe))
                                                 (show ty))
          end;
 
-(*close*)let t = U.arrow ((tps |> List.map (fun b -> {b with binder_qual=Some (Implicit true)}))@arguments) (S.mk_Total result) in
-                        //NB: the tps are tagged as Implicit inaccessbile arguments of the data constructor
+(*close*)let t = U.arrow ((tps |> List.map (fun b -> {b with binder_qual=Some Implicit}))@arguments) (S.mk_Total result) in
+                        //NB: the tps are implicit arguments of the data constructor
          let t = SS.close_univ_vars _uvs t in
          { se with sigel = Sig_datacon {lid=c;
                                         us=_uvs;

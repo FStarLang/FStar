@@ -1257,7 +1257,7 @@ let t_apply_lemma (noinst:bool) (noinst_lhs:bool)
     let bs, pre_binder =
       match List.rev bs with
       | b::rev_rest when (match b.binder_qual with
-                          | Some (Implicit _) -> true
+                          | Some Implicit -> true
                           | _ -> false) ->
         (match U.un_squash b.binder_bv.sort with
          | Some p -> List.rev rev_rest, Some p
@@ -2123,7 +2123,7 @@ let t_destruct (s_tm : term) : ML (tac (list (fv & int))) = wrap_err "destruct" 
                         failwhen (not (U.is_total_comp comp)) "not total?" ;!
                         let mk_pat p = { v = p; p = s_tm.pos } in
                         (* TODO: This is silly, why don't we just keep aq in the Pat_cons? *)
-                        let is_imp = function | Some (Implicit _) -> true
+                        let is_imp = function | Some Implicit -> true
                                               | _ -> false
                         in
                         let a_ps, a_is = List.splitAt nparam args in

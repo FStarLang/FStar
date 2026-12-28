@@ -57,21 +57,27 @@ let rec elaborate_pat env p : ML pat = //Adds missing implicit patterns to const
         let pats = List.map (fun (p, imp) -> elaborate_pat env p, imp) pats in
         let _, t = Env.lookup_datacon env fv.fv_name in
         let f, _ = U.arrow_formals t in
-        let rec aux formals pats : ML (list (pat & bool)) =
+        (* The first arguments of a constructor are the parameters of its type.
+           They are determined by the type of the scrutinee, so a pattern cannot
+           bind them: they are inaccessible, and become dot patterns. *)
+        let n_params = Option.dflt 0 (Env.num_datacon_ty_params env fv.fv_name) in
+        (* [n]: how many of the [formals] are still parameters *)
+        let rec aux (n:int) formals pats : ML (list (pat & bool)) =
+            let inaccessible = n > 0 in
             match formals, pats with
             | [], [] -> []
             | [], _::_ ->
                 raise_error fv.fv_name Errors.Fatal_TooManyPatternArguments "Too many pattern arguments"
             | _::_, [] -> //fill the rest with dot patterns, if all the remaining formals are implicit
             formals |>
-            List.map
-                (fun fml ->
+            List.mapi
+                (fun i fml ->
                     let t, imp = fml.binder_bv, fml.binder_qual in
                     match imp with
-                    | Some (Implicit inaccessible) ->
+                    | Some Implicit ->
                     let a = Syntax.new_bv (Some (Syntax.range_of_bv t)) tun in
                     let r = range_of_lid fv.fv_name in
-                    maybe_dot inaccessible a r, true
+                    maybe_dot (i < n) a r, true
 
                     | _ ->
                     raise_error fv.fv_name Errors.Fatal_InsufficientPatternArguments
@@ -81,18 +87,18 @@ let rec elaborate_pat env p : ML pat = //Adds missing implicit patterns to const
             | f::formals', (p, p_imp)::pats' ->
             begin
             match f.binder_bv, f.binder_qual with
-            | (_, Some (Implicit inaccessible))
+            | (_, Some Implicit)
                 when inaccessible && p_imp -> //we have an inaccessible pattern but the user wrote a pattern there explicitly
               begin
               match p.v with
               | Pat_dot_term _ ->
-                (p, true)::aux formals' pats'
+                (p, true)::aux (n - 1) formals' pats'
 
               // Only allow it if it won't be bound
               | Pat_var v when string_of_id (v.ppname) = Ident.reserved_prefix ->
                 let a = Syntax.new_bv (Some p.p) tun in
                 let p = maybe_dot inaccessible a (range_of_lid fv.fv_name) in
-                (p, true)::aux formals' pats'
+                (p, true)::aux (n - 1) formals' pats'
 
               | _ ->
                 raise_error p.p Errors.Fatal_InsufficientPatternArguments
@@ -100,27 +106,27 @@ let rec elaborate_pat env p : ML pat = //Adds missing implicit patterns to const
                                          (show p))
               end
 
-            | (_, Some (Implicit _))
+            | (_, Some Implicit)
             | (_, Some TcArg)
             | (_, Some (Meta _)) when p_imp ->
-                (p, true)::aux formals' pats'
+                (p, true)::aux (n - 1) formals' pats'
 
-            | (_, Some (Implicit inaccessible)) ->
+            | (_, Some Implicit) ->
                 let a = Syntax.new_bv (Some p.p) tun in
                 let p = maybe_dot inaccessible a (range_of_lid fv.fv_name) in
-                (p, true)::aux formals' pats
+                (p, true)::aux (n - 1) formals' pats
 
             | (_, Some TcArg)
             | (_, Some (Meta _)) ->
                 let a = Syntax.new_bv (Some p.p) tun in
                 let p = maybe_dot false a (range_of_lid fv.fv_name) in
-                (p, true)::aux formals' pats
+                (p, true)::aux (n - 1) formals' pats
 
             | (_, imp) ->
-                (p, S.is_bqual_implicit_or_meta imp)::aux formals' pats'
+                (p, S.is_bqual_implicit_or_meta imp)::aux (n - 1) formals' pats'
             end
         in
-        {p with v=Pat_cons(fv, us_opt, aux f pats)}
+        {p with v=Pat_cons(fv, us_opt, aux n_params f pats)}
     | _ -> p
 
 exception Raw_pat_cannot_be_translated

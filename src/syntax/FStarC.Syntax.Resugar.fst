@@ -65,7 +65,7 @@ Typeclass args are not considered implicit for printing. *)
 let is_imp_bqual a =
   match a with
   | Some S.TcArg -> false
-  | Some (S.Implicit _)
+  | Some S.Implicit
   | Some (S.Meta _) -> true
   | _ -> false
 
@@ -1391,7 +1391,7 @@ and resugar_pat' env (p:S.pat) (branch_bv: FlatSet.t bv) : ML A.pattern =
 and resugar_bqual env (q:S.bqual) : ML (option A.arg_qualifier) =
   match q with
   | None -> None
-  | Some (S.Implicit b) -> Some A.Implicit
+  | Some S.Implicit -> Some A.Implicit
   | Some S.Equality -> Some A.Equality
   | Some S.TcArg -> Some A.TypeClassArg
   | Some (S.Meta t) -> Some (A.Meta (resugar_term' env t))

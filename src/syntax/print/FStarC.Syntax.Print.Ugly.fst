@@ -59,7 +59,7 @@ let filter_imp aq : ML bool =
    (* keep typeclass args *)
    match aq with
    | Some TcArg -> true
-   | Some (Implicit _)
+   | Some Implicit
    | Some (Meta _) -> false
    | _ -> true
 let filter_imp_args args : ML (list arg) =
@@ -367,8 +367,7 @@ and binder_attrs_to_string (l:list term) : ML string = match l with
     | tms -> Format.fmt1 "[@@@ %s]" (List.map (fun t -> paren (term_to_string t)) tms |> String.concat "; ")
 
 and bqual_to_string' s (q:bqual) : ML string = match q with
-  | Some (Implicit false) -> "#" ^ s
-  | Some (Implicit true) -> "#." ^ s
+  | Some Implicit -> "#" ^ s
   | Some Equality -> "$" ^ s
   | Some TcArg -> "{|" ^ s ^ "|}"
   | Some (Meta t) -> "#[" ^ term_to_string t ^ "]" ^ s

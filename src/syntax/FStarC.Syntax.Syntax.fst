@@ -275,8 +275,7 @@ let hash_arg (a:arg) : ML H.hash_code =
 
 let hash_bqual (bq:binder_qualifier) : H.hash_code =
   match bq with
-  | Implicit true -> hc 419
-  | Implicit false -> hc 421
+  | Implicit -> hc 421
   | Meta t -> H.mix (hc 431) t.hash_code
   | Equality -> hc 433
   | TcArg -> hc 439
@@ -568,7 +567,7 @@ let binders_of_list fvs : ML binders = (fvs |> List.map (fun t -> mk_binder t))
 let binders_of_freenames (fvs:freenames) : ML binders = elems fvs |> binders_of_list
 let null_binder t : ML binder = mk_binder (null_bv t)
 let as_arg t : arg = t, None
-let imp_tag = Implicit false
+let imp_tag = Implicit
 let iarg t : arg = t, Some ({ aqual_implicit = true; aqual_attributes = [] })
 
 let is_null_bv (b:bv) = string_of_id b.ppname = string_of_id null_id
@@ -585,9 +584,9 @@ let pat_bvs (p:pat) : ML (list bv) =
     in
   List.rev <| aux [] p
 
-let is_bqual_implicit = function Some (Implicit _) -> true | _ -> false
+let is_bqual_implicit = function Some Implicit -> true | _ -> false
 let is_aqual_implicit = function Some { aqual_implicit = b } -> b | _ -> false
-let is_bqual_implicit_or_meta = function Some (Implicit _) | Some (Meta _) | Some TcArg -> true | _ -> false
+let is_bqual_implicit_or_meta = function Some Implicit | Some (Meta _) | Some TcArg -> true | _ -> false
 let as_bqual_implicit = function true -> Some imp_tag | _ -> None
 let as_aqual_implicit = function true -> Some ({aqual_implicit=true; aqual_attributes=[]}) | _ -> None
 

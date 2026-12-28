@@ -64,7 +64,7 @@ let is_name (lid:lident) =
 let aqual_of_binder (b:binder)
   : aqual
   = match b.binder_qual, b.binder_attrs with
-    | Some (Implicit _), _
+    | Some Implicit, _
     | Some TcArg, _
     | Some (Meta _), _ ->
       Some ({ aqual_implicit = true;
@@ -906,20 +906,6 @@ let abs_formals_maybe_unascribe_body maybe_unascribe t =
 
 let abs_formals t = abs_formals_maybe_unascribe_body true t
 
-let remove_inacc (t:term) : ML term =
-    let no_acc (b : binder) : binder =
-      let aq =
-        match b.binder_qual with
-        | Some (Implicit true) -> Some (Implicit false)
-        | aq -> aq
-      in
-      { b with binder_qual = aq }
-    in
-    let bs, c = arrow_formals_comp_ln t in
-    match bs with
-    | [] -> t
-    | _ -> mk_Tm_arrow (List.map no_acc bs) c t.pos
-
 let mk_letbinding (lbname : either bv fv) univ_vars typ eff def lbattrs pos =
     {lbname=lbname;
      lbunivs=univ_vars;
@@ -1525,7 +1511,7 @@ and bqual_eq_dbg (dbg : bool) (a1 a2 : bqual) : ML bool =
     | None, None -> true
     | None, _
     | _, None -> false
-    | Some (Implicit b1), Some (Implicit b2) when b1=b2 -> true
+    | Some Implicit, Some Implicit -> true
     | Some (Meta t1), Some (Meta t2) -> term_eq_dbg dbg t1 t2
     | Some Equality, Some Equality -> true
     | Some TcArg, Some TcArg -> true
@@ -1627,15 +1613,14 @@ let bqual_compat (b1 b2 : bqual) : bool =
     match b1, b2 with
     | None, None -> true
     (* [Implicit] and [Meta] binders are interchangeable, and we never
-       compare the metaprograms of two [Meta] binders nor the
-       inaccessibility flag of two [Implicit] binders. *)
-    | Some (Implicit _), Some (Implicit _)
-    | Some (Implicit _), Some (Meta _)
-    | Some (Meta _), Some (Implicit _)
+       compare the metaprograms of two [Meta] binders. *)
+    | Some Implicit, Some Implicit
+    | Some Implicit, Some (Meta _)
+    | Some (Meta _), Some Implicit
     | Some (Meta _), Some (Meta _)
-    | Some TcArg, Some (Implicit _)
+    | Some TcArg, Some Implicit
     | Some TcArg, Some (Meta _)
-    | Some (Implicit _), Some TcArg
+    | Some Implicit, Some TcArg
     | Some (Meta _), Some TcArg
     | Some TcArg, Some TcArg -> true
     | Some Equality, Some Equality
@@ -1934,7 +1919,7 @@ let rec list_elements (e:term) : ML (option (list term)) =
    would leave those names unbound. *)
 let split_squash_binders (used:list term) (bs:binders) : ML (binders & term) =
   match List.rev bs with
-  | b :: rev_rest when (match b.binder_qual with Some (Implicit _) -> true | _ -> false) ->
+  | b :: rev_rest when (match b.binder_qual with Some Implicit -> true | _ -> false) ->
     (match un_squash b.binder_bv.sort with
      | Some p when not (used |> List.existsb (fun t -> mem b.binder_bv (Free.names t))) ->
        List.rev rev_rest, p

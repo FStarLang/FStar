@@ -85,7 +85,7 @@ let get_env () : ML Env.env =
 (* private *)
 let inspect_bqual (bq : bqual) : aqualv =
     match bq with
-    | Some (Implicit _) -> Data.Q_Implicit
+    | Some Implicit -> Data.Q_Implicit
     | Some (Meta t)     -> Data.Q_Meta t
     | Some Equality     -> Data.Q_Equality
     | Some TcArg        -> Data.Q_TcArg
@@ -99,7 +99,7 @@ let inspect_aqual (aq : aqual) : aqualv =
 (* private *)
 let pack_bqual (aqv : aqualv) : bqual =
     match aqv with
-    | Data.Q_Implicit -> Some (Implicit false)
+    | Data.Q_Implicit -> Some Implicit
     | Data.Q_Meta t   -> Some (Meta t)
     | Data.Q_TcArg    -> Some TcArg
     | Data.Q_Equality -> Some Equality

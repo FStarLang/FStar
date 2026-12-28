@@ -53,7 +53,7 @@ let filter_imp aq : ML bool =
    (* keep typeclass args *)
    match aq with
    | Some TcArg -> true
-   | Some (Implicit _)
+   | Some Implicit
    | Some (Meta _) -> false
    | _ -> true
 let filter_imp_args (args:Syntax.args) : ML Syntax.args =
@@ -250,8 +250,7 @@ let aqual_to_string (q:aqual) : ML string =
 
 let bqual_to_string' (s:string) (b:bqual) : ML string =
   match b with
-  | Some (Implicit false) -> "#" ^ s
-  | Some (Implicit true) -> "#." ^ s
+  | Some Implicit -> "#" ^ s
   | Some Equality -> "$" ^ s
   | Some TcArg -> "{|" ^ s ^ "|}"
   | Some (Meta t) -> "#[" ^ term_to_string t ^ "]" ^ s

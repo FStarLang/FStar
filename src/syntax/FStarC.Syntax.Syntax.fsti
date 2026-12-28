@@ -469,7 +469,7 @@ and binding =
 and tscheme = list univ_name & typ
 and gamma = list binding
 and binder_qualifier =
-  | Implicit of bool //boolean marks an inaccessible implicit argument of a data constructor
+  | Implicit
   | Meta of term     //meta-argument that specifies a tactic term
   | Equality
   | TcArg            //typeclass argument, solved by instance resolution

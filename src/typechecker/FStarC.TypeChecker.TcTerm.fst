@@ -1902,7 +1902,7 @@ and resolve_overloaded_head env (lhead:term) (largs:args) : ML term =
   | [] -> h
   | _ -> S.mk_Tm_uinst h us
 
-and check_instantiated_fvar (env:Env.env) (v:S.var) (q:option S.fv_qual) (e:term) (t0:typ)
+and check_instantiated_fvar (env:Env.env) (v:S.var) (q:option S.fv_qual) (e:term) (t:typ)
   : ML (term & comp & guard_t)
   =
   let is_data_ctor = function
@@ -1914,11 +1914,14 @@ and check_instantiated_fvar (env:Env.env) (v:S.var) (q:option S.fv_qual) (e:term
     raise_error env Errors.Fatal_MissingDataConstructor
                 (Format.fmt1 "Expected a data constructor; got %s" (show v));
 
-  (* remove inaccesible pattern implicits, make them regular implicits *)
-  let t = U.remove_inacc t0 in
-
+  (* Drop the refinements on an arrow type, e.g. (a -> b){phi} becomes a -> b.
+     Pulse relies on this to apply a name of such a type. *)
+  let t =
+    match U.arrow_formals_comp_ln t with
+    | [], _ -> t
+    | bs, c -> S.mk_Tm_arrow bs c t.pos
+  in
   let e, t, implicits = TcUtil.maybe_instantiate env e t in
-//  Format.print3 "Instantiated type of %s from %s to %s\n" (show e) (show t0) (show t);
   let tc =
     if Env.should_verify env
     then Inl t
@@ -3049,12 +3052,12 @@ and check_application_args env head (chead:comp) ghead args expected_topt
            [TcUtil.maybe_instantiate] to finish, which it cannot do when the
            callee's computation type is effectful -- it returns only a type,
            and so would drop the effect. *)
-        | ({binder_bv=x;binder_qual=Some (Implicit _)})::rest, []
+        | ({binder_bv=x;binder_qual=Some Implicit})::rest, []
           when is_squash_typ env (SS.subst subst x.sort) ->
           instantiate_one_and_go head.pos (List.hd bs) rest []
 
         (* Expect an implicit but user provided a concrete argument, instantiate the implicit. *)
-        | ({binder_bv=x;binder_qual=Some (Implicit _)})::rest, (_, None)::_
+        | ({binder_bv=x;binder_qual=Some Implicit})::rest, (_, None)::_
         | ({binder_bv=x;binder_qual=Some TcArg})::rest, (_, None)::_
         | ({binder_bv=x;binder_qual=Some (Meta _)})::rest, (_, None)::_
           ->
