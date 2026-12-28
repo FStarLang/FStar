@@ -716,53 +716,101 @@ let ty_add (#a:Type0) (tbl:ty_table a) (t:cty) (v:a) : ML unit =
   let b = match HashTable.try_find tbl k with Some b -> b | None -> [] in
   HashTable.add tbl k ((t, v) :: b)
 
-(* A numbering of types: the list in order, and an index into it. *)
-let number_ty (tys:ref (list cty)) (idx:ref (ty_table int)) (t:cty) : ML int =
-  match ty_find !idx t with
+(* The types a family of generated helpers is needed at, in the order they
+   were met, each with the name its helpers are called after. *)
+noeq type ty_names = {
+  tn_all  : ref (list (string & cty));
+  tn_ids  : ref (ty_table string);
+  tn_used : ref (HashTable.t string unit);
+}
+
+let new_ty_names () : ML ty_names =
+  { tn_all = mk_ref []; tn_ids = mk_ref (HashTable.create 0); tn_used = mk_ref (HashTable.create 0) }
+
+let reset_ty_names (s:ty_names) : ML unit =
+  s.tn_all := []; s.tn_ids := HashTable.create 0; s.tn_used := HashTable.create 0
+
+(* Named after the type rather than numbered in the order the types were met,
+   so that an edit elsewhere in the program does not rename every helper after
+   it: the C name of a declared type, a hash of any other.  Two types with the
+   same hash are told apart by a suffix, in the order they are met, which at
+   {!stable_hash}'s width does not happen in practice. *)
+let ty_id (s:ty_names) (t:cty) : ML string =
+  match ty_find !s.tn_ids t with
   | Some i -> i
   | None ->
-    let i = List.length !tys in
-    tys := !tys @ [t];
-    ty_add !idx t i;
+    let h = match t with
+            | TApp (n, []) -> c_name n
+            | _ -> stable_hash (show t) in
+    let rec pick (k:int) : ML string =
+      let i = if k = 0 then h else h ^ "_" ^ string_of_int k in
+      if HashTable.mem !s.tn_used i then pick (k + 1) else i in
+    let i = pick 0 in
+    s.tn_all := !s.tn_all @ [(i, t)];
+    ty_add !s.tn_ids t i;
+    HashTable.add !s.tn_used i ();
     i
 
+(* Generated text, each piece with the name of the helper it belongs to, put in
+   the order of those names, for the reason {!ty_id} gives: the order in which
+   the program first needs its helpers is no more stable than a number.  The
+   pieces of one helper stay in order.  Newest first, as they are pushed. *)
+let in_name_order (xs:list (string & string)) : ML (list string) =
+  List.rev xs |> List.mapi (fun i (k, x) -> (k, i, x))
+  |> List.sortWith (fun (k1, i1, _) (k2, i2, _) ->
+       let c = String.compare k1 k2 in if c <> 0 then c else i1 - i2)
+  |> List.map (fun (_, _, x) -> x)
+
+(* The declarations and definitions [one] generates for each type of [s],
+   which may grow as it goes. *)
+let ty_helpers (s:ty_names) (one : string -> cty -> ML (list string & list string))
+  : ML (list string & list string) =
+  let protos : ref (list (string & string)) = mk_ref [] in
+  let defs : ref (list (string & string)) = mk_ref [] in
+  let rec go (i:int) : ML unit =
+    if i >= List.length !s.tn_all then () else begin
+      let id, t = List.nth !s.tn_all i in
+      let ps, ds = one id t in
+      protos := rev_push !protos (ps |> List.map (fun x -> (id, x)));
+      defs := rev_push !defs (ds |> List.map (fun x -> (id, x)));
+      go (i + 1)
+    end in
+  go 0;
+  (in_name_order !protos, in_name_order !defs)
+
 (* ML references (cherry.h): the value types whose cell and operations the
-   unit needs, numbered; [cherry_ref_helpers] generates them. *)
-let ref_tys : ref (list cty) = mk_ref []
-let ref_idx : ref (ty_table int) = mk_ref (HashTable.create 0)
-let ref_prefix (t:cty) : ML string =
-  "cherry_ref" ^ string_of_int (number_ty ref_tys ref_idx t)
+   unit needs; [cherry_ref_helpers] generates them. *)
+let ref_tys : ty_names = new_ty_names ()
+let ref_name (id:string) : string = "cherry_ref_" ^ id
+let ref_prefix (t:cty) : ML string = ref_name (ty_id ref_tys t)
 
 (* Pulse references and arrays of counted values (cherry.h), the same way:
-   the element types, numbered; [cherry_pbuf_helpers] generates them. *)
-let pbuf_tys : ref (list cty) = mk_ref []
-let pbuf_idx : ref (ty_table int) = mk_ref (HashTable.create 0)
-let pbuf_prefix (t:cty) : ML string =
-  "cherry_pbuf" ^ string_of_int (number_ty pbuf_tys pbuf_idx t)
+   the element types; [cherry_pbuf_helpers] generates them. *)
+let pbuf_tys : ty_names = new_ty_names ()
+let pbuf_name (id:string) : string = "cherry_pbuf_" ^ id
+let pbuf_prefix (t:cty) : ML string = pbuf_name (ty_id pbuf_tys t)
 
-(* Immutable arrays (cherry.h), the same way: the element types, numbered,
+(* Immutable arrays (cherry.h), the same way: the element types,
    and for each the list type its [of_list] and [to_list] convert from and
    to, once one is used; [cherry_iarr_helpers] generates them. *)
-let iarr_tys : ref (list cty) = mk_ref []
-let iarr_lists : ref (list (int & cty)) = mk_ref []
-let iarr_idx : ref (ty_table int) = mk_ref (HashTable.create 0)
-let iarr_index (t:cty) : ML int = number_ty iarr_tys iarr_idx t
-let iarr_prefix (t:cty) : ML string = "cherry_iarr" ^ string_of_int (iarr_index t)
+let iarr_tys : ty_names = new_ty_names ()
+let iarr_lists : ref (list (string & cty)) = mk_ref []
+let iarr_name (id:string) : string = "cherry_iarr_" ^ id
+let iarr_prefix (t:cty) : ML string = iarr_name (ty_id iarr_tys t)
 let iarr_list (t:cty) (l:cty) : ML unit =
-  let i = iarr_index t in
+  let i = ty_id iarr_tys t in
   if not (List.existsb (fun (j, _) -> j = i) !iarr_lists) then
     iarr_lists := !iarr_lists @ [(i, l)]
 
 (* The any type (cherry.h), the same way: the value types made into one.
-   The numbering is the unit's own, so with [--custard_unit] the names carry
-   the unit's: two linked units each have a [cherry_any3], of different types.
+   With [--custard_unit] the names carry the unit's: two linked units may each
+   make one of the same type, and its [cherry_rtti] is not always [static].
    A [dyn] made in one unit and read in another still checks, by the type's
    name ([cherry_any_mismatch]). *)
-let any_tys : ref (list cty) = mk_ref []
-let any_idx : ref (ty_table int) = mk_ref (HashTable.create 0)
+let any_tys : ty_names = new_ty_names ()
 let any_unit : ref string = mk_ref ""
-let any_name (i:int) : ML string = "cherry_any" ^ !any_unit ^ string_of_int i
-let any_prefix (t:cty) : ML string = any_name (number_ty any_tys any_idx t)
+let any_name (id:string) : ML string = "cherry_any_" ^ !any_unit ^ id
+let any_prefix (t:cty) : ML string = any_name (ty_id any_tys t)
 
 let rc_fn (op:string) (t:cty) : ML string =
   match t with
@@ -802,8 +850,7 @@ type clo_req =
 
 let clo_queue : ref (list clo_req) = mk_ref []
 let clo_seen : ref (HashTable.t string bool) = mk_ref (HashTable.create 0)
-let arrow_ids : ref (ty_table string) = mk_ref (HashTable.create 0)
-let arrow_ids_used : ref (HashTable.t string unit) = mk_ref (HashTable.create 0)
+let arrow_tys : ty_names = new_ty_names ()
 
 (* Under Cherry, the globals of function type, which hold closures: their
    types, since the head of an application is typed as its result. *)
@@ -852,23 +899,7 @@ let rec split_nonunit (c:int) (t:cty) : ML (list cty & cty) =
     if c > 0 then failwith "Custard: a closure taking more arguments than its type has"
     else ([], t)
 
-(* Named after the type rather than numbered in the order the types were met,
-   so that an edit elsewhere in the program does not rename every
-   [cherry_apply_] and [cherry_papc_] after it.  Two types with the same hash
-   are told apart by a suffix, in the order they are met, which at
-   {!stable_hash}'s width does not happen in practice. *)
-let arrow_id (t:cty) : ML string =
-  match ty_find !arrow_ids t with
-  | Some i -> i
-  | None ->
-    let h = stable_hash (show t) in
-    let rec pick (k:int) : ML string =
-      let i = if k = 0 then h else h ^ "_" ^ string_of_int k in
-      if HashTable.mem !arrow_ids_used i then pick (k + 1) else i in
-    let i = pick 0 in
-    ty_add !arrow_ids t i;
-    HashTable.add !arrow_ids_used i ();
-    i
+let arrow_id (t:cty) : ML string = ty_id arrow_tys t
 
 let clo_key (r:clo_req) : ML string =
   match r with
@@ -1635,24 +1666,24 @@ let eq_def (f:string) (d:dtype) : ML string =
 (* Drain the queue, which grows while it is drained: a generated comparison
    may be the first thing to ask for the one on a field's type. *)
 let eq_decls () : ML (list string & list string) =
-  let protos : ref (list string) = mk_ref [] in
-  let defs : ref (list string) = mk_ref [] in
+  let protos : ref (list (string & string)) = mk_ref [] in
+  let defs : ref (list (string & string)) = mk_ref [] in
   let rec go (fuel:int) : ML unit =
     if fuel <= 0 then failwith "Custard: generated equalities do not settle"
     else match !eq_queue with
     | [] -> ()
     | (f, d, origin, path) :: rest ->
       eq_queue := rest;
-      protos := rev_push !protos [eq_proto f d];
+      protos := (f, eq_proto f d) :: !protos;
       let saved_current, saved_path = !current, !eq_path in
       current := origin;
       eq_path := path;
-      defs := rev_push !defs [eq_def f d];
+      defs := (f, eq_def f d) :: !defs;
       current := saved_current;
       eq_path := saved_path;
       go (fuel - 1) in
   go 10000;
-  (List.rev !protos, List.rev !defs)
+  (in_name_order !protos, in_name_order !defs)
 
 (* -------------------------------------------------------------------- *)
 (* Constants                                                            *)
@@ -2680,19 +2711,14 @@ let reset_program_state () : ML unit =
   arities := HashTable.create 0;
   fn_sigs := HashTable.create 0;
   fn_globals := HashTable.create 0;
-  ref_tys := [];
-  ref_idx := HashTable.create 0;
-  iarr_tys := [];
-  iarr_idx := HashTable.create 0;
-  pbuf_tys := [];
-  pbuf_idx := HashTable.create 0;
+  reset_ty_names ref_tys;
+  reset_ty_names iarr_tys;
+  reset_ty_names pbuf_tys;
   iarr_lists := [];
-  any_tys := [];
-  any_idx := HashTable.create 0;
+  reset_ty_names any_tys;
   clo_queue := [];
   clo_seen := HashTable.create 0;
-  arrow_ids := HashTable.create 0;
-  arrow_ids_used := HashTable.create 0;
+  reset_ty_names arrow_tys;
   void_ret := false;
   eq_queue := [];
   eq_path := [];
@@ -6343,76 +6369,67 @@ let cherry_helpers (p:program) : ML (list string & list string & list (string & 
    (cherry.h): the cell structs and prototypes, and the definitions.  A
    value type that is itself a reference adds to the list as it goes. *)
 let cherry_ref_helpers () : ML (list string & list string) =
-  let protos = mk_ref [] in
-  let defs = mk_ref [] in
-  let rec go (i:int) : ML unit =
-    if i >= List.length !ref_tys then () else begin
-      let t = List.nth !ref_tys i in
-      let p = "cherry_ref" ^ string_of_int i in
-      let s = "struct " ^ p ^ "_s" in
-      let counted = is_nonplain_ty t in
-      let when_counted (c:string) : string = if counted then c else "" in
-      let sigs = [
-        "static inline CHERRY_UNUSED cherry_ref " ^ p ^ "_new(" ^ decl_of t "v" ^ ")";
-        "static inline CHERRY_UNUSED " ^ decl_of t (p ^ "_get(cherry_ref r)");
-        "static inline CHERRY_UNUSED void " ^ p ^ "_set(cherry_ref r, " ^ decl_of t "v" ^ ")";
-        "static inline CHERRY_UNUSED void " ^ p ^ "_dec(cherry_ref r)";
-        "static inline CHERRY_UNUSED void " ^ p ^ "_mark(cherry_ref r, int m)";
-        "static inline CHERRY_UNUSED void " ^ p ^ "_free(cherry_obj *r, int m)";
-        "static inline CHERRY_UNUSED void " ^ p ^ "_markf(cherry_obj *r, int m)";
-        "static CHERRY_ALWAYS_INLINE CHERRY_UNUSED " ^ decl_of t (p ^ "_peek(cherry_ref r)");
-        "static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void " ^ p ^ "_unpeek(cherry_ref r, " ^ decl_of t "x" ^ ")" ] in
-      let op (o:string) (x:string) : ML string =
-        if counted then "  " ^ rc_fn o t ^ "(" ^ x ^ ");\n" else "" in
-      let cell = "  " ^ s ^ " *c = (" ^ s ^ " *)r;\n" in
-      let bodies = [
-        "  " ^ s ^ " *c = (" ^ s ^ " *)cherry_alloc(sizeof(" ^ s ^ "), 0);\n" ^
-        "  c->h.lock = 0;\n  c->v = v;\n  return (cherry_ref)c;\n";
-        cell ^
-        "  if (cherry_ref_is_local(r)) {\n" ^ op "inc" "c->v" ^ "  return c->v;\n  }\n" ^
-        "  cherry_ref_lock(r);\n  " ^ decl_of t "x" ^ " = c->v;\n" ^ op "inc" "x" ^
-        "  cherry_ref_unlock(r);\n  return x;\n";
-        (* The old value is read only where no other thread can write it:
-           in a local cell, or under the lock. *)
-        cell ^
-        when_counted ("  " ^ decl_of t "old" ^ ";\n") ^
-        "  if (cherry_ref_is_local(r)) {\n" ^ when_counted ("  old = c->v;\n") ^
-        "  c->v = v;\n" ^ op "dec" "old" ^ "  return;\n  }\n" ^
-        (if counted then "  " ^ rc_fn "mark" t ^ "(v, CHERRY_SHARE);\n" else "") ^
-        "  cherry_ref_lock(r);\n" ^
-        when_counted ("  old = c->v;\n") ^
-        "  c->v = v;\n  cherry_ref_unlock(r);\n" ^ op "dec" "old";
-        (if counted then "  cherry_dec_with_ptr(r, " ^ p ^ "_free);\n"
-         else "  cherry_dec_with_ptr(r, NULL);\n");
-        (* Persisting a reference leaves its value counted: the reference
-           holds it, and a later write frees it like any other.  Otherwise a
-           global's mutable state (say a hash table's initial buckets) would
-           never be freed, and the first update would have to copy it.
-           [cherry_start_threads] shares the value. *)
-        (if counted then
-           "  if (cherry_mark_ref(r, m)) {\n" ^
-           "    if (m == CHERRY_PERSIST) cherry_note_global_ref(r, " ^ p ^ "_markf);\n" ^
-           "    else cherry_defer(r, " ^ p ^ "_markf, m);\n  }\n"
-         else "  (void)cherry_mark_ref(r, m);\n");
-        "  (void)m;\n" ^ (if counted then cell ^ op "dec" "c->v" else "") ^ "  free(r);\n";
-        "  (void)r; (void)m;\n" ^
-        (if counted then cell ^ "  " ^ rc_fn "mark" t ^ "(c->v, m);\n" else "");
-        (* A local cell stays local, and keeps its value, for as long as the
-           code between [peek] and [unpeek] runs (Cherry.peek_ok). *)
-        cell ^
-        "  if (cherry_ref_is_local(r)) return c->v;\n" ^
-        "  cherry_ref_lock(r);\n  " ^ decl_of t "x" ^ " = c->v;\n" ^ op "inc" "x" ^
-        "  cherry_ref_unlock(r);\n  return x;\n";
-        "  (void)x;\n" ^
-        (if counted then "  if (!cherry_ref_is_local(r)) " ^ rc_fn "dec" t ^ "(x);\n" else "  (void)r;\n") ] in
-      protos := rev_push !protos
-        [s ^ " { cherry_ref_hdr h; " ^ decl_of t "v" ^ "; };\n" ^
-         String.concat "" (sigs |> List.map (fun g -> g ^ ";\n"))];
-      defs := rev_push !defs (List.map2 (fun g b -> g ^ " {\n" ^ b ^ "}\n") sigs bodies);
-      go (i + 1)
-    end in
-  go 0;
-  (List.rev !protos, List.rev !defs)
+  ty_helpers ref_tys (fun id t ->
+    let p = ref_name id in
+    let s = "struct " ^ p ^ "_s" in
+    let counted = is_nonplain_ty t in
+    let when_counted (c:string) : string = if counted then c else "" in
+    let sigs = [
+      "static inline CHERRY_UNUSED cherry_ref " ^ p ^ "_new(" ^ decl_of t "v" ^ ")";
+      "static inline CHERRY_UNUSED " ^ decl_of t (p ^ "_get(cherry_ref r)");
+      "static inline CHERRY_UNUSED void " ^ p ^ "_set(cherry_ref r, " ^ decl_of t "v" ^ ")";
+      "static inline CHERRY_UNUSED void " ^ p ^ "_dec(cherry_ref r)";
+      "static inline CHERRY_UNUSED void " ^ p ^ "_mark(cherry_ref r, int m)";
+      "static inline CHERRY_UNUSED void " ^ p ^ "_free(cherry_obj *r, int m)";
+      "static inline CHERRY_UNUSED void " ^ p ^ "_markf(cherry_obj *r, int m)";
+      "static CHERRY_ALWAYS_INLINE CHERRY_UNUSED " ^ decl_of t (p ^ "_peek(cherry_ref r)");
+      "static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void " ^ p ^ "_unpeek(cherry_ref r, " ^ decl_of t "x" ^ ")" ] in
+    let op (o:string) (x:string) : ML string =
+      if counted then "  " ^ rc_fn o t ^ "(" ^ x ^ ");\n" else "" in
+    let cell = "  " ^ s ^ " *c = (" ^ s ^ " *)r;\n" in
+    let bodies = [
+      "  " ^ s ^ " *c = (" ^ s ^ " *)cherry_alloc(sizeof(" ^ s ^ "), 0);\n" ^
+      "  c->h.lock = 0;\n  c->v = v;\n  return (cherry_ref)c;\n";
+      cell ^
+      "  if (cherry_ref_is_local(r)) {\n" ^ op "inc" "c->v" ^ "  return c->v;\n  }\n" ^
+      "  cherry_ref_lock(r);\n  " ^ decl_of t "x" ^ " = c->v;\n" ^ op "inc" "x" ^
+      "  cherry_ref_unlock(r);\n  return x;\n";
+      (* The old value is read only where no other thread can write it:
+         in a local cell, or under the lock. *)
+      cell ^
+      when_counted ("  " ^ decl_of t "old" ^ ";\n") ^
+      "  if (cherry_ref_is_local(r)) {\n" ^ when_counted ("  old = c->v;\n") ^
+      "  c->v = v;\n" ^ op "dec" "old" ^ "  return;\n  }\n" ^
+      (if counted then "  " ^ rc_fn "mark" t ^ "(v, CHERRY_SHARE);\n" else "") ^
+      "  cherry_ref_lock(r);\n" ^
+      when_counted ("  old = c->v;\n") ^
+      "  c->v = v;\n  cherry_ref_unlock(r);\n" ^ op "dec" "old";
+      (if counted then "  cherry_dec_with_ptr(r, " ^ p ^ "_free);\n"
+       else "  cherry_dec_with_ptr(r, NULL);\n");
+      (* Persisting a reference leaves its value counted: the reference
+         holds it, and a later write frees it like any other.  Otherwise a
+         global's mutable state (say a hash table's initial buckets) would
+         never be freed, and the first update would have to copy it.
+         [cherry_start_threads] shares the value. *)
+      (if counted then
+         "  if (cherry_mark_ref(r, m)) {\n" ^
+         "    if (m == CHERRY_PERSIST) cherry_note_global_ref(r, " ^ p ^ "_markf);\n" ^
+         "    else cherry_defer(r, " ^ p ^ "_markf, m);\n  }\n"
+       else "  (void)cherry_mark_ref(r, m);\n");
+      "  (void)m;\n" ^ (if counted then cell ^ op "dec" "c->v" else "") ^ "  free(r);\n";
+      "  (void)r; (void)m;\n" ^
+      (if counted then cell ^ "  " ^ rc_fn "mark" t ^ "(c->v, m);\n" else "");
+      (* A local cell stays local, and keeps its value, for as long as the
+         code between [peek] and [unpeek] runs (Cherry.peek_ok). *)
+      cell ^
+      "  if (cherry_ref_is_local(r)) return c->v;\n" ^
+      "  cherry_ref_lock(r);\n  " ^ decl_of t "x" ^ " = c->v;\n" ^ op "inc" "x" ^
+      "  cherry_ref_unlock(r);\n  return x;\n";
+      "  (void)x;\n" ^
+      (if counted then "  if (!cherry_ref_is_local(r)) " ^ rc_fn "dec" t ^ "(x);\n" else "  (void)r;\n") ] in
+    [s ^ " { cherry_ref_hdr h; " ^ decl_of t "v" ^ "; };\n" ^
+     String.concat "" (sigs |> List.map (fun g -> g ^ ";\n"))],
+    List.map2 (fun g b -> g ^ " {\n" ^ b ^ "}\n") sigs bodies)
 
 (* The immutable arrays used while printing (cherry.h), one per element
    type: the cell struct, and the operations on it.  [upd] and [push] take
@@ -6470,8 +6487,8 @@ let cherry_exn_helpers (p:program) : ML (list string & list string) =
    and frees a unique box.  Whether the value fits in the word is the C compiler's
    to decide, as a constant condition. *)
 let cherry_any_helpers () : ML (list string & list string) =
-  let one (i:int) (t:cty) : ML (list string & list string) =
-    let p = any_name i in
+  let one (id:string) (t:cty) : ML (list string & list string) =
+    let p = any_name id in
     let ct = decl_of t "" in
     let cell = "struct " ^ p ^ "_s" in
     let small = "(sizeof(" ^ ct ^ ") <= sizeof(uintptr_t))" in
@@ -6538,19 +6555,18 @@ let cherry_any_helpers () : ML (list string & list string) =
        "    }\n  }\n" ^
        "  return x;\n}\n"] in
     protos, defs in
-  let rs = !any_tys |> List.mapi one in
-  List.collect fst rs, List.collect snd rs
+  ty_helpers any_tys one
 
 (* The helpers for the Pulse containers [pbuf_tys] lists (cherry.h, "Pulse
    references and arrays").  A value is marked shared when it is stored. *)
 let cherry_pbuf_helpers () : ML (list string & list string) =
-  let protos : ref (list string) = mk_ref [] in
-  let defs : ref (list string) = mk_ref [] in
-  let fn (proto:string) (body:string) : ML unit =
-    protos := rev_push !protos [proto ^ ";\n"];
-    defs := rev_push !defs [proto ^ " {\n" ^ body ^ "}\n"] in
-  !pbuf_tys |> List.iteri (fun i t ->
-    let p = "cherry_pbuf" ^ string_of_int i in
+  ty_helpers pbuf_tys (fun id t ->
+    let protos : ref (list string) = mk_ref [] in
+    let defs : ref (list string) = mk_ref [] in
+    let fn (proto:string) (body:string) : ML unit =
+      protos := rev_push !protos [proto ^ ";\n"];
+      defs := rev_push !defs [proto ^ " {\n" ^ body ^ "}\n"] in
+    let p = pbuf_name id in
     let b = decl_of (TBuf t) "b" in
     let op (o:string) (x:string) : ML string = rc_fn o t ^ "(" ^ x ^ ");" in
     let share = "  " ^ rc_fn "mark" t ^ "(v, CHERRY_SHARE);\n" in
@@ -6576,20 +6592,18 @@ let cherry_pbuf_helpers () : ML (list string & list string) =
     fn ("static inline CHERRY_UNUSED void " ^ p ^ "_blit(" ^ decl_of (TBuf t) "s" ^ ", " ^ b ^ ", size_t n)")
        ("  for (size_t j = 0; j < n; j++) " ^ op "inc" "s[j]" ^ "\n" ^
         "  for (size_t j = 0; j < n; j++) " ^ op "dec" "b[j]" ^ "\n" ^
-        "  memmove(b, s, n * sizeof(b[0]));\n"));
-  List.rev !protos, List.rev !defs
+        "  memmove(b, s, n * sizeof(b[0]));\n");
+    List.rev !protos, List.rev !defs)
 
 let cherry_iarr_helpers () : ML (list string & list string) =
-  let protos : ref (list string) = mk_ref [] in
-  let defs : ref (list string) = mk_ref [] in
-  let fn (proto:string) (body:string) : ML unit =
-    protos := rev_push !protos [proto ^ ";\n"];
-    defs := rev_push !defs [proto ^ " {\n" ^ body ^ "}\n"] in
   (* An element type that is itself an array adds to the list as it goes. *)
-  let rec go (i:int) : ML unit =
-    if i >= List.length !iarr_tys then () else begin
-    let t = List.nth !iarr_tys i in
-    let p = "cherry_iarr" ^ string_of_int i in
+  ty_helpers iarr_tys (fun id t ->
+    let protos : ref (list string) = mk_ref [] in
+    let defs : ref (list string) = mk_ref [] in
+    let fn (proto:string) (body:string) : ML unit =
+      protos := rev_push !protos [proto ^ ";\n"];
+      defs := rev_push !defs [proto ^ " {\n" ^ body ^ "}\n"] in
+    let p = iarr_name id in
     let s = "struct " ^ p ^ "_s" in
     let counted = is_nonplain_ty t in
     let op (o:string) (x:string) : ML string =
@@ -6673,7 +6687,7 @@ let cherry_iarr_helpers () : ML (list string & list string) =
         (if counted then "  for (size_t j = 1; j < k; j++) " ^ op "inc" "v" ^ "\n" else "") ^
         "  return (cherry_iarray)c;\n");
     (* Conversions from and to the list type, when one was used. *)
-    (match List.tryFind (fun (j, _) -> j = i) !iarr_lists with
+    (match List.tryFind (fun (j, _) -> j = id) !iarr_lists with
      | Some (_, lt) ->
        let ln = (match lt with
                  | TApp (ln, []) -> ln
@@ -6706,19 +6720,19 @@ let cherry_iarr_helpers () : ML (list string & list string) =
            | _ -> failwith "Cherry: a list type without Nil and Cons")
         | _ -> failwith "Cherry: an immutable array converted from or to an unknown list type")
      | _ -> ());
-    go (i + 1)
-    end in
-  go 0;
-  (List.rev !protos, List.rev !defs)
+    List.rev !protos, List.rev !defs)
 
 (* The closure helpers requested while printing: declarations (the
    environment structs, prototypes and static closures) and definitions. *)
 let cherry_closure_helpers () : ML (list string & list string) =
-  let protos : ref (list string) = mk_ref [] in
-  let defs : ref (list string) = mk_ref [] in
-  let fn (proto:string) (body:string) : ML unit =
-    protos := rev_push !protos [proto ^ ";\n"];
-    defs := rev_push !defs [proto ^ " {\n" ^ body ^ "}\n"] in
+  let protos : ref (list (string & string)) = mk_ref [] in
+  let defs : ref (list (string & string)) = mk_ref [] in
+  (* The helper being generated, for {!in_name_order}. *)
+  let cur : ref string = mk_ref "" in
+  let proto (d:string) : ML unit = protos := (!cur, d) :: !protos in
+  let fn (decl:string) (body:string) : ML unit =
+    proto (decl ^ ";\n");
+    defs := (!cur, decl ^ " {\n" ^ body ^ "}\n") :: !defs in
   let nonunit (xs:list (string & cty)) : ML (list (string & cty)) =
     List.filter (fun (_, t) -> not (TUnit? t)) xs in
   let named (pfx:string) (from:int) (ts:list cty) : ML (list (string & cty)) =
@@ -6747,7 +6761,7 @@ let cherry_closure_helpers () : ML (list string & list string) =
     match HashTable.try_find layouts key with
     | Some s -> s
     | None ->
-      (* Named after its fields, for the reason {!arrow_id} is. *)
+      (* Named after its fields, for the reason {!ty_id} is. *)
       let h = "cherry_envl_" ^ stable_hash key in
       let rec pick (k:int) : ML string =
         let s = if k = 0 then h else h ^ "_" ^ string_of_int k in
@@ -6755,8 +6769,10 @@ let cherry_closure_helpers () : ML (list string & list string) =
       let s = pick 0 in
       HashTable.add layout_names s true;
       HashTable.add layouts key s;
-      protos := rev_push !protos ["struct " ^ s ^ " {\n  cherry_closure clo;\n" ^
-        String.concat "" (fields |> List.map (fun (x, t) -> "  " ^ decl_of t x ^ ";\n")) ^ "};\n"];
+      let saved = !cur in
+      cur := s;
+      proto ("struct " ^ s ^ " {\n  cherry_closure clo;\n" ^
+        String.concat "" (fields |> List.map (fun (x, t) -> "  " ^ decl_of t x ^ ";\n")) ^ "};\n");
       let counted = fields |> List.existsb (fun (_, t) -> is_nonplain_ty t) in
       let drop, mark =
         if not counted then "NULL", "NULL" else begin
@@ -6776,6 +6792,7 @@ let cherry_closure_helpers () : ML (list string & list string) =
           "  env->clo.arity = cherry_arity;\n" ^
           String.concat "" (fields |> List.map (fun (x, _) -> "  env->" ^ x ^ " = " ^ x ^ ";\n")) ^
           "  return (cherry_fn)env;\n");
+      cur := saved;
       s in
   (* A closure cell holding [fields], built by [ctor] taking them all owned,
      whose entry point [entry] is defined by [body]. *)
@@ -6788,16 +6805,16 @@ let cherry_closure_helpers () : ML (list string & list string) =
     let drop, mark = if counted then s ^ "_dec", s ^ "_mark" else "NULL", "NULL" in
     (* The same closure as a persistent cell [v] in static storage, for
        constant fields. *)
-    protos := rev_push !protos [
+    proto (
       "#define " ^ ctor ^ "_static(v, ...) static struct " ^ s ^ " v = { { { 0, CHERRY_TAG_CLOSURE }, (cherry_code)" ^
-      entry ^ ", " ^ drop ^ ", " ^ mark ^ ", " ^ arity ^ " }, __VA_ARGS__ }\n"];
+      entry ^ ", " ^ drop ^ ", " ^ mark ^ ", " ^ arity ^ " }, __VA_ARGS__ }\n");
     fn ("static inline CHERRY_UNUSED CHERRY_ABI " ^ decl_of ret (entry ^ "(cherry_fn self" ^ params eparams ^ ")"))
        ("  struct " ^ s ^ " *env = (struct " ^ s ^ " *)self;\n  (void)env;\n" ^ body);
-    protos := rev_push !protos [
+    proto (
       (match fields with
        | [] -> "#define " ^ ctor ^ "() " ^ s ^ "_new((cherry_code)" ^ entry ^ ", " ^ arity ^ ")\n"
        | _ -> "#define " ^ ctor ^ "(...) " ^ s ^ "_new((cherry_code)" ^ entry ^ ", " ^ arity ^
-              ", __VA_ARGS__)\n")] in
+              ", __VA_ARGS__)\n")) in
   (* What marks a [return] of a call with arguments [ts] and result [ret] a
      guaranteed tail call, when it can be one (cherry.md, "Tail calls"):
      [exact] when the callee's prototype is the caller's. *)
@@ -6808,6 +6825,7 @@ let cherry_closure_helpers () : ML (list string & list string) =
     if void then "  " ^ call ^ ";\n  return " ^ unit_value ^ ";\n"
     else "  " ^ mt false ts ret ^ "return " ^ call ^ ";\n" in
   let gen (r:clo_req) : ML unit =
+    cur := clo_key r;
     match r with
     | ReqPap (n, k, vty) ->
       let bs, ret = Some?.v (fn_sig n) in
@@ -6844,8 +6862,8 @@ let cherry_closure_helpers () : ML (list string & list string) =
       if k = 0 then begin
         fn ("static inline CHERRY_UNUSED CHERRY_ABI " ^ decl_of ret (entry ^ "(cherry_fn self" ^ params eparams ^ ")"))
            ("  (void)self;\n" ^ ret_of call ret void);
-        protos := rev_push !protos ["CHERRY_STATIC_CLOSURE(" ^ static_clo_name n ^ ", " ^ entry ^
-                             ", " ^ arity ^ ");\n"]
+        proto ("CHERRY_STATIC_CLOSURE(" ^ static_clo_name n ^ ", " ^ entry ^
+                             ", " ^ arity ^ ");\n")
       end else
         closure fields arity entry ret eparams
                 (on "inc" "env->" fields_owned ^ ret_of call ret void)
@@ -6924,7 +6942,7 @@ let cherry_closure_helpers () : ML (list string & list string) =
     | [] -> ()
     | batch -> clo_queue := []; List.iter gen batch; drain () in
   drain ();
-  (List.rev !protos, List.rev !defs)
+  (in_name_order !protos, in_name_order !defs)
 
 (* Cherry: the definitions called in tail position by [e], as far as
    {!emit} can see -- the bodies of [let]s and sequences, the arms of
@@ -7241,7 +7259,7 @@ let print_program (base:string) (cu:unit_info) (p:program)
   reset_program_state ();
   split_out := Options.custard_cherry () && Options.custard_split ();
   split_data := [];
-  any_unit := (match cu.cu_name with Some u -> "_" ^ sanitize u ^ "_" | None -> "");
+  any_unit := (match cu.cu_name with Some u -> sanitize u ^ "_" | None -> "");
   helper_prefix := (if Options.custard_static_header ()
                     then "custard_" ^ sanitize base ^ "__" else "");
   FStarC.Custard.Prof.timed "c.parents" (fun () -> record_parents p);
@@ -7725,7 +7743,7 @@ let print_program (base:string) (cu:unit_info) (p:program)
   String.concat "" pub_decls ^ (match pub_decls with [] -> "" | _ -> "\n") ^
   init_proto ^ (if have_init then "\n" else "") in
 
-  let lits = List.rev !string_lit_defs in
+  let lits = List.sortWith String.compare !string_lit_defs in
   let fn_defs, inline_defs =
     let text (_, _, _, d) = d in
     if not !split_out then List.map text defs, [] else
