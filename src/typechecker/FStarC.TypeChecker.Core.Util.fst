@@ -325,7 +325,9 @@ let match_is_syntactically_exhaustive (g:env) (t_sc:typ) (brs:list branch) : ML 
         let is_induc, ds = Env.datacons_of_typ g.tcenv (S.lid_of_fv fv) in
         is_induc && List.for_all covers_datacon ds
       )
-    | _ -> false))
+    | _ -> false) ||
+   FStarC.TypeChecker.Exhaustive.branches_exhaustive g.tcenv
+     (List.map (fun (p, w, _) -> (p, w)) brs))
 
 let datacon_params_of_pat (g:env) (fv:fv) (sub_pats:list (pat & bool))
   : ML (option (list term))
