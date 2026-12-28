@@ -4432,6 +4432,9 @@ CHERRY_SPLIT_TESTS = Exceptions AnyException DynPartial MutualTail InitOrder Hea
 # The definitions each file has, as FILE:FUNCTION.
 CHERRY_SPLIT_DEFS_SpecHome = SpecHomeMid:SpecHomeLo_iter2__double SpecHomeMid:SpecHomeLo_iter__double \
                              SpecHome:SpecHomeLo_iter__triple SpecHomeLo:SpecHomeLo_iter__shared
+# Helpers are named after their type, not numbered.
+CHERRY_SPLIT_DEFS_InitOrder = InitOrder:cherry_ref_Prims_int_new
+CHERRY_SPLIT_DEFS_DynPartial = DynPartial:cherry_any_Prims_int_mk
 CHERRY_SPLIT_DIR = $(OUTPUT_DIR)/cherry-split
 
 $(CHERRY_SPLIT_DIR)/%.chsplit: $(CACHE_DIR)/%.fst.checked %.out.expected $(FSTAR_EXE)
