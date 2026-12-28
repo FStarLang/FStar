@@ -79,7 +79,7 @@ val initial_cache : cache_t
 (* The key of a term in the caches: the term, with its delayed
    substitutions and solved uvars compressed, sharing all of the term that
    already is. *)
-val cache_key (t:term) : ML term
+val cache_key (t:term) : result term
 
 (* Whether the context [g0] is included in [g1], so that what holds in
    [g0] holds in [g1]. *)

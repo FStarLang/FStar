@@ -1122,7 +1122,7 @@ and check_subtype (g:env) (e:option witness) (t0 t1:typ)
 
 and memo_check (g:env) (e:term)
   : ML (result (eff & typ & facts))
-  = let key = cache_key e in
+  = let! key = cache_key e in
     let e = key in
     let check_then_memo g e =
       with_guard (do_check_and_promote g e)
