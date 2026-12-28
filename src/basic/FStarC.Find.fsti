@@ -80,6 +80,10 @@ val module_include_paths_normalized () : ML (list module_include_path)
 (* A source path relative to its longest applicable include root. *)
 val relative_source_path (filename : string) : ML (option string)
 
+(* Include-relative path (or basename), with directory separators as dots.
+   The file suffix and any target tag are preserved. *)
+val module_path_of_file (filename : string) : ML string
+
 (* Try to find a file by absolute path or by a path relative to an include root. *)
 val find_file (filename : string) : ML (option string)
 
