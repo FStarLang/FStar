@@ -683,6 +683,11 @@ let whnf env t : ML _
 
   Profiling.profile
     (fun () ->
+      let t0 = SS.compress (U.unmeta t) in
+      match t0.n with
+      (* Already in head normal form: only the universe can change. *)
+      | Tm_type u -> S.mk (Tm_type (N.normalize_universe env u)) t0.pos
+      | _ ->
       let steps =
         (if should_strongly_reduce t
           then [Env.Exclude Env.Zeta; Env.UnfoldUntil delta_constant]
@@ -4983,9 +4988,25 @@ let guard_of_solution dopt : option guard_t =
              univ_ineqs=(empty, empty);
              implicits=implicits})
 
+(* [Type u1] and [Type u2] are related, by equality as well as by
+   subtyping, exactly when their universes are equal. Solve that directly,
+   without a worklist, and leave the solver everything but an immediate
+   solution, so that its deferral and error reporting are unchanged. *)
+let try_solve_types_eq env t1 t2 : ML (option guard_t) =
+  match (SS.compress t1).n, (SS.compress t2).n with
+  | Tm_type u1, Tm_type u2 ->
+    let tx = UF.new_transaction () in
+    (match solve_universe_eq (-1) (empty_worklist env) u1 u2 with
+     | USolved _ -> UF.commit tx; Some Env.trivial_guard
+     | _ -> UF.rollback tx; None)
+  | _ -> None
+
 let try_teq smt_ok env t1 t2 : ML (option guard_t) =
   def_check_scoped t1.pos "try_teq.1" env t1;
   def_check_scoped t2.pos "try_teq.2" env t2;
+  match try_solve_types_eq env t1 t2 with
+  | Some g -> Some g
+  | None ->
   Profiling.profile
     (fun () ->
       if !dbg_RelTop then
@@ -5451,6 +5472,20 @@ let try_subtype env t1 t2 : ML _
   Profiling.profile (fun () ->
     if !dbg_Rel || !dbg_RelTop
     then Format.print2 "try_subtype of %s and %s\n" (N.term_to_string env t1) (N.term_to_string env t2);
+    (* Every type is a subtype of itself. Checking an application against
+       its expected argument types usually compares equal types, which is
+       much cheaper to see directly than through the solver. *)
+    if TEQ.eq_tm env t1 t2 = TEQ.Equal then Some Env.trivial_guard else
+    (* [eqtype] is a refinement of [Type0], so it is a subtype of [Type u]
+       when [Type0] is: relate the universes without unfolding [eqtype]. *)
+    let eqtype_sub =
+      if U.is_eqtype_no_unrefine t1 && Tm_type? (SS.compress t2).n
+      then try_teq false env U.ktype0 t2
+      else None
+    in
+    if Some? eqtype_sub then eqtype_sub else
+    let types_eq = try_solve_types_eq env t1 t2 in
+    if Some? types_eq then types_eq else
     let prob, wl = new_t_prob (empty_worklist env) env t1 SUB t2 in
     let smt_ok = true in
     let g = guard_of_solution <| solve_and_commit (singleton wl prob smt_ok) (fun _ -> None) in
