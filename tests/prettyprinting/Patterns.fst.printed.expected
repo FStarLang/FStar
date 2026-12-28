@@ -46,3 +46,9 @@ let f =
   | B -> true
   | C -> false
 
+let nested_cons (xss: list (list int)) =
+  match xss with
+  | (_ :: _) :: _ -> 1
+  | _ :: _ :: _ -> 2
+  | _ -> 0
+
