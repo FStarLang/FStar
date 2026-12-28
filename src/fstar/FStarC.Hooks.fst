@@ -53,6 +53,10 @@ let lazy_chooser (k:Syntax.Syntax.lazy_kind) (i:Syntax.Syntax.lazyinfo) : ML Syn
     | Syntax.Syntax.Lazy_tref             -> FStarC.Syntax.Util.exp_string "((tref))"
 
     | Syntax.Syntax.Lazy_embedding (_, t) -> Thunk.force t
+    (* The body of a definition read from a checked file, decoded on demand. *)
+    | Syntax.Syntax.Lazy_extension s
+        when s = FStarC.Syntax.Serialize.checked_body_kind ->
+      FStarC.Syntax.Serialize.force_checked_body (Syntax.Syntax.mk (Syntax.Syntax.Tm_lazy i) i.rng)
     | Syntax.Syntax.Lazy_extension s      -> FStarC.Syntax.Util.exp_string (Format.fmt1 "((extension %s))" s)
 
 let _ =

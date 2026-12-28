@@ -1804,6 +1804,16 @@ let rec encode_sigelt (env:env_t) (se:sigelt) : ML (decls_t & env_t) =
     g, env
 
 and encode_sigelt' (env:env_t) (se:sigelt) : ML (decls_t & env_t) =
+    (* The bodies of definitions loaded from a checked file are decoded on
+       demand: the encoding inspects them, so decode them first. *)
+    let se =
+      match se.sigel with
+      | Sig_let {lbs=(is_rec, lbs); lids}
+          when BU.for_some (fun lb -> Tm_lazy? lb.lbdef.n) lbs ->
+        let lbs = List.map (fun lb -> {lb with lbdef = FStarC.Syntax.Serialize.force_checked_body lb.lbdef}) lbs in
+        {se with sigel = Sig_let {lbs=(is_rec, lbs); lids}}
+      | _ -> se
+    in
     if !dbg_SMTEncoding
     then (Format.print1 "@@@Encoding sigelt %s\n" (show se));
 
@@ -2368,8 +2378,9 @@ let encode_modul_aux (give_to_z3:bool) tcenv modul =
     let index = Pruning.summarize_elts decls in
     if give_to_z3 then give_index_to_z3_and_set_env env name index (fun _ -> decls);
     if Debug.medium () then Format.print1 "Done encoding externals for %s\n" name;
-    { me_index = index;
-      me_fvbs = env |> get_current_module_fvbs;
+    let fvbs = env |> get_current_module_fvbs in
+    { me_index = (fun () -> index);
+      me_fvbs = (fun () -> fvbs);
       me_decls = (fun _ -> decls) }
   ) end
 
@@ -2380,13 +2391,13 @@ let encode_modul_from_cache tcenv tcmod (me:module_encoding) =
   let tcenv = Env.set_current_module tcenv tcmod.name in
     let name = Format.fmt2 "%s %s" (if tcmod.is_interface then "interface" else "module") (string_of_lid tcmod.name) in
     if Debug.medium ()
-    then Format.print2 "+++++++++++Encoding externals from cache for %s ... %s decls\n" name (List.length me.me_index |> show);
+    then Format.print2 "+++++++++++Encoding externals from cache for %s ... %s decls\n" name (List.length (me.me_index ()) |> show);
     let env = get_env tcmod.name tcenv |> reset_current_module_fvbs in
     let env =
-      me.me_fvbs |> List.rev |> List.fold_left (fun env fvb ->
+      me.me_fvbs () |> List.rev |> List.fold_left (fun env fvb ->
         add_fvar_binding_to_env fvb env
       ) env in
-    give_index_to_z3_and_set_env env name me.me_index me.me_decls;
+    give_index_to_z3_and_set_env env name (me.me_index ()) me.me_decls;
     if Debug.medium () then Format.print1 "Done encoding externals from cache for %s\n" name
 
 open FStarC.SMTEncoding.Z3

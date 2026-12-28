@@ -250,11 +250,15 @@ let pos_hash (r:range) : H.hash_code =
 
 let hashable_term : hashable term = { hash = (fun t -> H.mix t.hash_code (pos_hash t.pos)) }
 
-let deq_bv : deq bv = { (=?) = (fun x1 x2 -> Util.physical_equality x1 x2) }
-let hashable_bv : hashable bv = { hash = (fun x -> H.mix (H.of_int x.index) x.sort.hash_code) }
+let checked_body_kind = "checked_body"
+
+let force_checked_body (t:term) : ML term =
+  match t.n with
+  | Tm_lazy {blob; lkind = Lazy_extension k} when k = checked_body_kind ->
+    FStarC.Thunk.force (FStar.Dyn.undyn blob <: FStarC.Thunk.t term)
+  | _ -> t
 
 let term_slot = new_slot "term"
-let bv_slot = new_slot "bv"
 
 let ser_meta_source_info (w:writer) (m:meta_source_info) : ML unit =
   match m with
@@ -334,8 +338,9 @@ and ser_term_node (w:writer) (t:term) : ML unit =
   | Tm_delayed _ -> unexpected "a delayed substitution"
   | Tm_lazy _ -> unexpected "a lazy term"
 
-and ser_bv (w:writer) (x:bv) : ML unit =
-  write_shared #bv #deq_bv #hashable_bv bv_slot w x ser_bv_node
+(* Not shared: bvs are compared physically, and the copies made by
+   substitution are never the same physically, so sharing never hits. *)
+and ser_bv (w:writer) (x:bv) : ML unit = ser_bv_node w x
 
 and ser_bv_node (w:writer) (x:bv) : ML unit =
   ser w x.ppname; ser w x.index; ser_term w x.sort
@@ -441,7 +446,14 @@ and ser_letbinding (w:writer) (lb:letbinding) : ML unit =
   ser w lb.lbunivs;
   ser_term w lb.lbtyp;
   ser w lb.lbeff;
-  ser_term w lb.lbdef;
+  (match lb.lbname with
+   | Inr _ ->
+     (* A top-level definition is stored as a self-contained blob, so that a
+        reader can skip it and decode it only on demand. *)
+     let w' = writer_create () in
+     ser_term w' (force_checked_body lb.lbdef);
+     FStarC.ByteBuffer.write_string (raw_writer w) (writer_contents w')
+   | Inl _ -> ser_term w lb.lbdef);
   ser_list ser_term w lb.lbattrs;
   ser w lb.lbpos
 
@@ -529,8 +541,7 @@ and deser_term_node (r:reader) : ML term =
   in
   mk t' pos
 
-and deser_bv (r:reader) : ML bv =
-  read_shared #bv bv_slot r deser_bv_node
+and deser_bv (r:reader) : ML bv = deser_bv_node r
 
 and deser_bv_node (r:reader) : ML bv =
   let ppname : ident = deser r in
@@ -673,7 +684,18 @@ and deser_letbinding (r:reader) : ML letbinding =
   let lbunivs : list univ_name = deser r in
   let lbtyp = deser_term r in
   let lbeff : lident = deser r in
-  let lbdef = deser_term r in
+  let lbdef =
+    match lbname with
+    | Inr _ ->
+      (* Keep a reference into the source instead of copying the body out. *)
+      let len = FStarC.ByteBuffer.read_uvarint (raw_reader r) in
+      let off = FStarC.ByteBuffer.reader_pos (raw_reader r) in
+      FStarC.ByteBuffer.skip (raw_reader r) len;
+      let src = reader_source r in
+      let th = FStarC.Thunk.mk (fun () -> deser_term (reader_create src off)) in
+      mk (Tm_lazy {blob = FStar.Dyn.mkdyn th; lkind = Lazy_extension checked_body_kind;
+                   ltyp = lbtyp; rng = lbtyp.pos}) lbtyp.pos
+    | Inl _ -> deser_term r in
   let lbattrs = deser_list deser_term r in
   let lbpos : range = deser r in
   {lbname; lbunivs; lbtyp; lbeff; lbdef; lbattrs; lbpos}
