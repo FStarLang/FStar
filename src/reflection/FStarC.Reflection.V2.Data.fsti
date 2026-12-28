@@ -108,9 +108,13 @@ type branch = pattern & term
 type aqualv =
     | Q_Implicit
     | Q_Explicit
-    | Q_Equality
-    | Q_Meta of term
-    | Q_TcArg
+
+type bqualv =
+    | BQ_Implicit
+    | BQ_Explicit
+    | BQ_Equality
+    | BQ_Meta of term
+    | BQ_TcArg
 
 type argv = term & aqualv
 
@@ -128,7 +132,7 @@ type bv_view = {
 
 type binder_view = {
   sort   : typ;
-  qual   : aqualv;
+  qual   : bqualv;
   attrs  : list term;
   ppname : ppname_t;
 }

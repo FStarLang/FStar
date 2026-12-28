@@ -1136,7 +1136,7 @@ let rec apply_with_uvars_aux (g:env) (t:typ) (v:term) (acc:list term) : T.Tac (t
       let { ppname; qual; sort } = R.inspect_binder b in
       let u = RU.new_implicit_var "value for argument in automatically applied ghost lemma"
         (T.range_of_term v) (elab_env g) sort false in
-      let v = R.pack_ln <| R.Tv_App v (u, qual) in
+      let v = R.pack_ln <| R.Tv_App v (u, R.aqual_of_bqual qual) in
       let res = open_term' res u 0 in
       apply_with_uvars_aux g res v (u :: acc))
   | _ -> t, v, acc

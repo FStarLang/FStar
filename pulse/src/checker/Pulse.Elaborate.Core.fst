@@ -35,19 +35,19 @@ let elab_frame (c:comp_st) (frame:term) (e:R.term) =
   let pre = comp_pre c in
   let post = comp_post c in
   if C_ST? c || C_STDiv? c
-  then mk_frame_stt u ty pre (mk_abs ty R.Q_Explicit post) frame e
+  then mk_frame_stt u ty pre (mk_abs ty R.BQ_Explicit post) frame e
   else if C_STAtomic? c
   then let opened = comp_inames c in
-       mk_frame_stt_atomic u ty opened pre (mk_abs ty R.Q_Explicit post) frame e
-  else mk_frame_stt_ghost u ty pre (mk_abs ty R.Q_Explicit post) frame e
+       mk_frame_stt_atomic u ty opened pre (mk_abs ty R.BQ_Explicit post) frame e
+  else mk_frame_stt_ghost u ty pre (mk_abs ty R.BQ_Explicit post) frame e
 
 let elab_sub (c1 c2:comp_st) (e:R.term) =
   let ty = comp_res c1 in
   let u = comp_u c1 in
   let pre1 = comp_pre c1 in
   let pre2 = comp_pre c2 in
-  let post1 = mk_abs ty R.Q_Explicit (comp_post c1) in
-  let post2 = mk_abs ty R.Q_Explicit (comp_post c2) in
+  let post1 = mk_abs ty R.BQ_Explicit (comp_post c1) in
+  let post2 = mk_abs ty R.BQ_Explicit (comp_post c2) in
   if C_ST? c1 || C_STDiv? c1
   then mk_sub_stt u ty pre1 pre2 post1 post2 e
   else if C_STAtomic? c1
@@ -81,7 +81,7 @@ let simple_arr (t1 t2 : R.term) : R.term =
   let b = R.pack_binder {
            sort = t1;
            ppname = Sealed.seal "x";
-           qual = R.Q_Explicit;
+           qual = R.BQ_Explicit;
            attrs = [] } in
   R.pack_ln (R.Tv_Arrow b (R.pack_comp (R.mk_tot_comp t2)))
 

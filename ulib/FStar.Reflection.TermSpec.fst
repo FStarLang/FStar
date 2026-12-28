@@ -44,8 +44,15 @@ type universe_spec =
   | Us_Unif : universe_uvar -> universe_spec
   | Us_Unk  : universe_spec
 
+(* Argument qualifiers do not contain terms, so they are standalone too. *)
+[@@erasable]
+noeq
+type aqualv_spec =
+  | Qs_Implicit : aqualv_spec
+  | Qs_Explicit : aqualv_spec
+
 (* The mutually-recursive spec model of terms, comps, binders,
-   qualifiers and patterns. *)
+   binder qualifiers and patterns. *)
 [@@erasable]
 noeq
 type term_spec =
@@ -75,17 +82,17 @@ type term_spec =
   | Ts_Unknown : term_spec
   | Ts_Unsupp  : term_spec
 
-and aqualv_spec =
-  | Qs_Implicit : aqualv_spec
-  | Qs_Explicit : aqualv_spec
-  | Qs_Equality : aqualv_spec
-  | Qs_Meta     : term_spec -> aqualv_spec
-  | Qs_TcArg    : aqualv_spec
+and bqualv_spec =
+  | BQs_Implicit : bqualv_spec
+  | BQs_Explicit : bqualv_spec
+  | BQs_Equality : bqualv_spec
+  | BQs_Meta     : term_spec -> bqualv_spec
+  | BQs_TcArg    : bqualv_spec
 
 (* A binder in the spec model keeps only its sort and qualifier; the
    pretty-print name and attributes are irrelevant to the type theory. *)
 and binder_spec =
-  | Bs : sort:term_spec -> qual:aqualv_spec -> binder_spec
+  | Bs : sort:term_spec -> qual:bqualv_spec -> binder_spec
 
 and decreases_order_spec =
   | Ds_lex : list term_spec -> decreases_order_spec
@@ -147,6 +154,21 @@ let rec denote_universe (u:universe) : Tot universe_spec (decreases u) =
 let denote_universes (us:list universe) : GTot (list universe_spec) =
   L.map denote_universe us
 
+let denote_aqualv (q:aqualv) : Tot aqualv_spec =
+  match q with
+  | Q_Implicit -> Qs_Implicit
+  | Q_Explicit -> Qs_Explicit
+
+(* Spec-level counterpart of [aqual_of_bqual]: the qualifier of an argument
+   passed to a binder with qualifier [q]. *)
+let aqual_spec_of_bqual_spec (q:bqualv_spec) : aqualv_spec =
+  match q with
+  | BQs_Explicit
+  | BQs_Equality -> Qs_Explicit
+  | BQs_Implicit
+  | BQs_Meta _
+  | BQs_TcArg -> Qs_Implicit
+
 (* -------------------------------------------------------------------- *)
 (* The main denotation: a total, structural map from terms to specs. *)
 
@@ -182,17 +204,17 @@ and denote_terms (ts:list term) : GTot (list term_spec) (decreases ts) =
   | [] -> []
   | t::ts -> denote_term t :: denote_terms ts
 
-and denote_aqualv (q:aqualv) : Tot aqualv_spec (decreases q) =
+and denote_bqualv (q:bqualv) : Tot bqualv_spec (decreases q) =
   match q with
-  | Q_Implicit -> Qs_Implicit
-  | Q_Explicit -> Qs_Explicit
-  | Q_Equality -> Qs_Equality
-  | Q_Meta m   -> Qs_Meta (denote_term m)
-  | Q_TcArg    -> Qs_TcArg
+  | BQ_Implicit -> BQs_Implicit
+  | BQ_Explicit -> BQs_Explicit
+  | BQ_Equality -> BQs_Equality
+  | BQ_Meta m   -> BQs_Meta (denote_term m)
+  | BQ_TcArg    -> BQs_TcArg
 
 and denote_binder (b:binder) : Tot binder_spec (decreases b) =
   let bv = inspect_binder b in
-  Bs (denote_term bv.sort) (denote_aqualv bv.qual)
+  Bs (denote_term bv.sort) (denote_bqualv bv.qual)
 
 and denote_comp (c:comp) : Tot comp_spec (decreases c) =
   let cv = inspect_comp c in
@@ -316,9 +338,9 @@ let denote_pack_match (sc:term) (ret:option match_returns_ascription) (brs:list 
    on the [term_spec] inductive with no [inspect_ln]/[pack_ln]. The
    connecting lemma [denote_subst_term] (below) relates the two.
 
-   Fidelity note: the concrete [subst_term] never descends into an
-   [aqualv] (it keeps [snd argv]) nor into a binder's qualifier, so the
-   spec mirror leaves [aqualv_spec] and the [qual] field untouched. *)
+   Fidelity note: the concrete [subst_term] never descends into a
+   binder's qualifier, so the spec mirror leaves the [qual] field
+   untouched. *)
 
 [@@erasable]
 noeq

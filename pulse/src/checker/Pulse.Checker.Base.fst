@@ -53,8 +53,8 @@ let format_failed_goal (g:env) (ctxt:list term) (goal:list term) =
     (env_to_string g)
 
 
-let mk_arrow ty t = PRU.mk_arrow (ty, T.Q_Explicit) t
-let mk_abs ty t = PRU.mk_abs ty T.Q_Explicit t
+let mk_arrow ty t = PRU.mk_arrow (ty, T.BQ_Explicit) t
+let mk_abs ty t = PRU.mk_abs ty T.BQ_Explicit t
 
 let intro_comp_typing (g:env) 
                       (c:comp_st)
@@ -555,28 +555,18 @@ let rec is_stateful_arrow (g:env) (c:option comp) (args:list T.argv) (out:list T
         match args with
         | [] -> ( //no more args; check that only implicits remain, ending in an stateful comp  
           let bs, c = T.collect_arr_ln_bs c_res in
-          if List.Tot.for_all (fun b -> R.Q_Implicit? (R.inspect_binder b).qual) bs
+          if List.Tot.for_all (fun b -> R.BQ_Implicit? (R.inspect_binder b).qual) bs
           then is_stateful_arrow g (readback_comp_res_as_comp (R.inspect_comp c)) [] out
           else None //too few args    
         )
 
         | (arg, qual)::args' -> ( //check that this arg qual matches the binder and recurse accordingly
-          let bqual =
-            (* Ignore equality qualifiers in the binder *)
-            match b.qual with
-            | Q_Equality -> Q_Explicit
-            | q -> q
-          in
-          match bqual, qual with
-          | T.Q_Meta _, T.Q_Implicit
-          | T.Q_TcArg, T.Q_Implicit
-          | T.Q_Implicit, T.Q_Implicit 
+          match R.aqual_of_bqual b.qual, qual with
+          | T.Q_Implicit, T.Q_Implicit
           | T.Q_Explicit, T.Q_Explicit ->  //consume this argument
             is_stateful_arrow g (readback_comp_res_as_comp c) args' ((arg, qual)::out)
 
-          | T.Q_Meta _, T.Q_Explicit
-          | T.Q_TcArg, T.Q_Explicit
-          | T.Q_Implicit, T.Q_Explicit -> 
+          | T.Q_Implicit, T.Q_Explicit ->
             //don't consume this argument
             is_stateful_arrow g (readback_comp_res_as_comp c) args out
 

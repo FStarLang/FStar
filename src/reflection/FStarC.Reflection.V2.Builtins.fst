@@ -83,13 +83,13 @@ let get_env () : ML Env.env =
   | Some e -> e
 
 (* private *)
-let inspect_bqual (bq : bqual) : aqualv =
+let inspect_bqual (bq : bqual) : bqualv =
     match bq with
-    | BQ_Implicit -> Data.Q_Implicit
-    | BQ_Meta t     -> Data.Q_Meta t
-    | BQ_Equality     -> Data.Q_Equality
-    | BQ_TcArg        -> Data.Q_TcArg
-    | BQ_Explicit     -> Data.Q_Explicit
+    | S.BQ_Implicit -> Data.BQ_Implicit
+    | S.BQ_Explicit -> Data.BQ_Explicit
+    | S.BQ_Equality -> Data.BQ_Equality
+    | S.BQ_Meta t   -> Data.BQ_Meta t
+    | S.BQ_TcArg    -> Data.BQ_TcArg
 
 let inspect_aqual (aq : aqual) : aqualv =
     match aq with
@@ -97,19 +97,18 @@ let inspect_aqual (aq : aqual) : aqualv =
     | S.Q_Explicit -> Data.Q_Explicit
 
 (* private *)
-let pack_bqual (aqv : aqualv) : bqual =
-    match aqv with
-    | Data.Q_Implicit -> BQ_Implicit
-    | Data.Q_Meta t   -> BQ_Meta t
-    | Data.Q_TcArg    -> BQ_TcArg
-    | Data.Q_Equality -> BQ_Equality
-    | Data.Q_Explicit -> BQ_Explicit
+let pack_bqual (bqv : bqualv) : bqual =
+    match bqv with
+    | Data.BQ_Implicit -> S.BQ_Implicit
+    | Data.BQ_Explicit -> S.BQ_Explicit
+    | Data.BQ_Equality -> S.BQ_Equality
+    | Data.BQ_Meta t   -> S.BQ_Meta t
+    | Data.BQ_TcArg    -> S.BQ_TcArg
 
-let pack_aqual (aqv : aqualv) : ML aqual =
+let pack_aqual (aqv : aqualv) : aqual =
     match aqv with
-    | Data.Q_Implicit
-    | Data.Q_TcArg -> S.Q_Implicit
-    | _ -> S.Q_Explicit
+    | Data.Q_Implicit -> S.Q_Implicit
+    | Data.Q_Explicit -> S.Q_Explicit
 
 let inspect_fv (fv:fv) : ML (list string) =
     Ident.path_of_lid (lid_of_fv fv)
@@ -836,16 +835,22 @@ and aqual_eq (aq1 : aqualv) (aq2 : aqualv) : ML bool =
   match aq1, aq2 with
   | Data.Q_Implicit, Data.Q_Implicit -> true
   | Data.Q_Explicit, Data.Q_Explicit -> true
-  | Data.Q_Meta t1, Data.Q_Meta t2 -> term_eq t1 t2
-  | Data.Q_Equality, Data.Q_Equality -> true
-  | Data.Q_TcArg, Data.Q_TcArg -> true
+  | _ -> false
+
+and bqual_eq (bq1 : bqualv) (bq2 : bqualv) : ML bool =
+  match bq1, bq2 with
+  | Data.BQ_Implicit, Data.BQ_Implicit -> true
+  | Data.BQ_Explicit, Data.BQ_Explicit -> true
+  | Data.BQ_Equality, Data.BQ_Equality -> true
+  | Data.BQ_Meta t1, Data.BQ_Meta t2 -> term_eq t1 t2
+  | Data.BQ_TcArg, Data.BQ_TcArg -> true
   | _ -> false
 
 and binder_eq (b1 : binder) (b2 : binder) : ML bool =
   let bview1 = inspect_binder b1 in
   let bview2 = inspect_binder b2 in
   term_eq bview1.sort bview2.sort&&
-    aqual_eq bview1.qual bview2.qual&&
+    bqual_eq bview1.qual bview2.qual&&
     eqlist term_eq bview1.attrs bview2.attrs
 
 and bv_eq (bv1 : bv) (bv2 : bv) : ML bool =

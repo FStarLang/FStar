@@ -70,6 +70,7 @@ let const_eq c1 c2 =
 val term_eq         : comparator_for term
 val binder_eq       : comparator_for binder
 val aqual_eq        : comparator_for aqualv
+val bqual_eq        : comparator_for bqualv
 val arg_eq          : comparator_for argv
 val comp_eq         : comparator_for comp
 val pat_eq          : comparator_for pattern
@@ -154,9 +155,15 @@ and aqual_eq a1 a2 =
   match a1, a2 with
   | Q_Implicit, Q_Implicit -> true
   | Q_Explicit, Q_Explicit -> true
-  | Q_Equality, Q_Equality -> true
-  | Q_Meta m1, Q_Meta m2 -> term_eq m1 m2
-  | Q_TcArg, Q_TcArg -> true
+  | _ -> false
+
+and bqual_eq b1 b2 =
+  match b1, b2 with
+  | BQ_Implicit, BQ_Implicit -> true
+  | BQ_Explicit, BQ_Explicit -> true
+  | BQ_Equality, BQ_Equality -> true
+  | BQ_Meta m1, BQ_Meta m2 -> term_eq m1 m2
+  | BQ_TcArg, BQ_TcArg -> true
   | _ -> false
 
 and match_returns_ascription_eq asc1 asc2 =
@@ -171,7 +178,7 @@ and binder_eq b1 b2 =
   let bv1 = inspect_binder b1 in
   let bv2 = inspect_binder b2 in
   if not <| term_eq bv1.sort bv2.sort then false else
-  if not <| aqual_eq bv1.qual bv2.qual then false else
+  if not <| bqual_eq bv1.qual bv2.qual then false else
   list_eq term_eq bv1.attrs bv2.attrs
 
 and comp_eq c1 c2 =

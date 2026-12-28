@@ -58,14 +58,14 @@ let try_readback_st_comp (t:R.term)
                   inspect_binder b
               in    
               assume (fv == stt_fv);
-              assume (aq == Q_Explicit           /\
+              assume (aq == BQ_Explicit          /\
                       attrs == []                /\
                       sort == fst res /\
                       snd res == Q_Explicit      /\
                       snd pre == Q_Explicit      /\
                       snd post == Q_Explicit);
 
-              assume (t == mk_stt_comp u (fst res) (fst pre) (mk_abs (fst res) R.Q_Explicit body));
+              assume (t == mk_stt_comp u (fst res) (fst pre) (mk_abs (fst res) R.BQ_Explicit body));
               let res' = fst res in
               let pre' = fst pre in
               let post' = body in
@@ -82,14 +82,14 @@ let try_readback_st_comp (t:R.term)
                  inspect_binder b
              in    
              assume (fv == stt_div_fv);
-             assume (aq == Q_Explicit           /\
+             assume (aq == BQ_Explicit          /\
                      attrs == []                /\
                      sort == fst res /\
                      snd res == Q_Explicit      /\
                      snd pre == Q_Explicit      /\
                      snd post == Q_Explicit);
 
-             assume (t == mk_stt_div_comp u (fst res) (fst pre) (mk_abs (fst res) R.Q_Explicit body));
+             assume (t == mk_stt_div_comp u (fst res) (fst pre) (mk_abs (fst res) R.BQ_Explicit body));
              let res' = fst res in
              let pre' = fst pre in
              let post' = body in
@@ -110,7 +110,7 @@ let try_readback_st_comp (t:R.term)
               let opened' = fst opened in
               let pre' = fst pre in
               let post' = body in
-              assume (t == mk_stt_atomic_comp (fst obs) u (fst res) (fst opened) (fst pre) (mk_abs (fst res) R.Q_Explicit body));
+              assume (t == mk_stt_atomic_comp (fst obs) u (fst res) (fst opened) (fst pre) (mk_abs (fst res) R.BQ_Explicit body));
               let c = C_STAtomic opened' obs' ({u; res=res'; pre=pre';post=post'}) in
               Some (c <: c:Pulse.Syntax.Base.comp { elab_comp c == t })
             | _ -> None)
@@ -127,7 +127,7 @@ let try_readback_st_comp (t:R.term)
               let inames' = fst inames in
               let pre' = fst pre in
               let post' = body in
-              assume (t == mk_stt_ghost_comp u (fst res) inames' (fst pre) (mk_abs (fst res) R.Q_Explicit body));
+              assume (t == mk_stt_ghost_comp u (fst res) inames' (fst pre) (mk_abs (fst res) R.BQ_Explicit body));
               let c = C_STGhost inames' ({u; res=res'; pre=pre';post=post'}) in
               Some (c <: c:Pulse.Syntax.Base.comp { elab_comp c == t })
             | _ -> None)

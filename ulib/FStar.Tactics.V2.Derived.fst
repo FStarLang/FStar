@@ -425,7 +425,7 @@ let fresh_binder_named (s : string) (t : typ) : Tac simple_binder =
     ppname = seal s;
     sort   = t;
     uniq   = n;
-    qual   = Q_Explicit;
+    qual   = BQ_Explicit;
     attrs  = [] ;
   }
 
@@ -435,7 +435,7 @@ let fresh_binder (t : typ) : Tac simple_binder =
     ppname = seal ("x" ^ string_of_int n);
     sort   = t;
     uniq   = n;
-    qual   = Q_Explicit;
+    qual   = BQ_Explicit;
     attrs  = [] ;
   }
 
@@ -445,7 +445,7 @@ let fresh_implicit_binder (t : typ) : Tac binder =
     ppname = seal ("x" ^ string_of_int n);
     sort   = t;
     uniq   = n;
-    qual   = Q_Implicit;
+    qual   = BQ_Implicit;
     attrs  = [] ;
   }
 
@@ -909,7 +909,7 @@ let namedv_to_simple_binder (n : namedv) : Tac simple_binder =
     ppname = nv.ppname;
     uniq   = nv.uniq;
     sort   = unseal nv.sort; (* GGG USINGSORT *)
-    qual   = Q_Explicit;
+    qual   = BQ_Explicit;
     attrs  = [];
   }
 
@@ -919,7 +919,7 @@ let binding_to_simple_binder (b : binding) : Tot simple_binder =
     ppname = b.ppname;
     uniq   = b.uniq;
     sort   = b.sort;
-    qual   = Q_Explicit;
+    qual   = BQ_Explicit;
     attrs  = [];
   }
 

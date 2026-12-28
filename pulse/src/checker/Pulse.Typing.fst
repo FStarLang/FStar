@@ -200,7 +200,7 @@ let elab_push_binding (g:env) (x:var { ~ (Set.mem x (dom g)) }) (t:typ)
 // the outcome binder without shifting.
 let exn_comp_as_st (c:comp { exn_comp c }) : comp_st =
   let as_st exn r (s:st_comp) =
-    let q = mk_abs s.res R.Q_Explicit s.post in
+    let q = mk_abs s.res R.BQ_Explicit s.post in
     { u = u0;
       res = mk_outcome exn s.res;
       pre = s.pre;

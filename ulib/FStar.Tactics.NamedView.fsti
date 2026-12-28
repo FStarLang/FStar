@@ -40,12 +40,12 @@ type binder = {
 
   ppname : ppname_t;
   sort   : R.typ;
-  qual   : aqualv;
+  qual   : bqualv;
   attrs  : list term;
 }
 type binders = list binder
 
-let is_simple_binder (b:binder) = Q_Explicit? b.qual /\ Nil? b.attrs
+let is_simple_binder (b:binder) = BQ_Explicit? b.qual /\ Nil? b.attrs
 type simple_binder = b:binder{is_simple_binder b}
 
 type univ_name = string & Range.range
@@ -191,7 +191,7 @@ let binding_to_binder (bnd : binding) : binder =
       ppname = bnd.ppname;
       uniq   = bnd.uniq;
       sort   = bnd.sort;
-      qual   = Q_Explicit;
+      qual   = BQ_Explicit;
       attrs  = []
   }
 let namedv_to_binder (v : namedv) (sort : term) : binder =
@@ -199,7 +199,7 @@ let namedv_to_binder (v : namedv) (sort : term) : binder =
     uniq   = v.uniq;
     sort   = sort;
     ppname = v.ppname;
-    qual   = Q_Explicit;
+    qual   = BQ_Explicit;
     attrs  = [];
   }
 

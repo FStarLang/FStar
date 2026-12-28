@@ -28,6 +28,7 @@ val e_namedv        : embedding namedv
 instance val e_binder        : embedding binder
 instance val e_term          : embedding term
 instance val e_aqualv        : embedding aqualv
+instance val e_bqualv        : embedding bqualv
 instance val e_binders       : embedding binders
 instance val e_fv            : embedding fv
 instance val e_comp          : embedding FStarC.Syntax.Syntax.comp

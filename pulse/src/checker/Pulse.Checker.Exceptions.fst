@@ -135,14 +135,14 @@ let posts (g:env) (ph:post_hint_opt g) (normal:comp_st) (exceptional:term) (rng:
   // Inspecting the arrow only finds its domain; this check also validates that
   // the raises expression is total and really returns slprop. The outcome ABI
   // is currently restricted to Type0 for both parameters.
-  let exceptional = check_tot_term g exceptional (U.mk_arrow (exn, R.Q_Explicit) tm_slprop) in
+  let exceptional = check_tot_term g exceptional (U.mk_arrow (exn, R.BQ_Explicit) tm_slprop) in
   let u = check_universe g exn in
   if not (eq_univ u u0 && eq_univ normal.u u0) then
     fail g (Some rng) "Exception payloads and results must be in Type0";
   // normal.post is closed over its result at index 0. Abstract that binder
   // into q before introducing the DIFFERENT index-0 binder for the outcome:
   //   fun v -> exit_post (fun x -> normal.post[x]) exceptional v.
-  let q = U.mk_abs normal.ret_ty R.Q_Explicit normal.post in
+  let q = U.mk_abs normal.ret_ty R.BQ_Explicit normal.post in
   let post = U.mk_exit_post exn normal.ret_ty q exceptional bv0 in
   let outer = intro_post_hint g eff (Some (outcome_type exn normal.ret_ty)) post in
   normal, outer, exn

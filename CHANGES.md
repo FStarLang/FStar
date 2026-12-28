@@ -668,6 +668,24 @@ Guidelines for the changelog:
 
 ## Reflection
 
+  * Argument and binder qualifiers are now separate types in the V2 API.
+    `aqualv`, the qualifier of an argument, is just `Q_Implicit | Q_Explicit`.
+    Binders use the new `bqualv`: `BQ_Implicit | BQ_Explicit | BQ_Equality |
+    BQ_Meta of term | BQ_TcArg`. `aqual_of_bqual : bqualv -> aqualv` gives the
+    qualifier to use when applying a function to an argument for a given
+    binder. The new types match the compiler's own syntax.
+
+    This also fixes an unsoundness: `pack_ln` turned a `Q_Equality` or
+    `Q_Meta` argument into an explicit one, so the assumed axiom
+    `inspect_pack_inv` was false for such views and could be used to prove
+    `False`. They can no longer be written.
+
+    To update a metaprogram, use the `BQ_` constructors wherever a binder's
+    `qual` field is matched or set (`b.qual`, `mk_binder`, `binder_set_qual`),
+    and drop the `Q_Meta`, `Q_Equality` and `Q_TcArg` cases when matching on
+    arguments. In `FStar.Reflection.TermSpec`, `aqualv_spec` is split in the
+    same way, with `BQs_` constructors for binders.
+
   * `C_Eff` in the V2 computation view now carries the pre- and postcondition
     directly, `C_Eff : universes -> name -> typ -> pre:term -> post:term ->
     decreases:list term -> comp_view`, instead of an unconstrained

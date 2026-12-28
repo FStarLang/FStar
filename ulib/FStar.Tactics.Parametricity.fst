@@ -116,7 +116,7 @@ let rec param' (s:param_state) (t:term) : Tac term =
     if not (is_tot_comp cv) then raise (Unsupported "effects") else
     let t2 = cv.result_typ in
       let (s', (bx0, bx1, bxR)) = push_binder b s in
-      let q = b.qual in
+      let q = aqual_of_bqual b.qual in
 
       let bf0 = fresh_binder_named "f0" (replace_by s false t) in
       let bf1 = fresh_binder_named "f1" (replace_by s true t) in

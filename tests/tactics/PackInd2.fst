@@ -6,7 +6,7 @@ let mkbinder (t:term) : binder = {
   ppname = Sealed.seal "_";
   uniq = 0;
   sort = t;
-  qual = Q_Explicit;
+  qual = BQ_Explicit;
   attrs = []
 }
 

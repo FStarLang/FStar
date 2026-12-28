@@ -71,7 +71,7 @@ let filter_no_method_binders (bs:binders)
 
 private
 let binder_set_tcarg (b : binder) : binder =
-  { b with qual = Q_TcArg }
+  { b with qual = BQ_TcArg }
 
 let debug' (f : unit -> Tac string) : Tac unit =
   if debugging () then

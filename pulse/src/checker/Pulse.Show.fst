@@ -71,9 +71,14 @@ instance tac_showable_aqualv : tac_showable aqualv = {
   show = function
          | Q_Explicit -> "Q_Explicit"
          | Q_Implicit -> "Q_Implicit"
-         | Q_Meta t -> "Q_Meta " ^ show t
-         | Q_Equality -> "Q_Equality"
-         | Q_TcArg -> "Q_TcArg"
+}
+instance tac_showable_bqualv : tac_showable bqualv = {
+  show = function
+         | BQ_Explicit -> "BQ_Explicit"
+         | BQ_Implicit -> "BQ_Implicit"
+         | BQ_Meta t -> "BQ_Meta " ^ show t
+         | BQ_Equality -> "BQ_Equality"
+         | BQ_TcArg -> "BQ_TcArg"
 }
 instance tac_showable_st_term : tac_showable st_term = {
   show = st_term_to_string;

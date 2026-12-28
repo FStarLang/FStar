@@ -229,21 +229,21 @@ let rec arrow_of_abs (env:_) (prog:st_term { Tm_Abs? prog.term })
       )
     )
 
-let qualifier_compat g r (q:option qualifier) (q':T.aqualv) : T.Tac unit =
+let qualifier_compat g r (q:option qualifier) (q':T.bqualv) : T.Tac unit =
   match q, q' with
-  | None, T.Q_Explicit -> ()
-  | Some Implicit, T.Q_Implicit 
-  | Some Implicit, T.Q_Meta _ -> ()
-  | Some TcArg, T.Q_TcArg -> ()
-  | Some (Meta _), T.Q_Meta _ -> ()
+  | None, T.BQ_Explicit -> ()
+  | Some Implicit, T.BQ_Implicit
+  | Some Implicit, T.BQ_Meta _ -> ()
+  | Some TcArg, T.BQ_TcArg -> ()
+  | Some (Meta _), T.BQ_Meta _ -> ()
   | _ -> Env.fail g (Some r) "Unexpected binder qualifier"
 
-// let check_qual g (q:T.aqualv) : T.Tac T.aqualv =
+// let check_qual g (q:T.bqualv) : T.Tac T.bqualv =
 //   match q with
-//   | T.Q_Meta t ->
+//   | T.BQ_Meta t ->
 //     let t = T.tc (elab_env g) t in
 //     (* FIXME *)
-//     T.Q_Meta t
+//     T.BQ_Meta t
 //   | q -> q
 let check_qual g (q:qualifier) : T.Tac qualifier =
   match q with

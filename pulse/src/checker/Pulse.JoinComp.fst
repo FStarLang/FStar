@@ -234,7 +234,7 @@ let rec close_post x_ret dom_g g1 (bs1:env_bindings) (post:slprop)
     | p::ps ->
       let pred = List.Tot.fold_left mk_and p ps in
       let abs =
-        mk_abs_with_name_and_range n.name n.range ty R.Q_Explicit (close_term pred y) in
+        mk_abs_with_name_and_range n.name n.range ty R.BQ_Explicit (close_term pred y) in
       tm_star (tm_pure (mk_l_exists u ty abs)) rest
   in
   let rec maybe_close (g:env) (z:ppname & var & typ) (post:slprop) : T.Tac slprop =
@@ -882,7 +882,7 @@ let instance_facts (then_:bool) (b:term)
       if not (y `Set.mem` freevars p) then p
       else
         let abs = mk_abs_with_name_and_range bx.binder_ppname.name bx.binder_ppname.range
-                    bx.binder_ty R.Q_Explicit (close_term p y) in
+                    bx.binder_ty R.BQ_Explicit (close_term p y) in
         mk_l_exists u bx.binder_ty abs
   in
   let all = eqs @ facts in

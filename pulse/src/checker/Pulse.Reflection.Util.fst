@@ -303,11 +303,11 @@ let mk_exit_post (exn a q raises v:R.term) : R.term =
 let mk_total t = R.mk_tot_comp t
 let mk_ghost t = R.mk_gtot_comp t
 let binder_of_t_q t q = RT.binder_of_t_q t q
-let binder_of_t_q_s (t:R.term) (q:R.aqualv) (s:RT.pp_name_t) = RT.mk_binder s t q
+let binder_of_t_q_s (t:R.term) (q:R.bqualv) (s:RT.pp_name_t) = RT.mk_binder s t q
 let bound_var i : R.term = R.pack_ln (R.Tv_BVar (R.pack_bv (RT.make_bv i)))
 let mk_name i : R.term = R.pack_ln (R.Tv_Var (R.pack_namedv (RT.make_namedv i)))
 
-let arrow_dom = (R.term & R.aqualv)
+let arrow_dom = (R.term & R.bqualv)
 let mk_arrow (f:arrow_dom) (out:R.term) : R.term =
   let ty, q = f in
   R.pack_ln (R.Tv_Arrow (binder_of_t_q ty q) (R.pack_comp (mk_total out)))

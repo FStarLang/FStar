@@ -23,6 +23,15 @@ open FStar.Order
 open FStar.VConfig
 open FStar.Reflection.V2.Collect
 
+(* The qualifier of an argument passed to a binder with qualifier [q]. *)
+let aqual_of_bqual (q : bqualv) : aqualv =
+    match q with
+    | BQ_Explicit
+    | BQ_Equality -> Q_Explicit
+    | BQ_Implicit
+    | BQ_Meta _
+    | BQ_TcArg -> Q_Implicit
+
 let type_of_binder (b : binder) : typ =
     (inspect_binder b).sort
 
@@ -56,7 +65,7 @@ let subst1 (n:namedv) (t1:term) (t2:term) : term =
 let mk_binder (nm : string) (sort : typ) : simple_binder =
   let bv : binder_view = {
     ppname = seal nm;
-    qual   = Q_Explicit;
+    qual   = BQ_Explicit;
     attrs  = [];
     sort   = sort;
   }
@@ -67,7 +76,7 @@ let mk_binder (nm : string) (sort : typ) : simple_binder =
 let mk_implicit_binder (nm : string) (sort : typ) : binder =
   pack_binder {
     ppname = seal nm;
-    qual   = Q_Implicit;
+    qual   = BQ_Implicit;
     attrs  = [];
     sort   = sort;
   }
@@ -203,7 +212,7 @@ let is_uvar (t : term) : bool =
     | Tv_Uvar _ _ -> true
     | _ -> false
 
-let binder_set_qual (q:aqualv) (b:binder) : Tot binder =
+let binder_set_qual (q:bqualv) (b:binder) : Tot binder =
   let bview = inspect_binder b in
   pack_binder { bview with qual=q }
 

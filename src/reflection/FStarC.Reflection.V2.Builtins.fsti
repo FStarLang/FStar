@@ -30,7 +30,7 @@ module S   = FStarC.Syntax.Syntax
 
 (* Views *)
 val inspect_aqual  : aqual -> aqualv
-val pack_aqual     : aqualv -> ML aqual
+val pack_aqual     : aqualv -> aqual
 
 val inspect_fv    : fv -> ML (list string)
 val pack_fv       : list string -> ML fv
