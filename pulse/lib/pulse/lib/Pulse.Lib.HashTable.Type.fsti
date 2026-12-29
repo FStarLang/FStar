@@ -29,6 +29,5 @@ noeq
 type ht_t ([@@@ Rust_generics_bounds ["Copy"; "PartialEq"; "Clone"]] keyt:eqtype)
           ([@@@ Rust_generics_bounds ["Clone"]] valt:Type) = {
   sz : pos_us;
-  hashf: keyt -> SZ.t;
   contents : V.vec (cell keyt valt);
 }

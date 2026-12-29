@@ -40,8 +40,12 @@ open Pulse.Lib.ForEvery
 open Pulse.Lib.ForEvery.Range
 open Pulse.Lib.HashTable.Type
 open Pulse.Lib.HashTable
+open Pulse.Class.Hashable
 
 type sid_t : eqtype = U16.t
+
+inline_for_extraction noextract
+instance hashable_sid : hashable sid_t = { hash = SZ.uint16_to_sizet }
 
 //
 // A session may be in one of the following states

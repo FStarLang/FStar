@@ -283,6 +283,27 @@ Guidelines for the changelog:
 
 ## Pulse
 
+  * Breaking: the hash tables take their hash function from a type class,
+    `Pulse.Class.Hashable.hashable`, instead of storing a function pointer.
+    `Pulse.Lib.HashTable.alloc` and `Pulse.Lib.HashTableChained.create` no
+    longer have a `hashf` argument, and `ht_t` no longer has a `hashf` field.
+    To migrate, declare `instance _ : hashable key = { hash = hashf }` where
+    `models` is used on such a table, and drop the argument.  The instance
+    comes right after the key and value types, so calls that pass later
+    implicits explicitly need one more `#_`.  `same_sz_and_hashf` is now
+    `same_sz`.
+
+  * New `Pulse.Lib.Indexable`: a type class of containers with random access,
+    with instances for arrays, slices and vectors.  `Pulse.Lib.Sort.Merge.sort`
+    and `Pulse.Lib.Swap.swap` are written once for all of them, and Custard
+    specializes them to each container.
+
+    Breaking: `Pulse.Lib.Sort.Merge.Array` and `Pulse.Lib.Sort.Merge.Slice` are
+    removed; use `Pulse.Lib.Sort.Merge`.  `Pulse.Lib.Swap.Array` and
+    `Pulse.Lib.Swap.Slice` keep their interfaces but now call
+    `Pulse.Lib.Swap`, so a karamel `-bundle` that lists the modules to include
+    may also need `Pulse.Lib.Swap` and `Pulse.Lib.Indexable`.
+
   * New `Pulse.Lib.Atomic` (issue #4671): sequentially consistent atomic
     cells over `bool`, `UInt8`..`UInt64`, `Int8`..`Int64` and `SizeT`, with
     `load`, `store`, `exchange`, strong `compare_exchange`, and, on unsigned

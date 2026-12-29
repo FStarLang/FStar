@@ -51,8 +51,6 @@ open Pulse.Lib.Trade
 // We assume this code will be executed on a machine where u32 fits the word size
 assume SZ_fits_u32 : SZ.fits_u32
 
-let sid_hash (s:sid_t) : SZ.t = SZ.uint16_to_sizet s
-
 let gvar_p : (gref & mutex (option st)) -> slprop =
   fun x -> exists* p. mutex_live (snd x) #p (dpe_inv (fst x))
 
@@ -402,7 +400,7 @@ fn maybe_mk_session_tbl (sopt:option st)
 {
   match sopt {
     None -> {
-      let tbl = HT.alloc #sid_t #session_state sid_hash 256sz;
+      let tbl = HT.alloc #sid_t #session_state 256sz;
       let s = {
         st_ctr = 0us;
         st_tbl = tbl;
@@ -572,7 +570,7 @@ fn replace_session
         with pht. assert (models tbl pht);
         match idx {
           Some idx -> {
-            let tbl, st = HT.replace #_ #_ #pht0 tbl idx sid sst ();
+            let tbl, st = HT.replace #_ #_ #_ #pht0 tbl idx sid sst ();
             rewrite each st' as st;
             with pht. assert (models tbl pht);
             upd_singleton sid #t gsst;

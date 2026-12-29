@@ -3074,10 +3074,11 @@ Emission:
   name the F\* programmer wrote.
 
   **Function pointers, but not closures.**  A `TArrow` in a value position is
-  a C function pointer: `size_t (*hashf)(size_t)`.  That is enough for the
-  Pulse hash table, whose `ht_t` record stores its hash function, because
-  Custard has no closures left by this point — the value is always a top-level
-  definition, whose name *is* the pointer.  A surviving `EFun` (a lambda that
+  a C function pointer: `size_t (*f)(size_t)`.  That is enough for a record
+  that stores a function (as the Pulse hash table's `ht_t` did, before it took
+  its hash function from the `hashable` class), because Custard has no closures
+  left by this point — the value is always a top-level definition, whose name
+  *is* the pointer.  A surviving `EFun` (a lambda that
   captures) is rejected.
 
   Building the type and the name together, from the inside out, is what a C
@@ -4254,10 +4255,11 @@ A real Pulse program turned up four things that a small test does not:
 `tests/custard/pulse/PulseHashTable.fst` is the standing regression for all of
 this: it drives `Pulse.Lib.HashTable` (polymorphic, array-backed, linear
 probing) from a `main`, and goes to *compiled and executed* OCaml as well as to
-compiled C.  Note that `ht_t` stores its hash function in a field.  That is the
-§3.2 `Poly` case as far as Custard's own monomorphization is concerned, and it
-works: the field is a function pointer, the table is compiled once, and it is
-karamel that specializes `ht_t` to `size_t`/`data` for C.
+compiled C.  The hash function comes from a `Pulse.Class.Hashable.hashable`
+instance, so the table operations are specialized to it and call it by name;
+`ht_t` used to store it in a field, which became a C function pointer.
+`tests/custard/pulse/PulseSort.fst` does the same for a container class: one
+merge sort, `Pulse.Lib.Sort.Merge`, specialized to arrays, slices and vectors.
 
 ### 8.4 Garbage-collected references
 

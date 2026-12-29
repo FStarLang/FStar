@@ -5,20 +5,23 @@
 module PulseHashTable
 open Pulse
 open Pulse.Lib.HashTable
+open Pulse.Class.Hashable
 #lang-pulse
 
-let hash (x: SizeT.t) : SizeT.t = x
+let hash_key (x: SizeT.t) : SizeT.t = SizeT.rem x 13sz
+
+instance hashable_key : hashable SizeT.t = { hash = hash_key }
 
 type data = { left: bool; right: bool }
 
 (* [main] reports whether the key it inserted was found again, so that the
    compiled C is run rather than only compiled: the whole point of this module
-   is the array, the struct-valued cell and the function pointer, none of
+   is the array, the struct-valued cell and the resolved hash instance, none of
    which a grep over the source can tell is right. *)
 fn main ()
   returns r:SizeT.t
 {
-  let h = alloc #SizeT.t #data hash 100sz;
+  let h = alloc #SizeT.t #data 100sz;
   let h, _ = insert h 1sz { left = true; right = false };
   let h, found = lookup h 1sz;
   match found {

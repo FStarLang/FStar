@@ -18,8 +18,9 @@
   A hash table implementation with separate chaining.
   
   The hash table is represented as a vector of buckets, where each bucket
-  is a linked list of key-value pairs. The hash function maps keys to SZ.t
-  which is then reduced modulo capacity to get the bucket index.
+  is a linked list of key-value pairs. The hash function comes from the key
+  type's [hashable] instance; it maps keys to SZ.t, which is then reduced
+  modulo capacity to get the bucket index.
 *)
 
 module Pulse.Lib.HashTableChained
@@ -28,6 +29,7 @@ module Pulse.Lib.HashTableChained
 
 open Pulse.Lib.Pervasives
 open FStar.Ghost
+open Pulse.Class.Hashable
 module SZ = FStar.SizeT
 module Seq = FStar.Seq
 module List = FStar.List.Tot
@@ -284,7 +286,6 @@ type ht_t (k:eqtype) (v:Type0) = {
   buckets: V.vec (bucket k v);
   count: B.box SZ.t;
   capacity: (c:SZ.t{SZ.v c > 0});
-  hashf: k -> SZ.t;
 }
 
 let ht (k:eqtype) (v:Type0) = ht_t k v
@@ -1197,7 +1198,7 @@ let bucket_at (#k:eqtype) (#v:Type0)
   else LL.is_list (Seq.index bucket_ptrs i) (Seq.index bucket_contents i)
 
 (** The main hash table invariant *)
-let is_ht (#k:eqtype) (#v:Type0) (h:ht k v) (m:pmap k v) (keys:FS.set k) : slprop =
+let is_ht (#k:eqtype) (#v:Type0) {| hashable k |} (h:ht k v) (m:pmap k v) (keys:FS.set k) : slprop =
   exists* (bucket_ptrs:Seq.seq (bucket k v)) 
          (bucket_contents:Seq.seq (list (entry k v))) 
          (cnt:SZ.t).
@@ -1208,10 +1209,10 @@ let is_ht (#k:eqtype) (#v:Type0) (h:ht k v) (m:pmap k v) (keys:FS.set k) : slpro
       Seq.length bucket_ptrs == SZ.v h.capacity /\
       Seq.length bucket_contents == SZ.v h.capacity /\
       SZ.v cnt == total_count bucket_contents 0 /\
-      all_buckets_wf bucket_contents h.hashf (SZ.v h.capacity) 0 /\
+      all_buckets_wf bucket_contents hash (SZ.v h.capacity) 0 /\
       all_buckets_no_dup bucket_contents 0 /\
       V.is_full_vec h.buckets /\
-      m == build_pmap_from_buckets bucket_contents h.hashf (SZ.v h.capacity) 0 /\
+      m == build_pmap_from_buckets bucket_contents hash (SZ.v h.capacity) 0 /\
       keys == build_keys_from_buckets bucket_contents 0 /\
       SZ.v cnt == FS.cardinality keys
     )
@@ -2268,7 +2269,7 @@ decreases (SZ.v capacity - SZ.v i)
 fn create
   (#k:eqtype)
   (#v:Type0)
-  (hashf:(k -> SZ.t))
+  {| hashable k |}
   (initial_capacity:SZ.t{SZ.v initial_capacity > 0})
 returns h:ht k v
 ensures is_ht h empty_pmap FS.emptyset
@@ -2291,16 +2292,15 @@ ensures is_ht h empty_pmap FS.emptyset
     buckets = buckets;
     count = count;
     capacity = initial_capacity;
-    hashf = hashf;
   };
   
   // Prove the invariants
   // First, establish that all buckets are empty using seq_index_opt_to_index
   seq_index_opt_to_index final_contents (SZ.v initial_capacity) ([] #(entry k v));
   
-  all_empty_buckets_wf #k #v final_contents hashf (SZ.v initial_capacity) 0;
+  all_empty_buckets_wf #k #v final_contents hash (SZ.v initial_capacity) 0;
   empty_buckets_zero_count #k #v final_contents 0;
-  empty_buckets_equal_empty_pmap #k #v final_contents hashf (SZ.v initial_capacity);
+  empty_buckets_equal_empty_pmap #k #v final_contents hash (SZ.v initial_capacity);
   empty_buckets_no_dup #k #v final_contents 0;
   empty_buckets_keys #k #v final_contents 0;
   empty_keys_cardinality #k #v final_contents 0;
@@ -2326,6 +2326,7 @@ ensures is_ht h empty_pmap FS.emptyset
 fn lookup
   (#k:eqtype)
   (#v:Type0)
+  {| hashable k |}
   (h:ht k v)
   (key:k)
   (#m:erased (pmap k v))
@@ -2338,7 +2339,7 @@ ensures pure (result == reveal m key)
   with bucket_ptrs bucket_contents cnt. _;
   
   // Compute bucket index
-  let hash_val = h.hashf key;
+  let hash_val = hash key;
   let idx = SZ.rem hash_val h.capacity;
   let idx_nat = SZ.v idx;
   
@@ -2368,7 +2369,7 @@ ensures pure (result == reveal m key)
   put_bucket_at bucket_ptrs bucket_contents 0 (SZ.v h.capacity) idx_nat;
   
   // Use the lookup_correct lemma to prove result == m key
-  lookup_correct bucket_contents h.hashf (SZ.v h.capacity) key;
+  lookup_correct bucket_contents hash (SZ.v h.capacity) key;
   
   fold (is_ht h m keys);
   result
@@ -2381,6 +2382,7 @@ ensures pure (result == reveal m key)
 fn insert
   (#k:eqtype)
   (#v:Type0)
+  {| hashable k |}
   (h:ht k v)
   (key:k)
   (value:v)
@@ -2394,8 +2396,8 @@ ensures is_ht h (insert_pmap m key value) (FS.insert key keys)
   with bucket_ptrs bucket_contents cnt. _;
   
   // Compute bucket index
-  let hash = h.hashf key;
-  let idx = SZ.rem hash h.capacity;
+  let hash_val = hash key;
+  let idx = SZ.rem hash_val h.capacity;
   let idx_nat : nat = SZ.v idx;
   
   // Read the bucket pointer from the vector (concrete value)
@@ -2486,13 +2488,13 @@ ensures is_ht h (insert_pmap m key value) (FS.insert key keys)
   // Prove the properties needed for fold (these don't depend on count)
   
   // 1. Spec equality: remove then cons = insert
-  remove_cons_insert_pmap_correct_full bucket_contents h.hashf (SZ.v h.capacity) key value;
+  remove_cons_insert_pmap_correct_full bucket_contents hash (SZ.v h.capacity) key value;
   
   // 2. Count: total_count new_bucket_contents 0 depends on was_removed
   total_count_remove_cons_full bucket_contents idx_nat key value;
   
-  // 3. Well-formedness: all_buckets_wf new_bucket_contents h.hashf (SZ.v h.capacity) 0
-  all_buckets_wf_remove_cons bucket_contents h.hashf (SZ.v h.capacity) idx_nat key value 0;
+  // 3. Well-formedness: all_buckets_wf new_bucket_contents hash (SZ.v h.capacity) 0
+  all_buckets_wf_remove_cons bucket_contents hash (SZ.v h.capacity) idx_nat key value 0;
   
   // 4. No duplicate keys: all_buckets_no_dup new_bucket_contents 0
   all_buckets_no_dup_remove_cons bucket_contents idx_nat key value 0;
@@ -2516,7 +2518,7 @@ ensures is_ht h (insert_pmap m key value) (FS.insert key keys)
   // And fold the invariant in each branch
   if was_removed {
     // key_in_bucket is true, so we can prove key in keys
-    key_in_bucket_implies_key_in_keys bucket_contents h.hashf (SZ.v h.capacity) idx_nat key;
+    key_in_bucket_implies_key_in_keys bucket_contents hash (SZ.v h.capacity) idx_nat key;
     // FS.mem key keys, so FS.insert key keys has same cardinality
     // No change to count - just rewrote existing entry
     // total_count new_bucket_contents 0 == total_count bucket_contents 0 == cnt
@@ -2525,7 +2527,7 @@ ensures is_ht h (insert_pmap m key value) (FS.insert key keys)
     fold (is_ht h (insert_pmap m key value) (FS.insert key keys))
   } else {
     // key_in_bucket is false at hash bucket, so key not in any bucket, so key not in keys
-    key_not_in_hash_bucket_implies_not_in_any bucket_contents h.hashf (SZ.v h.capacity) key 0;
+    key_not_in_hash_bucket_implies_not_in_any bucket_contents hash (SZ.v h.capacity) key 0;
     // ~(FS.mem key keys), so FS.insert key keys increases cardinality by 1
     // New entry - increment count
     // total_count new_bucket_contents 0 == total_count bucket_contents 0 + 1 == cnt + 1
@@ -2547,6 +2549,7 @@ ensures is_ht h (insert_pmap m key value) (FS.insert key keys)
 fn remove
   (#k:eqtype)
   (#v:Type0)
+  {| hashable k |}
   (h:ht k v)
   (key:k)
   (#m:erased (pmap k v))
@@ -2560,8 +2563,8 @@ ensures pure (removed == Some? (reveal m key))
   with bucket_ptrs bucket_contents cnt. _;
   
   // Compute bucket index
-  let hash = h.hashf key;
-  let idx = SZ.rem hash h.capacity;
+  let hash_val = hash key;
+  let idx = SZ.rem hash_val h.capacity;
   let idx_nat : nat = SZ.v idx;
   
   // Read the bucket pointer from the vector (concrete value)
@@ -2637,16 +2640,16 @@ ensures pure (removed == Some? (reveal m key))
   total_count_remove bucket_contents idx_nat key 0;
   
   // Well-formedness: use all_buckets_wf_remove lemma  
-  all_buckets_wf_remove bucket_contents h.hashf (SZ.v h.capacity) idx_nat key 0;
+  all_buckets_wf_remove bucket_contents hash (SZ.v h.capacity) idx_nat key 0;
   
   // No duplicate keys preserved
   all_buckets_no_dup_remove bucket_contents idx_nat key 0;
   
   // Spec equality: Now that we have all_buckets_no_dup in invariant, we can prove this!
-  remove_bucket_correct_full bucket_contents h.hashf (SZ.v h.capacity) key;
+  remove_bucket_correct_full bucket_contents hash (SZ.v h.capacity) key;
   
   // Prove that removed == Some? (m key)
-  remove_returns_some bucket_contents h.hashf (SZ.v h.capacity) key;
+  remove_returns_some bucket_contents hash (SZ.v h.capacity) key;
   // Now we have: snd (remove_from_bucket (Seq.index bucket_contents idx_nat) key) == Some? (m key)
   // And removed == snd (remove_from_bucket (Seq.index bucket_contents idx_nat) key) from postcondition of remove_from_bucket_fn
   // So removed == Some? (m key)
@@ -2658,10 +2661,10 @@ ensures pure (removed == Some? (reveal m key))
   // removed == key_in_bucket (Seq.index bucket_contents idx_nat) key
   remove_returns_key_in_bucket (Seq.index bucket_contents idx_nat) key;
   
-  // Establish idx_nat == SZ.v (h.hashf key) % SZ.v h.capacity
-  // This follows from: idx = SZ.rem hash h.capacity, hash = h.hashf key, idx_nat = SZ.v idx
+  // Establish idx_nat == SZ.v (hash key) % SZ.v h.capacity
+  // This follows from: idx = SZ.rem hash_val h.capacity, hash_val = hash key, idx_nat = SZ.v idx
   // And SZ.v (SZ.rem a b) = SZ.v a % SZ.v b when SZ.v b > 0
-  assert (pure (idx_nat == SZ.v (h.hashf key) % SZ.v h.capacity));
+  assert (pure (idx_nat == SZ.v (hash key) % SZ.v h.capacity));
   
   // Update count and fold in each branch
   if removed {
@@ -2673,7 +2676,7 @@ ensures pure (removed == Some? (reveal m key))
     // So in this branch: key_in_bucket (Seq.index bucket_contents idx_nat) key
     
     // 1. Key is only in bucket at hash index (by wf)
-    key_only_in_hash_bucket bucket_contents h.hashf (SZ.v h.capacity) idx_nat key;
+    key_only_in_hash_bucket bucket_contents hash (SZ.v h.capacity) idx_nat key;
     
     // 2. Establish that new_bucket_contents has the expected form
     // new_bucket_contents == Seq.upd bucket_contents idx_nat (fst (remove_from_bucket ...))
@@ -2681,7 +2684,7 @@ ensures pure (removed == Some? (reveal m key))
     assert (pure (Ghost.reveal new_bucket_contents == update_bucket bucket_contents idx_nat (fst (remove_from_bucket (Seq.index bucket_contents idx_nat) key))));
     
     // 3. Use explicit lemma for pmap equality
-    remove_bucket_correct_full_explicit bucket_contents (Ghost.reveal new_bucket_contents) h.hashf (SZ.v h.capacity) key m;
+    remove_bucket_correct_full_explicit bucket_contents (Ghost.reveal new_bucket_contents) hash (SZ.v h.capacity) key m;
     // This directly proves: build_pmap_from_buckets new_bucket_contents 0 == remove_pmap m key
     
     // 4. Use build_keys_after_remove_explicit
@@ -2689,7 +2692,7 @@ ensures pure (removed == Some? (reveal m key))
     // This directly proves: build_keys_from_buckets new_bucket_contents 0 == FS.remove key keys
     
     // 5. Prove key in keys, so cardinality >= 1
-    key_in_bucket_implies_key_in_keys bucket_contents h.hashf (SZ.v h.capacity) idx_nat key;
+    key_in_bucket_implies_key_in_keys bucket_contents hash (SZ.v h.capacity) idx_nat key;
     assert (pure (FS.mem key keys));
     
     // 7. Total count after remove
@@ -2720,7 +2723,7 @@ ensures pure (removed == Some? (reveal m key))
     // we have new_entries == Seq.index bucket_contents idx_nat
     assert (pure (Ghost.reveal new_entries == Seq.index bucket_contents idx_nat));
     
-    key_not_in_hash_bucket_implies_not_in_any bucket_contents h.hashf (SZ.v h.capacity) key 0;
+    key_not_in_hash_bucket_implies_not_in_any bucket_contents hash (SZ.v h.capacity) key 0;
     // This proves: ~(FS.mem key (build_keys_from_buckets bucket_contents 0))
     // Since keys == build_keys_from_buckets bucket_contents 0, we have ~(FS.mem key keys)
     assert (pure (~(FS.mem key keys)));
@@ -2731,7 +2734,7 @@ ensures pure (removed == Some? (reveal m key))
     
     // Since key not in any bucket: remove_pmap m key == m
     // (removing a key that doesn't exist doesn't change the map)
-    remove_pmap_absent bucket_contents h.hashf (SZ.v h.capacity) key;
+    remove_pmap_absent bucket_contents hash (SZ.v h.capacity) key;
     assert (pure (remove_pmap m key == m));
     
     // new_bucket_contents = Seq.upd bucket_contents idx_nat new_entries
@@ -2756,6 +2759,7 @@ ensures pure (removed == Some? (reveal m key))
 fn size
   (#k:eqtype)
   (#v:Type0)
+  {| hashable k |}
   (h:ht k v)
   (#m:erased (pmap k v))
   (#keys:erased (FS.set k))
@@ -2826,6 +2830,7 @@ decreases (SZ.v capacity - SZ.v i)
 fn free
   (#k:eqtype)
   (#v:Type0)
+  {| hashable k |}
   (h:ht k v)
   (#m:erased (pmap k v))
   (#keys:erased (FS.set k))
@@ -2884,7 +2889,7 @@ let remaining_keys_from (#k:eqtype) (#v:Type0)
              (build_keys_from_buckets bucket_contents (bucket_idx + 1))
 
 (** Predicate for iterator state *)
-let is_ht_iter (#k:eqtype) (#v:Type0) (it:ht_iter k v) 
+let is_ht_iter (#k:eqtype) (#v:Type0) {| hashable k |} (it:ht_iter k v)
                (m:erased (pmap k v)) (all_keys:erased (FS.set k)) (remaining:erased (FS.set k)) : slprop =
   exists* (bucket_ptrs:Seq.seq (bucket k v)) 
           (bucket_contents:Seq.seq (list (entry k v))) 
@@ -2902,10 +2907,10 @@ let is_ht_iter (#k:eqtype) (#v:Type0) (it:ht_iter k v)
       Seq.length bucket_ptrs == SZ.v it.it_ht.capacity /\
       Seq.length bucket_contents == SZ.v it.it_ht.capacity /\
       SZ.v cnt == total_count bucket_contents 0 /\
-      all_buckets_wf bucket_contents it.it_ht.hashf (SZ.v it.it_ht.capacity) 0 /\
+      all_buckets_wf bucket_contents hash (SZ.v it.it_ht.capacity) 0 /\
       all_buckets_no_dup bucket_contents 0 /\
       V.is_full_vec it.it_ht.buckets /\
-      reveal m == build_pmap_from_buckets bucket_contents it.it_ht.hashf (SZ.v it.it_ht.capacity) 0 /\
+      reveal m == build_pmap_from_buckets bucket_contents hash (SZ.v it.it_ht.capacity) 0 /\
       reveal all_keys == build_keys_from_buckets bucket_contents 0 /\
       SZ.v cnt == FS.cardinality (reveal all_keys) /\
       SZ.v bucket_idx <= SZ.v it.it_ht.capacity /\
@@ -3389,6 +3394,7 @@ decreases (List.length entries)
 fn create_iter
   (#k:eqtype)
   (#v:Type0)
+  {| hashable k |}
   (h:ht k v)
   (#m:erased (pmap k v))
   (#keys:erased (FS.set k))
@@ -3435,6 +3441,7 @@ ensures pure (ht_of it == h)
 fn iter_has_next
   (#k:eqtype)
   (#v:Type0)
+  {| hashable k |}
   (it:ht_iter k v)
   (#m:erased (pmap k v))
   (#all_keys #remaining:erased (FS.set k))
@@ -3559,6 +3566,7 @@ decreases (SZ.v capacity - SZ.v start_idx)
 fn iter_next
   (#k:eqtype)
   (#v:Type0)
+  {| hashable k |}
   (it:ht_iter k v)
   (#m:erased (pmap k v))
   (#all_keys #remaining:erased (FS.set k))
@@ -3657,7 +3665,7 @@ ensures exists* remaining'.
     
     // First prove the key is in remaining and remaining' is FS.remove e.ekey remaining
     all_buckets_no_dup_at bucket_contents (SZ.v bi);
-    remaining_keys_advance_entry bucket_contents (SZ.v bi) (SZ.v ei) it.it_ht.hashf (SZ.v it.it_ht.capacity);
+    remaining_keys_advance_entry bucket_contents (SZ.v bi) (SZ.v ei) hash (SZ.v it.it_ht.capacity);
     
     // Now get remaining_new from the lemma
     let remaining_new : erased (FS.set k) = remaining_keys_from bucket_contents (SZ.v bi) (SZ.v new_ei);
@@ -3665,7 +3673,7 @@ ensures exists* remaining'.
     assert (pure (FS.mem e.ekey (reveal remaining)));
     
     // Prove the map lookup
-    pmap_returns_entry_value bucket_contents it.it_ht.hashf (SZ.v it.it_ht.capacity) (SZ.v bi) (SZ.v ei);
+    pmap_returns_entry_value bucket_contents hash (SZ.v it.it_ht.capacity) (SZ.v bi) (SZ.v ei);
     assert (pure (reveal m e.ekey == Some e.evalue));
     
     // Prove cardinality relation: |remove x S| = |S| - 1 when x in S
@@ -3754,14 +3762,14 @@ ensures exists* remaining'.
     
     // Now apply remaining_keys_advance_entry at (next_bi, 0)
     all_buckets_no_dup_at bucket_contents (SZ.v next_bi);
-    remaining_keys_advance_entry bucket_contents (SZ.v next_bi) 0 it.it_ht.hashf (SZ.v it.it_ht.capacity);
+    remaining_keys_advance_entry bucket_contents (SZ.v next_bi) 0 hash (SZ.v it.it_ht.capacity);
     
     let remaining_new : erased (FS.set k) = remaining_keys_from bucket_contents (SZ.v next_bi) 1;
     assert (pure (reveal remaining_new == FS.remove e.ekey (reveal remaining)));
     assert (pure (FS.mem e.ekey (reveal remaining)));
     
     // Prove the map lookup
-    pmap_returns_entry_value bucket_contents it.it_ht.hashf (SZ.v it.it_ht.capacity) (SZ.v next_bi) 0;
+    pmap_returns_entry_value bucket_contents hash (SZ.v it.it_ht.capacity) (SZ.v next_bi) 0;
     assert (pure (reveal m e.ekey == Some e.evalue));
     
     // Prove cardinality
@@ -3778,6 +3786,7 @@ ensures exists* remaining'.
 fn finish_iter
   (#k:eqtype)
   (#v:Type0)
+  {| hashable k |}
   (it:ht_iter k v)
   (#m:erased (pmap k v))
   (#all_keys #remaining:erased (FS.set k))

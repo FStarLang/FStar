@@ -20,6 +20,7 @@ module Pulse.Lib.HashTable
 open Pulse.Lib.Pervasives
 open Pulse.Lib.HashTable.Spec
 open Pulse.Lib.HashTable.Type
+open Pulse.Class.Hashable
 
 module V = Pulse.Lib.Vec
 module SZ = FStar.SizeT
@@ -28,29 +29,29 @@ module PHT = Pulse.Lib.HashTable.Spec
 let lift_hash_fun (#k:eqtype) (hashf:k -> SZ.t) : GTot (k -> nat) =
   fun k -> SZ.v (hashf k)
 
-let mk_init_pht (#k:eqtype) #v (hashf:k -> SZ.t) (sz:pos_us)
+let mk_init_pht (#k:eqtype) #v {| hashable k |} (sz:pos_us)
 : GTot (pht_t k v) = {  
   spec = (fun k -> None);
   repr = {
     sz = SZ.v sz;
     seq = Seq.create (SZ.v sz) Clean;
-    hashf = lift_hash_fun hashf;
+    hashf = lift_hash_fun (hash #k);
   };
   inv = ();
 }
 
 noextract
-let related #kt #vt (ht:ht_t kt vt) (pht:pht_t kt vt) : prop =
+let related (#kt:eqtype) #vt {| hashable kt |} (ht:ht_t kt vt) (pht:pht_t kt vt) : prop =
   SZ.v ht.sz == pht.repr.sz /\
-  pht.repr.hashf == lift_hash_fun ht.hashf
+  pht.repr.hashf == lift_hash_fun (hash #kt)
 
-let models #kt #vt ([@@@mkey]ht: ht_t kt vt) (pht:pht_t kt vt) : slprop =
+let models (#kt:eqtype) #vt {| hashable kt |} ([@@@mkey]ht: ht_t kt vt) (pht:pht_t kt vt) : slprop =
   V.pts_to ht.contents pht.repr.seq **
   pure (related ht pht /\
         V.is_full_vec ht.contents /\
         SZ.fits (2 * SZ.v ht.sz))
 
-val models_timeless #kt #vt ([@@@mkey] ht:ht_t kt vt) (pht:pht_t kt vt)
+val models_timeless (#kt:eqtype) #vt {| hashable kt |} ([@@@mkey] ht:ht_t kt vt) (pht:pht_t kt vt)
 : Lemma (timeless (models ht pht))
         [SMTPat (timeless (models ht pht))]
 
@@ -63,27 +64,29 @@ We could probably relax this to just a fitting in a size_t. *)
 val alloc
   (#[@@@ Rust_generics_bounds ["Copy"; "PartialEq"; "Clone"]] k:eqtype)
   (#[@@@ Rust_generics_bounds ["Clone"]] v:Type0)
-  (hashf:(k -> SZ.t)) (l:pos_us)
+  {| hashable k |}
+  (l:pos_us)
 : stt (ht_t k v)
     (requires pure (SZ.fits (2 * SZ.v l)))
-    (ensures fun ht -> exists* pht. models ht pht ** pure (pht == mk_init_pht hashf l))
+    (ensures fun ht -> exists* pht. models ht pht ** pure (pht == mk_init_pht l))
 
 val dealloc
   (#[@@@ Rust_generics_bounds ["Copy"; "PartialEq"; "Clone"]] k:eqtype)
   (#[@@@ Rust_generics_bounds ["Clone"]] v:Type0)
+  {| hashable k |}
   (ht:ht_t k v)
 : stt unit 
     (requires exists* pht. models ht pht)
     (ensures fun _ -> emp)
 
 noextract
-let same_sz_and_hashf (#kt:eqtype) (#vt:Type) (ht1 ht2:ht_t kt vt) : prop =
-  ht1.sz == ht2.sz /\
-  ht1.hashf == ht2.hashf
+let same_sz (#kt:eqtype) (#vt:Type) (ht1 ht2:ht_t kt vt) : prop =
+  ht1.sz == ht2.sz
 
 val lookup
   (#[@@@ Rust_generics_bounds ["Copy"; "PartialEq"; "Clone"]] kt:eqtype)
   (#[@@@ Rust_generics_bounds ["Clone"]] vt:Type0)
+  {| hashable kt |}
   (#pht:erased (pht_t kt vt))
   (ht:ht_t kt vt)
   (k:kt)
@@ -91,11 +94,12 @@ val lookup
     (requires models ht pht)
     (ensures fun p ->
        models (fst p) pht ** 
-       pure (same_sz_and_hashf (fst p) ht /\ (snd p == PHT.lookup_index_us pht k)))
+       pure (same_sz (fst p) ht /\ (snd p == PHT.lookup_index_us pht k)))
 
 val replace
   (#[@@@ Rust_generics_bounds ["Copy"; "PartialEq"; "Clone"]] kt:eqtype)
   (#[@@@ Rust_generics_bounds ["Clone"]] vt:Type0)
+  {| hashable kt |}
   (#pht:erased (pht_t kt vt))
   (ht:ht_t kt vt)
   (idx:SZ.t)
@@ -106,11 +110,12 @@ val replace
     (requires models ht pht)
     (ensures fun p ->
        models (fst p) (PHT.upd_pht #kt #vt pht idx k v ()) **
-       pure (same_sz_and_hashf (fst p) ht /\ Some (snd p) == PHT.lookup pht k))
+       pure (same_sz (fst p) ht /\ Some (snd p) == PHT.lookup pht k))
 
 val insert
   (#[@@@ Rust_generics_bounds ["Copy"; "PartialEq"; "Clone"]] kt:eqtype)
   (#[@@@ Rust_generics_bounds ["Clone"]] vt:Type0)
+  {| hashable kt |}
   (ht:ht_t kt vt) (k:kt) (v:vt)
   (#pht:(p:erased (pht_t kt vt){PHT.not_full p.repr}))
 : stt (ht_t kt vt & bool)
@@ -118,24 +123,26 @@ val insert
     (ensures fun b ->
        exists* pht'.
          models (fst b) pht' **
-         pure (same_sz_and_hashf (fst b) ht /\
+         pure (same_sz (fst b) ht /\
                (if snd b then pht' == PHT.insert pht k v
                 else pht' == reveal pht)))
 
 val not_full
   (#[@@@ Rust_generics_bounds ["Copy"; "PartialEq"; "Clone"]] kt:eqtype)
   (#[@@@ Rust_generics_bounds ["Clone"]] vt:Type0)
+  {| hashable kt |}
   (ht:ht_t kt vt)
   (#pht:erased (pht_t kt vt))
 : stt (ht_t kt vt & bool)
     (requires models ht pht)
     (ensures fun b ->
        models (fst b) pht ** 
-       pure (same_sz_and_hashf (fst b) ht /\ (snd b ==> PHT.not_full pht.repr)))
+       pure (same_sz (fst b) ht /\ (snd b ==> PHT.not_full pht.repr)))
 
 val insert_if_not_full
   (#[@@@ Rust_generics_bounds ["Copy"; "PartialEq"; "Clone"]] kt:eqtype)
   (#[@@@ Rust_generics_bounds ["Clone"]] vt:Type0)
+  {| hashable kt |}
   (ht:ht_t kt vt) (k:kt) (v:vt)
   (#pht:erased (PHT.pht_t kt vt))
 : stt (ht_t kt vt & bool)
@@ -143,7 +150,7 @@ val insert_if_not_full
     (ensures fun b ->
        exists* pht'.
          models (fst b) pht' **
-         pure (same_sz_and_hashf (fst b) ht /\
+         pure (same_sz (fst b) ht /\
                (if snd b
                 then (PHT.not_full (reveal pht).repr /\
                       pht'==PHT.insert pht k v)
@@ -152,6 +159,7 @@ val insert_if_not_full
 val delete
   (#[@@@ Rust_generics_bounds ["Copy"; "PartialEq"; "Clone"]] kt:eqtype)
   (#[@@@ Rust_generics_bounds ["Clone"]] vt:Type0)
+  {| hashable kt |}
   (ht:ht_t kt vt) (k:kt)
   (#pht:erased (pht_t kt vt))
 : stt (ht_t kt vt & bool)
@@ -159,5 +167,5 @@ val delete
     (fun b ->
        (exists* pht'. 
           models (fst b) pht' **
-          pure (same_sz_and_hashf (fst b) ht /\
+          pure (same_sz (fst b) ht /\
                 (if snd b then pht' == PHT.delete pht k else pht' == reveal pht))))

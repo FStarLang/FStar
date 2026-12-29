@@ -18,8 +18,9 @@
   A hash table implementation with separate chaining.
   
   The hash table is represented as a vector of buckets, where each bucket
-  is a linked list of key-value pairs. The hash function maps keys to SZ.t
-  which is then reduced modulo capacity to get the bucket index.
+  is a linked list of key-value pairs. The hash function comes from the key
+  type's [hashable] instance; it maps keys to SZ.t, which is then reduced
+  modulo capacity to get the bucket index.
 *)
 
 module Pulse.Lib.HashTableChained
@@ -28,6 +29,7 @@ module Pulse.Lib.HashTableChained
 
 open Pulse.Lib.Pervasives
 open FStar.Ghost
+open Pulse.Class.Hashable
 module SZ = FStar.SizeT
 module FE = FStar.FunctionalExtensionality
 module FS = FStar.FiniteSet.Base
@@ -53,13 +55,13 @@ let keys_of_pmap (#k:eqtype) (#v:Type0) (m:pmap k v) (keys:FS.set k) : prop =
 val ht (k:eqtype) (v:Type0) : Type0
 
 (** Separation logic predicate: hash table models the given map with given key set *)
-val is_ht (#k:eqtype) (#v:Type0) ([@@@mkey] h:ht k v) (m:pmap k v) (keys:FS.set k) : slprop
+val is_ht (#k:eqtype) (#v:Type0) {| hashable k |} ([@@@mkey] h:ht k v) (m:pmap k v) (keys:FS.set k) : slprop
 
-(** Create a new hash table with given capacity and hash function *)
+(** Create a new hash table with given capacity *)
 fn create
   (#k:eqtype)
   (#v:Type0)
-  (hashf:(k -> SZ.t))
+  {| hashable k |}
   (initial_capacity:SZ.t{SZ.v initial_capacity > 0})
   returns h:ht k v
   ensures is_ht h empty_pmap FS.emptyset
@@ -68,6 +70,7 @@ fn create
 fn lookup
   (#k:eqtype)
   (#v:Type0)
+  {| hashable k |}
   (h:ht k v)
   (key:k)
   (#m:erased (pmap k v))
@@ -80,6 +83,7 @@ fn lookup
 fn insert
   (#k:eqtype)
   (#v:Type0)
+  {| hashable k |}
   (h:ht k v)
   (key:k)
   (value:v)
@@ -93,6 +97,7 @@ fn insert
 fn remove
   (#k:eqtype)
   (#v:Type0)
+  {| hashable k |}
   (h:ht k v)
   (key:k)
   (#m:erased (pmap k v))
@@ -106,6 +111,7 @@ fn remove
 fn size
   (#k:eqtype)
   (#v:Type0)
+  {| hashable k |}
   (h:ht k v)
   (#m:erased (pmap k v))
   (#keys:erased (FS.set k))
@@ -117,6 +123,7 @@ fn size
 fn free
   (#k:eqtype)
   (#v:Type0)
+  {| hashable k |}
   (h:ht k v)
   (#m:erased (pmap k v))
   (#keys:erased (FS.set k))
@@ -138,7 +145,7 @@ val ht_of (#k:eqtype) (#v:Type0) (it:ht_iter k v) : ht k v
     - `all_keys`: all keys in the hash table
     - `remaining`: the set of keys not yet visited
     Invariant: remaining ⊆ all_keys *)
-val is_ht_iter (#k:eqtype) (#v:Type0) ([@@@mkey]it:ht_iter k v) 
+val is_ht_iter (#k:eqtype) (#v:Type0) {| hashable k |} ([@@@mkey]it:ht_iter k v)
                (m:erased (pmap k v))
                (all_keys:erased (FS.set k))
                (remaining:erased (FS.set k))
@@ -150,6 +157,7 @@ val is_ht_iter (#k:eqtype) (#v:Type0) ([@@@mkey]it:ht_iter k v)
 fn create_iter
   (#k:eqtype)
   (#v:Type0)
+  {| hashable k |}
   (h:ht k v)
   (#m:erased (pmap k v))
   (#keys:erased (FS.set k))
@@ -162,6 +170,7 @@ fn create_iter
 fn iter_has_next
   (#k:eqtype)
   (#v:Type0)
+  {| hashable k |}
   (it:ht_iter k v)
   (#m:erased (pmap k v))
   (#all_keys #remaining:erased (FS.set k))
@@ -175,6 +184,7 @@ fn iter_has_next
 fn iter_next
   (#k:eqtype)
   (#v:Type0)
+  {| hashable k |}
   (it:ht_iter k v)
   (#m:erased (pmap k v))
   (#all_keys #remaining:erased (FS.set k))
@@ -194,6 +204,7 @@ fn iter_next
 fn finish_iter
   (#k:eqtype)
   (#v:Type0)
+  {| hashable k |}
   (it:ht_iter k v)
   (#m:erased (pmap k v))
   (#all_keys #remaining:erased (FS.set k))

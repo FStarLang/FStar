@@ -57,7 +57,7 @@ GREP_PulseBasic += "(ref (FStar_SizeT.uint_to_t"
 GREP_PulseBasic += "(!(i))"
 NOGREP_PulseBasic += "Array.make 1"
 
-# The hash table is polymorphic, stores a closure in a runtime record, and is
+# The hash table is polymorphic, takes its hash function from a type class, and is
 # loaded from another module's implementation through its interface.  It stays
 # polymorphic all the way into karamel, which monomorphizes it itself.
 GREP_TESTS += PulseHashTable
@@ -161,8 +161,8 @@ RSGREP_UnitSlice += "v: ((),1usize)"
 
 # Same modules again, through the direct-to-C backend: no krml, no krmllib,
 # just a C11 compiler with the warnings turned on, and then run.  PulseHashTable is the
-# demanding one -- arrays, a struct-valued cell, and a hash function stored in
-# a record, which becomes a C function pointer.
+# demanding one -- arrays, a struct-valued cell, and a hash function that comes
+# from a type class, and so must not become a C function pointer.
 C_TESTS += MonoAttr
 CGREP_MonoAttr += "MonoAttr_f__uint_to_t_16(size_t *r)"
 CGREP_MonoAttr += "MonoAttr_f__uint_to_t_32(size_t *r)"
@@ -349,12 +349,27 @@ CNOGREP_PulseBasic += "while (true)"
 CGREP_PulseBasic += "uint32_t *v = (uint32_t *)malloc("
 CNOGREP_PulseBasic += "uint32_t *v;"
 C_TESTS += PulseHashTable
+# The [hashable] instance is resolved: no pointer in the table, no dictionary.
+CGREP_PulseHashTable += "size_t_mod(PulseHashTable_hash_key(k), ht.sz)"
+CNOGREP_PulseHashTable += "hashf"
+CNOGREP_PulseHashTable += "(*"
+CNOGREP_PulseHashTable += "Mkhashable"
 # Section 58, the other half of that pair, and the reason it is worth a grep:
 # these two conditions genuinely need statements (a [_break] flag is tested
 # to produce the condition value), so they must *keep* [while (true)] with
 # the leading break.  Asserting only the rewritten form would leave a
 # rewrite that fired too eagerly undetected.
 CGREP_PulseHashTable += "while (true)"
+
+# One merge sort and one swap, polymorphic in the container.  Each container
+# gets its own copy, which reads and writes it directly and calls the
+# comparison by name: no dictionary and no function pointer is left.
+C_TESTS += PulseSort
+CNOGREP_PulseSort += "(*"
+CNOGREP_PulseSort += "Mkindexable"
+CNOGREP_PulseSort += "Pulse_Lib_Indexable_"
+OCAML_TESTS += PulseSort
+KRML_TESTS += PulseSort
 C_TESTS += CborBoundarySlice
 # Section 30: a maker that returns a one-field record collapses to a function
 # returning a function pointer, and its callers must stay saturated.
