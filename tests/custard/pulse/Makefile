@@ -678,8 +678,9 @@ CNOGREP_ExtFlag = "!EXT_FLAG"
 CHERRY_TESTS += CherryPulse
 
 # AVL trees over a [total_order] instance, checked against the expected keys.
-# Rebalancing computes heights as [nat]s, so --codegen C rejects it.
-CHERRY_TESTS += PulseAVL
+# The nodes store balance factors: a height would be a [nat], which --codegen C
+# rejects.
+C_TESTS += PulseAVL
 OCAML_TESTS += PulseAVL
 
 # An uninitialized allocation of counted values has nothing to count.

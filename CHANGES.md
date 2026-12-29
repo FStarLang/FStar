@@ -310,7 +310,9 @@ Guidelines for the changelog:
     `insert_avl`, `delete_avl` and `pop_min`, declare an instance for the key
     type, and write `create t ()` for `create t`.  `is_tree` now says that the
     tree is ordered and balanced, and `mem` is a binary search.  Unlike `cmp`,
-    `total_order` requires keys that compare equal to be equal.
+    `total_order` requires keys that compare equal to be equal. Nodes store a
+    balance factor, so updates no longer recompute heights, and extract with
+    `--codegen C`.
 
   * Custard: `[@@custard_extern]` on a type abbreviation now makes it an
     external type, like on an `assume val`, so that a target-tagged

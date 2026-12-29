@@ -694,3 +694,100 @@ let rec delete_avl_proof_aux (#a: Type) {| total_order a |} (x: avl a) (key: a) 
 let delete_avl_proof (#a: Type) {| total_order a |} (x: avl a) (key: a)
   : Lemma (is_avl (delete_avl x key))
   = delete_avl_proof_aux x key key
+
+(*** Balance factors *)
+
+(* What an implementation can store in a node instead of its height: which
+   subtree is higher.  Unlike a height, it cannot overflow. *)
+type balance = | LeftHigh | Even | RightHigh
+
+let balance_of (#a: Type) (left right: tree a) : balance =
+  if height left > height right then LeftHigh
+  else if height left = height right then Even
+  else RightHigh
+
+let height_diff (b: balance) : int =
+  match b with
+  | LeftHigh -> 1
+  | Even -> 0
+  | RightHigh -> -1
+
+let max (x y: int) : int = if x > y then x else y
+
+(* A node with balance [b] whose left subtree grew, or right subtree shrank, by one *)
+let tilted_left (#a: Type) (b: balance) (left right: tree a) : prop =
+  is_balanced left /\ is_balanced right /\
+  height left - height right == height_diff b + 1
+
+(* The mirror image *)
+let tilted_right (#a: Type) (b: balance) (left right: tree a) : prop =
+  is_balanced left /\ is_balanced right /\
+  height left - height right == height_diff b - 1
+
+(* Replacing the subtrees of a balanced node, [left] and [right], by ones whose
+   heights differ by at most one in total *)
+let balance_step (#a: Type) (x: a) (left right left' right': tree a)
+  : Lemma
+    (requires is_balanced (Node x left right) /\ is_balanced left' /\ is_balanced right')
+    (ensures (
+      let b = balance_of left right in
+      let dl = height left' - height left in
+      let dr = height right' - height right in
+      (dl - dr == 1 ==> tilted_left b left' right') /\
+      (dl - dr == -1 ==> tilted_right b left' right') /\
+      (dl == dr ==>
+        balance_of left' right' == b /\
+        rebalance_avl (Node x left' right') == Node x left' right')))
+  = ()
+
+#push-options "--fuel 4 --ifuel 2 --z3rlimit 40"
+
+(* The rotation that [rebalance_avl] does on a node whose left subtree is too
+   high, and the balances after it, in terms of the balances before it. *)
+let rebalance_left_high (#a: Type) (x: a) (left right: tree a)
+  : Lemma
+    (requires tilted_left LeftHigh left right)
+    (ensures (
+      let res = rebalance_avl (Node x left right) in
+      Node? left /\ (
+      let Node z t1 t2 = left in
+      match balance_of t1 t2 with
+      | RightHigh ->
+        Node? t2 /\ (
+        let Node y t2 t3 = t2 in
+        res == Node y (Node z t1 t2) (Node x t3 right) /\
+        balance_of t1 t2 == (if balance_of t2 t3 = RightHigh then LeftHigh else Even) /\
+        balance_of t3 right == (if balance_of t2 t3 = LeftHigh then RightHigh else Even) /\
+        balance_of (Node z t1 t2) (Node x t3 right) == Even /\
+        height res == height left)
+      | b ->
+        res == Node z t1 (Node x t2 right) /\
+        balance_of t2 right == (if b = Even then LeftHigh else Even) /\
+        balance_of t1 (Node x t2 right) == (if b = Even then RightHigh else Even) /\
+        height res == height left + (if b = Even then 1 else 0))))
+  = ()
+
+let rebalance_right_high (#a: Type) (x: a) (left right: tree a)
+  : Lemma
+    (requires tilted_right RightHigh left right)
+    (ensures (
+      let res = rebalance_avl (Node x left right) in
+      Node? right /\ (
+      let Node z t2 t3 = right in
+      match balance_of t2 t3 with
+      | LeftHigh ->
+        Node? t2 /\ (
+        let Node y t1 t2 = t2 in
+        res == Node y (Node x left t1) (Node z t2 t3) /\
+        balance_of left t1 == (if balance_of t1 t2 = RightHigh then LeftHigh else Even) /\
+        balance_of t2 t3 == (if balance_of t1 t2 = LeftHigh then RightHigh else Even) /\
+        balance_of (Node x left t1) (Node z t2 t3) == Even /\
+        height res == height right)
+      | b ->
+        res == Node z (Node x left t2) t3 /\
+        balance_of left t2 == (if b = Even then RightHigh else Even) /\
+        balance_of (Node x left t2) t3 == (if b = Even then LeftHigh else Even) /\
+        height res == height right + (if b = Even then 1 else 0))))
+  = ()
+
+#pop-options
