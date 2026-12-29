@@ -41,3 +41,18 @@ RUN += Bug1714.fst
 
 FSTAR_ROOT ?= ../../..
 include $(FSTAR_ROOT)/mk/test.mk
+
+# No file depends on its own .checked file, even if it refers to itself by a
+# qualified name; dependences on other modules are kept.
+all: $(OUTPUT_DIR)/Bug5001.dep.ok
+$(OUTPUT_DIR)/Bug5001.dep.ok: Bug5001.fst Bug5001.fsti Bug5001.NoIface.fst
+	$(call msg, "DEPEND", Bug5001)
+	mkdir -p $(OUTPUT_DIR)
+	$(FSTAR) --dep full $^ -o $(OUTPUT_DIR)/Bug5001.depend
+	sed -e ':a' -e '/\\$$/N; s/\\\n//; ta' $(OUTPUT_DIR)/Bug5001.depend > $(OUTPUT_DIR)/Bug5001.rules
+	awk '/^[^#].*\.checked:/ { t = $$1; sub(/:$$/, "", t); \
+	       for (i = 2; i <= NF; i++) if ($$i == t) { print "self-dependency: " t; bad = 1 } } \
+	     END { exit bad }' $(OUTPUT_DIR)/Bug5001.rules
+	grep -q 'Bug5001\.fst\.checked:.*Bug5001\.fsti\.checked' $(OUTPUT_DIR)/Bug5001.rules
+	grep -q 'Bug5001\.NoIface\.fst\.checked:.*Bug5001\.fsti\.checked' $(OUTPUT_DIR)/Bug5001.rules
+	touch $@
