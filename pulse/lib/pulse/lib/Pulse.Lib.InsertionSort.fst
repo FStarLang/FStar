@@ -6,6 +6,7 @@ module SZ = FStar.SizeT
 open FStar.SizeT { (+), (-), (<) }
 module Seq = FStar.Seq
 open Pulse.Lib.TotalOrder
+open Pulse.Lib.Indexable
 
 let rec upd_count (#t:Type) {| total_order t |} (s:Seq.seq t) (i:nat) (x:t) (z:t)
 : Lemma
@@ -58,18 +59,32 @@ let sorted_concat
   (ensures sorted (Seq.append s0 s1))
 = () 
 
+inline_for_extraction noextract
+fn ( .() ) u#a
+        (#t: Type u#a) (#c: Type0) {| indexable c t |}
+        (a: c)
+        (i: SZ.t)
+        (#s: erased (Seq.seq t) {SZ.v i < Seq.length s})
+preserves a |-> s
+returns x: t
+ensures pure (x == Seq.index s (SZ.v i))
+{
+  read a i
+}
+
+inline_for_extraction noextract
 fn ( .()<- ) u#a
-        (#t: Type u#a)
-        (a: array t)
+        (#t: Type u#a) (#c: Type0) {| indexable c t |}
+        (a: c)
         (i: SZ.t)
         (v: t)
         (#s: erased (Seq.seq t) {SZ.v i < Seq.length s})
-requires pts_to a s
-ensures  exists* s'. 
-  pts_to a s' **
+requires a |-> s
+ensures  exists* s'.
+  (a |-> s') **
   pure (s' == Seq.upd s (SZ.v i) v)
 {
-  a.(i) <- v;
+  write a i v;
 }
 
 let inner_invariant 
@@ -81,7 +96,8 @@ let inner_invariant
       (done:bool)
 = 0 <= SZ.v vi /\
   SZ.v vi < SZ.v vj /\
-  SZ.v vj < Seq.length s' /\ (
+  SZ.v vj < Seq.length s' /\
+  Seq.length s' == Seq.length s0 /\ (
   let ai = Seq.index s' (SZ.v vi) in
   let lhs = Seq.slice s' 0 (SZ.v vi + 1 <: nat) in
   let rhs = Seq.slice s' (SZ.v vi + 1) (SZ.v vj + 1 <: nat) in
@@ -155,13 +171,14 @@ let step_outer_invariant
 fn insertion_sort u#a
       (#t:Type u#a)
       {| total_order t |}
-      (a:A.array t)
+      (#c:Type0) {| indexable c t |}
+      (a:c)
       (len:SZ.t)
       (#s:erased (Seq.seq t){ Seq.length s == SZ.v len })
 requires a |-> s
 requires pure (SZ.v len > 0)
 ensures exists* s'. (a |-> s') **
-  pure (sorted #t s' /\ permutation s s')
+  pure (Seq.length s' == Seq.length s /\ sorted #t s' /\ permutation s s')
 {
   let mut j = 1sz;
   while (!j < len)
@@ -177,7 +194,6 @@ ensures exists* s'. (a |-> s') **
       )
     decreases (SZ.v len - SZ.v !j)
   {
-    pts_to_len a;
     let vj = !j;
     j := vj + 1sz;
     let key = a.(vj);
@@ -205,7 +221,6 @@ ensures exists* s'. (a |-> s') **
     with s0. assert (a |-> s0);
     let vi = !i;
     let done = !done;
-    pts_to_len a;
     step_outer_invariant ss s0 key vi vj done;
     if (done)
     {

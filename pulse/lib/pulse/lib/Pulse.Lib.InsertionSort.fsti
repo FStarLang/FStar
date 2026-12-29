@@ -1,10 +1,10 @@
 module Pulse.Lib.InsertionSort
 #lang-pulse
 open Pulse.Lib.Pervasives
-module A = Pulse.Lib.Array
 module SZ = FStar.SizeT
 module Seq = FStar.Seq
 open Pulse.Lib.TotalOrder
+open Pulse.Lib.Indexable { indexable }
 
 let rec count (#t:Type) {| total_order t |} (x:t) (s:Seq.seq t)
 : Tot nat (decreases Seq.length s)
@@ -29,11 +29,12 @@ let sorted
 fn insertion_sort u#a
       (#t:Type u#a)
       {| total_order t |}
-      (a:A.array t)
+      (#c:Type0) {| indexable c t |}
+      (a:c)
       (len:SZ.t)
       (#s:erased (Seq.seq t){ Seq.length s == SZ.v len })
 requires a |-> s
 requires pure (SZ.v len > 0)
 ensures exists* s'. 
   (a |-> s') **
-  pure (sorted #t s' /\ permutation s s')
+  pure (Seq.length s' == Seq.length s /\ sorted #t s' /\ permutation s s')

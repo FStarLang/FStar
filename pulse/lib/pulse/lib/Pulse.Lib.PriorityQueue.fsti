@@ -22,23 +22,21 @@ open Pulse.Lib.TotalOrder
 
 module Seq = FStar.Seq
 module SZ = FStar.SizeT
-module SeqP = FStar.Seq.Properties
+module BH = Pulse.Lib.BinaryHeap
 
 /// A min-heap priority queue with fixed capacity
 val pqueue (t:Type0) {| total_order t |} : Type0
 
 /// Count occurrences of x in sequence s
-let count (#t:eqtype) (x:t) (s:Seq.seq t) : nat = SeqP.count x s
+let count (#t:eqtype) (x:t) (s:Seq.seq t) : nat = BH.count x s
 
 /// Predicate: x is <= all elements in s (x is the minimum)
 let is_minimum (#t:Type0) {| total_order t |} (x:t) (s:Seq.seq t) : prop =
-  forall (i:nat). i < Seq.length s ==> x <=? Seq.index s i
+  BH.is_minimum x s
 
 /// extends s0 s1 x: s1 is s0 extended with one occurrence of x
 /// i.e., count of x increases by 1, all other counts stay same
-let extends (#t:eqtype) (s0 s1:Seq.seq t) (x:t) : prop =
-  count x s1 == count x s0 + 1 /\
-  (forall (y:t). y =!= x ==> count y s1 == count y s0)
+let extends (#t:eqtype) (s0 s1:Seq.seq t) (x:t) : prop = BH.extends s0 s1 x
 
 /// Predicate relating pqueue to its logical sequence and capacity
 val is_pqueue (#t:Type0) {| total_order t |} ([@@@mkey]pq:pqueue t) (s:Seq.seq t) (cap:nat) : slprop
@@ -83,7 +81,7 @@ fn peek_min (#t:Type0) {| total_order t |} (pq:pqueue t)
 /// Extract minimum - removes and returns the smallest element
 /// The resulting sequence s1 satisfies: extends s1 s0 x (i.e., s0 extends s1 with x)
 fn extract_min (#t:eqtype) {| total_order t |} (pq:pqueue t)
-  (#s0:erased (Seq.seq t){Seq.length s0 > 0 /\ SZ.fits (2 * Seq.length s0 + 2)})
+  (#s0:erased (Seq.seq t){Seq.length s0 > 0})
   (#cap:erased nat)
   requires is_pqueue pq s0 cap
   returns x:t
