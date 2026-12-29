@@ -1621,6 +1621,12 @@ let decl_binder_names (prog:program) : ML (HashTable.t string (list string)) =
     | _ -> ());
   tbl
 
+(* The head of [((h a) b) c] and all of its arguments. *)
+let rec app_spine (x:expr) (args:list expr) : expr & list expr =
+  match x.e with
+  | EApp (h, es) -> app_spine h (es @ args)
+  | _ -> x, args
+
 (* The fewest arguments any use of a name supplies.  Expansion raises a
    definition's arity, but it rewrites only the definition; every call site is
    left as it was.  That is fine when the callers were already asking for more
@@ -1649,7 +1655,12 @@ let rec expr_uses (acc : HashTable.t string int) (x:expr) : ML unit =
     | _ -> HashTable.add acc s k in
   let sub (es:list expr) : ML unit = List.iter (expr_uses acc) es in
   match x.e with
-  | EApp ({ e = EQual (n, _) }, es) -> note n (List.length es); sub es
+  (* [(f a) b] supplies both: {!flatten_apps} makes one call of it once [f]
+     has grown to accept them. *)
+  | EApp _ ->
+    (match app_spine x [] with
+     | { e = EQual (n, _) }, es -> note n (List.length es); sub es
+     | h, es -> expr_uses acc h; sub es)
   (* A bare address pins the arity in C, where it is a function pointer of
      that type; Cherry builds a closure instead, which any arity can back.
      Pinning there kept [let compare s1 s2 = S.compare s1 s2] at the one
@@ -1667,9 +1678,8 @@ let use_arity (prog:program) : ML (HashTable.t string int) =
     | DLet l ->
       let growable =
         is_pure l.dl_eff && cheap_expr l.dl_body && arrow_arity l.dl_ret > 0 in
-      (match l.dl_body.e with
-       | EQual _ when growable -> ()
-       | EApp ({ e = EQual _ }, es) when growable -> List.iter (expr_uses tbl) es
+      (match app_spine l.dl_body [] with
+       | { e = EQual _ }, es when growable -> List.iter (expr_uses tbl) es
        | _ -> expr_uses tbl l.dl_body)
     | _ -> ());
   tbl
@@ -1744,9 +1754,8 @@ let eta_expand_decl (tbl : HashTable.t string int) (uses : HashTable.t string in
   let missing =
     if not (is_pure l.dl_eff) || not (cheap_expr l.dl_body) then 0
     else
-      let head, nargs = match l.dl_body.e with
-                        | EApp ({ e = EQual (n, _) }, args) -> (Some n, List.length args)
-                        | EQual (n, _) -> (Some n, 0)
+      let head, nargs = match app_spine l.dl_body [] with
+                        | { e = EQual (n, _) }, args -> (Some n, List.length args)
                         | _ -> (None, 0) in
       match head with
       (* Section 30.16.  A body with no top-level head at all -- a bare
@@ -1821,6 +1830,71 @@ let eta_expand_decls (prog:program) : ML program =
       | d -> d) in
     if fuel <= 0 || width p' = width p then p' else go (fuel - 1) p' in
   go (List.length prog) prog
+
+(* [(f a) b] is [f a b] when [f] takes more arguments than [a].  Inlining makes
+   these: the projector of a method takes only the dictionary, so
+   [read d a i] becomes the method's body, [array_read a], applied to [i].  C
+   and karamel would see a partial application of [f], and the C backend
+   rejects it.
+
+   Only as many arguments move as [f] still accepts, and what is left over
+   applies the result of a full call, as before.  [b] may have any effect: a
+   definition given fewer arguments than it has binders runs nothing, so there
+   is nothing for [b] to be reordered with.  Anything known only by its type
+   may run something at each arrow, so there the arrows [a] goes through have
+   to be pure.  The type is what to ask: the inner node's own effect can be
+   that of the call it was inlined from.
+
+   After [eta_expand], which decides how many arguments [f] accepts. *)
+let flatten_apps (prog:program) : ML program =
+  let decls = with_imports prog in
+  let arity = decl_arity decls in
+  let by_type : HashTable.t string cty = HashTable.create 100 in
+  decls |> List.iter (fun d ->
+    match d with
+    | DLet l when Nil? l.dl_binders -> HashTable.add by_type (string_of_name l.dl_name) l.dl_ret
+    | DExternal x -> HashTable.add by_type (string_of_name x.dx_name) x.dx_ty
+    | _ -> ());
+  let rec pure_arrows (n:int) (t:cty) : bool =
+    n <= 0 || (match t with
+               | TArrow (_, f, r) -> is_pure f && pure_arrows (n - 1) r
+               | _ -> false) in
+  let rec peel (n:int) (t:cty) (f:eff) : option (cty & eff) =
+    if n <= 0 then Some (t, f)
+    else match t with
+         | TArrow (_, f', r) -> peel (n - 1) r f'
+         | _ -> None in
+  (* How many more arguments [n], given [k], accepts in the same call. *)
+  let room (n:name) (k:int) : ML int =
+    let s = string_of_name n in
+    match HashTable.try_find arity s with
+    | Some a when a > k ->
+      (match HashTable.try_find by_type s with
+       | Some t when not (pure_arrows k t) -> 0
+       | _ -> a - k)
+    | _ -> 0 in
+  let rec go (x:expr) : ML expr =
+    let x = map_children go x in
+    match x.e with
+    | EApp (inner, es') ->
+      (match inner.e with
+       | EApp (h, es) when EQual? h.e ->
+         let EQual (n, _) = h.e in
+         let r = room n (List.length es) in
+         if r = 0 then x
+         else if List.length es' <= r then { x with e = EApp (h, es @ es') }
+         else
+           let now, rest = List.splitAt r es' in
+           (match peel r inner.ty inner.eff with
+            | Some (ty, eff) ->
+              { x with e = EApp ({ inner with e = EApp (h, es @ now); ty = ty; eff = eff }, rest) }
+            | None -> x)
+       | _ -> x)
+    | _ -> x in
+  prog |> List.map (fun d ->
+    match d with
+    | DLet l -> DLet { l with dl_body = go l.dl_body }
+    | d -> d)
 
 (* Section 96.  Eta-expansion invents binders and calls them [eta], [eta1],
    because the arrow it reads their types off carries no name: [TArrow] is
@@ -4771,6 +4845,7 @@ let run (imports:list decl) (vd:verdicts) (prog:program) : ML program =
                                       | _ -> false)
     then pass "inline_wrappers" inline_decls prog
     else prog in
+  let prog = pass "flatten_apps" flatten_apps prog in
   (* Before [dce], which reads the final call graph and would otherwise drop
      every lifted function as unreachable, and before [scc], which orders
      them. *)

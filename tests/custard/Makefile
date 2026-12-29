@@ -527,6 +527,14 @@ CHGREP_DeclareInCHeader += "extern uint32_t DeclareInCHeader_rooted(uint32_t);"
 CHGREP_DeclareInCHeader += "extern uint32_t DeclareInCHeaderIface_ping(uint32_t);"
 CHNOGREP_DeclareInCHeader += "DeclareInCHeader_private_hook"
 CNOGREP_DeclareInCHeader += "DeclareInCHeader_unreachable"
+# Section 140: a class method of several arguments, inlined, is one call of
+# its implementation and not a partial application applied to the rest.
+C_TESTS += MethodAppFlatten
+KRML_TESTS += MethodAppFlatten
+CGREP_MethodAppFlatten = "MethodAppFlatten_line_at(x, i)" \
+  "MethodAppFlatten_line_sum_to(x, i, y)" "MethodAppFlatten_shifted_at(x, i)" \
+  "MethodAppFlatten_shifted_sum_to(x, i, y)" \
+  "MethodAppFlatten_mk(MethodAppFlatten_succ, 3, 4)"
 C_TESTS += Rotate
 KRML_TESTS += Rotate
 # The mask is the whole point of the rule, so the C is pinned as well as run:
@@ -859,7 +867,7 @@ GREP_TacAnyArm += "tacAnyArm_side (not b)"
 ROOT_TESTS += TacExternArm
 ROOTS_TacExternArm = go pick
 GREP_TacExternArm += "(TacExternArm.dump_it \"a\" ps);"
-GREP_TacExternArm += "((TacExternArm.boom \"x\") ps)"
+GREP_TacExternArm += "(TacExternArm.boom \"x\" ps)"
 NOGREP_TacExternArm += "ignore (TacExternArm.dump_it"
 
 # Extraction of each of these must fail with the given error code: they are
