@@ -113,6 +113,12 @@ val pop                         : unit -> ML unit
 
 val set                         : optionstate -> ML unit
 
+(* The complete option state: options, debug toggles, --ext settings and
+   whether Stats are enabled. *)
+val full_state                  : Type0
+val save_full_state             : unit -> ML full_state
+val restore_full_state          : full_state -> ML unit
+
 val depth                       : unit -> ML int (* number of elements in internal option stack, besides current. If >0, internal_pop should succeed. *)
 
 val snapshot                    : unit -> ML (int & unit)

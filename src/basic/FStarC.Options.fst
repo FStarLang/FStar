@@ -173,6 +173,10 @@ let pop () = // already signal-atomic
 let set o =
   set_fstar_options o
 
+let full_state = history1
+let save_full_state () = snapshot_all ()
+let restore_full_state s = restore_all s
+
 let depth () =
   let lev::_ = !history in
   List.length lev

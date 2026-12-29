@@ -29,8 +29,14 @@ val get_current_env: Env.env -> ML FStarC.SMTEncoding.Env.env_t
 
    A deferred encoding must be replayed at the solver context depth at which the
    module was loaded, since a subsequent pop would otherwise discard it.  Hence
-   every entry point that may push a context, or that needs the encoding
-   environment or the solver to be up to date, flushes first. *)
+   a context push first flushes dependency encodings.
+
+   In batch mode, [encode_sig] also defers per-declaration encodings. These
+   remain pending across pushes and are requeued if a pop discards their
+   encoding. [flush_deferred_encodings] runs both kinds of pending encodings.
+   Entering an [expect_failure] context runs them all, and declarations inside
+   it are encoded right away, so that encoding errors are attributed to the
+   right declaration. *)
 val defer_encoding: (unit -> ML unit) -> ML unit
 val flush_deferred_encodings: unit -> ML unit
 
