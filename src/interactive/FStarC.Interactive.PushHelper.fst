@@ -267,10 +267,6 @@ let commit_name_tracking' cur_mod names name_events : ML CTable.table =
   let updater = update_names_from_event cur_mod_str in
   List.fold_left updater names name_events
 
-let commit_name_tracking st name_events : ML repl_state =
-  let names = commit_name_tracking' st.repl_curmod st.repl_names name_events in
-  { st with repl_names = names }
-
 let fresh_name_tracking_hooks () : ML (ref (list name_tracking_event) & DsEnv.dsenv_hooks & TcEnv.tcenv_hooks) =
   let events = mk_ref [] in
   let push_event evt = events := evt :: !events in
@@ -309,11 +305,14 @@ let update_task_timestamps (task:repl_task) : ML repl_task =
     LDInterfaceOfCurrentFile (tf_of_fname intf.tf_fname)
   | other -> other
 
-let add_module_completions this_fname deps table : ML CTable.table =
-  let open FStarC.PSMap in
+let module_query modname =
   let capitalize str = if str = "" then str
                        else let first = String.substring str 0 1 in
                        String.uppercase first ^ String.substring str 1 (String.length str - 1) in
+  Util.split (capitalize modname) "."
+
+let add_module_completions this_fname deps table : ML CTable.table =
+  let open FStarC.PSMap in
   let mods =
     FStarC.Parser.Dep.build_inclusion_candidates_list () in
   let loaded_mods_set =
@@ -335,6 +334,26 @@ let add_module_completions this_fname deps table : ML CTable.table =
       else if this_mod_key = mod_key then
         table // Exclude current module from completion
       else
-        let ns_query = Util.split (capitalize modname) "." in
+        let ns_query = module_query modname in
         CTable.register_module_path table (loaded mod_key) mod_path ns_query)
     table (List.rev mods) // List.rev to process files in order or *increasing* precedence
+
+let mark_module_loaded table filename =
+  let query = module_query (Parser.Dep.module_name_of_file filename) in
+  match CTable.find_module_or_ns table query with
+  | Some (CTable.Module m) -> CTable.register_module_path table true m.mod_path query
+  | _ -> table
+
+let commit_name_tracking st name_events : ML repl_state =
+  let names = commit_name_tracking' st.repl_curmod st.repl_names name_events in
+  // With fly_deps there is no up-front load_deps. Index visible modules
+  // when the module header is pushed, then update only newly loaded deps.
+  let names =
+    match !repl_stack with
+    | (_, (PushFragment (_, _, _, deps), prev)) :: _
+      when Parser.Dep.fly_deps_enabled () && Some? st.repl_curmod ->
+      if None? prev.repl_curmod then add_module_completions st.repl_fname deps names
+      else List.fold_left mark_module_loaded names deps
+    | _ -> names
+  in
+  { st with repl_names = names }

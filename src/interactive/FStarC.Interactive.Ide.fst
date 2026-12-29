@@ -790,6 +790,9 @@ let run_push_with_deps st query =
 let run_push st query =
   if not (FStarC.Parser.Dep.fly_deps_enabled()) && nothing_left_to_pop st then
     run_push_with_deps st query
+  else if None? st.repl_curmod then
+    // Share the initial include scan between dependency discovery and completion.
+    FStarC.Parser.Dep.with_include_scan_snapshot (fun () -> run_push_without_deps st query)
   else
     run_push_without_deps st query
 
