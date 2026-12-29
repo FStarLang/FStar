@@ -116,3 +116,6 @@ val get_n_binders_no_unrefine : Env.env -> int -> term -> ML (list binder & comp
 
 val maybe_unfold_head : Env.env -> term -> ML (option term)
 
+(* When normalizing for extraction, replace the arguments of an application of
+   [hd] that are computationally irrelevant according to the type of [hd]. *)
+val erase_spec_args : Cfg.cfg -> hd:term -> args -> ML args

@@ -3,8 +3,8 @@
   - Current context:
       foo_pred x (Mkfoo_spec 10 10 vx.z' vx.z'')
   - In typing environment:
-      __#230 : squash (rewrites_to_p __anf0 10)
-      __anf0#210 : int
+      __#240 : squash (rewrites_to_p __anf0 10)
+      __anf0#220 : int
       vx#122 : erased foo_spec
       x#119 : foo
 

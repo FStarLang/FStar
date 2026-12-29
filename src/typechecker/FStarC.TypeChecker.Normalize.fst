@@ -1394,7 +1394,7 @@ let with_budget (n:int) (f: unit -> ML 'a) : ML 'a =
   budget := saved;
   r
 
-(* Issue #4828.  When normalizing for extraction, an argument of a stuck
+(* Issue #4828.  When normalizing for extraction, an argument of an
    application whose binder is computationally irrelevant is erased by every
    backend, so normalizing it is wasted work -- and it can be a great deal of
    work, since such arguments are typically specifications (an implicit [prop]
@@ -1606,6 +1606,7 @@ let rec norm : cfg -> env -> stack -> term -> ML term =
             (* Recover the whole application spine (head and all arguments); the
                node is now unary, holding a single argument. *)
             let head, args = U.head_and_args_full t in
+            let args = erase_spec_args' cfg head args in
             let args = maybe_erase_erasable_args cfg head args in
             (* Each argument is pushed together with the environment it lives
                in: they are usually all under [env], but a scrutinee that we
@@ -2463,18 +2464,19 @@ and norm_binders : cfg -> env -> binders -> ML binders =
      proposition it is cannot matter at run time.
    - a value of a non-informative type other than [unit] -- [slprop],
      [erased t], [squash p], or any type marked [erasable] -- is replaced by
-     [()], as [push_args_env] already does for an argument marked [erasable].
+     [()], as [maybe_erase_erasable_args] does for one marked [erasable].
      Arities ([Type], [eqtype], [a -> Type], ...) are kept: backends that
      compile types need them.  So is [unit], which is how a thunk is written.
    - except that a value of an *eliminable* non-informative type -- an
      [erasable] inductive or [erased t] (or a function into one), which,
      unlike [slprop] or [squash p], can be matched on or revealed -- is kept
-     when [fv] returns an arity or an eliminable type itself.  Only a
-     non-informative result can depend on such a value, and a type computed
-     from it ([conc s] matching on an erasable [s:shape]) is what backends
-     compiling types need; so is the erasable data it is computed from
-     ([ICons w tl]).  An informative result cannot depend on it, and a
-     non-eliminable one ([slprop]) is erased wherever it is relevant.
+     when [fv] is ghost, or returns an arity or an eliminable non-informative
+     type itself.  Only a non-informative result can depend on such a value,
+     and a type computed from it ([conc s] matching on an erasable [s:shape])
+     is what backends compiling types need; so is the erasable data it is
+     computed from ([ICons w tl]).  An informative result (a record with
+     [erased] fields, say) cannot depend on it, and a non-eliminable one
+     ([slprop]) is erased wherever it is relevant.
 
    A primitive step may need its arguments ([FStar.Ghost.reveal (hide x)]),
    so its arguments are never replaced. *)
@@ -2526,7 +2528,9 @@ and spec_arg_replacements (cfg:cfg) (fv:fv) : ML (list (option term)) =
            only a non-informative result can depend on one. *)
         let keeps_eliminable () : ML bool =
           let res = norm cfg' [] [] (U.comp_result res_c) in
-          is_arity res || eliminable res in
+          is_arity res
+          || U.is_ghost_effect (U.comp_effect_name res_c)
+          || (Env.non_informative cfg.tcenv res && eliminable res) in
         bs |> List.map (fun (b:binder) ->
           let sort = b.binder_bv.sort in
           let pbs, c = U.arrow_formals_comp sort in
@@ -2545,6 +2549,24 @@ and spec_arg_replacements (cfg:cfg) (fv:fv) : ML (list (option term)) =
     in
     HashTable.add tab k r;
     r
+
+(* Whether we are normalizing code that is about to be extracted. *)
+and erasing_spec_args (cfg:cfg) : ML bool =
+  cfg.steps.for_extraction || (Cfg.cfg_env cfg).erase_erasable_args
+
+(* Replace the computationally irrelevant arguments of an application of [hd]
+   before reducing it, whether or not [hd] unfolds. *)
+and erase_spec_args' (cfg:cfg) (hd:term) (args:S.args) : ML S.args =
+  if not (erasing_spec_args cfg) then args else
+  match (U.un_uinst (SS.compress hd)).n with
+  | Tm_fvar fv ->
+    let rec aux (rs:list (option term)) (args:S.args) : ML S.args =
+      match rs, args with
+      | Some r :: rs, (_, aq) :: args -> (r, aq) :: aux rs args
+      | None :: rs, a :: args -> a :: aux rs args
+      | _ -> args in
+    aux (spec_arg_replacements cfg fv) args
+  | _ -> args
 
 (* The replacement for the next argument of the stuck application [t], if it
    is in a computationally irrelevant position; see [spec_arg_replacements]. *)
@@ -3071,7 +3093,7 @@ and do_rebuild (cfg:cfg) (env:env) (stack:stack) (t:term) : ML term =
            rebuild cfg env_arg stack t
         ) else (
           (* Issue #4828: do not normalize an argument extraction will erase. *)
-          match (if cfg.steps.for_extraction then spec_arg_replacement cfg t else None) with
+          match (if erasing_spec_args cfg then spec_arg_replacement cfg t else None) with
           | Some a ->
             let t = S.extend_app t (a, aq) r in
             rebuild cfg env stack t
@@ -4027,3 +4049,5 @@ let maybe_unfold_head (env:Env.env) (t:term) : ML (option term) =
   Option.map
     (normalize [Beta;Iota;Weak;HNF] env)
     (maybe_unfold_aux env t)
+
+let erase_spec_args = erase_spec_args'
