@@ -122,9 +122,9 @@ val q:Prims.prop
 assume
 val lem (_: Prims.unit) : FStar.Pervasives.Lemma (requires CalcImpl.p) (ensures CalcImpl.q)
 let test _ =
-  calc (fun x1 y2 -> x1 ==> y2 <: Prims.prop) {
+  calc ( ==> ) {
     CalcImpl.p;
-    (fun x3 y4 -> x3 ==> y4 <: Prims.prop) { FStar.Calc.calc_push_impl (fun _ -> CalcImpl.lem ()) }
+    ( ==> ) { FStar.Calc.calc_push_impl (fun _ -> CalcImpl.lem ()) }
     CalcImpl.q;
   }
 let any p q = Prims.l_True
@@ -133,7 +133,7 @@ let test3 _ =
     CalcImpl.p /\ CalcImpl.p;
     ( <==> ) { () }
     CalcImpl.p;
-    (fun x5 y6 -> x5 ==> y6 <: Prims.prop) { FStar.Calc.calc_push_impl (fun _ -> CalcImpl.lem ()) }
+    ( ==> ) { FStar.Calc.calc_push_impl (fun _ -> CalcImpl.lem ()) }
     CalcImpl.q /\ CalcImpl.q;
     ( <==> ) { () }
     CalcImpl.q;
@@ -143,7 +143,7 @@ let test4 _ =
     CalcImpl.p /\ CalcImpl.p;
     ( <==> ) { () }
     CalcImpl.p;
-    (fun x5 y6 -> x5 ==> y6 <: Prims.prop) { FStar.Calc.calc_push_impl (fun _ -> CalcImpl.lem ()) }
+    ( ==> ) { FStar.Calc.calc_push_impl (fun _ -> CalcImpl.lem ()) }
     CalcImpl.q /\ CalcImpl.q;
     ( <==> ) { () }
     CalcImpl.q;
