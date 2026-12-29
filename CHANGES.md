@@ -305,6 +305,13 @@ Guidelines for the changelog:
     values differ.  `cond`, `elim_cond_*` and `intro_cond_*` are now defined
     in `Pulse.Lib.Pervasives`.
 
+  * Breaking: `Pulse.Lib.AVLTree` orders its keys with the
+    `Pulse.Lib.TotalOrder.total_order` class.  Drop the `cmp` argument of
+    `insert_avl`, `delete_avl` and `pop_min`, declare an instance for the key
+    type, and write `create t ()` for `create t`.  `is_tree` now says that the
+    tree is ordered and balanced, and `mem` is a binary search.  Unlike `cmp`,
+    `total_order` requires keys that compare equal to be equal.
+
   * Custard: `[@@custard_extern]` on a type abbreviation now makes it an
     external type, like on an `assume val`, so that a target-tagged
     implementation can realize an abstract type of its interface.
