@@ -1104,9 +1104,13 @@ and p_tuplePattern p : ML _ = match p.pat with
   | _ ->
       p_constructorPattern p
 
-and p_constructorPattern p : ML _ = match p.pat with
+and p_constructorPattern p : ML _ = p_constructorPattern' false p
+
+and p_constructorPattern' (in_cons_head:bool) p : ML _ = match p.pat with
   | PatApp({pat=PatName maybe_cons_lid}, [hd ; tl]) when lid_equals maybe_cons_lid C.cons_lid ->
-      infix0 (colon ^^ colon) (p_constructorPattern hd) (p_constructorPattern tl)
+      let doc = infix0 (colon ^^ colon) (p_constructorPattern' true hd) (p_constructorPattern tl) in
+      (* :: associates to the right, so (x :: xs) :: xss needs its parentheses. *)
+      if in_cons_head then soft_parens_with_nesting doc else doc
   | PatApp ({pat=PatName uid}, pats) ->
       prefix2 (p_quident uid) (separate_map break1 p_atomicPattern pats)
   | _ ->
