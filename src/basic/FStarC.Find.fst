@@ -301,6 +301,14 @@ let relative_source_path_normalized (filename:string) : ML (option string) =
 let relative_source_path (filename:string) : ML (option string) =
   relative_source_path_normalized (Filepath.normalize_file_path filename)
 
+let module_path_of_file (filename:string) : ML string =
+  let path =
+    match relative_source_path filename with
+    | Some path -> path
+    | None -> Filepath.basename filename
+  in
+  BU.replace_char (BU.replace_char path '\\' '.') '/' '.'
+
 let do_find (paths : list string) (filename : string) : ML (option string) =
   // Stats.record "Find.do_find" fun () ->
   if Filepath.is_path_absolute filename then

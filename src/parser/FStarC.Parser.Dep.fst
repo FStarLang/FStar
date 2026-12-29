@@ -205,19 +205,6 @@ let list_of_option = function Some x -> [x] | None -> []
 let list_of_pair (intf, impl) =
   list_of_option intf @ list_of_option impl
 
-(* Recover a source file's module name relative to the longest applicable
-  include root. Recursive roots map [d/X/Y/Z.fst] to [X.Y.Z]; flat roots only
-  apply to immediate files. *)
-let module_name_from_include_path (f:string) : ML (option string) =
-  match Find.relative_source_path f with
-  | None -> None
-  | Some rel ->
-    match check_and_strip_suffix rel with
-    | None -> None
-    | Some stem ->
-      let stem = Util.replace_char (Util.replace_char stem '\\' '.') '/' '.' in
-      Some stem
-
 (* [maybe_module_name_of_file] is called once per dependency edge in the
 dependency graph, and is a pure function of the file name and the include
 path, so we memoize it, invalidating the cache whenever the include path
@@ -236,11 +223,7 @@ let maybe_module_key_of_file f =
   match HashTable.try_find module_name_cache f with
   | Some res -> res
   | None ->
-    let res =
-      match module_name_from_include_path f with
-      | Some longname -> Some longname
-      | None -> check_and_strip_suffix (Filepath.basename f)
-    in
+    let res = check_and_strip_suffix (Find.module_path_of_file f) in
     HashTable.add module_name_cache f res;
     res
 
