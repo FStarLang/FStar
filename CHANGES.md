@@ -841,7 +841,7 @@ Guidelines for the changelog:
     environment and could equate results obtained with different captured
     values, allowing proofs of `False`.
 
-  * Fixes two more soundness bugs in the same encoding (#4562). The symbols
+  * Fixes two more soundness bugs in the same encoding (#5132). The symbols
     were named after a hash code of the expression, so two different local
     functions with colliding hash codes were considered equal; they also
     ignored the universe variables of the enclosing definition, so instances
