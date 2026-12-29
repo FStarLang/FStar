@@ -80,6 +80,7 @@ let builtin_embeddings : list (Ident.lident & embedding_data) =
   let nbe_refl s = Ident.lid_of_path ["FStarC"; "Reflection"; "V2"; "NBEEmbeddings"; s] Range.dummyRange in
   let base n s = { arity = n; syn_emb = syn s; nbe_emb = Some (nbe s) } in
   let rfl s    = { arity = 0; syn_emb = refl s; nbe_emb = Some (nbe_refl s) } in
+  let rfl1 s   = { rfl s with arity = 1 } in
   [
     (PC.int_lid,        base 0 "e_int");
     (PC.bool_lid,       base 0 "e_bool");
@@ -112,8 +113,10 @@ let builtin_embeddings : list (Ident.lident & embedding_data) =
     (RC.fstar_refl_types_lid "universe",           rfl "e_universe");
 
     (RC.fstar_refl_data_lid "vconst",         rfl "e_vconst");
-    (RC.fstar_syntax_data_lid "aqualv",        rfl "e_aqualv");
-    (RC.fstar_refl_data_lid "bqualv",         rfl "e_bqualv");
+    (RC.fstar_syntax_data_lid "aqualv",           rfl "e_aqualv");
+    (RC.fstar_syntax_data_lid "bqualv'",          rfl1 "e_bqualv'");
+    (RC.fstar_syntax_data_lid "decreases_order'", rfl1 "e_decreases_order'");
+    (RC.fstar_syntax_data_lid "cflag'",           rfl1 "e_cflag'");
     (RC.fstar_refl_data_lid "pattern",        rfl "e_pattern");
     (RC.fstar_refl_data_lid "namedv_view",    rfl "e_namedv_view");
     (RC.fstar_refl_data_lid "bv_view",        rfl "e_bv_view");

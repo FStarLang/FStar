@@ -1079,7 +1079,7 @@ and translate_flag cfg bs (f : S.cflag) : ML cflag =
     match f with
     | S.SMTPAT p -> SMTPAT (translate cfg bs p)
     | S.DECREASES (S.Decreases_lex l) -> DECREASES_lex (l |> List.map (translate cfg bs))
-    | S.DECREASES (S.Decreases_wf (rel, e)) ->
+    | S.DECREASES (S.Decreases_wf rel e) ->
       DECREASES_wf (translate cfg bs rel, translate cfg bs e)
 
 and readback_flag cfg (f : cflag) : ML S.cflag =
@@ -1087,7 +1087,7 @@ and readback_flag cfg (f : cflag) : ML S.cflag =
     | SMTPAT p -> S.SMTPAT (readback cfg p)
     | DECREASES_lex l -> S.DECREASES (S.Decreases_lex (l |> List.map (readback cfg)))
     | DECREASES_wf (rel, e) ->
-      S.DECREASES (S.Decreases_wf (readback cfg rel, readback cfg e))
+      S.DECREASES (S.Decreases_wf (readback cfg rel) (readback cfg e))
 
 (* Effects no longer have representations, so [reify] cannot reduce anything. *)
 and translate_monadic mty cfg bs e : ML t =

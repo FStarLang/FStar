@@ -17,6 +17,7 @@ module FStarC.Syntax.Syntax
 
 open FStarC.Range.Type
 include FStarC.Class.HasRange
+include FStar.Syntax.Data
 open FStarC.Class.Show
 open FStarC.Class.Deq
 open FStarC.Class.Tagged
@@ -328,7 +329,7 @@ let hash_flag (f:cflag) : ML H.hash_code =
   match f with
   | SMTPAT p -> H.mix (hc 971) p.hash_code
   | DECREASES (Decreases_lex ts) -> H.mix (hc 1013) (hash_list hash_of ts)
-  | DECREASES (Decreases_wf (t0, t1)) -> H.mix (hc 2341) (H.mix t0.hash_code t1.hash_code)
+  | DECREASES (Decreases_wf t0 t1) -> H.mix (hc 2341) (H.mix t0.hash_code t1.hash_code)
 
 let hash_rc (rc:residual_comp) : ML H.hash_code =
   mix3 (hash_lid rc.residual_effect) (hash_option hash_of rc.residual_typ)

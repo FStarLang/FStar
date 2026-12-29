@@ -354,7 +354,7 @@ and equal_decreases_order (c:bool) d1 d2
   | Decreases_lex ts1, Decreases_lex ts2 ->
     equal_list (equal_term_c c) ts1 ts2
 
-  | Decreases_wf (t1, t1'), Decreases_wf (t2, t2') ->
+  | Decreases_wf t1 t1', Decreases_wf t2 t2' ->
     equal_term_c c t1 t2 &&
     equal_term_c c t1' t2'
   | _ -> false

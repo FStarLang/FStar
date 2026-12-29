@@ -2662,7 +2662,7 @@ and comp_has_uvar (check_tm:bool) (c:comp) : ML bool =
 and dec_order_has_uvar (check_tm:bool) (d:decreases_order) : ML bool =
   match d with
   | Decreases_lex l -> terms_have_uvar check_tm l
-  | Decreases_wf (rel, e) ->
+  | Decreases_wf rel e ->
     term_has_uvar check_tm rel ||
     term_has_uvar check_tm e
 

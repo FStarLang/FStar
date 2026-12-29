@@ -104,10 +104,13 @@ universe-polymorphic type former.
 From five constructors to two:
 
 ```fstar
-and cflag =
-  | SMTPAT    of term            (* a Lemma's SMT patterns, as a list literal *)
-  | DECREASES of decreases_order
+type cflag' term =
+  | SMTPAT    : term -> cflag' term   (* a Lemma's SMT patterns, as a list literal *)
+  | DECREASES : decreases_order' term -> cflag' term
 ```
+
+The type is defined in `ulib/FStar.Syntax.Data.fst`, which the compiler shares
+with the reflection API. Both define `cflag = cflag' term`.
 
 | Removed flag | Replacement |
 |---|---|
@@ -806,13 +809,8 @@ compiler.
 `ulib/FStar.Stubs.Reflection.V2.Data.fsti` mirrors `comp_typ` field for field:
 
 ```fstar
-noeq type decreases_order =
-  | Decreases_lex : list term -> decreases_order
-  | Decreases_wf  : term -> term -> decreases_order
-
-noeq type cflag =
-  | SMTPAT    : term -> cflag
-  | DECREASES : decreases_order -> cflag
+type decreases_order = decreases_order' term
+type cflag = cflag' term
 
 noeq type comp_view = {
   effect_name        : name;

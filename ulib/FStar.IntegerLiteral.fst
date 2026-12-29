@@ -41,3 +41,17 @@ type int_base =
   | Hex  (* e.g. 0x10  *)
   | Oct  (* e.g. 0o20  *)
   | Bin  (* e.g. 0b10000 *)
+
+(** The signedness and width of a machine integer literal. *)
+[@@ FStar.Attributes.PpxDerivingYoJson; FStar.Attributes.PpxDerivingShow]
+type int_signedness =
+  | Signed
+  | Unsigned
+
+[@@ FStar.Attributes.PpxDerivingYoJson; FStar.Attributes.PpxDerivingShow]
+type int_width =
+  | Int8
+  | Int16
+  | Int32
+  | Int64
+  | Sizet

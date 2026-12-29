@@ -719,6 +719,19 @@ Guidelines for the changelog:
 
 ## Reflection
 
+  * The compiler and the V2 API now share the types `aqualv`, `bqualv`, `cflag`
+    and `decreases_order`, defined in the new module `FStar.Syntax.Data`, and
+    `int_signedness` and `int_width`, defined in `FStar.IntegerLiteral`, instead
+    of declaring each of them twice.
+
+    Metaprograms that open `FStar.Reflection.V2`, `FStar.Tactics.V2` or
+    `FStar.Stubs.Reflection.V2.Data` need no change. Code that relies on the
+    fully qualified names, for example by comparing the name of a constructor in
+    a quoted term, has to be updated: `Q_Explicit` is now
+    `FStar.Syntax.Data.Q_Explicit`. `bqualv`, `cflag` and `decreases_order`
+    are abbreviations of `bqualv' term`, etc., so their constructors take the
+    type of terms as an implicit argument.
+
   * Argument and binder qualifiers are now separate types in the V2 API.
     `aqualv`, the qualifier of an argument, is just `Q_Implicit | Q_Explicit`.
     Binders use the new `bqualv`: `BQ_Implicit | BQ_Explicit | BQ_Equality |

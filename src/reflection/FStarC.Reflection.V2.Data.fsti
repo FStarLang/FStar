@@ -27,6 +27,10 @@ module Range = FStarC.Range
 open FStarC.Ident
 open FStarC.Sealed
 
+(* Shared with FStar.Stubs.Reflection.V2.Data. *)
+include FStar.IntegerLiteral
+include FStar.Syntax.Data
+
 type name = list string
 type typ  = term
 type binders = list binder
@@ -42,17 +46,6 @@ type ident_view = string & Range.t
 
 (* No distinction internally between bvars and named vars *)
 type namedv = bv
-
-type int_signedness =
-  | Signed
-  | Unsigned
-
-type int_width =
-  | Int8
-  | Int16
-  | Int32
-  | Int64
-  | Sizet
 
 type vconst =
     | C_Unit
@@ -105,16 +98,7 @@ type pattern =
 
 type branch = pattern & term
 
-type aqualv =
-    | Q_Implicit
-    | Q_Explicit
-
-type bqualv =
-    | BQ_Implicit
-    | BQ_Explicit
-    | BQ_Equality
-    | BQ_Meta of term
-    | BQ_TcArg
+type bqualv = bqualv' term
 
 type argv = term & aqualv
 
@@ -175,19 +159,8 @@ type term_view =
 
 val notAscription (t:term_view) : Tot bool
 
-(* Mirrors FStarC.Syntax.Syntax.decreases_order and cflag.  These cannot be
-reused verbatim from there: the plugin extraction maps
-[FStar.Stubs.Reflection.V2.Data] onto this module, so the constructors have to
-be *declared* here.  [FStarC.Reflection.V2.Builtins] converts between the two.
-Note these shadow the same-named constructors from the opened
-[FStarC.Syntax.Syntax]. *)
-type decreases_order =
-  | Decreases_lex : list term -> decreases_order
-  | Decreases_wf  : term -> term -> decreases_order
-
-type cflag =
-  | SMTPAT    : term -> cflag
-  | DECREASES : decreases_order -> cflag
+type decreases_order = decreases_order' term
+type cflag = cflag' term
 
 (* Mirrors FStarC.Syntax.Syntax.comp_typ field for field. *)
 type comp_view = {

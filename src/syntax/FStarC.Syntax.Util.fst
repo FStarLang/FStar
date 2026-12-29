@@ -844,7 +844,7 @@ let let_rec_arity (lb:letbinding) : ML (int & option (list bool)) =
          | Decreases_lex l ->
            l |> List.fold_left (fun s t ->
              union s (FStarC.Syntax.Free.names t)) (empty #bv ())
-         | Decreases_wf (rel, e) ->
+         | Decreases_wf rel e ->
            union (Free.names rel) (Free.names e) in
        Common.tabulate n_univs (fun _ -> false)
        @ (bs |> List.map (fun b -> mem b.binder_bv d_bvs)))

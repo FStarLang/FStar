@@ -137,14 +137,11 @@ let fstar_refl_ctx_uvar_and_subst_fv  = mk_refl_types_lid_as_fv   "ctx_uvar_and_
 (* auxiliary types *)
 let fstar_refl_aqualv           = tconst (fstar_syntax_data_lid "aqualv")
 let fstar_refl_aqualv_fv        = fvconst (fstar_syntax_data_lid "aqualv")
-let fstar_refl_bqualv           = mk_refl_data_lid_as_term "bqualv"
-let fstar_refl_bqualv_fv        = mk_refl_data_lid_as_fv   "bqualv"
+let fstar_syntax_bqualv'_fv = fvconst (fstar_syntax_data_lid "bqualv'")
 let fstar_refl_comp_view        = mk_refl_data_lid_as_term "comp_view"
 let fstar_refl_comp_view_fv     = mk_refl_data_lid_as_fv   "comp_view"
-let fstar_refl_cflag            = mk_refl_data_lid_as_term "cflag"
-let fstar_refl_cflag_fv         = mk_refl_data_lid_as_fv   "cflag"
-let fstar_refl_decreases_order    = mk_refl_data_lid_as_term "decreases_order"
-let fstar_refl_decreases_order_fv = mk_refl_data_lid_as_fv   "decreases_order"
+let fstar_syntax_cflag'_fv = fvconst (fstar_syntax_data_lid "cflag'")
+let fstar_syntax_decreases_order'_fv = fvconst (fstar_syntax_data_lid "decreases_order'")
 let fstar_refl_term_view        = mk_refl_data_lid_as_term "term_view"
 let fstar_refl_term_view_fv     = mk_refl_data_lid_as_fv   "term_view"
 let fstar_refl_pattern          = mk_refl_data_lid_as_term "pattern"

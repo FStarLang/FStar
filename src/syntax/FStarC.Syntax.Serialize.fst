@@ -394,7 +394,7 @@ and ser_cflag (w:writer) (f:cflag) : ML unit =
   match f with
   | SMTPAT t -> write_tag w 0uy; ser_term w t
   | DECREASES (Decreases_lex ts) -> write_tag w 1uy; ser_list ser_term w ts
-  | DECREASES (Decreases_wf (rel, e)) -> write_tag w 2uy; ser_term w rel; ser_term w e
+  | DECREASES (Decreases_wf rel e) -> write_tag w 2uy; ser_term w rel; ser_term w e
 
 and ser_residual_comp (w:writer) (rc:residual_comp) : ML unit =
   ser w rc.residual_effect;
@@ -613,7 +613,7 @@ and deser_cflag (r:reader) : ML cflag =
   | 2uy ->
     let rel = deser_term r in
     let e = deser_term r in
-    DECREASES (Decreases_wf (rel, e))
+    DECREASES (Decreases_wf rel e)
   | t -> bad_tag "cflag" t
 
 and deser_residual_comp (r:reader) : ML residual_comp =

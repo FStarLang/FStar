@@ -116,7 +116,7 @@ and inst_comp s c : ML comp = match c.n with
 
 and inst_decreases_order s : _ -> ML _ = function
     | Decreases_lex l -> Decreases_lex (l |> List.map (inst s))
-    | Decreases_wf (rel, e) -> Decreases_wf (inst s rel, inst s e)
+    | Decreases_wf rel e -> Decreases_wf (inst s rel) (inst s e)
 
 and inst_rc_opt s l : ML _ = match l with
     | None -> None

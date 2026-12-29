@@ -23,3 +23,18 @@ let test_sp1 () =
                  | _ -> fail "1"
                  end
                | None -> fail "2")
+
+(* The axiom F* generates for the equality of an inductive type has a qualifier
+of its own. *)
+type t = | A
+
+let test_haseq_axiom () =
+  assert True by (match lookup_typ (cur_env ()) ["Quals"; "t__uu___haseq"] with
+               | Some se ->
+                 let quals = sigelt_quals se in
+                 if List.Tot.existsb InternalAssumption? quals
+                 then
+                   match sigelt_quals (set_sigelt_quals quals se) with
+                   | quals' -> if List.Tot.existsb InternalAssumption? quals' then () else fail "3"
+                 else fail "1"
+               | None -> fail "2")
