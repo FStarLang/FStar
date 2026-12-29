@@ -100,8 +100,6 @@ type aqualv =
 
 (* Qualifier of a binder. See [aqual_of_bqual] in FStar.Reflection.V2.Derived
 for the qualifier an argument for such a binder carries. *)
-[@@plugin] (* Only for stage 0, which has no built-in embedding for this type.
-              Remove after the next bump. *)
 noeq
 type bqualv =
   | BQ_Implicit
