@@ -28,6 +28,25 @@ $(OUTPUT_DIR)/%.so: $(CACHE_DIR)/%.fst.checked
 	$(call msg, "CC", $*.c)
 	$(FSTAR_EXE) --cc_plugin -o $@ $(OUTPUT_DIR)/$*.c
 
+# --cc_plugin must not need the C compiler that fstar.exe was built with, which
+# a binary package's user may not have (issue #5051): with only a (fake) clang
+# in the PATH, it runs that one.  A compiler that cannot be run is an error
+# that mentions FSTAR_CC, and one set there is not replaced by another.
+ifeq ($(FSTAR_IS_CHERRY),1)
+all: $(OUTPUT_DIR)/cc_plugin_fallback.test
+endif
+
+$(OUTPUT_DIR)/cc_plugin_fallback.test: $(FSTAR_EXE)
+	$(call msg, "CHECK CC_PLUGIN")
+	rm -rf $@.bin && mkdir -p $@.bin
+	printf '#!/bin/sh\nexit 0\n' > $@.bin/clang && chmod +x $@.bin/clang
+	env FSTAR_CC= PATH="$(abspath $@.bin)" $(abspath $(FSTAR_EXE)) --cc_plugin
+	! env FSTAR_CC=no-such-cc PATH="$(abspath $@.bin)" $(abspath $(FSTAR_EXE)) --cc_plugin >$@.out 2>&1
+	grep -q ' no-such-cc: ' $@.out
+	grep -q 'environment variable FSTAR_CC' $@.out
+	! grep -q 'Unexpected error' $@.out
+	touch $@
+
 # REMARK: --load will compile $*.ml if $*.cmxs does not exist, but we
 # compile it before and use --load_cmxs
 $(OUTPUT_DIR)/%.native: $(OUTPUT_DIR)/%.$(PLUGIN_LIB) %.fst %.Test.fst

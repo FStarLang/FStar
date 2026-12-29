@@ -101,6 +101,11 @@ Guidelines for the changelog:
     how a caller guards both the call and its runtime CPU check. Direct-to-C
     backend only; any other use of the flag is error 398.
 
+  * `fstar.exe --cc_plugin`, and `--load` when it compiles a plugin's C, no
+    longer require the C compiler that `fstar.exe` was built with: if it
+    cannot be run, they try `clang` and then `cc` (issue #5051). A compiler
+    set in `$FSTAR_CC` is still the only one used.
+
 ## New `Nd` effect for nondeterministic, but terminating, computations
 
   * `Nd` (an instance of the new primitive effect `NDET`) sits strictly
