@@ -29,22 +29,6 @@ let (let!) (f:option 'a) (g: 'a -> option 'b) : option 'b =
   | None -> None
   | Some x -> g x
 
-let elab_qual = function
-  | None -> R.BQ_Explicit
-  | Some Implicit -> R.BQ_Implicit
-  | Some TcArg -> R.BQ_TcArg
-  | Some (Meta t) -> R.BQ_Meta t
-
-(* When we want to apply a function, where the binder has
-qualifier q, this is the qualifier to set in the application.
-Basically, meta and typeclass parameters are applied with the
-same hash as normal implicits. *)
-let elab_qual_for_application = function
-  | None -> R.Q_Explicit
-  | Some Implicit
-  | Some TcArg
-  | Some (Meta _) -> R.Q_Implicit
-
 let elab_observability =
   let open R in
   function

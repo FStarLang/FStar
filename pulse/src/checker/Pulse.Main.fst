@@ -34,7 +34,7 @@ let debug_main g (s: unit -> T.Tac string) : T.Tac unit =
   if RU.debug_at_level (fstar_env g) "pulse.main" then
     T.print (s ())
 
-let rec elab_slprop_defn (g: env) (binders: list (option qualifier & binder & bv)) (body: term) : T.Tac term =
+let rec elab_slprop_defn (g: env) (binders: list (R.bqualv & binder & bv)) (body: term) : T.Tac term =
   match binders with
   | [] ->
     Pulse.Checker.ImpureSpec.purify_spec g { ctxt_now = tm_emp; ctxt_old = None } body
@@ -45,7 +45,7 @@ let rec elab_slprop_defn (g: env) (binders: list (option qualifier & binder & bv
     let body = elab_slprop_defn g' binders body in
     R.pack_ln (R.Tv_Abs (R.pack_binder {
       sort = b_ty;
-      qual = elab_qual quals;
+      qual = quals;
       ppname = b.binder_ppname.name;
       attrs = b.binder_attrs;
     }) (close_term body bv.bv_index))

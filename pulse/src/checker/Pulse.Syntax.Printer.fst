@@ -55,10 +55,11 @@ let rec universe_to_string (n:nat) (u:universe)
 
 let univ_to_string u = sprintf "u#%s" (universe_to_string 0 u)
 let qual_to_string = function
-  | None -> ""
-  | Some Implicit -> "#"
-  | Some TcArg -> "#[tcresolve]"
-  | Some (Meta t) -> sprintf "#[%s]" (T.term_to_string t)
+  | R.BQ_Explicit -> ""
+  | R.BQ_Implicit -> "#"
+  | R.BQ_Equality -> "$"
+  | R.BQ_TcArg -> "#[tcresolve]"
+  | R.BQ_Meta t -> sprintf "#[%s]" (T.term_to_string t)
 
 let indent (level:string) = level ^ "\t"
 

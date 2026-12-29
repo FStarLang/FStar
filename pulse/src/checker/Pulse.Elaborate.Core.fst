@@ -72,7 +72,7 @@ let intro_pure_tm (p:term) =
        (Tm_ST
         { t = T.mk_app
                 (tm_pureapp (tm_fvar (as_fv (mk_pulse_lib_core_lid "intro_pure")))
-                       None
+                       R.Q_Explicit
                        p)
                 [S.wr (`()) rng, T.Q_Explicit];
           args = [] })

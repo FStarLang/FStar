@@ -63,5 +63,4 @@ instance val tac_showable_tuple6 (a b c d e f : Type) (_:tac_showable a) (_:tac_
 instance val tac_showable_tuple7 (a b c d e f g : Type) (_:tac_showable a) (_:tac_showable b) (_:tac_showable c) (_:tac_showable d) (_:tac_showable e) (_:tac_showable f) (_:tac_showable g) : tac_showable (a & b & c & d & e & f & g)
 
 instance val tac_showable_tot_or_ghost : tac_showable tot_or_ghost
-instance val tac_showable_qualifier    : tac_showable qualifier
 instance val tac_showable_issue        : tac_showable FStar.Issue.issue

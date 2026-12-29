@@ -70,12 +70,6 @@ type nm = {
 }
 
 noeq
-type qualifier =
-  | Implicit
-  | TcArg
-  | Meta of R.term
-
-noeq
 type fv = {
   fv_name : R.name;
   fv_range : range;
@@ -235,7 +229,7 @@ type st_term' =
     }
   | Tm_Abs {
       b:binder;
-      q:option qualifier;
+      q:R.bqualv;
       ascription: comp_ascription;
       body:st_term;
     }    
@@ -428,7 +422,7 @@ type fn_defn = {
   id : R.ident;
   isrec : bool;
   us : list R.univ_name;
-  bs : list (option qualifier & binder & bv);
+  bs : list (R.bqualv & binder & bv);
   comp : comp; (* bs in scope *)
   meas : (meas:option term{Some? meas ==> isrec}); (* bs in scope *)
   body : st_term; (* bs in scope *)
@@ -439,7 +433,7 @@ type fn_decl = {
   (* A function declaration, without a body. *)
   id : R.ident;
   us : list R.univ_name;
-  bs : list (option qualifier & binder & bv);
+  bs : list (R.bqualv & binder & bv);
   comp : (c:comp { stateful_comp c || exn_comp c }); (* bs in scope *)
 }
 
@@ -448,7 +442,7 @@ type slprop_defn = {
   id : R.ident;
   // isrec : bool;
   // us : list R.univ_name;
-  bs : list (option qualifier & binder & bv);
+  bs : list (R.bqualv & binder & bv);
   // meas : (meas:option term{Some? meas ==> isrec}); (* bs in scope *)
   body : term; (* bs in scope *)
 }

@@ -66,13 +66,13 @@ let rec freshen_binders (g: env) (bs:binders) :
                                                            (binder_to_term b')]) bs in
     b' :: freshen_binders g bs
 
-let elab_b (qbv : option qualifier & binder & bv) : Tot Tactics.NamedView.binder =
+let elab_b (qbv : R.bqualv & binder & bv) : Tot Tactics.NamedView.binder =
   let q, b, bv = qbv in
   {
     uniq = bv.bv_index;
     ppname = b.binder_ppname.name;
     sort = b.binder_ty;
-    qual = elab_qual q;
+    qual = q;
     attrs = [];
   }
 
@@ -83,8 +83,8 @@ let inspect_tot_arrow (ty: term) : option (binder_view & term) =
      if is_tot_comp cv then Some (R.inspect_binder bv, cv.result_typ) else None)
   | _ -> None
 
-let rec recover_bs (g: env) (qbs: list (option qualifier & binder & bv)) (ty: term) (r: range) :
-    Tac (res:(list (option qualifier & binder & bv) & term) { List.length (fst res) >= List.length qbs }) =
+let rec recover_bs (g: env) (qbs: list (R.bqualv & binder & bv)) (ty: term) (r: range) :
+    Tac (res:(list (R.bqualv & binder & bv) & term) { List.length (fst res) >= List.length qbs }) =
   debug_main g
     (fun _ -> Printf.sprintf "recover_bs: qbs = %s, ty = %s\n"
               (string_of_list (fun (_, b,_) -> P.binder_to_string b) qbs)
@@ -97,12 +97,6 @@ let rec recover_bs (g: env) (qbs: list (option qualifier & binder & bv)) (ty: te
     let env = Pulse.Typing.Env.push_binding g x (fst px) sort in
     let c = open_term_nv c px in
     let bs, c = recover_bs g [] c r in
-    let qual =
-      match qual with
-      | BQ_Implicit -> Some Implicit
-      | BQ_Explicit | BQ_Equality -> None
-      | BQ_Meta t -> Some (Meta t)
-      | BQ_TcArg -> Some TcArg in
     (qual, { binder_ty = sort; binder_ppname = fst px; binder_attrs = attrs }, { bv_index = x; bv_ppname = fst px }) :: bs, c
   | qb::qbs, Some (_, c) ->
     let q, b, qbv = qb in
@@ -246,8 +240,7 @@ let add_knot (g : env) (rng : range)
       bv_index = b_knot._3.bv_index;
       bv_ppname = { name = seal s; range = rng }
     } in
-    let q = None in
-    (q, b, bv)
+    (R.BQ_Explicit, b, bv)
   in
   let id' =
     let s, rng = inspect_ident id in

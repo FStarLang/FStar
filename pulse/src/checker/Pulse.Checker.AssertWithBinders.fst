@@ -467,11 +467,11 @@ let rec add_rem_uvs (g:env) (t:typ) (v:term)
   : T.Tac slprop =
   match is_arrow t with
   | None -> v
-  | Some (b, qopt, c) ->
+  | Some (b, q, c) ->
     let u = RU.new_implicit_var "value for omitted argument in (un)fold"
       b.binder_ppname.range (elab_env g) b.binder_ty false in
     let ct = open_comp' c u 0 in
-    let v = tm_pureapp v qopt u in
+    let v = tm_pureapp v (R.aqual_of_bqual q) u in
     add_rem_uvs g (comp_res ct) v
 
 #push-options "--fuel 0 --ifuel 0"
