@@ -24905,6 +24905,44 @@ global, and `InitGlobalsAlways` is a unit with no computed global, whose
 header and source declare and define `InitGlobalsAlways_init_globals` under
 the option.
 
+# 140 An application of an application is one call
+
+A class method's projector takes only the dictionary.  Inlining it
+(`[@@@FStar.Attributes.custard_inline]` on the method) therefore replaces
+`at d x i` by the body of the method, say `line_at`, applied to `x`, and then
+to `i`: `(line_at x) i`, two nested nodes.  C rejected that as a partial
+application of `line_at` (error 368), although nothing in the source is
+partially applied.  OCaml compiled it, with needless parentheses.  A method of
+one argument was never affected.
+
+`flatten_apps` in `Simplify` rewrites `(f a) b` to `f a b`.  It moves only as
+many arguments as `f` still accepts (`decl_arity`), so in a call that returns a
+function, `(f a b) c`, the surplus `c` still applies the result: C calls that
+through a function pointer, and one node with too many arguments would be
+wrong.
+
+The effects of `b` do not matter when `f` has binders, because `f a` then runs
+nothing.  A name known only by its type, an external or a parameterless
+definition, may run something at each arrow, and is left alone unless the
+arrows `a` goes through are pure.
+
+The pass comes after eta-expansion (§25), which decides how many arguments `f`
+accepts.  Eta-expansion in turn reads `(f a) b` as supplying both arguments.
+Reading it as supplying only `a` pinned `f` at that arity, so a definition
+that `eta_reduce` had shortened, `let shifted_at s i = line_at s.line i`, was
+never given its parameter back.
+
+One program that was rejected now compiles.  A record of one field is its
+field, so `(mk g).fn x y`, with `let mk g = { fn = (fun x y -> ...) }`, is
+`(mk g) x y`; `mk` takes the lambda's binders and no closure is built.
+`CLamField`, which pins the rejection of a closure stored in a record, has two
+fields for that reason.
+
+Cherry had its own version of the rewrite in the inliner, and keeps it: there
+the completed call can itself be inlined.
+
+`tests/custard/MethodAppFlatten.fst` checks this for C and karamel.
+
 | M | Deliverable | Notes |
 | --- | --- | --- |
 | M0 | `src/custard/` skeleton, `--codegen OCaml`, `--custard_entry`, IR types, IR pretty-printer | No extraction yet; `--custard_dump_ir` on an empty program |

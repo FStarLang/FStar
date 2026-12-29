@@ -309,6 +309,10 @@ Guidelines for the changelog:
     external type, like on an `assume val`, so that a target-tagged
     implementation can realize an abstract type of its interface.
 
+  * Custard: a type class method of several arguments can now be marked
+    `[@@@FStar.Attributes.custard_inline]` with `--codegen C`. Calls to it
+    were rejected as partial applications (error 368).
+
   * `x |-> y` no longer relies on `has_pts_to` instances for `erased r`,
     `frac r` and `Seq.lseq a n` (which needed the now-removed `noinst`
     attribute). Instead, `has_pts_to p ?r` is resolved from `p` before `y` is
