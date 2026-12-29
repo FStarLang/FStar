@@ -70,10 +70,7 @@ custard_tail:;
     cherry_string cherry_tmp3 = (cherry_str_append(((cherry_string)&cherry_lit_0_000023b7b0), s));
     cherry_dec(s);
     cherry_tmp2 = cherry_tmp3;
-    cherry_int cherry_tmp4;
-    cherry_int cherry_tmp5 = (cherry_int_sub(n, CHERRY_INT_SMALL(1)));
-    cherry_dec(n);
-    cherry_tmp4 = cherry_tmp5;
+    cherry_int cherry_tmp4 = (cherry_int_sub_ob(n, CHERRY_INT_SMALL(1)));
     {
       cherry_string _ctail1 = cherry_tmp2;
       cherry_int _ctail2 = cherry_tmp4;
@@ -109,21 +106,19 @@ CHERRY_ABI cherry_string FStarC_Time_string_of_time_of_day(uint64_t t) {
   cherry_int cherry_tmp11;
   bool cherry_tmp12 = (cherry_int_lt(len, CHERRY_INT_SMALL(6)));
   if (cherry_tmp12) {
-    cherry_int cherry_tmp13 = (cherry_int_sub(CHERRY_INT_SMALL(6), len));
-    cherry_dec(len);
-    cherry_tmp11 = cherry_tmp13;
+    cherry_tmp11 = (cherry_int_sub_bo(CHERRY_INT_SMALL(6), len));
   }
   else {
     cherry_dec(len);
     cherry_tmp11 = CHERRY_INT_SMALL(0);
   }
   cherry_tmp10 = FStarC_Time_pad6(frac, cherry_tmp11);
-  cherry_string cherry_tmp14 = (cherry_str_append(((cherry_string)&cherry_lit_000023b7ae), cherry_tmp10));
+  cherry_string cherry_tmp13 = (cherry_str_append(((cherry_string)&cherry_lit_000023b7ae), cherry_tmp10));
   cherry_dec(cherry_tmp10);
-  cherry_tmp9 = cherry_tmp14;
-  cherry_string cherry_tmp15 = (cherry_str_append(cherry_tmp5, cherry_tmp9));
+  cherry_tmp9 = cherry_tmp13;
+  cherry_string cherry_tmp14 = (cherry_str_append(cherry_tmp5, cherry_tmp9));
   cherry_dec(cherry_tmp9);
-  return cherry_tmp15;
+  return cherry_tmp14;
 }
 
 CHERRY_ABI uint64_t FStarC_Time_get_file_last_modification_time(cherry_string fn) {

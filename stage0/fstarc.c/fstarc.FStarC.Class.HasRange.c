@@ -15,12 +15,6 @@ typedef struct custard_closure { void (*code)(void); } custard_closure;
 
 void cherry_free_FStarC_Range_Type_range(cherry_obj *x, int m);
 static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_FStarC_Range_Type_range(FStarC_Range_Type_range x);
-static inline CHERRY_UNUSED void cherry_inc_FStarC_Ident_ident(FStarC_Ident_ident x);
-static inline CHERRY_UNUSED void cherry_dec_FStarC_Ident_ident(FStarC_Ident_ident x);
-static CHERRY_UNUSED FStarC_Ident_lident cherry_copy_FStarC_Ident_lident_Mk_lident(FStarC_Ident_lident x);
-static inline CHERRY_UNUSED FStarC_Ident_lident cherry_unshare_FStarC_Ident_lident_Mk_lident(FStarC_Ident_lident x);
-void cherry_free_FStarC_Ident_lident(cherry_obj *x, int m);
-static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_FStarC_Ident_lident(FStarC_Ident_lident x);
 static CHERRY_UNUSED FStarC_Syntax_Syntax_syntax__term_ cherry_copy_FStarC_Syntax_Syntax_syntax__term__Mk_syntax(FStarC_Syntax_Syntax_syntax__term_ x);
 static inline CHERRY_UNUSED FStarC_Syntax_Syntax_syntax__term_ cherry_unshare_FStarC_Syntax_Syntax_syntax__term__Mk_syntax(FStarC_Syntax_Syntax_syntax__term_ x);
 void cherry_free_FStarC_Syntax_Syntax_syntax__term_(cherry_obj *x, int m);
@@ -28,42 +22,6 @@ static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_FStarC_Syntax_Syntax_s
 
 static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_FStarC_Range_Type_range(FStarC_Range_Type_range x) {
   cherry_dec_with_ptr(x, cherry_free_FStarC_Range_Type_range);
-}
-
-static inline CHERRY_UNUSED void cherry_inc_FStarC_Ident_ident(FStarC_Ident_ident x) {
-  (void)x;
-  cherry_inc(x.idText);
-  cherry_inc_ptr(x.idRange);
-}
-
-static inline CHERRY_UNUSED void cherry_dec_FStarC_Ident_ident(FStarC_Ident_ident x) {
-  (void)x;
-  cherry_dec(x.idText);
-  cherry_dec_FStarC_Range_Type_range(x.idRange);
-}
-
-static CHERRY_UNUSED FStarC_Ident_lident cherry_copy_FStarC_Ident_lident_Mk_lident(FStarC_Ident_lident x) {
-  struct FStarC_Ident_lident_Mk_lident_s *o = (struct FStarC_Ident_lident_Mk_lident_s *)x;
-  struct FStarC_Ident_lident_Mk_lident_s *c = (struct FStarC_Ident_lident_Mk_lident_s *)cherry_alloc(sizeof(struct FStarC_Ident_lident_Mk_lident_s), FSTARC_IDENT_MK_LIDENT);
-  c->ns = o->ns;
-  c->ident = o->ident;
-  c->nsstr = o->nsstr;
-  c->str = o->str;
-  c->hash = o->hash;
-  cherry_inc(c->ns);
-  cherry_inc_FStarC_Ident_ident(c->ident);
-  cherry_inc(c->nsstr);
-  cherry_inc(c->str);
-  cherry_dec_FStarC_Ident_lident(x);
-  return (FStarC_Ident_lident)c;
-}
-
-static inline CHERRY_UNUSED FStarC_Ident_lident cherry_unshare_FStarC_Ident_lident_Mk_lident(FStarC_Ident_lident x) {
-  return cherry_claim(x) ? x : cherry_copy_FStarC_Ident_lident_Mk_lident(x);
-}
-
-static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_FStarC_Ident_lident(FStarC_Ident_lident x) {
-  cherry_dec_with_ptr(x, cherry_free_FStarC_Ident_lident);
 }
 
 static CHERRY_UNUSED FStarC_Syntax_Syntax_syntax__term_ cherry_copy_FStarC_Syntax_Syntax_syntax__term__Mk_syntax(FStarC_Syntax_Syntax_syntax__term_ x) {
@@ -87,32 +45,11 @@ static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_FStarC_Syntax_Syntax_s
 }
 
 CHERRY_ABI FStarC_Syntax_Syntax_syntax__term_ FStarC_Class_HasRange_setPos__syntax_term_(FStarC_Range_Type_range tmp, FStarC_Syntax_Syntax_syntax__term_ tmp1);
-CHERRY_ABI FStarC_Ident_ident FStarC_Class_HasRange_setPos__ident(FStarC_Range_Type_range tmp, FStarC_Ident_ident tmp1);
-CHERRY_ABI FStarC_Ident_lident FStarC_Class_HasRange_setPos__lident(FStarC_Range_Type_range tmp, FStarC_Ident_lident tmp1);
 
 CHERRY_ABI FStarC_Syntax_Syntax_syntax__term_ FStarC_Class_HasRange_setPos__syntax_term_(FStarC_Range_Type_range tmp, FStarC_Syntax_Syntax_syntax__term_ tmp1) {
   FStarC_Syntax_Syntax_syntax__term_ _cu1 = cherry_unshare_FStarC_Syntax_Syntax_syntax__term__Mk_syntax(tmp1);
   cherry_dec_FStarC_Range_Type_range(((struct FStarC_Syntax_Syntax_syntax__term__Mk_syntax_s *)_cu1)->pos);
   ((struct FStarC_Syntax_Syntax_syntax__term__Mk_syntax_s *)_cu1)->pos = tmp;
-  return _cu1;
-}
-
-CHERRY_ABI FStarC_Ident_ident FStarC_Class_HasRange_setPos__ident(FStarC_Range_Type_range tmp, FStarC_Ident_ident tmp1) {
-  FStarC_Ident_ident _cu1;
-  memcpy(&_cu1, &tmp1, sizeof _cu1);
-  cherry_dec_FStarC_Range_Type_range(_cu1.idRange);
-  _cu1.idRange = tmp;
-  return _cu1;
-}
-
-CHERRY_ABI FStarC_Ident_lident FStarC_Class_HasRange_setPos__lident(FStarC_Range_Type_range tmp, FStarC_Ident_lident tmp1) {
-  FStarC_Ident_ident tmp2;
-  FStarC_Ident_ident cherry_tmp1 = ((struct FStarC_Ident_lident_Mk_lident_s *)tmp1)->ident;
-  cherry_inc_FStarC_Ident_ident(cherry_tmp1);
-  tmp2 = FStarC_Class_HasRange_setPos__ident(tmp, cherry_tmp1);
-  FStarC_Ident_lident _cu1 = cherry_unshare_FStarC_Ident_lident_Mk_lident(tmp1);
-  cherry_dec_FStarC_Ident_ident(((struct FStarC_Ident_lident_Mk_lident_s *)_cu1)->ident);
-  ((struct FStarC_Ident_lident_Mk_lident_s *)_cu1)->ident = tmp2;
   return _cu1;
 }
 

@@ -66,9 +66,7 @@ CHERRY_ABI cherry_string FStarC_Real_to_smt_string(FStar_RealLiteral_real_litera
 
 CHERRY_ABI FStarC_Order_order FStarC_Real_cmp(FStar_RealLiteral_real_literal_repr r1, FStar_RealLiteral_real_literal_repr r2) {
   cherry_int cherry_tmp1 = FStar_RealLiteral_compare(r1, r2);
-  FStarC_Order_order cherry_tmp2 = FStarC_Order_compare_int(cherry_tmp1, CHERRY_INT_SMALL(0));
-  cherry_dec(cherry_tmp1);
-  return cherry_tmp2;
+  CHERRY_MUSTTAIL_ANYSIG return FStarC_Order_compare_int(cherry_tmp1, CHERRY_INT_SMALL(0));
 }
 
 CHERRY_ABI FStar_Pervasives_Native_option__real_literal_repr FStarC_Real_try_mk(cherry_int mantissa, cherry_int exponent) {

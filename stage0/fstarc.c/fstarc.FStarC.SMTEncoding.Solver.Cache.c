@@ -13,25 +13,39 @@ typedef struct custard_closure { void (*code)(void); } custard_closure;
 #define CUSTARD_INF INFINITY
 #endif
 
+void cherry_free_Prims_list__string(cherry_obj *x, int m);
+static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_Prims_list__string(Prims_list__string x);
+static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_inc_FStar_Pervasives_Native_tuple2__list_string_bool(FStar_Pervasives_Native_tuple2__list_string_bool x);
 void cherry_free_FStarC_Syntax_Syntax_syntax__term_(cherry_obj *x, int m);
 static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_FStarC_Syntax_Syntax_syntax__term_(FStarC_Syntax_Syntax_syntax__term_ x);
 void cherry_free_FStarC_TypeChecker_Env_env(cherry_obj *x, int m);
 static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_FStarC_TypeChecker_Env_env(FStarC_TypeChecker_Env_env x);
 static inline CHERRY_UNUSED void cherry_dec_FStar_Pervasives_Native_tuple2__env_syntax_term_(FStar_Pervasives_Native_tuple2__env_syntax_term_ x);
+static inline CHERRY_UNUSED FStarC_RBSet_rbset__int64 cherry_new_FStarC_RBSet_rbset__int64_N(FStarC_RBSet_color a0, FStarC_RBSet_rbset__int64 a1, int64_t a2, FStarC_RBSet_rbset__int64 a3);
+static inline CHERRY_UNUSED FStarC_RBSet_rbset__int64 cherry_reuse_FStarC_RBSet_rbset__int64_N(cherry_obj *w, size_t cap, FStarC_RBSet_color a0, FStarC_RBSet_rbset__int64 a1, int64_t a2, FStarC_RBSet_rbset__int64 a3);
 void cherry_free_FStarC_RBSet_rbset__int64(cherry_obj *x, int m);
 static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_FStarC_RBSet_rbset__int64(FStarC_RBSet_rbset__int64 x);
 void cherry_mark_FStarC_RBSet_rbset__int64(FStarC_RBSet_rbset__int64 x, int m);
 
-struct cherry_ref149_s { cherry_ref_hdr h; FStarC_RBSet_rbset__int64 v; };
-static inline CHERRY_UNUSED cherry_ref cherry_ref149_new(FStarC_RBSet_rbset__int64 v);
-static inline CHERRY_UNUSED FStarC_RBSet_rbset__int64 cherry_ref149_get(cherry_ref r);
-static inline CHERRY_UNUSED void cherry_ref149_set(cherry_ref r, FStarC_RBSet_rbset__int64 v);
-static inline CHERRY_UNUSED void cherry_ref149_dec(cherry_ref r);
-static inline CHERRY_UNUSED void cherry_ref149_mark(cherry_ref r, int m);
-static inline CHERRY_UNUSED void cherry_ref149_free(cherry_obj *r, int m);
-static inline CHERRY_UNUSED void cherry_ref149_markf(cherry_obj *r, int m);
-static CHERRY_ALWAYS_INLINE CHERRY_UNUSED FStarC_RBSet_rbset__int64 cherry_ref149_peek(cherry_ref r);
-static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_ref149_unpeek(cherry_ref r, FStarC_RBSet_rbset__int64 x);
+struct cherry_ref_FStarC_RBSet_rbset__int64_s { cherry_ref_hdr h; FStarC_RBSet_rbset__int64 v; };
+static inline CHERRY_UNUSED cherry_ref cherry_ref_FStarC_RBSet_rbset__int64_new(FStarC_RBSet_rbset__int64 v);
+static inline CHERRY_UNUSED FStarC_RBSet_rbset__int64 cherry_ref_FStarC_RBSet_rbset__int64_get(cherry_ref r);
+static inline CHERRY_UNUSED void cherry_ref_FStarC_RBSet_rbset__int64_set(cherry_ref r, FStarC_RBSet_rbset__int64 v);
+static inline CHERRY_UNUSED void cherry_ref_FStarC_RBSet_rbset__int64_dec(cherry_ref r);
+static inline CHERRY_UNUSED void cherry_ref_FStarC_RBSet_rbset__int64_mark(cherry_ref r, int m);
+static inline CHERRY_UNUSED void cherry_ref_FStarC_RBSet_rbset__int64_free(cherry_obj *r, int m);
+static inline CHERRY_UNUSED void cherry_ref_FStarC_RBSet_rbset__int64_markf(cherry_obj *r, int m);
+static CHERRY_ALWAYS_INLINE CHERRY_UNUSED FStarC_RBSet_rbset__int64 cherry_ref_FStarC_RBSet_rbset__int64_peek(cherry_ref r);
+static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_ref_FStarC_RBSet_rbset__int64_unpeek(cherry_ref r, FStarC_RBSet_rbset__int64 x);
+
+static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_Prims_list__string(Prims_list__string x) {
+  cherry_dec_with(x, cherry_free_Prims_list__string);
+}
+
+static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_inc_FStar_Pervasives_Native_tuple2__list_string_bool(FStar_Pervasives_Native_tuple2__list_string_bool x) {
+  (void)x;
+  cherry_inc(x._1);
+}
 
 static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_FStarC_Syntax_Syntax_syntax__term_(FStarC_Syntax_Syntax_syntax__term_ x) {
   cherry_dec_with_ptr(x, cherry_free_FStarC_Syntax_Syntax_syntax__term_);
@@ -47,29 +61,83 @@ static inline CHERRY_UNUSED void cherry_dec_FStar_Pervasives_Native_tuple2__env_
   cherry_dec_FStarC_Syntax_Syntax_syntax__term_(x._2);
 }
 
+static inline CHERRY_UNUSED FStarC_RBSet_rbset__int64 cherry_new_FStarC_RBSet_rbset__int64_N(FStarC_RBSet_color a0, FStarC_RBSet_rbset__int64 a1, int64_t a2, FStarC_RBSet_rbset__int64 a3) {
+  struct FStarC_RBSet_rbset__int64_N_s *c = (struct FStarC_RBSet_rbset__int64_N_s *)cherry_alloc(sizeof(struct FStarC_RBSet_rbset__int64_N_s), FSTARC_RBSET_N__INT64);
+  c->_0 = a0;
+  c->_1 = a1;
+  c->_2 = a2;
+  c->_3 = a3;
+  return (FStarC_RBSet_rbset__int64)c;
+}
+
+static inline CHERRY_UNUSED FStarC_RBSet_rbset__int64 cherry_reuse_FStarC_RBSet_rbset__int64_N(cherry_obj *w, size_t cap, FStarC_RBSet_color a0, FStarC_RBSet_rbset__int64 a1, int64_t a2, FStarC_RBSet_rbset__int64 a3) {
+  struct FStarC_RBSet_rbset__int64_N_s *c;
+  if (w != NULL && sizeof(struct FStarC_RBSet_rbset__int64_N_s) <= cap) {
+    c = (struct FStarC_RBSet_rbset__int64_N_s *)w;
+    ((cherry_obj *)c)->tag = FSTARC_RBSET_N__INT64;
+  } else {
+    free(w);
+    c = (struct FStarC_RBSet_rbset__int64_N_s *)cherry_alloc(sizeof(struct FStarC_RBSet_rbset__int64_N_s), FSTARC_RBSET_N__INT64);
+  }
+  c->_0 = a0;
+  c->_1 = a1;
+  c->_2 = a2;
+  c->_3 = a3;
+  return (FStarC_RBSet_rbset__int64)c;
+}
+
 static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_FStarC_RBSet_rbset__int64(FStarC_RBSet_rbset__int64 x) {
   cherry_dec_with(x, cherry_free_FStarC_RBSet_rbset__int64);
 }
 
+CHERRY_ABI FStarC_Order_order FStarC_Order_order_from_int(cherry_int i);
+CHERRY_ABI int64_t FStarC_Hash_of_string(cherry_string s);
 CHERRY_ABI bool FStarC_Options_ide(void);
+CHERRY_ABI int64_t FStarC_Hash_mix_(int64_t a, int64_t b);
+CHERRY_ABI int64_t FStarC_Hash_of_int(cherry_int i);
 CHERRY_ABI bool FStarC_Options_query_cache(void);
 CHERRY_ABI bool FStarC_SMTEncoding_Solver_Cache_on(void);
+CHERRY_ABI int64_t FStarC_Class_Hashable_hash__ident(FStarC_Ident_ident tmp);
+CHERRY_ABI int64_t FStarC_Class_Hashable_hash__list_ident(Prims_list__ident tmp);
+CHERRY_ABI int64_t FStarC_Class_Hashable_hash__binding(FStarC_Syntax_Syntax_binding tmp);
+CHERRY_ABI int64_t FStarC_List_fold_left__t_binding(int64_t a, Prims_list__binding l);
+CHERRY_ABI int64_t FStarC_Class_Hashable_hash__list_binding(Prims_list__binding tmp);
+CHERRY_ABI int64_t FStarC_Class_Hashable_hash__list_lident(Prims_list__lident tmp);
+CHERRY_ABI int64_t FStarC_Class_Hashable_hash__bool(bool tmp);
+CHERRY_ABI int64_t FStarC_Syntax_Hash_hash_sigelt(FStarC_Syntax_Syntax_sigelt se);
+CHERRY_ABI int64_t FStarC_Class_Hashable_hash__tuple2_list_lident_sigelt(FStar_Pervasives_Native_tuple2__list_lident_sigelt tmp);
+CHERRY_ABI int64_t FStarC_List_fold_left__t_tuple2_list_lident_sigelt(int64_t a, Prims_list__tuple2_list_lident_sigelt l);
+CHERRY_ABI int64_t FStarC_Class_Hashable_hash__list_tuple2_list_sigelt(Prims_list__tuple2_list_lident_sigelt tmp);
+CHERRY_ABI int64_t FStarC_List_fold_left__t_string_156fea(int64_t a, Prims_list__string l);
+CHERRY_ABI int64_t FStarC_Class_Hashable_hash__list_string(Prims_list__string tmp);
+CHERRY_ABI int64_t FStarC_Class_Hashable_hash__tuple2_list_string_bool(FStar_Pervasives_Native_tuple2__list_string_bool tmp);
+CHERRY_ABI int64_t FStarC_List_fold_left__t_tuple2_list_string_bool(int64_t a, Prims_list__tuple2_list_string_bool l);
+CHERRY_ABI int64_t FStarC_Class_Hashable_hash__list_tuple2_list_bool(Prims_list__tuple2_list_string_bool tmp);
+CHERRY_ABI int64_t FStarC_Class_Hashable_hash__env(FStarC_TypeChecker_Env_env tmp);
 CHERRY_ABI int64_t FStarC_Class_Hashable_hash__tuple2_env_syntax_term_(FStar_Pervasives_Native_tuple2__env_syntax_term_ tmp);
+extern FStarC_RBSet_rbset__int64 FStarC_RBSet_empty__t;
 CHERRY_ABI FStarC_RBSet_rbset__int64 FStarC_Class_Setlike_empty__t_rbset_t(void);
+CHERRY_ABI cherry_int FStarC_Hash_cmp_hash(int64_t x, int64_t y);
+CHERRY_ABI FStarC_Order_order FStarC_Class_Ord_cmp__t(int64_t tmp, int64_t tmp1);
+CHERRY_ABI bool FStarC_Class_Ord_op_Less_Question__t(int64_t x, int64_t y);
+CHERRY_ABI bool FStarC_Class_Ord_op_Greater_Question__t(int64_t x, int64_t y);
 CHERRY_ABI bool FStarC_RBSet_mem__t(int64_t x, FStarC_RBSet_rbset__int64 s);
 CHERRY_ABI bool FStarC_SMTEncoding_Solver_Cache_try_find_query_cache(FStarC_TypeChecker_Env_env g, FStarC_Syntax_Syntax_syntax__term_ q);
+CHERRY_ABI FStarC_RBSet_rbset__int64 FStarC_RBSet_balance__t(FStarC_RBSet_color c, FStarC_RBSet_rbset__int64 l, int64_t x, FStarC_RBSet_rbset__int64 r);
+CHERRY_ABI FStarC_RBSet_rbset__int64 FStarC_RBSet_add__add___t(int64_t x, FStarC_RBSet_rbset__int64 s);
+CHERRY_ABI FStarC_RBSet_rbset__int64 FStarC_RBSet_blackroot__t(FStarC_RBSet_rbset__int64 t);
 CHERRY_ABI FStarC_RBSet_rbset__int64 FStarC_RBSet_add__t(int64_t x, FStarC_RBSet_rbset__int64 s);
 CHERRY_ABI void FStarC_SMTEncoding_Solver_Cache_query_cache_add(FStarC_TypeChecker_Env_env g, FStarC_Syntax_Syntax_syntax__term_ q);
 
-static inline CHERRY_UNUSED cherry_ref cherry_ref149_new(FStarC_RBSet_rbset__int64 v) {
-  struct cherry_ref149_s *c = (struct cherry_ref149_s *)cherry_alloc(sizeof(struct cherry_ref149_s), 0);
+static inline CHERRY_UNUSED cherry_ref cherry_ref_FStarC_RBSet_rbset__int64_new(FStarC_RBSet_rbset__int64 v) {
+  struct cherry_ref_FStarC_RBSet_rbset__int64_s *c = (struct cherry_ref_FStarC_RBSet_rbset__int64_s *)cherry_alloc(sizeof(struct cherry_ref_FStarC_RBSet_rbset__int64_s), 0);
   c->h.lock = 0;
   c->v = v;
   return (cherry_ref)c;
 }
 
-static inline CHERRY_UNUSED FStarC_RBSet_rbset__int64 cherry_ref149_get(cherry_ref r) {
-  struct cherry_ref149_s *c = (struct cherry_ref149_s *)r;
+static inline CHERRY_UNUSED FStarC_RBSet_rbset__int64 cherry_ref_FStarC_RBSet_rbset__int64_get(cherry_ref r) {
+  struct cherry_ref_FStarC_RBSet_rbset__int64_s *c = (struct cherry_ref_FStarC_RBSet_rbset__int64_s *)r;
   if (cherry_ref_is_local(r)) {
   cherry_inc(c->v);
   return c->v;
@@ -81,8 +149,8 @@ static inline CHERRY_UNUSED FStarC_RBSet_rbset__int64 cherry_ref149_get(cherry_r
   return x;
 }
 
-static inline CHERRY_UNUSED void cherry_ref149_set(cherry_ref r, FStarC_RBSet_rbset__int64 v) {
-  struct cherry_ref149_s *c = (struct cherry_ref149_s *)r;
+static inline CHERRY_UNUSED void cherry_ref_FStarC_RBSet_rbset__int64_set(cherry_ref r, FStarC_RBSet_rbset__int64 v) {
+  struct cherry_ref_FStarC_RBSet_rbset__int64_s *c = (struct cherry_ref_FStarC_RBSet_rbset__int64_s *)r;
   FStarC_RBSet_rbset__int64 old;
   if (cherry_ref_is_local(r)) {
   old = c->v;
@@ -98,32 +166,32 @@ static inline CHERRY_UNUSED void cherry_ref149_set(cherry_ref r, FStarC_RBSet_rb
   cherry_dec_FStarC_RBSet_rbset__int64(old);
 }
 
-static inline CHERRY_UNUSED void cherry_ref149_dec(cherry_ref r) {
-  cherry_dec_with_ptr(r, cherry_ref149_free);
+static inline CHERRY_UNUSED void cherry_ref_FStarC_RBSet_rbset__int64_dec(cherry_ref r) {
+  cherry_dec_with_ptr(r, cherry_ref_FStarC_RBSet_rbset__int64_free);
 }
 
-static inline CHERRY_UNUSED void cherry_ref149_mark(cherry_ref r, int m) {
+static inline CHERRY_UNUSED void cherry_ref_FStarC_RBSet_rbset__int64_mark(cherry_ref r, int m) {
   if (cherry_mark_ref(r, m)) {
-    if (m == CHERRY_PERSIST) cherry_note_global_ref(r, cherry_ref149_markf);
-    else cherry_defer(r, cherry_ref149_markf, m);
+    if (m == CHERRY_PERSIST) cherry_note_global_ref(r, cherry_ref_FStarC_RBSet_rbset__int64_markf);
+    else cherry_defer(r, cherry_ref_FStarC_RBSet_rbset__int64_markf, m);
   }
 }
 
-static inline CHERRY_UNUSED void cherry_ref149_free(cherry_obj *r, int m) {
+static inline CHERRY_UNUSED void cherry_ref_FStarC_RBSet_rbset__int64_free(cherry_obj *r, int m) {
   (void)m;
-  struct cherry_ref149_s *c = (struct cherry_ref149_s *)r;
+  struct cherry_ref_FStarC_RBSet_rbset__int64_s *c = (struct cherry_ref_FStarC_RBSet_rbset__int64_s *)r;
   cherry_dec_FStarC_RBSet_rbset__int64(c->v);
   free(r);
 }
 
-static inline CHERRY_UNUSED void cherry_ref149_markf(cherry_obj *r, int m) {
+static inline CHERRY_UNUSED void cherry_ref_FStarC_RBSet_rbset__int64_markf(cherry_obj *r, int m) {
   (void)r; (void)m;
-  struct cherry_ref149_s *c = (struct cherry_ref149_s *)r;
+  struct cherry_ref_FStarC_RBSet_rbset__int64_s *c = (struct cherry_ref_FStarC_RBSet_rbset__int64_s *)r;
   cherry_mark_FStarC_RBSet_rbset__int64(c->v, m);
 }
 
-static CHERRY_ALWAYS_INLINE CHERRY_UNUSED FStarC_RBSet_rbset__int64 cherry_ref149_peek(cherry_ref r) {
-  struct cherry_ref149_s *c = (struct cherry_ref149_s *)r;
+static CHERRY_ALWAYS_INLINE CHERRY_UNUSED FStarC_RBSet_rbset__int64 cherry_ref_FStarC_RBSet_rbset__int64_peek(cherry_ref r) {
+  struct cherry_ref_FStarC_RBSet_rbset__int64_s *c = (struct cherry_ref_FStarC_RBSet_rbset__int64_s *)r;
   if (cherry_ref_is_local(r)) return c->v;
   cherry_ref_lock(r);
   FStarC_RBSet_rbset__int64 x = c->v;
@@ -132,7 +200,7 @@ static CHERRY_ALWAYS_INLINE CHERRY_UNUSED FStarC_RBSet_rbset__int64 cherry_ref14
   return x;
 }
 
-static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_ref149_unpeek(cherry_ref r, FStarC_RBSet_rbset__int64 x) {
+static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_ref_FStarC_RBSet_rbset__int64_unpeek(cherry_ref r, FStarC_RBSet_rbset__int64 x) {
   (void)x;
   if (!cherry_ref_is_local(r)) cherry_dec_FStarC_RBSet_rbset__int64(x);
 }
@@ -156,6 +224,236 @@ CHERRY_ABI bool FStarC_SMTEncoding_Solver_Cache_on(void) {
   }
 }
 
+CHERRY_ABI int64_t FStarC_Class_Hashable_hash__binding(FStarC_Syntax_Syntax_binding tmp) {
+  if (cherry_tag_ptr(tmp) == FSTARC_SYNTAX_SYNTAX_BINDING_VAR) {
+    FStarC_Syntax_Syntax_bv bv = ((struct FStarC_Syntax_Syntax_binding_Binding_var_s *)tmp)->_0;
+    FStarC_Syntax_Syntax_syntax__term_ cherry_tmp1 = ((struct FStarC_Syntax_Syntax_bv_Mk_bv_s *)bv)->sort;
+    return ((struct FStarC_Syntax_Syntax_syntax__term__Mk_syntax_s *)cherry_tmp1)->hash_code;
+  }
+  else if (cherry_tag_ptr(tmp) == FSTARC_SYNTAX_SYNTAX_BINDING_LID) {
+    FStarC_Ident_lident l = ((struct FStarC_Syntax_Syntax_binding_Binding_lid_s *)tmp)->_0;
+    Prims_list__ident us = ((struct FStarC_Syntax_Syntax_binding_Binding_lid_s *)tmp)->_1._1;
+    FStarC_Syntax_Syntax_syntax__term_ t = ((struct FStarC_Syntax_Syntax_binding_Binding_lid_s *)tmp)->_1._2;
+    int64_t tmp1 = ((struct FStarC_Ident_lident_Mk_lident_s *)l)->hash;
+    int64_t tmp2 = FStarC_Class_Hashable_hash__list_ident(us);
+    int64_t tmp3 = FStarC_Hash_mix_(tmp1, tmp2);
+    int64_t tmp4 = ((struct FStarC_Syntax_Syntax_syntax__term__Mk_syntax_s *)t)->hash_code;
+    CHERRY_MUSTTAIL_ANYSIG return FStarC_Hash_mix_(tmp3, tmp4);
+  }
+  else {
+    CHERRY_ASSUME(cherry_tag_ptr(tmp) == FSTARC_SYNTAX_SYNTAX_BINDING_UNIV, "incomplete match in FStarC.Class.Hashable.hash@binding");
+    FStarC_Ident_ident u = ((struct FStarC_Syntax_Syntax_binding_Binding_univ_s *)tmp)->_0;
+    CHERRY_MUSTTAIL_ANYSIG return FStarC_Class_Hashable_hash__ident(u);
+  }
+}
+
+CHERRY_ABI int64_t FStarC_List_fold_left__t_binding(int64_t a, Prims_list__binding l) {
+custard_tail:;
+  if (cherry_tag(l) == PRIMS_NIL__BINDING) {
+    return a;
+  }
+  else {
+    CHERRY_ASSUME(cherry_tag(l) == PRIMS_CONS__BINDING, "incomplete match in FStarC.List.fold_left@t_binding");
+    FStarC_Syntax_Syntax_binding x = ((struct Prims_list__binding_Cons_s *)l)->hd;
+    Prims_list__binding t = ((struct Prims_list__binding_Cons_s *)l)->tl;
+    int64_t tmp = FStarC_Class_Hashable_hash__binding(x);
+    int64_t tmp1 = FStarC_Hash_mix_(a, tmp);
+    {
+      int64_t _ctail2 = tmp1;
+      Prims_list__binding _ctail3 = t;
+      a = _ctail2;
+      l = _ctail3;
+      goto custard_tail;
+    }
+  }
+}
+
+CHERRY_ABI int64_t FStarC_Class_Hashable_hash__list_binding(Prims_list__binding tmp) {
+  int64_t cherry_tmp1 = FStarC_Hash_of_int(CHERRY_INT_SMALL(0));
+  CHERRY_MUSTTAIL_ANYSIG return FStarC_List_fold_left__t_binding(cherry_tmp1, tmp);
+}
+
+CHERRY_ABI int64_t FStarC_Class_Hashable_hash__tuple2_list_lident_sigelt(FStar_Pervasives_Native_tuple2__list_lident_sigelt tmp) {
+  Prims_list__lident a = tmp._1;
+  FStarC_Syntax_Syntax_sigelt b = tmp._2;
+  int64_t tmp1 = FStarC_Class_Hashable_hash__list_lident(a);
+  int64_t tmp2 = FStarC_Syntax_Hash_hash_sigelt(b);
+  CHERRY_MUSTTAIL_ANYSIG return FStarC_Hash_mix_(tmp1, tmp2);
+}
+
+CHERRY_ABI int64_t FStarC_List_fold_left__t_tuple2_list_lident_sigelt(int64_t a, Prims_list__tuple2_list_lident_sigelt l) {
+custard_tail:;
+  if (cherry_tag(l) == PRIMS_NIL__TUPLE2_LIST_LIDENT_SIGELT) {
+    return a;
+  }
+  else {
+    CHERRY_ASSUME(cherry_tag(l) == PRIMS_CONS__TUPLE2_LIST_LIDENT_SIGELT, "incomplete match in FStarC.List.fold_left@t_tuple2_list_lident_sigelt");
+    FStar_Pervasives_Native_tuple2__list_lident_sigelt x = ((struct Prims_list__tuple2_list_lident_sigelt_Cons_s *)l)->hd;
+    Prims_list__tuple2_list_lident_sigelt t = ((struct Prims_list__tuple2_list_lident_sigelt_Cons_s *)l)->tl;
+    int64_t tmp = FStarC_Class_Hashable_hash__tuple2_list_lident_sigelt(x);
+    int64_t tmp1 = FStarC_Hash_mix_(a, tmp);
+    {
+      int64_t _ctail2 = tmp1;
+      Prims_list__tuple2_list_lident_sigelt _ctail3 = t;
+      a = _ctail2;
+      l = _ctail3;
+      goto custard_tail;
+    }
+  }
+}
+
+CHERRY_ABI int64_t FStarC_Class_Hashable_hash__list_tuple2_list_sigelt(Prims_list__tuple2_list_lident_sigelt tmp) {
+  int64_t cherry_tmp1 = FStarC_Hash_of_int(CHERRY_INT_SMALL(0));
+  CHERRY_MUSTTAIL_ANYSIG return FStarC_List_fold_left__t_tuple2_list_lident_sigelt(cherry_tmp1, tmp);
+}
+
+CHERRY_ABI int64_t FStarC_List_fold_left__t_string_156fea(int64_t a, Prims_list__string l) {
+custard_tail:;
+  if (cherry_tag(l) == PRIMS_NIL__STRING) {
+    return a;
+  }
+  else {
+    CHERRY_ASSUME(cherry_tag(l) == PRIMS_CONS__STRING, "incomplete match in FStarC.List.fold_left@t_string_156fea");
+    cherry_string x = ((struct Prims_list__string_Cons_s *)l)->hd;
+    Prims_list__string t = ((struct Prims_list__string_Cons_s *)l)->tl;
+    int64_t tmp = FStarC_Hash_of_string(x);
+    int64_t tmp1 = FStarC_Hash_mix_(a, tmp);
+    {
+      int64_t _ctail2 = tmp1;
+      Prims_list__string _ctail3 = t;
+      a = _ctail2;
+      l = _ctail3;
+      goto custard_tail;
+    }
+  }
+}
+
+CHERRY_ABI int64_t FStarC_Class_Hashable_hash__list_string(Prims_list__string tmp) {
+  int64_t cherry_tmp1 = FStarC_Hash_of_int(CHERRY_INT_SMALL(0));
+  CHERRY_MUSTTAIL_ANYSIG return FStarC_List_fold_left__t_string_156fea(cherry_tmp1, tmp);
+}
+
+CHERRY_ABI int64_t FStarC_Class_Hashable_hash__tuple2_list_string_bool(FStar_Pervasives_Native_tuple2__list_string_bool tmp) {
+  Prims_list__string a = tmp._1;
+  bool b = tmp._2;
+  int64_t tmp1;
+  int64_t cherry_tmp1 = FStarC_Class_Hashable_hash__list_string(a);
+  cherry_dec_Prims_list__string(a);
+  tmp1 = cherry_tmp1;
+  int64_t tmp2 = FStarC_Class_Hashable_hash__bool(b);
+  CHERRY_MUSTTAIL_ANYSIG return FStarC_Hash_mix_(tmp1, tmp2);
+}
+
+CHERRY_ABI int64_t FStarC_List_fold_left__t_tuple2_list_string_bool(int64_t a, Prims_list__tuple2_list_string_bool l) {
+custard_tail:;
+  if (cherry_tag(l) == PRIMS_NIL__TUPLE2_LIST_STRING_BOOL) {
+    return a;
+  }
+  else {
+    CHERRY_ASSUME(cherry_tag(l) == PRIMS_CONS__TUPLE2_LIST_STRING_BOOL, "incomplete match in FStarC.List.fold_left@t_tuple2_list_string_bool");
+    FStar_Pervasives_Native_tuple2__list_string_bool x = ((struct Prims_list__tuple2_list_string_bool_Cons_s *)l)->hd;
+    Prims_list__tuple2_list_string_bool t = ((struct Prims_list__tuple2_list_string_bool_Cons_s *)l)->tl;
+    int64_t tmp;
+    cherry_inc_FStar_Pervasives_Native_tuple2__list_string_bool(x);
+    tmp = FStarC_Class_Hashable_hash__tuple2_list_string_bool(x);
+    int64_t tmp1 = FStarC_Hash_mix_(a, tmp);
+    {
+      int64_t _ctail2 = tmp1;
+      Prims_list__tuple2_list_string_bool _ctail3 = t;
+      a = _ctail2;
+      l = _ctail3;
+      goto custard_tail;
+    }
+  }
+}
+
+CHERRY_ABI int64_t FStarC_Class_Hashable_hash__list_tuple2_list_bool(Prims_list__tuple2_list_string_bool tmp) {
+  int64_t cherry_tmp1 = FStarC_Hash_of_int(CHERRY_INT_SMALL(0));
+  CHERRY_MUSTTAIL_ANYSIG return FStarC_List_fold_left__t_tuple2_list_string_bool(cherry_tmp1, tmp);
+}
+
+CHERRY_ABI int64_t FStarC_Class_Hashable_hash__env(FStarC_TypeChecker_Env_env tmp) {
+  int64_t tmp1;
+  Prims_list__binding cherry_tmp1 = ((struct FStarC_TypeChecker_Env_env_Mk_env_s *)tmp)->gamma;
+  tmp1 = FStarC_Class_Hashable_hash__list_binding(cherry_tmp1);
+  int64_t tmp2;
+  Prims_list__tuple2_list_lident_sigelt cherry_tmp2 = ((struct FStarC_TypeChecker_Env_env_Mk_env_s *)tmp)->gamma_sig;
+  tmp2 = FStarC_Class_Hashable_hash__list_tuple2_list_sigelt(cherry_tmp2);
+  int64_t tmp3 = FStarC_Hash_mix_(tmp1, tmp2);
+  int64_t tmp4;
+  Prims_list__tuple2_list_string_bool cherry_tmp3 = ((struct FStarC_TypeChecker_Env_env_Mk_env_s *)tmp)->proof_ns;
+  tmp4 = FStarC_Class_Hashable_hash__list_tuple2_list_bool(cherry_tmp3);
+  int64_t tmp5 = FStarC_Hash_mix_(tmp3, tmp4);
+  int64_t tmp6;
+  bool cherry_tmp4 = ((struct FStarC_TypeChecker_Env_env_Mk_env_s *)tmp)->admit;
+  tmp6 = FStarC_Class_Hashable_hash__bool(cherry_tmp4);
+  CHERRY_MUSTTAIL_ANYSIG return FStarC_Hash_mix_(tmp5, tmp6);
+}
+
+CHERRY_ABI int64_t FStarC_Class_Hashable_hash__tuple2_env_syntax_term_(FStar_Pervasives_Native_tuple2__env_syntax_term_ tmp) {
+  FStarC_TypeChecker_Env_env a = tmp._1;
+  FStarC_Syntax_Syntax_syntax__term_ b = tmp._2;
+  int64_t tmp1 = FStarC_Class_Hashable_hash__env(a);
+  int64_t tmp2 = ((struct FStarC_Syntax_Syntax_syntax__term__Mk_syntax_s *)b)->hash_code;
+  CHERRY_MUSTTAIL_ANYSIG return FStarC_Hash_mix_(tmp1, tmp2);
+}
+
+CHERRY_ABI FStarC_RBSet_rbset__int64 FStarC_Class_Setlike_empty__t_rbset_t(void) {
+  return FStarC_RBSet_empty__t;
+}
+
+CHERRY_ABI FStarC_Order_order FStarC_Class_Ord_cmp__t(int64_t tmp, int64_t tmp1) {
+  cherry_int cherry_tmp1 = FStarC_Hash_cmp_hash(tmp, tmp1);
+  FStarC_Order_order cherry_tmp2 = FStarC_Order_order_from_int(cherry_tmp1);
+  cherry_dec(cherry_tmp1);
+  return cherry_tmp2;
+}
+
+CHERRY_ABI bool FStarC_Class_Ord_op_Less_Question__t(int64_t x, int64_t y) {
+  FStarC_Order_order tmp = FStarC_Class_Ord_cmp__t(x, y);
+  return (tmp == FSTARC_ORDER_LT);
+}
+
+CHERRY_ABI bool FStarC_Class_Ord_op_Greater_Question__t(int64_t x, int64_t y) {
+  FStarC_Order_order tmp = FStarC_Class_Ord_cmp__t(x, y);
+  return (tmp == FSTARC_ORDER_GT);
+}
+
+CHERRY_ABI bool FStarC_RBSet_mem__t(int64_t x, FStarC_RBSet_rbset__int64 s) {
+  (void)x;
+custard_tail:;
+  if (cherry_tag(s) == FSTARC_RBSET_L__INT64) {
+    return false;
+  }
+  else {
+    CHERRY_ASSUME(cherry_tag(s) == FSTARC_RBSET_N__INT64, "incomplete match in FStarC.RBSet.mem@t");
+    FStarC_RBSet_rbset__int64 a = ((struct FStarC_RBSet_rbset__int64_N_s *)s)->_1;
+    int64_t y = ((struct FStarC_RBSet_rbset__int64_N_s *)s)->_2;
+    FStarC_RBSet_rbset__int64 b = ((struct FStarC_RBSet_rbset__int64_N_s *)s)->_3;
+    bool tmp1 = FStarC_Class_Ord_op_Less_Question__t(x, y);
+    if (tmp1) {
+      {
+        FStarC_RBSet_rbset__int64 _ctail2 = a;
+        s = _ctail2;
+        goto custard_tail;
+      }
+    }
+    else {
+      bool tmp2 = FStarC_Class_Ord_op_Greater_Question__t(x, y);
+      if (tmp2) {
+        {
+          FStarC_RBSet_rbset__int64 _ctail3 = b;
+          s = _ctail3;
+          goto custard_tail;
+        }
+      }
+      else {
+        return true;
+      }
+    }
+  }
+}
+
 CHERRY_ABI bool FStarC_SMTEncoding_Solver_Cache_try_find_query_cache(FStarC_TypeChecker_Env_env g, FStarC_Syntax_Syntax_syntax__term_ q) {
   bool tmp;
   bool cherry_tmp1 = FStarC_SMTEncoding_Solver_Cache_on();
@@ -173,7 +471,7 @@ CHERRY_ABI bool FStarC_SMTEncoding_Solver_Cache_try_find_query_cache(FStarC_Type
     int64_t cherry_tmp3 = FStarC_Class_Hashable_hash__tuple2_env_syntax_term_(cherry_tmp2);
     cherry_dec_FStar_Pervasives_Native_tuple2__env_syntax_term_(cherry_tmp2);
     h = cherry_tmp3;
-    FStarC_RBSet_rbset__int64 tmp1 = cherry_ref149_get(FStarC_SMTEncoding_Solver_Cache_query_cache_ref);
+    FStarC_RBSet_rbset__int64 tmp1 = cherry_ref_FStarC_RBSet_rbset__int64_get(FStarC_SMTEncoding_Solver_Cache_query_cache_ref);
     bool cherry_tmp4 = FStarC_RBSet_mem__t(h, tmp1);
     cherry_dec_FStarC_RBSet_rbset__int64(tmp1);
     return cherry_tmp4;
@@ -183,6 +481,148 @@ CHERRY_ABI bool FStarC_SMTEncoding_Solver_Cache_try_find_query_cache(FStarC_Type
     cherry_dec_FStarC_Syntax_Syntax_syntax__term_(q);
     return false;
   }
+}
+
+CHERRY_ABI FStarC_RBSet_rbset__int64 FStarC_RBSet_balance__t(FStarC_RBSet_color c, FStarC_RBSet_rbset__int64 l, int64_t x, FStarC_RBSet_rbset__int64 r) {
+  FStar_Pervasives_Native_tuple4__color_rbset_int64_int64_rbset_int64 cherry_tmp1 = (FStar_Pervasives_Native_tuple4__color_rbset_int64_int64_rbset_int64){ ._1 = c, ._2 = l, ._3 = x, ._4 = r };
+  if (cherry_tmp1._1 == FSTARC_RBSET_B) {
+    if (cherry_tag(cherry_tmp1._2) == FSTARC_RBSET_N__INT64 && ((struct FStarC_RBSet_rbset__int64_N_s *)cherry_tmp1._2)->_0 == FSTARC_RBSET_R && cherry_tag(((struct FStarC_RBSet_rbset__int64_N_s *)cherry_tmp1._2)->_1) == FSTARC_RBSET_N__INT64 && ((struct FStarC_RBSet_rbset__int64_N_s *)((struct FStarC_RBSet_rbset__int64_N_s *)cherry_tmp1._2)->_1)->_0 == FSTARC_RBSET_R) {
+      FStarC_RBSet_rbset__int64 a = ((struct FStarC_RBSet_rbset__int64_N_s *)((struct FStarC_RBSet_rbset__int64_N_s *)cherry_tmp1._2)->_1)->_1;
+      int64_t x1 = ((struct FStarC_RBSet_rbset__int64_N_s *)((struct FStarC_RBSet_rbset__int64_N_s *)cherry_tmp1._2)->_1)->_2;
+      FStarC_RBSet_rbset__int64 b = ((struct FStarC_RBSet_rbset__int64_N_s *)((struct FStarC_RBSet_rbset__int64_N_s *)cherry_tmp1._2)->_1)->_3;
+      int64_t y = ((struct FStarC_RBSet_rbset__int64_N_s *)cherry_tmp1._2)->_2;
+      FStarC_RBSet_rbset__int64 c1 = ((struct FStarC_RBSet_rbset__int64_N_s *)cherry_tmp1._2)->_3;
+      int64_t z = cherry_tmp1._3;
+      FStarC_RBSet_rbset__int64 d = cherry_tmp1._4;
+      FStarC_RBSet_rbset__int64 cherry_tmp2;
+      cherry_inc(a);
+      cherry_inc(b);
+      cherry_tmp2 = cherry_new_FStarC_RBSet_rbset__int64_N(FSTARC_RBSET_B, a, x1, b);
+      FStarC_RBSet_rbset__int64 cherry_tmp3;
+      cherry_inc(c1);
+      cherry_inc(d);
+      cherry_tmp3 = cherry_new_FStarC_RBSet_rbset__int64_N(FSTARC_RBSET_B, c1, z, d);
+      return cherry_new_FStarC_RBSet_rbset__int64_N(FSTARC_RBSET_R, cherry_tmp2, y, cherry_tmp3);
+    }
+    else if (cherry_tag(cherry_tmp1._4) == FSTARC_RBSET_N__INT64 && ((struct FStarC_RBSet_rbset__int64_N_s *)cherry_tmp1._4)->_0 == FSTARC_RBSET_R && cherry_tag(((struct FStarC_RBSet_rbset__int64_N_s *)cherry_tmp1._4)->_1) == FSTARC_RBSET_N__INT64 && ((struct FStarC_RBSet_rbset__int64_N_s *)((struct FStarC_RBSet_rbset__int64_N_s *)cherry_tmp1._4)->_1)->_0 == FSTARC_RBSET_R) {
+      FStarC_RBSet_rbset__int64 a_1 = cherry_tmp1._2;
+      int64_t x1_1 = cherry_tmp1._3;
+      FStarC_RBSet_rbset__int64 b_1 = ((struct FStarC_RBSet_rbset__int64_N_s *)((struct FStarC_RBSet_rbset__int64_N_s *)cherry_tmp1._4)->_1)->_1;
+      int64_t y_1 = ((struct FStarC_RBSet_rbset__int64_N_s *)((struct FStarC_RBSet_rbset__int64_N_s *)cherry_tmp1._4)->_1)->_2;
+      FStarC_RBSet_rbset__int64 c1_1 = ((struct FStarC_RBSet_rbset__int64_N_s *)((struct FStarC_RBSet_rbset__int64_N_s *)cherry_tmp1._4)->_1)->_3;
+      int64_t z_1 = ((struct FStarC_RBSet_rbset__int64_N_s *)cherry_tmp1._4)->_2;
+      FStarC_RBSet_rbset__int64 d_1 = ((struct FStarC_RBSet_rbset__int64_N_s *)cherry_tmp1._4)->_3;
+      FStarC_RBSet_rbset__int64 cherry_tmp4;
+      cherry_inc(a_1);
+      cherry_inc(b_1);
+      cherry_tmp4 = cherry_new_FStarC_RBSet_rbset__int64_N(FSTARC_RBSET_B, a_1, x1_1, b_1);
+      FStarC_RBSet_rbset__int64 cherry_tmp5;
+      cherry_inc(c1_1);
+      cherry_inc(d_1);
+      cherry_tmp5 = cherry_new_FStarC_RBSet_rbset__int64_N(FSTARC_RBSET_B, c1_1, z_1, d_1);
+      return cherry_new_FStarC_RBSet_rbset__int64_N(FSTARC_RBSET_R, cherry_tmp4, y_1, cherry_tmp5);
+    }
+    else if (cherry_tag(cherry_tmp1._2) == FSTARC_RBSET_N__INT64 && ((struct FStarC_RBSet_rbset__int64_N_s *)cherry_tmp1._2)->_0 == FSTARC_RBSET_R && cherry_tag(((struct FStarC_RBSet_rbset__int64_N_s *)cherry_tmp1._2)->_3) == FSTARC_RBSET_N__INT64 && ((struct FStarC_RBSet_rbset__int64_N_s *)((struct FStarC_RBSet_rbset__int64_N_s *)cherry_tmp1._2)->_3)->_0 == FSTARC_RBSET_R) {
+      FStarC_RBSet_rbset__int64 a_2 = ((struct FStarC_RBSet_rbset__int64_N_s *)cherry_tmp1._2)->_1;
+      int64_t x1_2 = ((struct FStarC_RBSet_rbset__int64_N_s *)cherry_tmp1._2)->_2;
+      FStarC_RBSet_rbset__int64 b_2 = ((struct FStarC_RBSet_rbset__int64_N_s *)((struct FStarC_RBSet_rbset__int64_N_s *)cherry_tmp1._2)->_3)->_1;
+      int64_t y_2 = ((struct FStarC_RBSet_rbset__int64_N_s *)((struct FStarC_RBSet_rbset__int64_N_s *)cherry_tmp1._2)->_3)->_2;
+      FStarC_RBSet_rbset__int64 c1_2 = ((struct FStarC_RBSet_rbset__int64_N_s *)((struct FStarC_RBSet_rbset__int64_N_s *)cherry_tmp1._2)->_3)->_3;
+      int64_t z_2 = cherry_tmp1._3;
+      FStarC_RBSet_rbset__int64 d_2 = cherry_tmp1._4;
+      FStarC_RBSet_rbset__int64 cherry_tmp6;
+      cherry_inc(a_2);
+      cherry_inc(b_2);
+      cherry_tmp6 = cherry_new_FStarC_RBSet_rbset__int64_N(FSTARC_RBSET_B, a_2, x1_2, b_2);
+      FStarC_RBSet_rbset__int64 cherry_tmp7;
+      cherry_inc(c1_2);
+      cherry_inc(d_2);
+      cherry_tmp7 = cherry_new_FStarC_RBSet_rbset__int64_N(FSTARC_RBSET_B, c1_2, z_2, d_2);
+      return cherry_new_FStarC_RBSet_rbset__int64_N(FSTARC_RBSET_R, cherry_tmp6, y_2, cherry_tmp7);
+    }
+    else if (cherry_tag(cherry_tmp1._4) == FSTARC_RBSET_N__INT64 && ((struct FStarC_RBSet_rbset__int64_N_s *)cherry_tmp1._4)->_0 == FSTARC_RBSET_R && cherry_tag(((struct FStarC_RBSet_rbset__int64_N_s *)cherry_tmp1._4)->_3) == FSTARC_RBSET_N__INT64 && ((struct FStarC_RBSet_rbset__int64_N_s *)((struct FStarC_RBSet_rbset__int64_N_s *)cherry_tmp1._4)->_3)->_0 == FSTARC_RBSET_R) {
+      FStarC_RBSet_rbset__int64 a_3 = cherry_tmp1._2;
+      int64_t x1_3 = cherry_tmp1._3;
+      FStarC_RBSet_rbset__int64 b_3 = ((struct FStarC_RBSet_rbset__int64_N_s *)cherry_tmp1._4)->_1;
+      int64_t y_3 = ((struct FStarC_RBSet_rbset__int64_N_s *)cherry_tmp1._4)->_2;
+      FStarC_RBSet_rbset__int64 c1_3 = ((struct FStarC_RBSet_rbset__int64_N_s *)((struct FStarC_RBSet_rbset__int64_N_s *)cherry_tmp1._4)->_3)->_1;
+      int64_t z_3 = ((struct FStarC_RBSet_rbset__int64_N_s *)((struct FStarC_RBSet_rbset__int64_N_s *)cherry_tmp1._4)->_3)->_2;
+      FStarC_RBSet_rbset__int64 d_3 = ((struct FStarC_RBSet_rbset__int64_N_s *)((struct FStarC_RBSet_rbset__int64_N_s *)cherry_tmp1._4)->_3)->_3;
+      FStarC_RBSet_rbset__int64 cherry_tmp8;
+      cherry_inc(a_3);
+      cherry_inc(b_3);
+      cherry_tmp8 = cherry_new_FStarC_RBSet_rbset__int64_N(FSTARC_RBSET_B, a_3, x1_3, b_3);
+      FStarC_RBSet_rbset__int64 cherry_tmp9;
+      cherry_inc(c1_3);
+      cherry_inc(d_3);
+      cherry_tmp9 = cherry_new_FStarC_RBSet_rbset__int64_N(FSTARC_RBSET_B, c1_3, z_3, d_3);
+      return cherry_new_FStarC_RBSet_rbset__int64_N(FSTARC_RBSET_R, cherry_tmp8, y_3, cherry_tmp9);
+    }
+  }
+  FStarC_RBSet_color c1_4 = cherry_tmp1._1;
+  FStarC_RBSet_rbset__int64 l1 = cherry_tmp1._2;
+  int64_t x1_4 = cherry_tmp1._3;
+  FStarC_RBSet_rbset__int64 r1 = cherry_tmp1._4;
+  cherry_inc(l1);
+  cherry_inc(r1);
+  return cherry_new_FStarC_RBSet_rbset__int64_N(c1_4, l1, x1_4, r1);
+}
+
+CHERRY_ABI FStarC_RBSet_rbset__int64 FStarC_RBSet_add__add___t(int64_t x, FStarC_RBSet_rbset__int64 s) {
+  if (cherry_tag(s) == FSTARC_RBSET_L__INT64) {
+    FStarC_RBSet_rbset__int64 cherry_tmp1 = CHERRY_SCALAR(FSTARC_RBSET_L__INT64);
+    FStarC_RBSet_rbset__int64 cherry_tmp2 = CHERRY_SCALAR(FSTARC_RBSET_L__INT64);
+    return cherry_new_FStarC_RBSet_rbset__int64_N(FSTARC_RBSET_R, cherry_tmp1, x, cherry_tmp2);
+  }
+  else {
+    CHERRY_ASSUME(cherry_tag(s) == FSTARC_RBSET_N__INT64, "incomplete match in FStarC.RBSet.add__add'@t");
+    FStarC_RBSet_color c = ((struct FStarC_RBSet_rbset__int64_N_s *)s)->_0;
+    FStarC_RBSet_rbset__int64 a = ((struct FStarC_RBSet_rbset__int64_N_s *)s)->_1;
+    int64_t y = ((struct FStarC_RBSet_rbset__int64_N_s *)s)->_2;
+    FStarC_RBSet_rbset__int64 b = ((struct FStarC_RBSet_rbset__int64_N_s *)s)->_3;
+    bool tmp = FStarC_Class_Ord_op_Less_Question__t(x, y);
+    if (tmp) {
+      FStarC_RBSet_rbset__int64 tmp1 = FStarC_RBSet_add__add___t(x, a);
+      FStarC_RBSet_rbset__int64 cherry_tmp3 = FStarC_RBSet_balance__t(c, tmp1, y, b);
+      cherry_dec_FStarC_RBSet_rbset__int64(tmp1);
+      return cherry_tmp3;
+    }
+    else {
+      bool tmp1_1 = FStarC_Class_Ord_op_Greater_Question__t(x, y);
+      if (tmp1_1) {
+        FStarC_RBSet_rbset__int64 tmp2 = FStarC_RBSet_add__add___t(x, b);
+        FStarC_RBSet_rbset__int64 cherry_tmp4 = FStarC_RBSet_balance__t(c, a, y, tmp2);
+        cherry_dec_FStarC_RBSet_rbset__int64(tmp2);
+        return cherry_tmp4;
+      }
+      else {
+        cherry_inc(s);
+        return s;
+      }
+    }
+  }
+}
+
+CHERRY_ABI FStarC_RBSet_rbset__int64 FStarC_RBSet_blackroot__t(FStarC_RBSet_rbset__int64 t) {
+  CHERRY_ASSUME(cherry_tag(t) == FSTARC_RBSET_N__INT64, "incomplete match in FStarC.RBSet.blackroot@t");
+  FStarC_RBSet_rbset__int64 l = ((struct FStarC_RBSet_rbset__int64_N_s *)t)->_1;
+  int64_t x = ((struct FStarC_RBSet_rbset__int64_N_s *)t)->_2;
+  FStarC_RBSet_rbset__int64 r = ((struct FStarC_RBSet_rbset__int64_N_s *)t)->_3;
+  FStarC_RBSet_rbset__int64 cherry_tmp1;
+  if (cherry_claim(t)) {
+    cherry_tmp1 = t;
+  } else {
+    cherry_inc(((struct FStarC_RBSet_rbset__int64_N_s *)t)->_1);
+    cherry_inc(((struct FStarC_RBSet_rbset__int64_N_s *)t)->_3);
+    cherry_dec_FStarC_RBSet_rbset__int64(t);
+    cherry_tmp1 = NULL;
+  }
+  return cherry_reuse_FStarC_RBSet_rbset__int64_N(cherry_tmp1, sizeof(struct FStarC_RBSet_rbset__int64_N_s), FSTARC_RBSET_B, l, x, r);
+}
+
+CHERRY_ABI FStarC_RBSet_rbset__int64 FStarC_RBSet_add__t(int64_t x, FStarC_RBSet_rbset__int64 s) {
+  FStarC_RBSet_rbset__int64 tmp = FStarC_RBSet_add__add___t(x, s);
+  CHERRY_MUSTTAIL_ANYSIG return FStarC_RBSet_blackroot__t(tmp);
 }
 
 CHERRY_ABI void FStarC_SMTEncoding_Solver_Cache_query_cache_add(FStarC_TypeChecker_Env_env g, FStarC_Syntax_Syntax_syntax__term_ q) {
@@ -202,12 +642,12 @@ CHERRY_ABI void FStarC_SMTEncoding_Solver_Cache_query_cache_add(FStarC_TypeCheck
     int64_t cherry_tmp3 = FStarC_Class_Hashable_hash__tuple2_env_syntax_term_(cherry_tmp2);
     cherry_dec_FStar_Pervasives_Native_tuple2__env_syntax_term_(cherry_tmp2);
     h = cherry_tmp3;
-    FStarC_RBSet_rbset__int64 tmp1 = cherry_ref149_get(FStarC_SMTEncoding_Solver_Cache_query_cache_ref);
+    FStarC_RBSet_rbset__int64 tmp1 = cherry_ref_FStarC_RBSet_rbset__int64_get(FStarC_SMTEncoding_Solver_Cache_query_cache_ref);
     FStarC_RBSet_rbset__int64 tmp2;
     FStarC_RBSet_rbset__int64 cherry_tmp4 = FStarC_RBSet_add__t(h, tmp1);
     cherry_dec_FStarC_RBSet_rbset__int64(tmp1);
     tmp2 = cherry_tmp4;
-    cherry_ref149_set(FStarC_SMTEncoding_Solver_Cache_query_cache_ref, tmp2);
+    cherry_ref_FStarC_RBSet_rbset__int64_set(FStarC_SMTEncoding_Solver_Cache_query_cache_ref, tmp2);
   }
   else {
     cherry_dec_FStarC_TypeChecker_Env_env(g);
@@ -215,11 +655,15 @@ CHERRY_ABI void FStarC_SMTEncoding_Solver_Cache_query_cache_add(FStarC_TypeCheck
   }
 }
 
+FStarC_RBSet_rbset__int64 FStarC_RBSet_empty__t;
+
 cherry_ref FStarC_SMTEncoding_Solver_Cache_query_cache_ref;
 
 void fstarc_init_globals__FStarC_SMTEncoding_Solver_Cache(void) {
+  FStarC_RBSet_empty__t = CHERRY_SCALAR(FSTARC_RBSET_L__INT64);
+  cherry_mark_FStarC_RBSet_rbset__int64(FStarC_RBSet_empty__t, CHERRY_PERSIST);
   FStarC_RBSet_rbset__int64 tmp_47 = FStarC_Class_Setlike_empty__t_rbset_t();
-  FStarC_SMTEncoding_Solver_Cache_query_cache_ref = cherry_ref149_new(tmp_47);
-  cherry_ref149_mark(FStarC_SMTEncoding_Solver_Cache_query_cache_ref, CHERRY_PERSIST);
+  FStarC_SMTEncoding_Solver_Cache_query_cache_ref = cherry_ref_FStarC_RBSet_rbset__int64_new(tmp_47);
+  cherry_ref_FStarC_RBSet_rbset__int64_mark(FStarC_SMTEncoding_Solver_Cache_query_cache_ref, CHERRY_PERSIST);
 }
 

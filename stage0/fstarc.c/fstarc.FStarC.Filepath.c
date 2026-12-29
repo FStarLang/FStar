@@ -24,10 +24,10 @@ extern bool cherry_same_file(cherry_string, cherry_string);
 extern cherry_string cherry_readdir(cherry_string);
 
 CHERRY_STRING_LIT(cherry_lit_0000001505, "");
+CHERRY_STRING_LIT(cherry_lit_000023b780, "\000");
 CHERRY_STRING_LIT(cherry_lit_000023b7ae, ".");
 CHERRY_STRING_LIT(cherry_lit_000023b7af, "/");
 CHERRY_STRING_LIT(cherry_lit_00e4d91cdb, "..");
-CHERRY_STRING_LIT(cherry_lit_000023b780, "\000");
 
 static inline CHERRY_UNUSED Prims_list__string cherry_reuse_Prims_list__string_Cons(cherry_obj *w, size_t cap, cherry_string a0, Prims_list__string a1);
 void cherry_free_Prims_list__string(cherry_obj *x, int m);
@@ -39,16 +39,16 @@ static inline CHERRY_UNUSED Prims_list__char cherry_new_Prims_list__char_Cons(ui
 void cherry_free_Prims_list__char(cherry_obj *x, int m);
 static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_Prims_list__char(Prims_list__char x);
 
-struct cherry_ref0_s { cherry_ref_hdr h; FStar_Pervasives_Native_option__string v; };
-static inline CHERRY_UNUSED cherry_ref cherry_ref0_new(FStar_Pervasives_Native_option__string v);
-static inline CHERRY_UNUSED FStar_Pervasives_Native_option__string cherry_ref0_get(cherry_ref r);
-static inline CHERRY_UNUSED void cherry_ref0_set(cherry_ref r, FStar_Pervasives_Native_option__string v);
-static inline CHERRY_UNUSED void cherry_ref0_dec(cherry_ref r);
-static inline CHERRY_UNUSED void cherry_ref0_mark(cherry_ref r, int m);
-static inline CHERRY_UNUSED void cherry_ref0_free(cherry_obj *r, int m);
-static inline CHERRY_UNUSED void cherry_ref0_markf(cherry_obj *r, int m);
-static CHERRY_ALWAYS_INLINE CHERRY_UNUSED FStar_Pervasives_Native_option__string cherry_ref0_peek(cherry_ref r);
-static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_ref0_unpeek(cherry_ref r, FStar_Pervasives_Native_option__string x);
+struct cherry_ref_FStar_Pervasives_Native_option__string_s { cherry_ref_hdr h; FStar_Pervasives_Native_option__string v; };
+static inline CHERRY_UNUSED cherry_ref cherry_ref_FStar_Pervasives_Native_option__string_new(FStar_Pervasives_Native_option__string v);
+static inline CHERRY_UNUSED FStar_Pervasives_Native_option__string cherry_ref_FStar_Pervasives_Native_option__string_get(cherry_ref r);
+static inline CHERRY_UNUSED void cherry_ref_FStar_Pervasives_Native_option__string_set(cherry_ref r, FStar_Pervasives_Native_option__string v);
+static inline CHERRY_UNUSED void cherry_ref_FStar_Pervasives_Native_option__string_dec(cherry_ref r);
+static inline CHERRY_UNUSED void cherry_ref_FStar_Pervasives_Native_option__string_mark(cherry_ref r, int m);
+static inline CHERRY_UNUSED void cherry_ref_FStar_Pervasives_Native_option__string_free(cherry_obj *r, int m);
+static inline CHERRY_UNUSED void cherry_ref_FStar_Pervasives_Native_option__string_markf(cherry_obj *r, int m);
+static CHERRY_ALWAYS_INLINE CHERRY_UNUSED FStar_Pervasives_Native_option__string cherry_ref_FStar_Pervasives_Native_option__string_peek(cherry_ref r);
+static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_ref_FStar_Pervasives_Native_option__string_unpeek(cherry_ref r, FStar_Pervasives_Native_option__string x);
 
 struct FStarC_Effect_Failure_exn_s { cherry_exn_hdr hdr; cherry_string f0; };
 static CHERRY_UNUSED void FStarC_Effect_Failure_exn_free(cherry_obj *x, int m);
@@ -131,15 +131,15 @@ CHERRY_ABI cherry_string FStarC_Filepath_normalize_file_path(cherry_string s);
 CHERRY_ABI bool FStarC_Filepath_paths_to_same_file(cherry_string f, cherry_string g);
 CHERRY_ABI Prims_list__string FStarC_Filepath_readdir(cherry_string dir);
 
-static inline CHERRY_UNUSED cherry_ref cherry_ref0_new(FStar_Pervasives_Native_option__string v) {
-  struct cherry_ref0_s *c = (struct cherry_ref0_s *)cherry_alloc(sizeof(struct cherry_ref0_s), 0);
+static inline CHERRY_UNUSED cherry_ref cherry_ref_FStar_Pervasives_Native_option__string_new(FStar_Pervasives_Native_option__string v) {
+  struct cherry_ref_FStar_Pervasives_Native_option__string_s *c = (struct cherry_ref_FStar_Pervasives_Native_option__string_s *)cherry_alloc(sizeof(struct cherry_ref_FStar_Pervasives_Native_option__string_s), 0);
   c->h.lock = 0;
   c->v = v;
   return (cherry_ref)c;
 }
 
-static inline CHERRY_UNUSED FStar_Pervasives_Native_option__string cherry_ref0_get(cherry_ref r) {
-  struct cherry_ref0_s *c = (struct cherry_ref0_s *)r;
+static inline CHERRY_UNUSED FStar_Pervasives_Native_option__string cherry_ref_FStar_Pervasives_Native_option__string_get(cherry_ref r) {
+  struct cherry_ref_FStar_Pervasives_Native_option__string_s *c = (struct cherry_ref_FStar_Pervasives_Native_option__string_s *)r;
   if (cherry_ref_is_local(r)) {
   cherry_inc_FStar_Pervasives_Native_option__string(c->v);
   return c->v;
@@ -151,8 +151,8 @@ static inline CHERRY_UNUSED FStar_Pervasives_Native_option__string cherry_ref0_g
   return x;
 }
 
-static inline CHERRY_UNUSED void cherry_ref0_set(cherry_ref r, FStar_Pervasives_Native_option__string v) {
-  struct cherry_ref0_s *c = (struct cherry_ref0_s *)r;
+static inline CHERRY_UNUSED void cherry_ref_FStar_Pervasives_Native_option__string_set(cherry_ref r, FStar_Pervasives_Native_option__string v) {
+  struct cherry_ref_FStar_Pervasives_Native_option__string_s *c = (struct cherry_ref_FStar_Pervasives_Native_option__string_s *)r;
   FStar_Pervasives_Native_option__string old;
   if (cherry_ref_is_local(r)) {
   old = c->v;
@@ -168,32 +168,32 @@ static inline CHERRY_UNUSED void cherry_ref0_set(cherry_ref r, FStar_Pervasives_
   cherry_dec_FStar_Pervasives_Native_option__string(old);
 }
 
-static inline CHERRY_UNUSED void cherry_ref0_dec(cherry_ref r) {
-  cherry_dec_with_ptr(r, cherry_ref0_free);
+static inline CHERRY_UNUSED void cherry_ref_FStar_Pervasives_Native_option__string_dec(cherry_ref r) {
+  cherry_dec_with_ptr(r, cherry_ref_FStar_Pervasives_Native_option__string_free);
 }
 
-static inline CHERRY_UNUSED void cherry_ref0_mark(cherry_ref r, int m) {
+static inline CHERRY_UNUSED void cherry_ref_FStar_Pervasives_Native_option__string_mark(cherry_ref r, int m) {
   if (cherry_mark_ref(r, m)) {
-    if (m == CHERRY_PERSIST) cherry_note_global_ref(r, cherry_ref0_markf);
-    else cherry_defer(r, cherry_ref0_markf, m);
+    if (m == CHERRY_PERSIST) cherry_note_global_ref(r, cherry_ref_FStar_Pervasives_Native_option__string_markf);
+    else cherry_defer(r, cherry_ref_FStar_Pervasives_Native_option__string_markf, m);
   }
 }
 
-static inline CHERRY_UNUSED void cherry_ref0_free(cherry_obj *r, int m) {
+static inline CHERRY_UNUSED void cherry_ref_FStar_Pervasives_Native_option__string_free(cherry_obj *r, int m) {
   (void)m;
-  struct cherry_ref0_s *c = (struct cherry_ref0_s *)r;
+  struct cherry_ref_FStar_Pervasives_Native_option__string_s *c = (struct cherry_ref_FStar_Pervasives_Native_option__string_s *)r;
   cherry_dec_FStar_Pervasives_Native_option__string(c->v);
   free(r);
 }
 
-static inline CHERRY_UNUSED void cherry_ref0_markf(cherry_obj *r, int m) {
+static inline CHERRY_UNUSED void cherry_ref_FStar_Pervasives_Native_option__string_markf(cherry_obj *r, int m) {
   (void)r; (void)m;
-  struct cherry_ref0_s *c = (struct cherry_ref0_s *)r;
+  struct cherry_ref_FStar_Pervasives_Native_option__string_s *c = (struct cherry_ref_FStar_Pervasives_Native_option__string_s *)r;
   cherry_mark_FStar_Pervasives_Native_option__string(c->v, m);
 }
 
-static CHERRY_ALWAYS_INLINE CHERRY_UNUSED FStar_Pervasives_Native_option__string cherry_ref0_peek(cherry_ref r) {
-  struct cherry_ref0_s *c = (struct cherry_ref0_s *)r;
+static CHERRY_ALWAYS_INLINE CHERRY_UNUSED FStar_Pervasives_Native_option__string cherry_ref_FStar_Pervasives_Native_option__string_peek(cherry_ref r) {
+  struct cherry_ref_FStar_Pervasives_Native_option__string_s *c = (struct cherry_ref_FStar_Pervasives_Native_option__string_s *)r;
   if (cherry_ref_is_local(r)) return c->v;
   cherry_ref_lock(r);
   FStar_Pervasives_Native_option__string x = c->v;
@@ -202,7 +202,7 @@ static CHERRY_ALWAYS_INLINE CHERRY_UNUSED FStar_Pervasives_Native_option__string
   return x;
 }
 
-static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_ref0_unpeek(cherry_ref r, FStar_Pervasives_Native_option__string x) {
+static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_ref_FStar_Pervasives_Native_option__string_unpeek(cherry_ref r, FStar_Pervasives_Native_option__string x) {
   (void)x;
   if (!cherry_ref_is_local(r)) cherry_dec_FStar_Pervasives_Native_option__string(x);
 }
@@ -345,96 +345,98 @@ custard_tail:;
   if (cherry_tag(cs) == PRIMS_NIL__STRING) {
     CHERRY_MUSTTAIL_ANYSIG return FStar_List_Tot_Base_rev__string(rev_out);
   }
-  else if (cherry_tag(cs) == PRIMS_CONS__STRING && cherry_str_eq(((struct Prims_list__string_Cons_s *)cs)->hd, ((cherry_string)&cherry_lit_000023b7ae))) {
-    Prims_list__string cs1_2 = ((struct Prims_list__string_Cons_s *)cs)->tl;
-    cherry_inc(cs1_2);
-    cherry_dec_Prims_list__string(cs);
-    {
-      Prims_list__string _ctail8 = cs1_2;
-      cs = _ctail8;
-      goto custard_tail;
-    }
-  }
-  else if (cherry_tag(cs) == PRIMS_CONS__STRING && cherry_str_eq(((struct Prims_list__string_Cons_s *)cs)->hd, ((cherry_string)&cherry_lit_00e4d91cdb))) {
-    Prims_list__string cs1_1 = ((struct Prims_list__string_Cons_s *)cs)->tl;
-    Prims_list__string cherry_tmp5;
-    if (cherry_claim(cs)) {
-      cherry_dec(((struct Prims_list__string_Cons_s *)cs)->hd);
-      cherry_tmp5 = cs;
-    } else {
-      cherry_inc(((struct Prims_list__string_Cons_s *)cs)->tl);
-      cherry_dec_Prims_list__string(cs);
-      cherry_tmp5 = NULL;
-    }
-    bool cherry_tmp2;
-    if (cherry_tag(rev_out) == PRIMS_CONS__STRING) {
-      cherry_string c_1 = ((struct Prims_list__string_Cons_s *)rev_out)->hd;
-      cherry_tmp2 = (!(cherry_str_eq(c_1, ((cherry_string)&cherry_lit_00e4d91cdb))));
-    }
-    else {
-      cherry_tmp2 = false;
-    }
-    if (cherry_tmp2) {
-      free(cherry_tmp5);
-      if (cherry_tag(rev_out) == PRIMS_CONS__STRING) {
-        Prims_list__string rev_out_ = ((struct Prims_list__string_Cons_s *)rev_out)->tl;
-        cherry_inc(rev_out_);
-        cherry_dec_Prims_list__string(rev_out);
-        {
-          Prims_list__string _ctail3 = rev_out_;
-          Prims_list__string _ctail4 = cs1_1;
-          rev_out = _ctail3;
-          cs = _ctail4;
-          goto custard_tail;
-        }
-      }
-      else {
-        cherry_dec_Prims_list__string(cs1_1);
-        cherry_dec_Prims_list__string(rev_out);
-        CHERRY_UNREACHABLE("unreachable code (guard) in FStarC.Filepath.normalize");
-      }
-    }
-    else {
-      if (absolute) {
-        free(cherry_tmp5);
-        {
-          Prims_list__string _ctail5 = cs1_1;
-          cs = _ctail5;
-          goto custard_tail;
-        }
-      }
-      else {
-        Prims_list__string cherry_tmp4 = cherry_reuse_Prims_list__string_Cons(cherry_tmp5, sizeof(struct Prims_list__string_Cons_s), ((cherry_string)&cherry_lit_00e4d91cdb), rev_out);
-        {
-          Prims_list__string _ctail6 = cherry_tmp4;
-          Prims_list__string _ctail7 = cs1_1;
-          rev_out = _ctail6;
-          cs = _ctail7;
-          goto custard_tail;
-        }
-      }
-    }
-  }
   else {
     CHERRY_ASSUME(cherry_tag(cs) == PRIMS_CONS__STRING, "incomplete match in FStarC.Filepath.normalize");
-    cherry_string c = ((struct Prims_list__string_Cons_s *)cs)->hd;
-    Prims_list__string cs1 = ((struct Prims_list__string_Cons_s *)cs)->tl;
-    Prims_list__string cherry_tmp7;
-    if (cherry_claim(cs)) {
-      cherry_tmp7 = cs;
-    } else {
-      cherry_inc(((struct Prims_list__string_Cons_s *)cs)->hd);
-      cherry_inc(((struct Prims_list__string_Cons_s *)cs)->tl);
+    if (cherry_str_eq(((struct Prims_list__string_Cons_s *)cs)->hd, ((cherry_string)&cherry_lit_000023b7ae))) {
+      Prims_list__string cs1 = ((struct Prims_list__string_Cons_s *)cs)->tl;
+      cherry_inc(cs1);
       cherry_dec_Prims_list__string(cs);
-      cherry_tmp7 = NULL;
+      {
+        Prims_list__string _ctail2 = cs1;
+        cs = _ctail2;
+        goto custard_tail;
+      }
     }
-    Prims_list__string cherry_tmp6 = cherry_reuse_Prims_list__string_Cons(cherry_tmp7, sizeof(struct Prims_list__string_Cons_s), c, rev_out);
-    {
-      Prims_list__string _ctail1 = cherry_tmp6;
-      Prims_list__string _ctail2 = cs1;
-      rev_out = _ctail1;
-      cs = _ctail2;
-      goto custard_tail;
+    else if (cherry_str_eq(((struct Prims_list__string_Cons_s *)cs)->hd, ((cherry_string)&cherry_lit_00e4d91cdb))) {
+      Prims_list__string cs1_1 = ((struct Prims_list__string_Cons_s *)cs)->tl;
+      Prims_list__string cherry_tmp5;
+      if (cherry_claim(cs)) {
+        cherry_dec(((struct Prims_list__string_Cons_s *)cs)->hd);
+        cherry_tmp5 = cs;
+      } else {
+        cherry_inc(((struct Prims_list__string_Cons_s *)cs)->tl);
+        cherry_dec_Prims_list__string(cs);
+        cherry_tmp5 = NULL;
+      }
+      bool cherry_tmp2;
+      if (cherry_tag(rev_out) == PRIMS_CONS__STRING) {
+        cherry_string c = ((struct Prims_list__string_Cons_s *)rev_out)->hd;
+        cherry_tmp2 = (!(cherry_str_eq(c, ((cherry_string)&cherry_lit_00e4d91cdb))));
+      }
+      else {
+        cherry_tmp2 = false;
+      }
+      if (cherry_tmp2) {
+        free(cherry_tmp5);
+        if (cherry_tag(rev_out) == PRIMS_CONS__STRING) {
+          Prims_list__string rev_out_ = ((struct Prims_list__string_Cons_s *)rev_out)->tl;
+          cherry_inc(rev_out_);
+          cherry_dec_Prims_list__string(rev_out);
+          {
+            Prims_list__string _ctail5 = rev_out_;
+            Prims_list__string _ctail6 = cs1_1;
+            rev_out = _ctail5;
+            cs = _ctail6;
+            goto custard_tail;
+          }
+        }
+        else {
+          cherry_dec_Prims_list__string(cs1_1);
+          cherry_dec_Prims_list__string(rev_out);
+          CHERRY_UNREACHABLE("unreachable code (guard) in FStarC.Filepath.normalize");
+        }
+      }
+      else {
+        if (absolute) {
+          free(cherry_tmp5);
+          {
+            Prims_list__string _ctail8 = cs1_1;
+            cs = _ctail8;
+            goto custard_tail;
+          }
+        }
+        else {
+          Prims_list__string cherry_tmp4 = cherry_reuse_Prims_list__string_Cons(cherry_tmp5, sizeof(struct Prims_list__string_Cons_s), ((cherry_string)&cherry_lit_00e4d91cdb), rev_out);
+          {
+            Prims_list__string _ctail9 = cherry_tmp4;
+            Prims_list__string _ctail10 = cs1_1;
+            rev_out = _ctail9;
+            cs = _ctail10;
+            goto custard_tail;
+          }
+        }
+      }
+    }
+    else {
+      cherry_string c_1 = ((struct Prims_list__string_Cons_s *)cs)->hd;
+      Prims_list__string cs1_2 = ((struct Prims_list__string_Cons_s *)cs)->tl;
+      Prims_list__string cherry_tmp7;
+      if (cherry_claim(cs)) {
+        cherry_tmp7 = cs;
+      } else {
+        cherry_inc(((struct Prims_list__string_Cons_s *)cs)->hd);
+        cherry_inc(((struct Prims_list__string_Cons_s *)cs)->tl);
+        cherry_dec_Prims_list__string(cs);
+        cherry_tmp7 = NULL;
+      }
+      Prims_list__string cherry_tmp6 = cherry_reuse_Prims_list__string_Cons(cherry_tmp7, sizeof(struct Prims_list__string_Cons_s), c_1, rev_out);
+      {
+        Prims_list__string _ctail11 = cherry_tmp6;
+        Prims_list__string _ctail12 = cs1_2;
+        rev_out = _ctail11;
+        cs = _ctail12;
+        goto custard_tail;
+      }
     }
   }
 }
@@ -510,26 +512,26 @@ CHERRY_ABI cherry_string FStarC_Filepath_getcwd(void) {
 }
 
 CHERRY_ABI cherry_string FStarC_Filepath_cached_getcwd(void) {
-  FStar_Pervasives_Native_option__string tmp1 = cherry_ref0_get(FStarC_Filepath_cwd_cache);
+  FStar_Pervasives_Native_option__string tmp1 = cherry_ref_FStar_Pervasives_Native_option__string_get(FStarC_Filepath_cwd_cache);
   if (tmp1.tag == FSTAR_PERVASIVES_NATIVE_SOME__STRING) {
-    cherry_string cwd_1 = tmp1.val.Some;
-    return cwd_1;
+    cherry_string cwd = tmp1.val.Some;
+    return cwd;
   }
   else {
     CHERRY_ASSUME(tmp1.tag == FSTAR_PERVASIVES_NATIVE_NONE__STRING, "incomplete match in FStarC.Filepath.cached_getcwd");
-    cherry_string cwd;
+    cherry_string cwd_1;
     cherry_string cherry_tmp1 = FStarC_Filepath_getcwd();
     if (CHERRY_EXN_PENDING()) {
       { cherry_string cherry_dummy; memset(&cherry_dummy, 0, sizeof cherry_dummy); return cherry_dummy; }
     }
     else {
-      cwd = cherry_tmp1;
+      cwd_1 = cherry_tmp1;
     }
     FStar_Pervasives_Native_option__string cherry_tmp2;
-    cherry_inc(cwd);
-    cherry_tmp2 = (FStar_Pervasives_Native_option__string){ .tag = FSTAR_PERVASIVES_NATIVE_SOME__STRING, .val = { .Some = cwd } };
-    cherry_ref0_set(FStarC_Filepath_cwd_cache, cherry_tmp2);
-    return cwd;
+    cherry_inc(cwd_1);
+    cherry_tmp2 = (FStar_Pervasives_Native_option__string){ .tag = FSTAR_PERVASIVES_NATIVE_SOME__STRING, .val = { .Some = cwd_1 } };
+    cherry_ref_FStar_Pervasives_Native_option__string_set(FStarC_Filepath_cwd_cache, cherry_tmp2);
+    return cwd_1;
   }
 }
 
@@ -616,7 +618,7 @@ cherry_ref FStarC_Filepath_cwd_cache;
 void fstarc_init_globals__FStarC_Filepath(void) {
   FStarC_Filepath_windows = ((cherry_os_type()) == 1);
   FStar_Pervasives_Native_option__string cherry_tmp1_3 = (FStar_Pervasives_Native_option__string){ .tag = FSTAR_PERVASIVES_NATIVE_NONE__STRING };
-  FStarC_Filepath_cwd_cache = cherry_ref0_new(cherry_tmp1_3);
-  cherry_ref0_mark(FStarC_Filepath_cwd_cache, CHERRY_PERSIST);
+  FStarC_Filepath_cwd_cache = cherry_ref_FStar_Pervasives_Native_option__string_new(cherry_tmp1_3);
+  cherry_ref_FStar_Pervasives_Native_option__string_mark(FStarC_Filepath_cwd_cache, CHERRY_PERSIST);
 }
 

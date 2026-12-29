@@ -13,10 +13,10 @@ typedef struct custard_closure { void (*code)(void); } custard_closure;
 #define CUSTARD_INF INFINITY
 #endif
 
-CHERRY_STRING_LIT(cherry_lit_Feature_not_yet_c1491a4ce2, "Feature not yet implemented: ");
 CHERRY_STRING_LIT(cherry_lit_Error_5e8662f95f, "Error");
-CHERRY_STRING_LIT(cherry_lit_Warning_55224b9bf0, "Warning");
+CHERRY_STRING_LIT(cherry_lit_Feature_not_yet_c1491a4ce2, "Feature not yet implemented: ");
 CHERRY_STRING_LIT(cherry_lit_Info_afb7bdfb32, "Info");
+CHERRY_STRING_LIT(cherry_lit_Warning_55224b9bf0, "Warning");
 
 void cherry_free_Prims_list__string(cherry_obj *x, int m);
 static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_Prims_list__string(Prims_list__string x);

@@ -184,28 +184,23 @@ CHERRY_ABI Prims_list__bool FStar_BitVector_shift_left_vec(cherry_int n, Prims_l
   if (cherry_tmp1) {
     cherry_dec_Prims_list__bool(a);
     cherry_dec(s);
-    Prims_list__bool cherry_tmp2 = FStar_Seq_Base_create__bool(n, false);
-    cherry_dec(n);
-    return cherry_tmp2;
+    CHERRY_MUSTTAIL_ANYSIG return FStar_Seq_Base_create__bool(n, false);
   }
   else {
-    bool cherry_tmp3 = (cherry_int_eq(s, CHERRY_INT_SMALL(0)));
-    if (cherry_tmp3) {
+    bool cherry_tmp2 = (cherry_int_eq(s, CHERRY_INT_SMALL(0)));
+    if (cherry_tmp2) {
       cherry_dec(n);
       cherry_dec(s);
       return a;
     }
     else {
-      Prims_list__bool cherry_tmp4;
+      Prims_list__bool cherry_tmp3;
       cherry_inc(s);
-      cherry_tmp4 = FStar_Seq_Base_slice___bool(a, s, n);
-      Prims_list__bool cherry_tmp5;
-      Prims_list__bool cherry_tmp6 = FStar_Seq_Base_create__bool(s, false);
-      cherry_dec(s);
-      cherry_tmp5 = cherry_tmp6;
-      Prims_list__bool cherry_tmp7 = FStar_List_Tot_Base_append__bool(cherry_tmp4, cherry_tmp5);
-      cherry_dec_Prims_list__bool(cherry_tmp5);
-      return cherry_tmp7;
+      cherry_tmp3 = FStar_Seq_Base_slice___bool(a, s, n);
+      Prims_list__bool cherry_tmp4 = FStar_Seq_Base_create__bool(s, false);
+      Prims_list__bool cherry_tmp5 = FStar_List_Tot_Base_append__bool(cherry_tmp3, cherry_tmp4);
+      cherry_dec_Prims_list__bool(cherry_tmp4);
+      return cherry_tmp5;
     }
   }
 }
@@ -214,17 +209,22 @@ CHERRY_ABI Prims_list__bool FStar_BitVector_shift_right_vec(cherry_int n, Prims_
   bool cherry_tmp1 = (cherry_int_ge(s, n));
   if (cherry_tmp1) {
     cherry_dec_Prims_list__bool(a);
+    cherry_dec(s);
     CHERRY_MUSTTAIL_ANYSIG return FStar_Seq_Base_create__bool(n, false);
   }
   else {
     bool cherry_tmp2 = (cherry_int_eq(s, CHERRY_INT_SMALL(0)));
     if (cherry_tmp2) {
+      cherry_dec(n);
+      cherry_dec(s);
       return a;
     }
     else {
-      Prims_list__bool cherry_tmp3 = FStar_Seq_Base_create__bool(s, false);
+      Prims_list__bool cherry_tmp3;
+      cherry_inc(s);
+      cherry_tmp3 = FStar_Seq_Base_create__bool(s, false);
       Prims_list__bool cherry_tmp4;
-      cherry_int cherry_tmp5 = (cherry_int_sub(n, s));
+      cherry_int cherry_tmp5 = (cherry_int_sub_oo(n, s));
       cherry_tmp4 = FStar_Seq_Base_slice___bool(a, CHERRY_INT_SMALL(0), cherry_tmp5);
       Prims_list__bool cherry_tmp6 = FStar_List_Tot_Base_append__bool(cherry_tmp3, cherry_tmp4);
       cherry_dec_Prims_list__bool(cherry_tmp4);
@@ -241,17 +241,22 @@ CHERRY_ABI Prims_list__bool FStar_BitVector_shift_arithmetic_right_vec(cherry_in
     bool cherry_tmp2 = (cherry_int_ge(s, n));
     if (cherry_tmp2) {
       cherry_dec_Prims_list__bool(a);
+      cherry_dec(s);
       CHERRY_MUSTTAIL_ANYSIG return FStar_Seq_Base_create__bool(n, true);
     }
     else {
       bool cherry_tmp3 = (cherry_int_eq(s, CHERRY_INT_SMALL(0)));
       if (cherry_tmp3) {
+        cherry_dec(n);
+        cherry_dec(s);
         return a;
       }
       else {
-        Prims_list__bool cherry_tmp4 = FStar_Seq_Base_create__bool(s, true);
+        Prims_list__bool cherry_tmp4;
+        cherry_inc(s);
+        cherry_tmp4 = FStar_Seq_Base_create__bool(s, true);
         Prims_list__bool cherry_tmp5;
-        cherry_int cherry_tmp6 = (cherry_int_sub(n, s));
+        cherry_int cherry_tmp6 = (cherry_int_sub_oo(n, s));
         cherry_tmp5 = FStar_Seq_Base_slice___bool(a, CHERRY_INT_SMALL(0), cherry_tmp6);
         Prims_list__bool cherry_tmp7 = FStar_List_Tot_Base_append__bool(cherry_tmp4, cherry_tmp5);
         cherry_dec_Prims_list__bool(cherry_tmp5);
@@ -284,14 +289,10 @@ CHERRY_ABI Prims_list__bool FStar_BitVector_rotate_right_vec(cherry_int n, Prims
   cherry_inc(n);
   cherry_tmp1 = FStar_Seq_Base_slice___bool(a, cherry_tmp2, n);
   Prims_list__bool cherry_tmp3;
-  cherry_int cherry_tmp4;
-  cherry_int cherry_tmp5 = (cherry_int_sub(n, s1));
-  cherry_dec(s1);
-  cherry_dec(n);
-  cherry_tmp4 = cherry_tmp5;
+  cherry_int cherry_tmp4 = (cherry_int_sub_oo(n, s1));
   cherry_tmp3 = FStar_Seq_Base_slice___bool(a, CHERRY_INT_SMALL(0), cherry_tmp4);
-  Prims_list__bool cherry_tmp6 = FStar_List_Tot_Base_append__bool(cherry_tmp1, cherry_tmp3);
+  Prims_list__bool cherry_tmp5 = FStar_List_Tot_Base_append__bool(cherry_tmp1, cherry_tmp3);
   cherry_dec_Prims_list__bool(cherry_tmp3);
-  return cherry_tmp6;
+  return cherry_tmp5;
 }
 

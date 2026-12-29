@@ -13,15 +13,24 @@ typedef struct custard_closure { void (*code)(void); } custard_closure;
 #define CUSTARD_INF INFINITY
 #endif
 
+static inline CHERRY_UNUSED Prims_list__bool cherry_new_Prims_list__bool_Cons(bool a0, Prims_list__bool a1);
 void cherry_free_Prims_list__bool(cherry_obj *x, int m);
 static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_Prims_list__bool(Prims_list__bool x);
 void cherry_mark_Prims_list__bool(Prims_list__bool x, int m);
+
+static inline CHERRY_UNUSED Prims_list__bool cherry_new_Prims_list__bool_Cons(bool a0, Prims_list__bool a1) {
+  struct Prims_list__bool_Cons_s *c = (struct Prims_list__bool_Cons_s *)cherry_alloc(sizeof(struct Prims_list__bool_Cons_s), PRIMS_CONS__BOOL);
+  c->hd = a0;
+  c->tl = a1;
+  return (Prims_list__bool)c;
+}
 
 static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_Prims_list__bool(Prims_list__bool x) {
   cherry_dec_with(x, cherry_free_Prims_list__bool);
 }
 
 CHERRY_ABI cherry_int Prims_pow2(cherry_int x);
+CHERRY_ABI Prims_list__bool FStar_Seq_Base__cons__bool(bool x, Prims_list__bool s);
 CHERRY_ABI Prims_list__bool FStar_Seq_Base_slice___bool(Prims_list__bool s, cherry_int i, cherry_int j);
 CHERRY_ABI bool FStar_List_Tot_Base_index__bool(Prims_list__bool l, cherry_int i);
 CHERRY_ABI cherry_int FStar_UInt_from_vec(cherry_int n, Prims_list__bool vec);
@@ -104,6 +113,7 @@ CHERRY_ABI bool FStar_BV_bvssubo(cherry_int n, Prims_list__bool a, Prims_list__b
 CHERRY_ABI bool FStar_BV_bvsdivo(cherry_int n, Prims_list__bool a, Prims_list__bool b);
 CHERRY_ABI bool FStar_BV_bvnego(cherry_int n, Prims_list__bool a);
 
+static inline CHERRY_UNUSED CHERRY_ABI bool cherry_apply_c5e1b448f3_1(cherry_fn f, cherry_int a0);
 struct cherry_envl_451ffbfe45 {
   cherry_closure clo;
   Prims_list__bool e0;
@@ -114,6 +124,26 @@ static inline CHERRY_UNUSED void cherry_envl_451ffbfe45_mark(cherry_obj *o, int 
 static inline CHERRY_UNUSED cherry_fn cherry_envl_451ffbfe45_new(cherry_code cherry_entry, uint32_t cherry_arity, Prims_list__bool e0, cherry_int e1);
 static inline CHERRY_UNUSED CHERRY_ABI bool cherry_entry_FStar_BV_bv_repeat__clo1_2(cherry_fn self, cherry_int p2);
 #define cherry_pap_FStar_BV_bv_repeat__clo1_2(...) cherry_envl_451ffbfe45_new((cherry_code)cherry_entry_FStar_BV_bv_repeat__clo1_2, 1, __VA_ARGS__)
+
+static inline CHERRY_UNUSED CHERRY_ABI bool cherry_apply_c5e1b448f3_1(cherry_fn f, cherry_int a0) {
+  switch (CHERRY_CLOSURE(f)->arity) {
+    case CHERRY_ARITY_UNITS:
+    case 0: {
+      cherry_fn g = ((cherry_fn (CHERRY_ABI *)(cherry_fn))CHERRY_CLOSURE(f)->fn)(f);
+      if (CHERRY_EXN_PENDING()) {
+        cherry_dec(a0);
+        bool r;
+        memset(&r, 0, sizeof r);
+        return r;
+      }
+      bool r = cherry_apply_c5e1b448f3_1(g, a0);
+      cherry_dec_fn(g);
+      return r;
+    }
+    case 1: CHERRY_MUSTTAIL return ((bool (CHERRY_ABI *)(cherry_fn, cherry_int))CHERRY_CLOSURE(f)->fn)(f, a0);
+    default: abort();
+  }
+}
 
 static inline CHERRY_UNUSED void cherry_envl_451ffbfe45_dec(cherry_obj *o) {
   struct cherry_envl_451ffbfe45 *env = (struct cherry_envl_451ffbfe45 *)o;
@@ -187,6 +217,28 @@ CHERRY_ABI Prims_list__bool FStar_BV_bv_sext(cherry_int n, cherry_int i, Prims_l
   return cherry_tmp3;
 }
 
+CHERRY_ABI Prims_list__bool FStar_Seq_Base_init_aux___bool(cherry_int len, cherry_int k, cherry_fn contents) {
+  bool cherry_tmp1;
+  cherry_int cherry_tmp2 = (cherry_int_add(k, CHERRY_INT_SMALL(1)));
+  bool cherry_tmp3 = (cherry_int_eq(cherry_tmp2, len));
+  cherry_dec(cherry_tmp2);
+  cherry_tmp1 = cherry_tmp3;
+  if (cherry_tmp1) {
+    bool cherry_tmp4 = cherry_apply_c5e1b448f3_1(contents, k);
+    Prims_list__bool cherry_tmp5 = CHERRY_SCALAR(PRIMS_NIL__BOOL);
+    return cherry_new_Prims_list__bool_Cons(cherry_tmp4, cherry_tmp5);
+  }
+  else {
+    bool cherry_tmp6;
+    cherry_inc(k);
+    cherry_tmp6 = cherry_apply_c5e1b448f3_1(contents, k);
+    Prims_list__bool cherry_tmp7;
+    cherry_int cherry_tmp8 = (cherry_int_add_ob(k, CHERRY_INT_SMALL(1)));
+    cherry_tmp7 = FStar_Seq_Base_init_aux___bool(len, cherry_tmp8, contents);
+    CHERRY_MUSTTAIL_ANYSIG return FStar_Seq_Base__cons__bool(cherry_tmp6, cherry_tmp7);
+  }
+}
+
 CHERRY_ABI bool FStar_BV_bv_repeat__clo1(Prims_list__bool a, cherry_int n, cherry_int k) {
   cherry_int cherry_tmp1 = (cherry_int_mod(k, n));
   CHERRY_MUSTTAIL_ANYSIG return FStar_List_Tot_Base_index__bool(a, cherry_tmp1);
@@ -222,11 +274,9 @@ CHERRY_ABI Prims_list__bool FStar_BV_bv_concat(cherry_int n, cherry_int m, Prims
 CHERRY_ABI Prims_list__bool FStar_BV_bv_extract(cherry_int n, Prims_list__bool a, cherry_int i, cherry_int j) {
   cherry_int cherry_tmp1;
   cherry_int cherry_tmp2 = (cherry_int_sub(n, CHERRY_INT_SMALL(1)));
-  cherry_int cherry_tmp3 = (cherry_int_sub(cherry_tmp2, i));
-  cherry_dec(cherry_tmp2);
-  cherry_tmp1 = cherry_tmp3;
-  cherry_int cherry_tmp4 = (cherry_int_sub(n, j));
-  CHERRY_MUSTTAIL_ANYSIG return FStar_Seq_Base_slice___bool(a, cherry_tmp1, cherry_tmp4);
+  cherry_tmp1 = (cherry_int_sub_oo(cherry_tmp2, i));
+  cherry_int cherry_tmp3 = (cherry_int_sub_oo(n, j));
+  CHERRY_MUSTTAIL_ANYSIG return FStar_Seq_Base_slice___bool(a, cherry_tmp1, cherry_tmp3);
 }
 
 CHERRY_ABI Prims_list__bool FStar_BV_bvnot(cherry_int n, Prims_list__bool a) {
@@ -241,19 +291,22 @@ CHERRY_ABI Prims_list__bool FStar_BV_bvneg(cherry_int n, Prims_list__bool a) {
   cherry_int cherry_tmp1;
   cherry_int cherry_tmp2;
   cherry_int cherry_tmp3;
-  cherry_int cherry_tmp4 = FStar_Int_from_vec(n, a);
+  cherry_int cherry_tmp4;
+  cherry_inc(n);
+  cherry_tmp4 = FStar_Int_from_vec(n, a);
   cherry_int cherry_tmp5 = (cherry_int_neg(cherry_tmp4));
   cherry_dec(cherry_tmp4);
   cherry_tmp3 = cherry_tmp5;
-  cherry_int cherry_tmp6 = FStar_Int_to_int_t(n, cherry_tmp3);
+  cherry_int cherry_tmp6;
+  cherry_inc(n);
+  cherry_tmp6 = FStar_Int_to_int_t(n, cherry_tmp3);
   cherry_dec(cherry_tmp3);
   cherry_tmp2 = cherry_tmp6;
-  cherry_int cherry_tmp7 = FStar_Int_to_uint(n, cherry_tmp2);
-  cherry_dec(cherry_tmp2);
-  cherry_tmp1 = cherry_tmp7;
-  Prims_list__bool cherry_tmp8 = FStar_UInt_to_vec(n, cherry_tmp1);
+  cherry_inc(n);
+  cherry_tmp1 = FStar_Int_to_uint(n, cherry_tmp2);
+  Prims_list__bool cherry_tmp7 = FStar_UInt_to_vec(n, cherry_tmp1);
   cherry_dec(cherry_tmp1);
-  return cherry_tmp8;
+  return cherry_tmp7;
 }
 
 CHERRY_ABI Prims_list__bool FStar_BV_bvand(cherry_int n, Prims_list__bool a, Prims_list__bool b) {
@@ -302,35 +355,45 @@ CHERRY_ABI Prims_list__bool FStar_BV_bvcomp(cherry_int n, Prims_list__bool a, Pr
 
 CHERRY_ABI Prims_list__bool FStar_BV_bvadd(cherry_int n, Prims_list__bool a, Prims_list__bool b) {
   cherry_int cherry_tmp1;
-  cherry_int cherry_tmp2 = FStar_UInt_from_vec(n, a);
-  cherry_int cherry_tmp3 = FStar_UInt_from_vec(n, b);
-  cherry_int cherry_tmp4 = FStar_UInt_add_mod(n, cherry_tmp2, cherry_tmp3);
-  cherry_dec(cherry_tmp3);
-  cherry_dec(cherry_tmp2);
-  cherry_tmp1 = cherry_tmp4;
-  Prims_list__bool cherry_tmp5 = FStar_UInt_to_vec(n, cherry_tmp1);
+  cherry_int cherry_tmp2;
+  cherry_inc(n);
+  cherry_tmp2 = FStar_UInt_from_vec(n, a);
+  cherry_int cherry_tmp3;
+  cherry_inc(n);
+  cherry_tmp3 = FStar_UInt_from_vec(n, b);
+  cherry_inc(n);
+  cherry_tmp1 = FStar_UInt_add_mod(n, cherry_tmp2, cherry_tmp3);
+  Prims_list__bool cherry_tmp4 = FStar_UInt_to_vec(n, cherry_tmp1);
   cherry_dec(cherry_tmp1);
-  return cherry_tmp5;
+  return cherry_tmp4;
 }
 
 CHERRY_ABI Prims_list__bool FStar_BV_bvsub(cherry_int n, Prims_list__bool a, Prims_list__bool b) {
   cherry_int cherry_tmp1;
-  cherry_int cherry_tmp2 = FStar_UInt_from_vec(n, a);
-  cherry_int cherry_tmp3 = FStar_UInt_from_vec(n, b);
-  cherry_int cherry_tmp4 = FStar_UInt_sub_mod(n, cherry_tmp2, cherry_tmp3);
-  cherry_dec(cherry_tmp3);
-  cherry_dec(cherry_tmp2);
-  cherry_tmp1 = cherry_tmp4;
-  Prims_list__bool cherry_tmp5 = FStar_UInt_to_vec(n, cherry_tmp1);
+  cherry_int cherry_tmp2;
+  cherry_inc(n);
+  cherry_tmp2 = FStar_UInt_from_vec(n, a);
+  cherry_int cherry_tmp3;
+  cherry_inc(n);
+  cherry_tmp3 = FStar_UInt_from_vec(n, b);
+  cherry_inc(n);
+  cherry_tmp1 = FStar_UInt_sub_mod(n, cherry_tmp2, cherry_tmp3);
+  Prims_list__bool cherry_tmp4 = FStar_UInt_to_vec(n, cherry_tmp1);
   cherry_dec(cherry_tmp1);
-  return cherry_tmp5;
+  return cherry_tmp4;
 }
 
 CHERRY_ABI Prims_list__bool FStar_BV_bvmul_(cherry_int n, Prims_list__bool a, Prims_list__bool b) {
   cherry_int cherry_tmp1;
-  cherry_int cherry_tmp2 = FStar_UInt_from_vec(n, a);
-  cherry_int cherry_tmp3 = FStar_UInt_from_vec(n, b);
-  cherry_int cherry_tmp4 = FStar_UInt_mul_mod(n, cherry_tmp2, cherry_tmp3);
+  cherry_int cherry_tmp2;
+  cherry_inc(n);
+  cherry_tmp2 = FStar_UInt_from_vec(n, a);
+  cherry_int cherry_tmp3;
+  cherry_inc(n);
+  cherry_tmp3 = FStar_UInt_from_vec(n, b);
+  cherry_int cherry_tmp4;
+  cherry_inc(n);
+  cherry_tmp4 = FStar_UInt_mul_mod(n, cherry_tmp2, cherry_tmp3);
   cherry_dec(cherry_tmp3);
   cherry_dec(cherry_tmp2);
   cherry_tmp1 = cherry_tmp4;
@@ -340,33 +403,39 @@ CHERRY_ABI Prims_list__bool FStar_BV_bvmul_(cherry_int n, Prims_list__bool a, Pr
 }
 
 CHERRY_ABI Prims_list__bool FStar_BV_bvshl_(cherry_int n, Prims_list__bool a, Prims_list__bool s) {
-  cherry_int cherry_tmp1 = FStar_UInt_from_vec(n, s);
+  cherry_int cherry_tmp1;
+  cherry_inc(n);
+  cherry_tmp1 = FStar_UInt_from_vec(n, s);
   CHERRY_MUSTTAIL_ANYSIG return FStar_BitVector_shift_left_vec(n, a, cherry_tmp1);
 }
 
 CHERRY_ABI Prims_list__bool FStar_BV_bvshr_(cherry_int n, Prims_list__bool a, Prims_list__bool s) {
-  cherry_int cherry_tmp1 = FStar_UInt_from_vec(n, s);
-  Prims_list__bool cherry_tmp2 = FStar_BitVector_shift_right_vec(n, a, cherry_tmp1);
-  cherry_dec(cherry_tmp1);
-  return cherry_tmp2;
+  cherry_int cherry_tmp1;
+  cherry_inc(n);
+  cherry_tmp1 = FStar_UInt_from_vec(n, s);
+  CHERRY_MUSTTAIL_ANYSIG return FStar_BitVector_shift_right_vec(n, a, cherry_tmp1);
 }
 
 CHERRY_ABI Prims_list__bool FStar_BV_bvashr(cherry_int n, Prims_list__bool a, Prims_list__bool s) {
-  cherry_int cherry_tmp1 = FStar_UInt_from_vec(n, s);
-  Prims_list__bool cherry_tmp2 = FStar_BitVector_shift_arithmetic_right_vec(n, a, cherry_tmp1);
-  cherry_dec(cherry_tmp1);
-  return cherry_tmp2;
+  cherry_int cherry_tmp1;
+  cherry_inc(n);
+  cherry_tmp1 = FStar_UInt_from_vec(n, s);
+  CHERRY_MUSTTAIL_ANYSIG return FStar_BitVector_shift_arithmetic_right_vec(n, a, cherry_tmp1);
 }
 
 CHERRY_ABI Prims_list__bool FStar_BV_bvrol_(cherry_int n, Prims_list__bool a, Prims_list__bool s) {
-  cherry_int cherry_tmp1 = FStar_UInt_from_vec(n, s);
+  cherry_int cherry_tmp1;
+  cherry_inc(n);
+  cherry_tmp1 = FStar_UInt_from_vec(n, s);
   Prims_list__bool cherry_tmp2 = FStar_BitVector_rotate_left_vec(n, a, cherry_tmp1);
   cherry_dec(cherry_tmp1);
   return cherry_tmp2;
 }
 
 CHERRY_ABI Prims_list__bool FStar_BV_bvror_(cherry_int n, Prims_list__bool a, Prims_list__bool s) {
-  cherry_int cherry_tmp1 = FStar_UInt_from_vec(n, s);
+  cherry_int cherry_tmp1;
+  cherry_inc(n);
+  cherry_tmp1 = FStar_UInt_from_vec(n, s);
   Prims_list__bool cherry_tmp2 = FStar_BitVector_rotate_right_vec(n, a, cherry_tmp1);
   cherry_dec(cherry_tmp1);
   return cherry_tmp2;
@@ -374,7 +443,9 @@ CHERRY_ABI Prims_list__bool FStar_BV_bvror_(cherry_int n, Prims_list__bool a, Pr
 
 CHERRY_ABI Prims_list__bool FStar_BV_bvdiv(cherry_int n, Prims_list__bool a, cherry_int b) {
   cherry_int cherry_tmp1;
-  cherry_int cherry_tmp2 = FStar_UInt_from_vec(n, a);
+  cherry_int cherry_tmp2;
+  cherry_inc(n);
+  cherry_tmp2 = FStar_UInt_from_vec(n, a);
   cherry_int cherry_tmp3 = FStar_UInt_udiv(n, cherry_tmp2, b);
   cherry_dec(cherry_tmp2);
   cherry_tmp1 = cherry_tmp3;
@@ -386,13 +457,16 @@ CHERRY_ABI Prims_list__bool FStar_BV_bvdiv(cherry_int n, Prims_list__bool a, che
 CHERRY_ABI Prims_list__bool FStar_BV_bvdiv_unsafe(cherry_int n, Prims_list__bool a, Prims_list__bool b) {
   bool cherry_tmp1;
   cherry_int cherry_tmp2;
+  cherry_inc(n);
   cherry_inc(b);
   cherry_tmp2 = FStar_UInt_from_vec(n, b);
   bool cherry_tmp3 = (!(cherry_int_eq(cherry_tmp2, CHERRY_INT_SMALL(0))));
   cherry_dec(cherry_tmp2);
   cherry_tmp1 = cherry_tmp3;
   if (cherry_tmp1) {
-    cherry_int cherry_tmp4 = FStar_UInt_from_vec(n, b);
+    cherry_int cherry_tmp4;
+    cherry_inc(n);
+    cherry_tmp4 = FStar_UInt_from_vec(n, b);
     Prims_list__bool cherry_tmp5 = FStar_BV_bvdiv(n, a, cherry_tmp4);
     cherry_dec(cherry_tmp4);
     return cherry_tmp5;
@@ -401,50 +475,58 @@ CHERRY_ABI Prims_list__bool FStar_BV_bvdiv_unsafe(cherry_int n, Prims_list__bool
     cherry_dec_Prims_list__bool(a);
     cherry_dec_Prims_list__bool(b);
     cherry_int cherry_tmp6;
-    cherry_int cherry_tmp7 = Prims_pow2(n);
-    cherry_int cherry_tmp8 = (cherry_int_sub(cherry_tmp7, CHERRY_INT_SMALL(1)));
-    cherry_dec(cherry_tmp7);
-    cherry_tmp6 = cherry_tmp8;
-    Prims_list__bool cherry_tmp9 = FStar_UInt_to_vec(n, cherry_tmp6);
+    cherry_int cherry_tmp7;
+    cherry_inc(n);
+    cherry_tmp7 = Prims_pow2(n);
+    cherry_tmp6 = (cherry_int_sub_ob(cherry_tmp7, CHERRY_INT_SMALL(1)));
+    Prims_list__bool cherry_tmp8 = FStar_UInt_to_vec(n, cherry_tmp6);
     cherry_dec(cherry_tmp6);
-    return cherry_tmp9;
+    return cherry_tmp8;
   }
 }
 
 CHERRY_ABI Prims_list__bool FStar_BV_bvmod(cherry_int n, Prims_list__bool a, cherry_int b) {
   cherry_int cherry_tmp1;
-  cherry_int cherry_tmp2 = FStar_UInt_from_vec(n, a);
-  cherry_int cherry_tmp3 = FStar_UInt_mod(n, cherry_tmp2, b);
-  cherry_dec(cherry_tmp2);
-  cherry_tmp1 = cherry_tmp3;
-  Prims_list__bool cherry_tmp4 = FStar_UInt_to_vec(n, cherry_tmp1);
+  cherry_int cherry_tmp2;
+  cherry_inc(n);
+  cherry_tmp2 = FStar_UInt_from_vec(n, a);
+  cherry_tmp1 = FStar_UInt_mod(n, cherry_tmp2, b);
+  Prims_list__bool cherry_tmp3 = FStar_UInt_to_vec(n, cherry_tmp1);
   cherry_dec(cherry_tmp1);
-  return cherry_tmp4;
+  return cherry_tmp3;
 }
 
 CHERRY_ABI Prims_list__bool FStar_BV_bvmod_unsafe(cherry_int n, Prims_list__bool a, Prims_list__bool b) {
   bool cherry_tmp1;
   cherry_int cherry_tmp2;
+  cherry_inc(n);
   cherry_inc(b);
   cherry_tmp2 = FStar_UInt_from_vec(n, b);
   bool cherry_tmp3 = (!(cherry_int_eq(cherry_tmp2, CHERRY_INT_SMALL(0))));
   cherry_dec(cherry_tmp2);
   cherry_tmp1 = cherry_tmp3;
   if (cherry_tmp1) {
-    cherry_int cherry_tmp4 = FStar_UInt_from_vec(n, b);
+    cherry_int cherry_tmp4;
+    cherry_inc(n);
+    cherry_tmp4 = FStar_UInt_from_vec(n, b);
     Prims_list__bool cherry_tmp5 = FStar_BV_bvmod(n, a, cherry_tmp4);
     cherry_dec(cherry_tmp4);
     return cherry_tmp5;
   }
   else {
+    cherry_dec(n);
     cherry_dec_Prims_list__bool(b);
     return a;
   }
 }
 
 CHERRY_ABI Prims_list__bool FStar_BV_bvsdiv(cherry_int n, Prims_list__bool a, Prims_list__bool b) {
-  cherry_int x = FStar_Int_from_vec(n, a);
-  cherry_int y = FStar_Int_from_vec(n, b);
+  cherry_int x;
+  cherry_inc(n);
+  x = FStar_Int_from_vec(n, a);
+  cherry_int y;
+  cherry_inc(n);
+  y = FStar_Int_from_vec(n, b);
   bool cherry_tmp1 = (cherry_int_eq(y, CHERRY_INT_SMALL(0)));
   if (cherry_tmp1) {
     cherry_dec(y);
@@ -461,45 +543,51 @@ CHERRY_ABI Prims_list__bool FStar_BV_bvsdiv(cherry_int n, Prims_list__bool a, Pr
     else {
       cherry_tmp4 = CHERRY_INT_SMALL(-1);
     }
-    cherry_int cherry_tmp7 = FStar_Int_to_int_t(n, cherry_tmp4);
+    cherry_int cherry_tmp7;
+    cherry_inc(n);
+    cherry_tmp7 = FStar_Int_to_int_t(n, cherry_tmp4);
     cherry_dec(cherry_tmp4);
     cherry_tmp3 = cherry_tmp7;
-    cherry_int cherry_tmp8 = FStar_Int_to_uint(n, cherry_tmp3);
-    cherry_dec(cherry_tmp3);
-    cherry_tmp2 = cherry_tmp8;
-    Prims_list__bool cherry_tmp9 = FStar_UInt_to_vec(n, cherry_tmp2);
+    cherry_inc(n);
+    cherry_tmp2 = FStar_Int_to_uint(n, cherry_tmp3);
+    Prims_list__bool cherry_tmp8 = FStar_UInt_to_vec(n, cherry_tmp2);
     cherry_dec(cherry_tmp2);
-    return cherry_tmp9;
+    return cherry_tmp8;
   }
   else {
+    cherry_int cherry_tmp9;
     cherry_int cherry_tmp10;
     cherry_int cherry_tmp11;
-    cherry_int cherry_tmp12;
-    cherry_int cherry_tmp13 = FStar_Int_op_Slash_Minus(x, y);
+    cherry_int cherry_tmp12 = FStar_Int_op_Slash_Minus(x, y);
     cherry_dec(y);
     cherry_dec(x);
-    cherry_tmp12 = cherry_tmp13;
-    cherry_int cherry_tmp14 = FStar_Int_to_int_t(n, cherry_tmp12);
-    cherry_dec(cherry_tmp12);
-    cherry_tmp11 = cherry_tmp14;
-    cherry_int cherry_tmp15 = FStar_Int_to_uint(n, cherry_tmp11);
+    cherry_tmp11 = cherry_tmp12;
+    cherry_int cherry_tmp13;
+    cherry_inc(n);
+    cherry_tmp13 = FStar_Int_to_int_t(n, cherry_tmp11);
     cherry_dec(cherry_tmp11);
-    cherry_tmp10 = cherry_tmp15;
-    Prims_list__bool cherry_tmp16 = FStar_UInt_to_vec(n, cherry_tmp10);
-    cherry_dec(cherry_tmp10);
-    return cherry_tmp16;
+    cherry_tmp10 = cherry_tmp13;
+    cherry_inc(n);
+    cherry_tmp9 = FStar_Int_to_uint(n, cherry_tmp10);
+    Prims_list__bool cherry_tmp14 = FStar_UInt_to_vec(n, cherry_tmp9);
+    cherry_dec(cherry_tmp9);
+    return cherry_tmp14;
   }
 }
 
 CHERRY_ABI Prims_list__bool FStar_BV_bvsrem(cherry_int n, Prims_list__bool a, Prims_list__bool b) {
   cherry_int x;
+  cherry_inc(n);
   cherry_inc(a);
   x = FStar_Int_from_vec(n, a);
-  cherry_int y = FStar_Int_from_vec(n, b);
+  cherry_int y;
+  cherry_inc(n);
+  y = FStar_Int_from_vec(n, b);
   bool cherry_tmp1 = (cherry_int_eq(y, CHERRY_INT_SMALL(0)));
   if (cherry_tmp1) {
     cherry_dec(y);
     cherry_dec(x);
+    cherry_dec(n);
     return a;
   }
   else {
@@ -512,28 +600,28 @@ CHERRY_ABI Prims_list__bool FStar_BV_bvsrem(cherry_int n, Prims_list__bool a, Pr
     cherry_dec(cherry_tmp5);
     cherry_dec(y);
     cherry_tmp4 = cherry_tmp6;
-    cherry_int cherry_tmp7 = (cherry_int_sub(x, cherry_tmp4));
-    cherry_dec(cherry_tmp4);
-    cherry_dec(x);
-    cherry_tmp3 = cherry_tmp7;
-    cherry_int cherry_tmp8 = FStar_Int_to_uint(n, cherry_tmp3);
-    cherry_dec(cherry_tmp3);
-    cherry_tmp2 = cherry_tmp8;
-    Prims_list__bool cherry_tmp9 = FStar_UInt_to_vec(n, cherry_tmp2);
+    cherry_tmp3 = (cherry_int_sub_oo(x, cherry_tmp4));
+    cherry_inc(n);
+    cherry_tmp2 = FStar_Int_to_uint(n, cherry_tmp3);
+    Prims_list__bool cherry_tmp7 = FStar_UInt_to_vec(n, cherry_tmp2);
     cherry_dec(cherry_tmp2);
-    return cherry_tmp9;
+    return cherry_tmp7;
   }
 }
 
 CHERRY_ABI Prims_list__bool FStar_BV_bvsmod(cherry_int n, Prims_list__bool a, Prims_list__bool b) {
   cherry_int x;
+  cherry_inc(n);
   cherry_inc(a);
   x = FStar_Int_from_vec(n, a);
-  cherry_int y = FStar_Int_from_vec(n, b);
+  cherry_int y;
+  cherry_inc(n);
+  y = FStar_Int_from_vec(n, b);
   bool cherry_tmp1 = (cherry_int_eq(y, CHERRY_INT_SMALL(0)));
   if (cherry_tmp1) {
     cherry_dec(y);
     cherry_dec(x);
+    cherry_dec(n);
     return a;
   }
   else {
@@ -544,48 +632,45 @@ CHERRY_ABI Prims_list__bool FStar_BV_bvsmod(cherry_int n, Prims_list__bool a, Pr
     cherry_int cherry_tmp4 = (cherry_int_mul(cherry_tmp3, y));
     cherry_dec(cherry_tmp3);
     cherry_tmp2 = cherry_tmp4;
-    cherry_int cherry_tmp5 = (cherry_int_sub(x, cherry_tmp2));
-    cherry_dec(cherry_tmp2);
-    cherry_dec(x);
-    r = cherry_tmp5;
+    r = (cherry_int_sub_oo(x, cherry_tmp2));
+    cherry_int cherry_tmp5;
     cherry_int cherry_tmp6;
     cherry_int cherry_tmp7;
-    cherry_int cherry_tmp8;
-    bool cherry_tmp9;
-    bool cherry_tmp10 = (cherry_int_eq(r, CHERRY_INT_SMALL(0)));
-    if (cherry_tmp10) {
-      cherry_tmp9 = true;
-    }
-    else {
-      bool cherry_tmp11 = (cherry_int_lt(r, CHERRY_INT_SMALL(0)));
-      bool cherry_tmp12 = (cherry_int_lt(y, CHERRY_INT_SMALL(0)));
-      cherry_tmp9 = (cherry_tmp11 == cherry_tmp12);
-    }
+    bool cherry_tmp8;
+    bool cherry_tmp9 = (cherry_int_eq(r, CHERRY_INT_SMALL(0)));
     if (cherry_tmp9) {
-      cherry_dec(y);
-      cherry_tmp8 = r;
+      cherry_tmp8 = true;
     }
     else {
-      cherry_int cherry_tmp13 = (cherry_int_add(r, y));
-      cherry_dec(r);
-      cherry_dec(y);
-      cherry_tmp8 = cherry_tmp13;
+      bool cherry_tmp10 = (cherry_int_lt(r, CHERRY_INT_SMALL(0)));
+      bool cherry_tmp11 = (cherry_int_lt(y, CHERRY_INT_SMALL(0)));
+      cherry_tmp8 = (cherry_tmp10 == cherry_tmp11);
     }
-    cherry_int cherry_tmp14 = FStar_Int_to_int_t(n, cherry_tmp8);
-    cherry_dec(cherry_tmp8);
-    cherry_tmp7 = cherry_tmp14;
-    cherry_int cherry_tmp15 = FStar_Int_to_uint(n, cherry_tmp7);
+    if (cherry_tmp8) {
+      cherry_dec(y);
+      cherry_tmp7 = r;
+    }
+    else {
+      cherry_tmp7 = (cherry_int_add_oo(r, y));
+    }
+    cherry_int cherry_tmp12;
+    cherry_inc(n);
+    cherry_tmp12 = FStar_Int_to_int_t(n, cherry_tmp7);
     cherry_dec(cherry_tmp7);
-    cherry_tmp6 = cherry_tmp15;
-    Prims_list__bool cherry_tmp16 = FStar_UInt_to_vec(n, cherry_tmp6);
-    cherry_dec(cherry_tmp6);
-    return cherry_tmp16;
+    cherry_tmp6 = cherry_tmp12;
+    cherry_inc(n);
+    cherry_tmp5 = FStar_Int_to_uint(n, cherry_tmp6);
+    Prims_list__bool cherry_tmp13 = FStar_UInt_to_vec(n, cherry_tmp5);
+    cherry_dec(cherry_tmp5);
+    return cherry_tmp13;
   }
 }
 
 CHERRY_ABI Prims_list__bool FStar_BV_int2bv_nat(cherry_int n, cherry_int num) {
   cherry_int cherry_tmp1;
-  cherry_int cherry_tmp2 = Prims_pow2(n);
+  cherry_int cherry_tmp2;
+  cherry_inc(n);
+  cherry_tmp2 = Prims_pow2(n);
   cherry_int cherry_tmp3 = (cherry_int_mod(num, cherry_tmp2));
   cherry_dec(cherry_tmp2);
   cherry_tmp1 = cherry_tmp3;
@@ -595,29 +680,41 @@ CHERRY_ABI Prims_list__bool FStar_BV_int2bv_nat(cherry_int n, cherry_int num) {
 }
 
 CHERRY_ABI Prims_list__bool FStar_BV_bvshl(cherry_int n, Prims_list__bool a, cherry_int s) {
-  Prims_list__bool cherry_tmp1 = FStar_BV_int2bv_nat(n, s);
+  Prims_list__bool cherry_tmp1;
+  cherry_inc(n);
+  cherry_tmp1 = FStar_BV_int2bv_nat(n, s);
   CHERRY_MUSTTAIL_ANYSIG return FStar_BV_bvshl_(n, a, cherry_tmp1);
 }
 
 CHERRY_ABI Prims_list__bool FStar_BV_bvshr(cherry_int n, Prims_list__bool a, cherry_int s) {
-  Prims_list__bool cherry_tmp1 = FStar_BV_int2bv_nat(n, s);
+  Prims_list__bool cherry_tmp1;
+  cherry_inc(n);
+  cherry_tmp1 = FStar_BV_int2bv_nat(n, s);
   CHERRY_MUSTTAIL_ANYSIG return FStar_BV_bvshr_(n, a, cherry_tmp1);
 }
 
 CHERRY_ABI Prims_list__bool FStar_BV_bvrol(cherry_int n, Prims_list__bool a, cherry_int s) {
-  Prims_list__bool cherry_tmp1 = FStar_BV_int2bv_nat(n, s);
+  Prims_list__bool cherry_tmp1;
+  cherry_inc(n);
+  cherry_tmp1 = FStar_BV_int2bv_nat(n, s);
   CHERRY_MUSTTAIL_ANYSIG return FStar_BV_bvrol_(n, a, cherry_tmp1);
 }
 
 CHERRY_ABI Prims_list__bool FStar_BV_bvror(cherry_int n, Prims_list__bool a, cherry_int s) {
-  Prims_list__bool cherry_tmp1 = FStar_BV_int2bv_nat(n, s);
+  Prims_list__bool cherry_tmp1;
+  cherry_inc(n);
+  cherry_tmp1 = FStar_BV_int2bv_nat(n, s);
   CHERRY_MUSTTAIL_ANYSIG return FStar_BV_bvror_(n, a, cherry_tmp1);
 }
 
 CHERRY_ABI Prims_list__bool FStar_BV_bvmul(cherry_int n, Prims_list__bool a, cherry_int b) {
   cherry_int cherry_tmp1;
-  cherry_int cherry_tmp2 = FStar_UInt_from_vec(n, a);
-  cherry_int cherry_tmp3 = FStar_UInt_mul_mod(n, cherry_tmp2, b);
+  cherry_int cherry_tmp2;
+  cherry_inc(n);
+  cherry_tmp2 = FStar_UInt_from_vec(n, a);
+  cherry_int cherry_tmp3;
+  cherry_inc(n);
+  cherry_tmp3 = FStar_UInt_mul_mod(n, cherry_tmp2, b);
   cherry_dec(cherry_tmp2);
   cherry_tmp1 = cherry_tmp3;
   Prims_list__bool cherry_tmp4 = FStar_UInt_to_vec(n, cherry_tmp1);
@@ -626,7 +723,9 @@ CHERRY_ABI Prims_list__bool FStar_BV_bvmul(cherry_int n, Prims_list__bool a, che
 }
 
 CHERRY_ABI bool FStar_BV_bvult(cherry_int n, Prims_list__bool a, Prims_list__bool b) {
-  cherry_int cherry_tmp1 = FStar_UInt_from_vec(n, a);
+  cherry_int cherry_tmp1;
+  cherry_inc(n);
+  cherry_tmp1 = FStar_UInt_from_vec(n, a);
   cherry_int cherry_tmp2 = FStar_UInt_from_vec(n, b);
   bool cherry_tmp3 = (cherry_int_lt(cherry_tmp1, cherry_tmp2));
   cherry_dec(cherry_tmp2);
@@ -635,7 +734,9 @@ CHERRY_ABI bool FStar_BV_bvult(cherry_int n, Prims_list__bool a, Prims_list__boo
 }
 
 CHERRY_ABI bool FStar_BV_bvule(cherry_int n, Prims_list__bool a, Prims_list__bool b) {
-  cherry_int cherry_tmp1 = FStar_UInt_from_vec(n, a);
+  cherry_int cherry_tmp1;
+  cherry_inc(n);
+  cherry_tmp1 = FStar_UInt_from_vec(n, a);
   cherry_int cherry_tmp2 = FStar_UInt_from_vec(n, b);
   bool cherry_tmp3 = (cherry_int_le(cherry_tmp1, cherry_tmp2));
   cherry_dec(cherry_tmp2);
@@ -644,7 +745,9 @@ CHERRY_ABI bool FStar_BV_bvule(cherry_int n, Prims_list__bool a, Prims_list__boo
 }
 
 CHERRY_ABI bool FStar_BV_bvugt(cherry_int n, Prims_list__bool a, Prims_list__bool b) {
-  cherry_int cherry_tmp1 = FStar_UInt_from_vec(n, a);
+  cherry_int cherry_tmp1;
+  cherry_inc(n);
+  cherry_tmp1 = FStar_UInt_from_vec(n, a);
   cherry_int cherry_tmp2 = FStar_UInt_from_vec(n, b);
   bool cherry_tmp3 = (cherry_int_gt(cherry_tmp1, cherry_tmp2));
   cherry_dec(cherry_tmp2);
@@ -653,7 +756,9 @@ CHERRY_ABI bool FStar_BV_bvugt(cherry_int n, Prims_list__bool a, Prims_list__boo
 }
 
 CHERRY_ABI bool FStar_BV_bvuge(cherry_int n, Prims_list__bool a, Prims_list__bool b) {
-  cherry_int cherry_tmp1 = FStar_UInt_from_vec(n, a);
+  cherry_int cherry_tmp1;
+  cherry_inc(n);
+  cherry_tmp1 = FStar_UInt_from_vec(n, a);
   cherry_int cherry_tmp2 = FStar_UInt_from_vec(n, b);
   bool cherry_tmp3 = (cherry_int_ge(cherry_tmp1, cherry_tmp2));
   cherry_dec(cherry_tmp2);
@@ -662,7 +767,9 @@ CHERRY_ABI bool FStar_BV_bvuge(cherry_int n, Prims_list__bool a, Prims_list__boo
 }
 
 CHERRY_ABI bool FStar_BV_bvslt(cherry_int n, Prims_list__bool a, Prims_list__bool b) {
-  cherry_int cherry_tmp1 = FStar_Int_from_vec(n, a);
+  cherry_int cherry_tmp1;
+  cherry_inc(n);
+  cherry_tmp1 = FStar_Int_from_vec(n, a);
   cherry_int cherry_tmp2 = FStar_Int_from_vec(n, b);
   bool cherry_tmp3 = (cherry_int_lt(cherry_tmp1, cherry_tmp2));
   cherry_dec(cherry_tmp2);
@@ -671,7 +778,9 @@ CHERRY_ABI bool FStar_BV_bvslt(cherry_int n, Prims_list__bool a, Prims_list__boo
 }
 
 CHERRY_ABI bool FStar_BV_bvsle(cherry_int n, Prims_list__bool a, Prims_list__bool b) {
-  cherry_int cherry_tmp1 = FStar_Int_from_vec(n, a);
+  cherry_int cherry_tmp1;
+  cherry_inc(n);
+  cherry_tmp1 = FStar_Int_from_vec(n, a);
   cherry_int cherry_tmp2 = FStar_Int_from_vec(n, b);
   bool cherry_tmp3 = (cherry_int_le(cherry_tmp1, cherry_tmp2));
   cherry_dec(cherry_tmp2);
@@ -680,7 +789,9 @@ CHERRY_ABI bool FStar_BV_bvsle(cherry_int n, Prims_list__bool a, Prims_list__boo
 }
 
 CHERRY_ABI bool FStar_BV_bvsgt(cherry_int n, Prims_list__bool a, Prims_list__bool b) {
-  cherry_int cherry_tmp1 = FStar_Int_from_vec(n, a);
+  cherry_int cherry_tmp1;
+  cherry_inc(n);
+  cherry_tmp1 = FStar_Int_from_vec(n, a);
   cherry_int cherry_tmp2 = FStar_Int_from_vec(n, b);
   bool cherry_tmp3 = (cherry_int_gt(cherry_tmp1, cherry_tmp2));
   cherry_dec(cherry_tmp2);
@@ -689,7 +800,9 @@ CHERRY_ABI bool FStar_BV_bvsgt(cherry_int n, Prims_list__bool a, Prims_list__boo
 }
 
 CHERRY_ABI bool FStar_BV_bvsge(cherry_int n, Prims_list__bool a, Prims_list__bool b) {
-  cherry_int cherry_tmp1 = FStar_Int_from_vec(n, a);
+  cherry_int cherry_tmp1;
+  cherry_inc(n);
+  cherry_tmp1 = FStar_Int_from_vec(n, a);
   cherry_int cherry_tmp2 = FStar_Int_from_vec(n, b);
   bool cherry_tmp3 = (cherry_int_ge(cherry_tmp1, cherry_tmp2));
   cherry_dec(cherry_tmp2);
@@ -699,38 +812,44 @@ CHERRY_ABI bool FStar_BV_bvsge(cherry_int n, Prims_list__bool a, Prims_list__boo
 
 CHERRY_ABI bool FStar_BV_bvuaddo(cherry_int n, Prims_list__bool a, Prims_list__bool b) {
   cherry_int cherry_tmp1;
-  cherry_int cherry_tmp2 = FStar_UInt_from_vec(n, a);
-  cherry_int cherry_tmp3 = FStar_UInt_from_vec(n, b);
-  cherry_int cherry_tmp4 = (cherry_int_add(cherry_tmp2, cherry_tmp3));
-  cherry_dec(cherry_tmp3);
-  cherry_dec(cherry_tmp2);
-  cherry_tmp1 = cherry_tmp4;
-  cherry_int cherry_tmp5 = Prims_pow2(n);
-  bool cherry_tmp6 = (cherry_int_ge(cherry_tmp1, cherry_tmp5));
-  cherry_dec(cherry_tmp5);
+  cherry_int cherry_tmp2;
+  cherry_inc(n);
+  cherry_tmp2 = FStar_UInt_from_vec(n, a);
+  cherry_int cherry_tmp3;
+  cherry_inc(n);
+  cherry_tmp3 = FStar_UInt_from_vec(n, b);
+  cherry_tmp1 = (cherry_int_add_oo(cherry_tmp2, cherry_tmp3));
+  cherry_int cherry_tmp4 = Prims_pow2(n);
+  bool cherry_tmp5 = (cherry_int_ge(cherry_tmp1, cherry_tmp4));
+  cherry_dec(cherry_tmp4);
   cherry_dec(cherry_tmp1);
-  return cherry_tmp6;
+  return cherry_tmp5;
 }
 
 CHERRY_ABI bool FStar_BV_bvsaddo(cherry_int n, Prims_list__bool a, Prims_list__bool b) {
   bool cherry_tmp1;
   cherry_int cherry_tmp2;
-  cherry_int cherry_tmp3 = FStar_Int_from_vec(n, a);
-  cherry_int cherry_tmp4 = FStar_Int_from_vec(n, b);
-  cherry_int cherry_tmp5 = (cherry_int_add(cherry_tmp3, cherry_tmp4));
-  cherry_dec(cherry_tmp4);
-  cherry_dec(cherry_tmp3);
-  cherry_tmp2 = cherry_tmp5;
-  bool cherry_tmp6 = FStar_Int_fits(cherry_tmp2, n);
+  cherry_int cherry_tmp3;
+  cherry_inc(n);
+  cherry_tmp3 = FStar_Int_from_vec(n, a);
+  cherry_int cherry_tmp4;
+  cherry_inc(n);
+  cherry_tmp4 = FStar_Int_from_vec(n, b);
+  cherry_tmp2 = (cherry_int_add_oo(cherry_tmp3, cherry_tmp4));
+  bool cherry_tmp5 = FStar_Int_fits(cherry_tmp2, n);
   cherry_dec(cherry_tmp2);
-  cherry_tmp1 = cherry_tmp6;
+  cherry_tmp1 = cherry_tmp5;
   return (!(cherry_tmp1));
 }
 
 CHERRY_ABI bool FStar_BV_bvumulo(cherry_int n, Prims_list__bool a, Prims_list__bool b) {
   cherry_int cherry_tmp1;
-  cherry_int cherry_tmp2 = FStar_UInt_from_vec(n, a);
-  cherry_int cherry_tmp3 = FStar_UInt_from_vec(n, b);
+  cherry_int cherry_tmp2;
+  cherry_inc(n);
+  cherry_tmp2 = FStar_UInt_from_vec(n, a);
+  cherry_int cherry_tmp3;
+  cherry_inc(n);
+  cherry_tmp3 = FStar_UInt_from_vec(n, b);
   cherry_int cherry_tmp4 = (cherry_int_mul(cherry_tmp2, cherry_tmp3));
   cherry_dec(cherry_tmp3);
   cherry_dec(cherry_tmp2);
@@ -745,8 +864,12 @@ CHERRY_ABI bool FStar_BV_bvumulo(cherry_int n, Prims_list__bool a, Prims_list__b
 CHERRY_ABI bool FStar_BV_bvsmulo(cherry_int n, Prims_list__bool a, Prims_list__bool b) {
   bool cherry_tmp1;
   cherry_int cherry_tmp2;
-  cherry_int cherry_tmp3 = FStar_Int_from_vec(n, a);
-  cherry_int cherry_tmp4 = FStar_Int_from_vec(n, b);
+  cherry_int cherry_tmp3;
+  cherry_inc(n);
+  cherry_tmp3 = FStar_Int_from_vec(n, a);
+  cherry_int cherry_tmp4;
+  cherry_inc(n);
+  cherry_tmp4 = FStar_Int_from_vec(n, b);
   cherry_int cherry_tmp5 = (cherry_int_mul(cherry_tmp3, cherry_tmp4));
   cherry_dec(cherry_tmp4);
   cherry_dec(cherry_tmp3);
@@ -758,7 +881,9 @@ CHERRY_ABI bool FStar_BV_bvsmulo(cherry_int n, Prims_list__bool a, Prims_list__b
 }
 
 CHERRY_ABI bool FStar_BV_bvusubo(cherry_int n, Prims_list__bool a, Prims_list__bool b) {
-  cherry_int cherry_tmp1 = FStar_UInt_from_vec(n, a);
+  cherry_int cherry_tmp1;
+  cherry_inc(n);
+  cherry_tmp1 = FStar_UInt_from_vec(n, a);
   cherry_int cherry_tmp2 = FStar_UInt_from_vec(n, b);
   bool cherry_tmp3 = (cherry_int_lt(cherry_tmp1, cherry_tmp2));
   cherry_dec(cherry_tmp2);
@@ -769,22 +894,27 @@ CHERRY_ABI bool FStar_BV_bvusubo(cherry_int n, Prims_list__bool a, Prims_list__b
 CHERRY_ABI bool FStar_BV_bvssubo(cherry_int n, Prims_list__bool a, Prims_list__bool b) {
   bool cherry_tmp1;
   cherry_int cherry_tmp2;
-  cherry_int cherry_tmp3 = FStar_Int_from_vec(n, a);
-  cherry_int cherry_tmp4 = FStar_Int_from_vec(n, b);
-  cherry_int cherry_tmp5 = (cherry_int_sub(cherry_tmp3, cherry_tmp4));
-  cherry_dec(cherry_tmp4);
-  cherry_dec(cherry_tmp3);
-  cherry_tmp2 = cherry_tmp5;
-  bool cherry_tmp6 = FStar_Int_fits(cherry_tmp2, n);
+  cherry_int cherry_tmp3;
+  cherry_inc(n);
+  cherry_tmp3 = FStar_Int_from_vec(n, a);
+  cherry_int cherry_tmp4;
+  cherry_inc(n);
+  cherry_tmp4 = FStar_Int_from_vec(n, b);
+  cherry_tmp2 = (cherry_int_sub_oo(cherry_tmp3, cherry_tmp4));
+  bool cherry_tmp5 = FStar_Int_fits(cherry_tmp2, n);
   cherry_dec(cherry_tmp2);
-  cherry_tmp1 = cherry_tmp6;
+  cherry_tmp1 = cherry_tmp5;
   return (!(cherry_tmp1));
 }
 
 CHERRY_ABI bool FStar_BV_bvsdivo(cherry_int n, Prims_list__bool a, Prims_list__bool b) {
   bool cherry_tmp1;
-  cherry_int cherry_tmp2 = FStar_Int_from_vec(n, a);
-  cherry_int cherry_tmp3 = FStar_Int_min_int(n);
+  cherry_int cherry_tmp2;
+  cherry_inc(n);
+  cherry_tmp2 = FStar_Int_from_vec(n, a);
+  cherry_int cherry_tmp3;
+  cherry_inc(n);
+  cherry_tmp3 = FStar_Int_min_int(n);
   bool cherry_tmp4 = (cherry_int_eq(cherry_tmp2, cherry_tmp3));
   cherry_dec(cherry_tmp3);
   cherry_dec(cherry_tmp2);
@@ -796,13 +926,16 @@ CHERRY_ABI bool FStar_BV_bvsdivo(cherry_int n, Prims_list__bool a, Prims_list__b
     return cherry_tmp6;
   }
   else {
+    cherry_dec(n);
     cherry_dec_Prims_list__bool(b);
     return false;
   }
 }
 
 CHERRY_ABI bool FStar_BV_bvnego(cherry_int n, Prims_list__bool a) {
-  cherry_int cherry_tmp1 = FStar_Int_from_vec(n, a);
+  cherry_int cherry_tmp1;
+  cherry_inc(n);
+  cherry_tmp1 = FStar_Int_from_vec(n, a);
   cherry_int cherry_tmp2 = FStar_Int_min_int(n);
   bool cherry_tmp3 = (cherry_int_eq(cherry_tmp1, cherry_tmp2));
   cherry_dec(cherry_tmp2);

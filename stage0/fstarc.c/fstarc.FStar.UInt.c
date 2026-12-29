@@ -15,6 +15,7 @@ typedef struct custard_closure { void (*code)(void); } custard_closure;
 
 void cherry_free_Prims_list__bool(cherry_obj *x, int m);
 static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_Prims_list__bool(Prims_list__bool x);
+void cherry_mark_Prims_list__bool(Prims_list__bool x, int m);
 
 static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_Prims_list__bool(Prims_list__bool x) {
   cherry_dec_with(x, cherry_free_Prims_list__bool);
@@ -35,9 +36,12 @@ CHERRY_ABI cherry_int FStar_UInt_mul_mod(cherry_int n, cherry_int a, cherry_int 
 CHERRY_ABI cherry_int FStar_UInt_udiv(cherry_int n, cherry_int eta, cherry_int eta1);
 CHERRY_ABI cherry_int FStar_UInt_mod(cherry_int n, cherry_int a, cherry_int b);
 
+void fstarc_init_globals__FStar_UInt(void);
+
 CHERRY_ABI cherry_int FStar_UInt_from_vec(cherry_int n, Prims_list__bool vec) {
   bool cherry_tmp1 = (cherry_int_eq(n, CHERRY_INT_SMALL(0)));
   if (cherry_tmp1) {
+    cherry_dec(n);
     cherry_dec_Prims_list__bool(vec);
     return CHERRY_INT_SMALL(0);
   }
@@ -49,41 +53,36 @@ CHERRY_ABI cherry_int FStar_UInt_from_vec(cherry_int n, Prims_list__bool vec) {
     cherry_int cherry_tmp6 = (cherry_int_sub(n, CHERRY_INT_SMALL(1)));
     cherry_inc(vec);
     cherry_tmp5 = FStar_Seq_Base_slice___bool(vec, CHERRY_INT_SMALL(0), cherry_tmp6);
-    cherry_int cherry_tmp7 = FStar_UInt_from_vec(cherry_tmp4, cherry_tmp5);
-    cherry_dec(cherry_tmp4);
-    cherry_tmp3 = cherry_tmp7;
-    cherry_int cherry_tmp8 = (cherry_int_mul(CHERRY_INT_SMALL(2), cherry_tmp3));
+    cherry_tmp3 = FStar_UInt_from_vec(cherry_tmp4, cherry_tmp5);
+    cherry_int cherry_tmp7 = (cherry_int_mul(CHERRY_INT_SMALL(2), cherry_tmp3));
     cherry_dec(cherry_tmp3);
-    cherry_tmp2 = cherry_tmp8;
-    cherry_int cherry_tmp9;
-    bool cherry_tmp10;
-    cherry_int cherry_tmp11 = (cherry_int_sub(n, CHERRY_INT_SMALL(1)));
-    cherry_tmp10 = FStar_List_Tot_Base_index__bool(vec, cherry_tmp11);
-    if (cherry_tmp10) {
-      cherry_tmp9 = CHERRY_INT_SMALL(1);
+    cherry_tmp2 = cherry_tmp7;
+    cherry_int cherry_tmp8;
+    bool cherry_tmp9;
+    cherry_int cherry_tmp10 = (cherry_int_sub_ob(n, CHERRY_INT_SMALL(1)));
+    cherry_tmp9 = FStar_List_Tot_Base_index__bool(vec, cherry_tmp10);
+    if (cherry_tmp9) {
+      cherry_tmp8 = CHERRY_INT_SMALL(1);
     }
     else {
-      cherry_tmp9 = CHERRY_INT_SMALL(0);
+      cherry_tmp8 = CHERRY_INT_SMALL(0);
     }
-    cherry_int cherry_tmp12 = (cherry_int_add(cherry_tmp2, cherry_tmp9));
-    cherry_dec(cherry_tmp9);
-    cherry_dec(cherry_tmp2);
-    return cherry_tmp12;
+    return (cherry_int_add_oo(cherry_tmp2, cherry_tmp8));
   }
 }
 
 CHERRY_ABI Prims_list__bool FStar_UInt_to_vec(cherry_int n, cherry_int num) {
   bool cherry_tmp1 = (cherry_int_eq(n, CHERRY_INT_SMALL(0)));
   if (cherry_tmp1) {
+    cherry_dec(n);
     return FStar_Seq_Base_empty__bool;
   }
   else {
     Prims_list__bool cherry_tmp2;
-    cherry_int cherry_tmp3 = (cherry_int_sub(n, CHERRY_INT_SMALL(1)));
+    cherry_int cherry_tmp3 = (cherry_int_sub_ob(n, CHERRY_INT_SMALL(1)));
     cherry_int cherry_tmp4 = (cherry_int_div(num, CHERRY_INT_SMALL(2)));
     Prims_list__bool cherry_tmp5 = FStar_UInt_to_vec(cherry_tmp3, cherry_tmp4);
     cherry_dec(cherry_tmp4);
-    cherry_dec(cherry_tmp3);
     cherry_tmp2 = cherry_tmp5;
     Prims_list__bool cherry_tmp6;
     bool cherry_tmp7;
@@ -106,7 +105,7 @@ CHERRY_ABI cherry_int FStar_UInt_to_uint_t(cherry_int m, cherry_int a) {
 }
 
 CHERRY_ABI cherry_int FStar_UInt_add_mod(cherry_int n, cherry_int a, cherry_int b) {
-  cherry_int cherry_tmp1 = (cherry_int_add(a, b));
+  cherry_int cherry_tmp1 = (cherry_int_add_oo(a, b));
   cherry_int cherry_tmp2 = Prims_pow2(n);
   cherry_int cherry_tmp3 = (cherry_int_mod(cherry_tmp1, cherry_tmp2));
   cherry_dec(cherry_tmp2);
@@ -115,7 +114,7 @@ CHERRY_ABI cherry_int FStar_UInt_add_mod(cherry_int n, cherry_int a, cherry_int 
 }
 
 CHERRY_ABI cherry_int FStar_UInt_sub_mod(cherry_int n, cherry_int a, cherry_int b) {
-  cherry_int cherry_tmp1 = (cherry_int_sub(a, b));
+  cherry_int cherry_tmp1 = (cherry_int_sub_oo(a, b));
   cherry_int cherry_tmp2 = Prims_pow2(n);
   cherry_int cherry_tmp3 = (cherry_int_mod(cherry_tmp1, cherry_tmp2));
   cherry_dec(cherry_tmp2);
@@ -144,8 +143,13 @@ CHERRY_ABI cherry_int FStar_UInt_mod(cherry_int n, cherry_int a, cherry_int b) {
   cherry_int cherry_tmp3 = (cherry_int_mul(cherry_tmp2, b));
   cherry_dec(cherry_tmp2);
   cherry_tmp1 = cherry_tmp3;
-  cherry_int cherry_tmp4 = (cherry_int_sub(a, cherry_tmp1));
-  cherry_dec(cherry_tmp1);
-  return cherry_tmp4;
+  return (cherry_int_sub_oo(a, cherry_tmp1));
+}
+
+Prims_list__bool FStar_Seq_Base_empty__bool;
+
+void fstarc_init_globals__FStar_UInt(void) {
+  FStar_Seq_Base_empty__bool = CHERRY_SCALAR(PRIMS_NIL__BOOL);
+  cherry_mark_Prims_list__bool(FStar_Seq_Base_empty__bool, CHERRY_PERSIST);
 }
 

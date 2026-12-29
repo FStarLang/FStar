@@ -17,11 +17,11 @@ extern int64_t cherry_smallint_of_int(cherry_int);
 extern cherry_int cherry_smallint_to_int(int64_t);
 extern int64_t cherry_str_hash(cherry_string);
 
-CHERRY_INT_LIT(cherry_intlit_9223372036854775808, 0, 2, 0u, 2147483648u);
-CHERRY_INT_LIT(cherry_intlit_m4611686018427387904, 1, 2, 0u, 1073741824u);
+CHERRY_INT_LIT(cherry_intlit_2004640136856463765, 0, 2, 1540483477u, 466741653u);
 CHERRY_INT_LIT(cherry_intlit_4611686018427387904, 0, 2, 0u, 1073741824u);
 CHERRY_INT_LIT(cherry_intlit_9223372036854775807, 0, 2, 4294967295u, 2147483647u);
-CHERRY_INT_LIT(cherry_intlit_2004640136856463765, 0, 2, 1540483477u, 466741653u);
+CHERRY_INT_LIT(cherry_intlit_9223372036854775808, 0, 2, 0u, 2147483648u);
+CHERRY_INT_LIT(cherry_intlit_m4611686018427387904, 1, 2, 0u, 1073741824u);
 
 extern int64_t FStarC_SmallInt_one;
 extern int64_t FStarC_Hash_max63;

@@ -13,36 +13,17 @@ typedef struct custard_closure { void (*code)(void); } custard_closure;
 #define CUSTARD_INF INFINITY
 #endif
 
-void cherry_free_Prims_list__binder(cherry_obj *x, int m);
-static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_Prims_list__binder(Prims_list__binder x);
-
-static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_Prims_list__binder(Prims_list__binder x) {
-  cherry_dec_with(x, cherry_free_Prims_list__binder);
-}
-
 CHERRY_ABI Prims_list__bv FStarC_Class_Setlike_empty__bv_list_bv(void);
 CHERRY_ABI Prims_list__bv FStarC_Syntax_Free_names(FStarC_Syntax_Syntax_syntax__term_ t);
 CHERRY_ABI Prims_list__bv FStarC_TypeChecker_Env_bound_vars(FStarC_TypeChecker_Env_env env);
 CHERRY_ABI Prims_list__bv FStarC_Class_Ord_dedup__bv(Prims_list__bv xs);
 CHERRY_ABI Prims_list__bv FStarC_Class_Binders_boundNames__env(FStarC_TypeChecker_Env_env tmp);
-CHERRY_ABI Prims_list__bv FStarC_List_map__binder_bv(Prims_list__binder l);
-CHERRY_ABI Prims_list__binder FStarC_TypeChecker_Rel_p_scope(FStarC_TypeChecker_Common_prob prob);
-CHERRY_ABI Prims_list__bv FStarC_Class_Binders_boundNames__prob(FStarC_TypeChecker_Common_prob tmp);
 CHERRY_ABI Prims_list__bv FStarC_Class_Binders_freeNames__syntax_comp_(FStarC_Syntax_Syntax_syntax__comp_ tmp);
 CHERRY_ABI Prims_list__bv FStarC_Class_Binders_freeNames__guard_t(FStarC_TypeChecker_Common_guard_t tmp);
 
 CHERRY_ABI Prims_list__bv FStarC_Class_Binders_boundNames__env(FStarC_TypeChecker_Env_env tmp) {
   Prims_list__bv tmp1 = FStarC_TypeChecker_Env_bound_vars(tmp);
   CHERRY_MUSTTAIL_ANYSIG return FStarC_Class_Ord_dedup__bv(tmp1);
-}
-
-CHERRY_ABI Prims_list__bv FStarC_Class_Binders_boundNames__prob(FStarC_TypeChecker_Common_prob tmp) {
-  Prims_list__binder tmp1 = FStarC_TypeChecker_Rel_p_scope(tmp);
-  Prims_list__bv tmp2;
-  Prims_list__bv cherry_tmp1 = FStarC_List_map__binder_bv(tmp1);
-  cherry_dec_Prims_list__binder(tmp1);
-  tmp2 = cherry_tmp1;
-  CHERRY_MUSTTAIL_ANYSIG return FStarC_Class_Ord_dedup__bv(tmp2);
 }
 
 CHERRY_ABI Prims_list__bv FStarC_Class_Binders_freeNames__syntax_comp_(FStarC_Syntax_Syntax_syntax__comp_ tmp) {

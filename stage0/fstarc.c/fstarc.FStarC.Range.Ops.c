@@ -15,12 +15,12 @@ typedef struct custard_closure { void (*code)(void); } custard_closure;
 
 extern cherry_int cherry_str_compare(cherry_string, cherry_string);
 
-CHERRY_STRING_LIT(cherry_lit_s_s_00f46080f8, "%s,%s");
-CHERRY_STRING_LIT(cherry_lit_s_s_s_cde99262ac, "%s(%s-%s)");
-CHERRY_STRING_LIT(cherry_lit_fstar_no_absolut_e376bff048, "fstar:no_absolute_paths");
-CHERRY_STRING_LIT(cherry_lit_fname_8e79878086, "fname");
 CHERRY_STRING_LIT(cherry_lit_beg_c0588a91dd, "beg");
 CHERRY_STRING_LIT(cherry_lit_end_c058ab4aa0, "end");
+CHERRY_STRING_LIT(cherry_lit_fname_8e79878086, "fname");
+CHERRY_STRING_LIT(cherry_lit_fstar_no_absolut_e376bff048, "fstar:no_absolute_paths");
+CHERRY_STRING_LIT(cherry_lit_s_s_00f46080f8, "%s,%s");
+CHERRY_STRING_LIT(cherry_lit_s_s_s_cde99262ac, "%s(%s-%s)");
 
 static inline CHERRY_UNUSED FStarC_Json_json cherry_new_FStarC_Json_json_JsonInt(cherry_int a0);
 static inline CHERRY_UNUSED FStarC_Json_json cherry_new_FStarC_Json_json_JsonStr(cherry_string a0);
@@ -116,6 +116,7 @@ static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_FStarC_Range_Type_rang
 
 CHERRY_ABI cherry_int FStarC_Range_Type_max(cherry_int i, cherry_int j);
 CHERRY_ABI cherry_int Prims_min(cherry_int x, cherry_int y);
+CHERRY_ABI FStarC_Order_order FStarC_Order_compare_int(cherry_int i, cherry_int j);
 CHERRY_ABI bool FStarC_Class_Ord_op_Greater_Equals_Question__int(cherry_int x, cherry_int y);
 CHERRY_ABI FStarC_Range_Type_rng FStarC_Range_Type_mk_rng(cherry_string file_name, cherry_int start_pos, cherry_int end_pos);
 CHERRY_ABI FStarC_Range_Type_rng FStarC_Range_Ops_intersect_rng(FStarC_Range_Type_rng r1, FStarC_Range_Type_rng r2);
@@ -151,6 +152,11 @@ CHERRY_ABI cherry_int FStarC_Range_Ops_compare(FStarC_Range_Type_range r1, FStar
 CHERRY_ABI FStarC_Json_json FStarC_Range_Ops_json_of_use_range(FStarC_Range_Type_range r);
 CHERRY_ABI FStarC_Range_Type_range FStarC_Range_Ops_end_range(FStarC_Range_Type_range r);
 
+CHERRY_ABI bool FStarC_Class_Ord_op_Greater_Equals_Question__int(cherry_int x, cherry_int y) {
+  FStarC_Order_order tmp = FStarC_Order_compare_int(x, y);
+  return (tmp != FSTARC_ORDER_LT);
+}
+
 CHERRY_ABI FStarC_Range_Type_rng FStarC_Range_Ops_intersect_rng(FStarC_Range_Type_rng r1, FStarC_Range_Type_rng r2) {
   bool cherry_tmp1;
   cherry_string cherry_tmp2 = r1.file_name;
@@ -169,7 +175,10 @@ CHERRY_ABI FStarC_Range_Type_rng FStarC_Range_Ops_intersect_rng(FStarC_Range_Typ
     cherry_int cherry_tmp6 = r1.end_pos;
     cherry_int cherry_tmp7 = r2.end_pos;
     end_pos = Prims_min(cherry_tmp6, cherry_tmp7);
-    bool tmp = FStarC_Class_Ord_op_Greater_Equals_Question__int(start_pos, end_pos);
+    bool tmp;
+    cherry_inc(start_pos);
+    cherry_inc(end_pos);
+    tmp = FStarC_Class_Ord_op_Greater_Equals_Question__int(start_pos, end_pos);
     if (tmp) {
       cherry_dec(end_pos);
       cherry_dec(start_pos);
@@ -338,6 +347,11 @@ CHERRY_ABI FStarC_Range_Type_range FStarC_Range_Ops_set_file_of_range(FStarC_Ran
   return _cu2;
 }
 
+CHERRY_ABI bool FStarC_Class_Ord_op_Less_Equals_Question__int(cherry_int x, cherry_int y) {
+  FStarC_Order_order tmp = FStarC_Order_compare_int(x, y);
+  return (tmp != FSTARC_ORDER_GT);
+}
+
 CHERRY_ABI bool FStarC_Range_Ops_rng_included(FStarC_Range_Type_rng r1, FStarC_Range_Type_rng r2) {
   bool cherry_tmp1;
   cherry_string cherry_tmp2 = r1.file_name;
@@ -350,10 +364,14 @@ CHERRY_ABI bool FStarC_Range_Ops_rng_included(FStarC_Range_Type_rng r1, FStarC_R
     bool tmp;
     cherry_int cherry_tmp4 = r2.start_pos;
     cherry_int cherry_tmp5 = r1.start_pos;
+    cherry_inc(cherry_tmp4);
+    cherry_inc(cherry_tmp5);
     tmp = FStarC_Class_Ord_op_Less_Equals_Question__int(cherry_tmp4, cherry_tmp5);
     if (tmp) {
       cherry_int cherry_tmp6 = r2.end_pos;
       cherry_int cherry_tmp7 = r1.end_pos;
+      cherry_inc(cherry_tmp6);
+      cherry_inc(cherry_tmp7);
       CHERRY_MUSTTAIL_ANYSIG return FStarC_Class_Ord_op_Greater_Equals_Question__int(cherry_tmp6, cherry_tmp7);
     }
     else {
@@ -365,6 +383,7 @@ CHERRY_ABI bool FStarC_Range_Ops_rng_included(FStarC_Range_Type_rng r1, FStarC_R
 CHERRY_ABI bool FStarC_Range_Ops_range_before_pos(FStarC_Range_Type_range m1, cherry_int p) {
   FStarC_Range_Type_rng cherry_tmp2 = ((struct FStarC_Range_Type_range_Mk_range_s *)m1)->def_range;
   cherry_int cherry_tmp1 = cherry_tmp2.end_pos;
+  cherry_inc(cherry_tmp1);
   CHERRY_MUSTTAIL_ANYSIG return FStarC_Class_Ord_op_Greater_Equals_Question__int(p, cherry_tmp1);
 }
 

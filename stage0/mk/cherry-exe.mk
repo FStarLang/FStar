@@ -36,6 +36,24 @@ endif
 # The generated code is not warning-clean; the runtime is (tests/custard).
 CHERRY_EXE_CFLAGS ?= -O2 $(CHERRY_LTO)
 CHERRY_EXE_LDFLAGS ?= -O2 $(CHERRY_LTO)
+# Clang's ThinLTO keeps the native code of the modules it has compiled here,
+# so that a link repeats only those that a change reaches.  A build links the
+# compiler several times: stage 3 is stage 2 with Pulse added.  Empty to turn
+# it off.
+CHERRY_LTO_CACHE ?= $(abspath $(FSTAR_ROOT))/.lto-cache
+ifneq ($(and $(findstring -flto=thin,$(CHERRY_EXE_LDFLAGS)),$(CHERRY_LTO_CACHE)),)
+# Each linker spells the option its own way (the LLVM plugin of GNU ld and
+# gold, lld, macOS's ld), and rejects the others': use the first that links.
+CHERRY_LTO_CACHE_FLAGS := $(shell \
+  t=$$(mktemp -d) && echo 'int main(void) { return 0; }' > $$t/t.c && \
+  for f in \
+    '-Wl,-plugin-opt,cache-dir=$(CHERRY_LTO_CACHE),-plugin-opt,cache-policy=cache_size_bytes=1g' \
+    '-Wl,--thinlto-cache-dir=$(CHERRY_LTO_CACHE),--thinlto-cache-policy=cache_size_bytes=1g' \
+    '-Wl,-cache_path_lto,$(CHERRY_LTO_CACHE)'; do \
+    if $(CHERRY_CC) $(CHERRY_EXE_LDFLAGS) "$$f" $$t/t.c -o $$t/t.exe >/dev/null 2>&1; \
+    then printf '%s' "$$f"; break; fi; \
+  done; rm -rf "$$t")
+endif
 CHERRY_EXE_GEN_CFLAGS := -std=c11 $(CHERRY_EXE_CFLAGS) -w -I$(CHERRY_INC)
 # On macOS, the runtime must not call, unchecked, an API newer than the macOS
 # it is built for (MACOSX_DEPLOYMENT_TARGET, which a binary package sets).
@@ -132,7 +150,7 @@ OBJS += $(OBJDIR)/build_info.o
 
 $(EXE): $(OBJS)
 	@mkdir -p $(dir $@)
-	$(CHERRY_CC) $(CHERRY_EXE_LDFLAGS) $(CHERRY_EXE_LIBS) $^ $(CHERRY_EXE_SYSLIBS) -o $@
+	$(CHERRY_CC) $(CHERRY_EXE_LDFLAGS) $(CHERRY_LTO_CACHE_FLAGS) $(CHERRY_EXE_LIBS) $^ $(CHERRY_EXE_SYSLIBS) -o $@
 
 .PHONY: .force
 .force:

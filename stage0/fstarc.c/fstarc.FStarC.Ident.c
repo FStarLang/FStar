@@ -31,6 +31,7 @@ static inline CHERRY_UNUSED void cherry_inc_FStarC_Ident_ident(FStarC_Ident_iden
 static inline CHERRY_UNUSED void cherry_dec_FStarC_Ident_ident(FStarC_Ident_ident x);
 void cherry_mark_FStarC_Ident_ident(FStarC_Ident_ident x, int m);
 static inline CHERRY_UNUSED Prims_list__ident cherry_new_Prims_list__ident_Cons(FStarC_Ident_ident a0, Prims_list__ident a1);
+static inline CHERRY_UNUSED Prims_list__ident cherry_reuse_Prims_list__ident_Cons(cherry_obj *w, size_t cap, FStarC_Ident_ident a0, Prims_list__ident a1);
 void cherry_free_Prims_list__ident(cherry_obj *x, int m);
 static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_Prims_list__ident(Prims_list__ident x);
 void cherry_mark_Prims_list__ident(Prims_list__ident x, int m);
@@ -90,6 +91,20 @@ static inline CHERRY_UNUSED Prims_list__ident cherry_new_Prims_list__ident_Cons(
   return (Prims_list__ident)c;
 }
 
+static inline CHERRY_UNUSED Prims_list__ident cherry_reuse_Prims_list__ident_Cons(cherry_obj *w, size_t cap, FStarC_Ident_ident a0, Prims_list__ident a1) {
+  struct Prims_list__ident_Cons_s *c;
+  if (w != NULL && sizeof(struct Prims_list__ident_Cons_s) <= cap) {
+    c = (struct Prims_list__ident_Cons_s *)w;
+    ((cherry_obj *)c)->tag = PRIMS_CONS__IDENT;
+  } else {
+    free(w);
+    c = (struct Prims_list__ident_Cons_s *)cherry_alloc(sizeof(struct Prims_list__ident_Cons_s), PRIMS_CONS__IDENT);
+  }
+  c->hd = a0;
+  c->tl = a1;
+  return (Prims_list__ident)c;
+}
+
 static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_Prims_list__ident(Prims_list__ident x) {
   cherry_dec_with(x, cherry_free_Prims_list__ident);
 }
@@ -137,6 +152,8 @@ CHERRY_ABI int64_t FStarC_Hash_of_string(cherry_string s);
 CHERRY_ABI FStarC_Ident_ident FStarC_Ident_mk_ident(FStar_Pervasives_Native_tuple2__string_range tmp);
 CHERRY_ABI FStarC_Ident_ident FStarC_Ident_id_of_text(cherry_string str);
 CHERRY_ABI Prims_list__ident FStarC_List_map__string_ident_id_of_text(Prims_list__string l);
+CHERRY_ABI Prims_list__ident FStar_List_Tot_Base_rev_acc__ident(Prims_list__ident l, Prims_list__ident acc);
+CHERRY_ABI Prims_list__ident FStar_List_Tot_Base_rev__ident(Prims_list__ident l);
 CHERRY_ABI FStar_Pervasives_Native_tuple2__list_ident_ident FStarC_Util_prefix__ident(Prims_list__ident l);
 CHERRY_ABI cherry_string FStarC_Ident_string_of_id(FStarC_Ident_ident id);
 CHERRY_ABI Prims_list__string FStarC_List_map__ident_string_string_of_id(Prims_list__ident l);
@@ -170,6 +187,52 @@ CHERRY_ABI FStarC_Ident_ident FStarC_Ident_mk_ident(FStar_Pervasives_Native_tupl
 CHERRY_ABI FStarC_Ident_ident FStarC_Ident_id_of_text(cherry_string str) {
   FStar_Pervasives_Native_tuple2__string_range cherry_tmp1 = (FStar_Pervasives_Native_tuple2__string_range){ ._1 = str, ._2 = FStarC_Range_Type_dummyRange };
   return FStarC_Ident_mk_ident(cherry_tmp1);
+}
+
+CHERRY_ABI Prims_list__ident FStar_List_Tot_Base_rev_acc__ident(Prims_list__ident l, Prims_list__ident acc) {
+custard_tail:;
+  if (cherry_tag(l) == PRIMS_NIL__IDENT) {
+    return acc;
+  }
+  else {
+    CHERRY_ASSUME(cherry_tag(l) == PRIMS_CONS__IDENT, "incomplete match in FStar.List.Tot.Base.rev_acc@ident");
+    FStarC_Ident_ident hd = ((struct Prims_list__ident_Cons_s *)l)->hd;
+    Prims_list__ident tl = ((struct Prims_list__ident_Cons_s *)l)->tl;
+    Prims_list__ident cherry_tmp2;
+    if (cherry_claim(l)) {
+      cherry_tmp2 = l;
+    } else {
+      cherry_inc_FStarC_Ident_ident(((struct Prims_list__ident_Cons_s *)l)->hd);
+      cherry_inc(((struct Prims_list__ident_Cons_s *)l)->tl);
+      cherry_dec_Prims_list__ident(l);
+      cherry_tmp2 = NULL;
+    }
+    Prims_list__ident cherry_tmp1 = cherry_reuse_Prims_list__ident_Cons(cherry_tmp2, sizeof(struct Prims_list__ident_Cons_s), hd, acc);
+    {
+      Prims_list__ident _ctail2 = tl;
+      Prims_list__ident _ctail3 = cherry_tmp1;
+      l = _ctail2;
+      acc = _ctail3;
+      goto custard_tail;
+    }
+  }
+}
+
+CHERRY_ABI Prims_list__ident FStar_List_Tot_Base_rev__ident(Prims_list__ident l) {
+  Prims_list__ident cherry_tmp1 = CHERRY_SCALAR(PRIMS_NIL__IDENT);
+  CHERRY_MUSTTAIL_ANYSIG return FStar_List_Tot_Base_rev_acc__ident(l, cherry_tmp1);
+}
+
+CHERRY_ABI FStar_Pervasives_Native_tuple2__list_ident_ident FStarC_Util_prefix__ident(Prims_list__ident l) {
+  Prims_list__ident cherry_tmp1 = FStar_List_Tot_Base_rev__ident(l);
+  CHERRY_ASSUME(cherry_tag(cherry_tmp1) == PRIMS_CONS__IDENT, "incomplete match in FStarC.Util.prefix@ident");
+  FStarC_Ident_ident hd = ((struct Prims_list__ident_Cons_s *)cherry_tmp1)->hd;
+  Prims_list__ident tl = ((struct Prims_list__ident_Cons_s *)cherry_tmp1)->tl;
+  cherry_inc_FStarC_Ident_ident(hd);
+  cherry_inc(tl);
+  cherry_dec_Prims_list__ident(cherry_tmp1);
+  Prims_list__ident cherry_tmp2 = FStar_List_Tot_Base_rev__ident(tl);
+  return (FStar_Pervasives_Native_tuple2__list_ident_ident){ ._1 = cherry_tmp2, ._2 = hd };
 }
 
 CHERRY_ABI cherry_string FStarC_Ident_string_of_id(FStarC_Ident_ident id) {
@@ -220,6 +283,37 @@ CHERRY_ABI FStarC_Ident_lident FStarC_Ident_lid_of_str(cherry_string str) {
   cherry_dec_Prims_list__string(cherry_tmp1);
   tmp = cherry_tmp2;
   CHERRY_MUSTTAIL_ANYSIG return FStarC_Ident_lid_of_ids(tmp);
+}
+
+CHERRY_ABI Prims_list__ident FStarC_List_map__string_ident(FStarC_Range_Type_range tmp, Prims_list__string l) {
+  (void)tmp;
+  Prims_list__ident custard_result = NULL;
+  Prims_list__ident *custard_dst = &custard_result;
+custard_tail:;
+  if (cherry_tag(l) == PRIMS_NIL__STRING) {
+    cherry_dec_FStarC_Range_Type_range(tmp);
+    *custard_dst = CHERRY_SCALAR(PRIMS_NIL__IDENT);
+    return custard_result;
+  }
+  else {
+    CHERRY_ASSUME(cherry_tag(l) == PRIMS_CONS__STRING, "incomplete match in FStarC.List.map@string_ident");
+    cherry_string x = ((struct Prims_list__string_Cons_s *)l)->hd;
+    Prims_list__string t = ((struct Prims_list__string_Cons_s *)l)->tl;
+    FStarC_Ident_ident y;
+    FStar_Pervasives_Native_tuple2__string_range cherry_tmp1;
+    cherry_inc(x);
+    cherry_inc_ptr(tmp);
+    cherry_tmp1 = (FStar_Pervasives_Native_tuple2__string_range){ ._1 = x, ._2 = tmp };
+    y = FStarC_Ident_mk_ident(cherry_tmp1);
+    Prims_list__ident custard_trmc_v = cherry_new_Prims_list__ident_Cons(y, NULL);
+    *custard_dst = custard_trmc_v;
+    custard_dst = &((struct Prims_list__ident_Cons_s *)custard_trmc_v)->tl;
+    {
+      Prims_list__string _ctail2 = t;
+      l = _ctail2;
+      goto custard_tail;
+    }
+  }
 }
 
 CHERRY_ABI FStarC_Ident_lident FStarC_Ident_lid_of_path(Prims_list__string path, FStarC_Range_Type_range pos) {
