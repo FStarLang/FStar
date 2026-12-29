@@ -61,14 +61,18 @@ let is_name (lid:lident) =
   let c = U.char_at (string_of_id (ident_of_lid lid)) 0 in
   U.is_upper c
 
-let aqual_of_binder (b:binder)
+let aqual_of_bqual (b:bqual)
   : aqual
-  = match b.binder_qual with
+  = match b with
     | BQ_Implicit
     | BQ_TcArg
     | BQ_Meta _ -> Q_Implicit
     | BQ_Explicit
     | BQ_Equality -> Q_Explicit
+
+let aqual_of_binder (b:binder)
+  : aqual
+  = aqual_of_bqual b.binder_qual
 
 let bqual_of_aqual (a:aqual)
   : bqual
@@ -1587,23 +1591,7 @@ let post_of_result_typ (t:typ) : ML term =
 
 (* See the comment on the declaration in the interface. *)
 let bqual_compat (b1 b2 : bqual) : bool =
-    match b1, b2 with
-    | BQ_Explicit, BQ_Explicit -> true
-    (* [Implicit] and [Meta] binders are interchangeable, and we never
-       compare the metaprograms of two [Meta] binders. *)
-    | BQ_Implicit, BQ_Implicit
-    | BQ_Implicit, BQ_Meta _
-    | BQ_Meta _, BQ_Implicit
-    | BQ_Meta _, BQ_Meta _
-    | BQ_TcArg, BQ_Implicit
-    | BQ_TcArg, BQ_Meta _
-    | BQ_Implicit, BQ_TcArg
-    | BQ_Meta _, BQ_TcArg
-    | BQ_TcArg, BQ_TcArg -> true
-    | BQ_Equality, BQ_Equality
-    | BQ_Equality, BQ_Explicit
-    | BQ_Explicit, BQ_Equality -> true
-    | _ -> false
+  aqual_of_bqual b1 = aqual_of_bqual b2
 
 // An estimation of the size of a term, only for debugging
 let rec sizeof (t:term) : ML int =
