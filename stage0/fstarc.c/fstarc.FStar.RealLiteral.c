@@ -14,8 +14,8 @@ typedef struct custard_closure { void (*code)(void); } custard_closure;
 #endif
 
 CHERRY_STRING_LIT(cherry_lit_0000001505, "");
-CHERRY_STRING_LIT(cherry_lit_000023b7ae, ".");
 CHERRY_STRING_LIT(cherry_lit_000023b7ad, "-");
+CHERRY_STRING_LIT(cherry_lit_000023b7ae, ".");
 CHERRY_STRING_LIT(cherry_lit_0_000023b7b0, "0");
 
 void cherry_mark_FStar_RealLiteral_real_literal_repr(FStar_RealLiteral_real_literal_repr x, int m);
@@ -32,17 +32,16 @@ CHERRY_ABI cherry_int FStar_RealLiteral_compare(FStar_RealLiteral_real_literal_r
 CHERRY_ABI cherry_int FStar_RealLiteral_pow10(cherry_int n) {
   bool cherry_tmp1 = (cherry_int_eq(n, CHERRY_INT_SMALL(0)));
   if (cherry_tmp1) {
+    cherry_dec(n);
     return CHERRY_INT_SMALL(1);
   }
   else {
     cherry_int cherry_tmp2;
-    cherry_int cherry_tmp3 = (cherry_int_sub(n, CHERRY_INT_SMALL(1)));
-    cherry_int cherry_tmp4 = FStar_RealLiteral_pow10(cherry_tmp3);
-    cherry_dec(cherry_tmp3);
-    cherry_tmp2 = cherry_tmp4;
-    cherry_int cherry_tmp5 = (cherry_int_mul(CHERRY_INT_SMALL(10), cherry_tmp2));
+    cherry_int cherry_tmp3 = (cherry_int_sub_ob(n, CHERRY_INT_SMALL(1)));
+    cherry_tmp2 = FStar_RealLiteral_pow10(cherry_tmp3);
+    cherry_int cherry_tmp4 = (cherry_int_mul(CHERRY_INT_SMALL(10), cherry_tmp2));
     cherry_dec(cherry_tmp2);
-    return cherry_tmp5;
+    return cherry_tmp4;
   }
 }
 
@@ -57,9 +56,7 @@ CHERRY_ABI cherry_int FStar_RealLiteral_ndigits(cherry_int x) {
     cherry_int cherry_tmp4 = FStar_RealLiteral_ndigits(cherry_tmp3);
     cherry_dec(cherry_tmp3);
     cherry_tmp2 = cherry_tmp4;
-    cherry_int cherry_tmp5 = (cherry_int_add(CHERRY_INT_SMALL(1), cherry_tmp2));
-    cherry_dec(cherry_tmp2);
-    return cherry_tmp5;
+    return (cherry_int_add_bo(CHERRY_INT_SMALL(1), cherry_tmp2));
   }
 }
 
@@ -71,17 +68,14 @@ custard_tail:;
     return s;
   }
   else {
-    cherry_int cherry_tmp2;
-    cherry_int cherry_tmp3 = (cherry_int_sub(n, CHERRY_INT_SMALL(1)));
-    cherry_dec(n);
-    cherry_tmp2 = cherry_tmp3;
-    cherry_string cherry_tmp4;
-    cherry_string cherry_tmp5 = (cherry_str_append(((cherry_string)&cherry_lit_0_000023b7b0), s));
+    cherry_int cherry_tmp2 = (cherry_int_sub_ob(n, CHERRY_INT_SMALL(1)));
+    cherry_string cherry_tmp3;
+    cherry_string cherry_tmp4 = (cherry_str_append(((cherry_string)&cherry_lit_0_000023b7b0), s));
     cherry_dec(s);
-    cherry_tmp4 = cherry_tmp5;
+    cherry_tmp3 = cherry_tmp4;
     {
       cherry_int _ctail1 = cherry_tmp2;
-      cherry_string _ctail2 = cherry_tmp4;
+      cherry_string _ctail2 = cherry_tmp3;
       n = _ctail1;
       s = _ctail2;
       goto custard_tail;
@@ -106,7 +100,9 @@ CHERRY_ABI cherry_string FStar_RealLiteral_to_string(FStar_RealLiteral_real_lite
   cherry_int k;
   cherry_int cherry_tmp5 = r.exponent;
   k = (cherry_int_neg(cherry_tmp5));
-  cherry_int p = FStar_RealLiteral_pow10(k);
+  cherry_int p;
+  cherry_inc(k);
+  p = FStar_RealLiteral_pow10(k);
   cherry_int fpart = (cherry_int_mod(m, p));
   cherry_int pad;
   bool cherry_tmp6;
@@ -119,57 +115,55 @@ CHERRY_ABI cherry_string FStar_RealLiteral_to_string(FStar_RealLiteral_real_lite
   }
   else {
     cherry_int cherry_tmp9 = FStar_RealLiteral_ndigits(fpart);
-    cherry_int cherry_tmp10 = (cherry_int_sub(k, cherry_tmp9));
-    cherry_dec(cherry_tmp9);
-    pad = cherry_tmp10;
+    pad = (cherry_int_sub_bo(k, cherry_tmp9));
   }
-  cherry_string cherry_tmp11;
-  bool cherry_tmp12;
-  cherry_int cherry_tmp13 = r.mantissa;
-  cherry_tmp12 = (cherry_int_lt(cherry_tmp13, CHERRY_INT_SMALL(0)));
-  if (cherry_tmp12) {
-    cherry_tmp11 = ((cherry_string)&cherry_lit_000023b7ad);
+  cherry_string cherry_tmp10;
+  bool cherry_tmp11;
+  cherry_int cherry_tmp12 = r.mantissa;
+  cherry_tmp11 = (cherry_int_lt(cherry_tmp12, CHERRY_INT_SMALL(0)));
+  if (cherry_tmp11) {
+    cherry_tmp10 = ((cherry_string)&cherry_lit_000023b7ad);
   }
   else {
-    cherry_tmp11 = ((cherry_string)&cherry_lit_0000001505);
+    cherry_tmp10 = ((cherry_string)&cherry_lit_0000001505);
   }
+  cherry_string cherry_tmp13;
   cherry_string cherry_tmp14;
-  cherry_string cherry_tmp15;
-  cherry_int cherry_tmp16;
-  cherry_int cherry_tmp17 = (cherry_int_div(m, p));
+  cherry_int cherry_tmp15;
+  cherry_int cherry_tmp16 = (cherry_int_div(m, p));
   cherry_dec(p);
   cherry_dec(m);
-  cherry_tmp16 = cherry_tmp17;
-  cherry_string cherry_tmp18 = (cherry_string_of_int(cherry_tmp16));
-  cherry_dec(cherry_tmp16);
-  cherry_tmp15 = cherry_tmp18;
+  cherry_tmp15 = cherry_tmp16;
+  cherry_string cherry_tmp17 = (cherry_string_of_int(cherry_tmp15));
+  cherry_dec(cherry_tmp15);
+  cherry_tmp14 = cherry_tmp17;
+  cherry_string cherry_tmp18;
   cherry_string cherry_tmp19;
-  cherry_string cherry_tmp20;
-  bool cherry_tmp21;
-  bool cherry_tmp22 = (cherry_int_eq(k, CHERRY_INT_SMALL(0)));
+  bool cherry_tmp20;
+  bool cherry_tmp21 = (cherry_int_eq(k, CHERRY_INT_SMALL(0)));
   cherry_dec(k);
-  cherry_tmp21 = cherry_tmp22;
-  if (cherry_tmp21) {
+  cherry_tmp20 = cherry_tmp21;
+  if (cherry_tmp20) {
     cherry_dec(pad);
     cherry_dec(fpart);
-    cherry_tmp20 = ((cherry_string)&cherry_lit_0_000023b7b0);
+    cherry_tmp19 = ((cherry_string)&cherry_lit_0_000023b7b0);
   }
   else {
-    cherry_string cherry_tmp23;
-    cherry_string cherry_tmp24 = (cherry_string_of_int(fpart));
+    cherry_string cherry_tmp22;
+    cherry_string cherry_tmp23 = (cherry_string_of_int(fpart));
     cherry_dec(fpart);
-    cherry_tmp23 = cherry_tmp24;
-    cherry_tmp20 = FStar_RealLiteral_zeros(pad, cherry_tmp23);
+    cherry_tmp22 = cherry_tmp23;
+    cherry_tmp19 = FStar_RealLiteral_zeros(pad, cherry_tmp22);
   }
-  cherry_string cherry_tmp25 = (cherry_str_append(((cherry_string)&cherry_lit_000023b7ae), cherry_tmp20));
-  cherry_dec(cherry_tmp20);
-  cherry_tmp19 = cherry_tmp25;
-  cherry_string cherry_tmp26 = (cherry_str_append(cherry_tmp15, cherry_tmp19));
+  cherry_string cherry_tmp24 = (cherry_str_append(((cherry_string)&cherry_lit_000023b7ae), cherry_tmp19));
   cherry_dec(cherry_tmp19);
-  cherry_tmp14 = cherry_tmp26;
-  cherry_string cherry_tmp27 = (cherry_str_append(cherry_tmp11, cherry_tmp14));
-  cherry_dec(cherry_tmp14);
-  return cherry_tmp27;
+  cherry_tmp18 = cherry_tmp24;
+  cherry_string cherry_tmp25 = (cherry_str_append(cherry_tmp14, cherry_tmp18));
+  cherry_dec(cherry_tmp18);
+  cherry_tmp13 = cherry_tmp25;
+  cherry_string cherry_tmp26 = (cherry_str_append(cherry_tmp10, cherry_tmp13));
+  cherry_dec(cherry_tmp13);
+  return cherry_tmp26;
 }
 
 CHERRY_ABI FStar_RealLiteral_real_literal_repr FStar_RealLiteral_strip(cherry_int m, cherry_int e) {
@@ -193,10 +187,7 @@ custard_tail:;
     cherry_int cherry_tmp6 = (cherry_int_div(m, CHERRY_INT_SMALL(10)));
     cherry_dec(m);
     cherry_tmp5 = cherry_tmp6;
-    cherry_int cherry_tmp7;
-    cherry_int cherry_tmp8 = (cherry_int_add(e, CHERRY_INT_SMALL(1)));
-    cherry_dec(e);
-    cherry_tmp7 = cherry_tmp8;
+    cherry_int cherry_tmp7 = (cherry_int_add_ob(e, CHERRY_INT_SMALL(1)));
     {
       cherry_int _ctail1 = cherry_tmp5;
       cherry_int _ctail2 = cherry_tmp7;
@@ -211,14 +202,11 @@ CHERRY_ABI FStar_RealLiteral_real_literal_repr FStar_RealLiteral_mk(cherry_int m
   bool cherry_tmp1 = (cherry_int_ge(e, CHERRY_INT_SMALL(0)));
   if (cherry_tmp1) {
     cherry_int cherry_tmp2;
-    cherry_int cherry_tmp3;
-    cherry_int cherry_tmp4 = FStar_RealLiteral_pow10(e);
-    cherry_dec(e);
-    cherry_tmp3 = cherry_tmp4;
-    cherry_int cherry_tmp5 = (cherry_int_mul(m, cherry_tmp3));
+    cherry_int cherry_tmp3 = FStar_RealLiteral_pow10(e);
+    cherry_int cherry_tmp4 = (cherry_int_mul(m, cherry_tmp3));
     cherry_dec(cherry_tmp3);
     cherry_dec(m);
-    cherry_tmp2 = cherry_tmp5;
+    cherry_tmp2 = cherry_tmp4;
     return (FStar_RealLiteral_real_literal_repr){ .mantissa = cherry_tmp2, .exponent = CHERRY_INT_SMALL(0) };
   }
   else {
@@ -252,39 +240,33 @@ CHERRY_ABI cherry_int FStar_RealLiteral_compare(FStar_RealLiteral_real_literal_r
   cherry_int cherry_tmp8;
   cherry_int cherry_tmp9 = r1.exponent;
   cherry_tmp8 = (cherry_int_sub(cherry_tmp9, e));
-  cherry_int cherry_tmp10 = FStar_RealLiteral_pow10(cherry_tmp8);
-  cherry_dec(cherry_tmp8);
-  cherry_tmp7 = cherry_tmp10;
-  cherry_int cherry_tmp11 = (cherry_int_mul(cherry_tmp6, cherry_tmp7));
+  cherry_tmp7 = FStar_RealLiteral_pow10(cherry_tmp8);
+  cherry_int cherry_tmp10 = (cherry_int_mul(cherry_tmp6, cherry_tmp7));
   cherry_dec(cherry_tmp7);
-  m1 = cherry_tmp11;
+  m1 = cherry_tmp10;
   cherry_int m2;
-  cherry_int cherry_tmp12 = r2.mantissa;
+  cherry_int cherry_tmp11 = r2.mantissa;
+  cherry_int cherry_tmp12;
   cherry_int cherry_tmp13;
-  cherry_int cherry_tmp14;
-  cherry_int cherry_tmp15 = r2.exponent;
-  cherry_int cherry_tmp16 = (cherry_int_sub(cherry_tmp15, e));
-  cherry_dec(e);
-  cherry_tmp14 = cherry_tmp16;
-  cherry_int cherry_tmp17 = FStar_RealLiteral_pow10(cherry_tmp14);
-  cherry_dec(cherry_tmp14);
-  cherry_tmp13 = cherry_tmp17;
-  cherry_int cherry_tmp18 = (cherry_int_mul(cherry_tmp12, cherry_tmp13));
-  cherry_dec(cherry_tmp13);
-  m2 = cherry_tmp18;
-  bool cherry_tmp19 = (cherry_int_lt(m1, m2));
-  if (cherry_tmp19) {
+  cherry_int cherry_tmp14 = r2.exponent;
+  cherry_tmp13 = (cherry_int_sub_bo(cherry_tmp14, e));
+  cherry_tmp12 = FStar_RealLiteral_pow10(cherry_tmp13);
+  cherry_int cherry_tmp15 = (cherry_int_mul(cherry_tmp11, cherry_tmp12));
+  cherry_dec(cherry_tmp12);
+  m2 = cherry_tmp15;
+  bool cherry_tmp16 = (cherry_int_lt(m1, m2));
+  if (cherry_tmp16) {
     cherry_dec(m2);
     cherry_dec(m1);
     return CHERRY_INT_SMALL(-1);
   }
   else {
-    bool cherry_tmp20;
-    bool cherry_tmp21 = (cherry_int_eq(m1, m2));
+    bool cherry_tmp17;
+    bool cherry_tmp18 = (cherry_int_eq(m1, m2));
     cherry_dec(m2);
     cherry_dec(m1);
-    cherry_tmp20 = cherry_tmp21;
-    if (cherry_tmp20) {
+    cherry_tmp17 = cherry_tmp18;
+    if (cherry_tmp17) {
       return CHERRY_INT_SMALL(0);
     }
     else {

@@ -28,21 +28,15 @@ CHERRY_ABI cherry_int FStarC_Timing_diff_ms(uint64_t t1, uint64_t t2) {
   cherry_int cherry_tmp1;
   cherry_int cherry_tmp2 = (FStar_UInt64_v(t2));
   cherry_int cherry_tmp3 = (FStar_UInt64_v(t1));
-  cherry_int cherry_tmp4 = (cherry_int_sub(cherry_tmp2, cherry_tmp3));
-  cherry_dec(cherry_tmp3);
-  cherry_dec(cherry_tmp2);
-  cherry_tmp1 = cherry_tmp4;
-  cherry_int cherry_tmp5 = (cherry_int_div(cherry_tmp1, CHERRY_INT_SMALL(1000000)));
+  cherry_tmp1 = (cherry_int_sub_oo(cherry_tmp2, cherry_tmp3));
+  cherry_int cherry_tmp4 = (cherry_int_div(cherry_tmp1, CHERRY_INT_SMALL(1000000)));
   cherry_dec(cherry_tmp1);
-  return cherry_tmp5;
+  return cherry_tmp4;
 }
 
 CHERRY_ABI cherry_int FStarC_Timing_diff_ns(uint64_t t1, uint64_t t2) {
   cherry_int cherry_tmp1 = (FStar_UInt64_v(t2));
   cherry_int cherry_tmp2 = (FStar_UInt64_v(t1));
-  cherry_int cherry_tmp3 = (cherry_int_sub(cherry_tmp1, cherry_tmp2));
-  cherry_dec(cherry_tmp2);
-  cherry_dec(cherry_tmp1);
-  return cherry_tmp3;
+  return (cherry_int_sub_oo(cherry_tmp1, cherry_tmp2));
 }
 

@@ -13,8 +13,8 @@ typedef struct custard_closure { void (*code)(void); } custard_closure;
 #define CUSTARD_INF INFINITY
 #endif
 
-CHERRY_STRING_LIT(cherry_lit_000023b7bb, ";");
 CHERRY_STRING_LIT(cherry_lit_000023b7ba, ":");
+CHERRY_STRING_LIT(cherry_lit_000023b7bb, ";");
 CHERRY_STRING_LIT(cherry_lit_exe_aae5cc4136, ".exe");
 
 extern FStarC_Platform_Base_sys FStarC_Platform_Base_system;

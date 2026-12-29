@@ -15,24 +15,40 @@ typedef struct custard_closure { void (*code)(void); } custard_closure;
 
 extern double cherry_float_of_string(cherry_string);
 
-CHERRY_STRING_LIT(cherry_lit_00e4d91b1a, "- ");
 CHERRY_STRING_LIT(cherry_lit_000023b7ad, "-");
-CHERRY_STRING_LIT(cherry_lit_Stack_trace_272365c78c, "Stack trace:");
-CHERRY_STRING_LIT(cherry_lit_1_0_c05674b958, "1.0");
 CHERRY_STRING_LIT(cherry_lit_000023d798, "\342\200\230");
 CHERRY_STRING_LIT(cherry_lit_000023d799, "\342\200\231");
+CHERRY_STRING_LIT(cherry_lit_00e4d91b1a, "- ");
+CHERRY_STRING_LIT(cherry_lit_1_0_c05674b958, "1.0");
+CHERRY_STRING_LIT(cherry_lit_Stack_trace_272365c78c, "Stack trace:");
 
+static inline CHERRY_UNUSED FStarC_Json_json cherry_new_FStarC_Json_json_JsonStr(cherry_string a0);
 static inline CHERRY_UNUSED FStarC_Json_json cherry_new_FStarC_Json_json_JsonList(Prims_list__json a0);
+static inline CHERRY_UNUSED Prims_list__json cherry_new_Prims_list__json_Cons(FStarC_Json_json a0, Prims_list__json a1);
 void cherry_free_FStar_Pprint_document(cherry_obj *x, int m);
 static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_FStar_Pprint_document(FStar_Pprint_document x);
 static inline CHERRY_UNUSED Prims_list__document cherry_new_Prims_list__document_Cons(FStar_Pprint_document a0, Prims_list__document a1);
+static inline CHERRY_UNUSED Prims_list__document cherry_reuse_Prims_list__document_Cons(cherry_obj *w, size_t cap, FStar_Pprint_document a0, Prims_list__document a1);
 void cherry_free_Prims_list__document(cherry_obj *x, int m);
 static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_Prims_list__document(Prims_list__document x);
+
+static inline CHERRY_UNUSED FStarC_Json_json cherry_new_FStarC_Json_json_JsonStr(cherry_string a0) {
+  struct FStarC_Json_json_JsonStr_s *c = (struct FStarC_Json_json_JsonStr_s *)cherry_alloc(sizeof(struct FStarC_Json_json_JsonStr_s), FSTARC_JSON_JSONSTR);
+  c->_0 = a0;
+  return (FStarC_Json_json)c;
+}
 
 static inline CHERRY_UNUSED FStarC_Json_json cherry_new_FStarC_Json_json_JsonList(Prims_list__json a0) {
   struct FStarC_Json_json_JsonList_s *c = (struct FStarC_Json_json_JsonList_s *)cherry_alloc(sizeof(struct FStarC_Json_json_JsonList_s), FSTARC_JSON_JSONLIST);
   c->_0 = a0;
   return (FStarC_Json_json)c;
+}
+
+static inline CHERRY_UNUSED Prims_list__json cherry_new_Prims_list__json_Cons(FStarC_Json_json a0, Prims_list__json a1) {
+  struct Prims_list__json_Cons_s *c = (struct Prims_list__json_Cons_s *)cherry_alloc(sizeof(struct Prims_list__json_Cons_s), PRIMS_CONS__JSON);
+  c->hd = a0;
+  c->tl = a1;
+  return (Prims_list__json)c;
 }
 
 static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_FStar_Pprint_document(FStar_Pprint_document x) {
@@ -46,11 +62,26 @@ static inline CHERRY_UNUSED Prims_list__document cherry_new_Prims_list__document
   return (Prims_list__document)c;
 }
 
+static inline CHERRY_UNUSED Prims_list__document cherry_reuse_Prims_list__document_Cons(cherry_obj *w, size_t cap, FStar_Pprint_document a0, Prims_list__document a1) {
+  struct Prims_list__document_Cons_s *c;
+  if (w != NULL && sizeof(struct Prims_list__document_Cons_s) <= cap) {
+    c = (struct Prims_list__document_Cons_s *)w;
+    ((cherry_obj *)c)->tag = PRIMS_CONS__DOCUMENT;
+  } else {
+    free(w);
+    c = (struct Prims_list__document_Cons_s *)cherry_alloc(sizeof(struct Prims_list__document_Cons_s), PRIMS_CONS__DOCUMENT);
+  }
+  c->hd = a0;
+  c->tl = a1;
+  return (Prims_list__document)c;
+}
+
 static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_Prims_list__document(Prims_list__document x) {
   cherry_dec_with(x, cherry_free_Prims_list__document);
 }
 
 CHERRY_ABI FStar_Pprint_document FStar_Pprint_op_Hat_Hat(FStar_Pprint_document x, FStar_Pprint_document y);
+CHERRY_ABI FStar_Pprint_document FStar_Pprint_group(FStar_Pprint_document doc);
 CHERRY_ABI FStar_Pprint_document FStar_Pprint_flow(FStar_Pprint_document sep, Prims_list__document docs);
 CHERRY_ABI FStar_Pprint_document FStar_Pprint_blank(cherry_int n);
 CHERRY_ABI FStar_Pprint_document FStar_Pprint_break_(cherry_int n);
@@ -81,7 +112,7 @@ CHERRY_ABI Prims_list__document FStarC_Errors_Msg_to_doc_list__string(cherry_str
 CHERRY_ABI FStar_Pprint_document FStar_Pprint_enclose(FStar_Pprint_document l, FStar_Pprint_document r, FStar_Pprint_document x);
 CHERRY_ABI FStar_Pprint_document FStar_Pprint_utf8string(cherry_string s);
 CHERRY_ABI FStar_Pprint_document FStarC_Errors_Msg_fquotes(FStar_Pprint_document d);
-CHERRY_ABI Prims_list__document FStarC_List_map__document_90(Prims_list__document l);
+CHERRY_ABI Prims_list__document FStarC_List_map__document_cb38d8(Prims_list__document l);
 CHERRY_ABI FStar_Pprint_document FStarC_Errors_Msg_render_as_doc(Prims_list__document ds);
 CHERRY_ABI cherry_string FStarC_Errors_Msg_rendermsg(Prims_list__document ds);
 
@@ -133,6 +164,67 @@ static bool FStar_Pprint_document__eq(FStar_Pprint_document a, FStar_Pprint_docu
         break;
       }
       default: return false;
+    }
+  }
+}
+
+CHERRY_ABI Prims_list__document FStarC_List_map__document(FStar_Pprint_document tmp, Prims_list__document l) {
+  (void)tmp;
+  Prims_list__document custard_result = NULL;
+  Prims_list__document *custard_dst = &custard_result;
+custard_tail:;
+  if (cherry_tag(l) == PRIMS_NIL__DOCUMENT) {
+    cherry_dec_FStar_Pprint_document(tmp);
+    *custard_dst = CHERRY_SCALAR(PRIMS_NIL__DOCUMENT);
+    return custard_result;
+  }
+  else {
+    CHERRY_ASSUME(cherry_tag(l) == PRIMS_CONS__DOCUMENT, "incomplete match in FStarC.List.map@document");
+    FStar_Pprint_document x = ((struct Prims_list__document_Cons_s *)l)->hd;
+    Prims_list__document t = ((struct Prims_list__document_Cons_s *)l)->tl;
+    Prims_list__document cherry_tmp1;
+    if (cherry_claim(l)) {
+      cherry_tmp1 = l;
+    } else {
+      cherry_inc(((struct Prims_list__document_Cons_s *)l)->hd);
+      cherry_inc(((struct Prims_list__document_Cons_s *)l)->tl);
+      cherry_dec_Prims_list__document(l);
+      cherry_tmp1 = NULL;
+    }
+    FStar_Pprint_document y;
+    cherry_inc(tmp);
+    y = FStar_Pprint_op_Hat_Hat(tmp, x);
+    Prims_list__document custard_trmc_v = cherry_reuse_Prims_list__document_Cons(cherry_tmp1, sizeof(struct Prims_list__document_Cons_s), y, NULL);
+    *custard_dst = custard_trmc_v;
+    custard_dst = &((struct Prims_list__document_Cons_s *)custard_trmc_v)->tl;
+    {
+      Prims_list__document _ctail2 = t;
+      l = _ctail2;
+      goto custard_tail;
+    }
+  }
+}
+
+CHERRY_ABI FStar_Pprint_document FStarC_List_fold_left__document(FStar_Pprint_document a, Prims_list__document l) {
+custard_tail:;
+  if (cherry_tag(l) == PRIMS_NIL__DOCUMENT) {
+    return a;
+  }
+  else {
+    CHERRY_ASSUME(cherry_tag(l) == PRIMS_CONS__DOCUMENT, "incomplete match in FStarC.List.fold_left@document");
+    FStar_Pprint_document x = ((struct Prims_list__document_Cons_s *)l)->hd;
+    Prims_list__document t = ((struct Prims_list__document_Cons_s *)l)->tl;
+    FStar_Pprint_document tmp;
+    FStar_Pprint_document cherry_tmp1;
+    cherry_inc(x);
+    cherry_tmp1 = FStar_Pprint_op_Hat_Hat(FStar_Pprint_hardline, x);
+    tmp = FStar_Pprint_op_Hat_Hat(a, cherry_tmp1);
+    {
+      FStar_Pprint_document _ctail2 = tmp;
+      Prims_list__document _ctail3 = t;
+      a = _ctail2;
+      l = _ctail3;
+      goto custard_tail;
     }
   }
 }
@@ -220,6 +312,33 @@ CHERRY_ABI cherry_string FStarC_Errors_Msg_renderdoc(FStar_Pprint_document d) {
   CHERRY_MUSTTAIL_ANYSIG return FStar_Pprint_pretty_string(one, CHERRY_INT_SMALL(80), d);
 }
 
+CHERRY_ABI Prims_list__json FStarC_List_map__document_json(Prims_list__document l) {
+  Prims_list__json custard_result = NULL;
+  Prims_list__json *custard_dst = &custard_result;
+custard_tail:;
+  if (cherry_tag(l) == PRIMS_NIL__DOCUMENT) {
+    *custard_dst = CHERRY_SCALAR(PRIMS_NIL__JSON);
+    return custard_result;
+  }
+  else {
+    CHERRY_ASSUME(cherry_tag(l) == PRIMS_CONS__DOCUMENT, "incomplete match in FStarC.List.map@document_json");
+    FStar_Pprint_document x = ((struct Prims_list__document_Cons_s *)l)->hd;
+    Prims_list__document t = ((struct Prims_list__document_Cons_s *)l)->tl;
+    cherry_string tmp;
+    cherry_inc(x);
+    tmp = FStarC_Errors_Msg_renderdoc(x);
+    FStarC_Json_json y = cherry_new_FStarC_Json_json_JsonStr(tmp);
+    Prims_list__json custard_trmc_v = cherry_new_Prims_list__json_Cons(y, NULL);
+    *custard_dst = custard_trmc_v;
+    custard_dst = &((struct Prims_list__json_Cons_s *)custard_trmc_v)->tl;
+    {
+      Prims_list__document _ctail2 = t;
+      l = _ctail2;
+      goto custard_tail;
+    }
+  }
+}
+
 CHERRY_ABI FStarC_Json_json FStarC_Errors_Msg_json_of_error_message(Prims_list__document err_msg) {
   Prims_list__json tmp = FStarC_List_map__document_json(err_msg);
   return cherry_new_FStarC_Json_json_JsonList(tmp);
@@ -243,8 +362,43 @@ CHERRY_ABI FStar_Pprint_document FStarC_Errors_Msg_fquotes(FStar_Pprint_document
   CHERRY_MUSTTAIL_ANYSIG return FStar_Pprint_enclose(cherry_tmp1, cherry_tmp2, d);
 }
 
+CHERRY_ABI Prims_list__document FStarC_List_map__document_cb38d8(Prims_list__document l) {
+  Prims_list__document custard_result = NULL;
+  Prims_list__document *custard_dst = &custard_result;
+custard_tail:;
+  if (cherry_tag(l) == PRIMS_NIL__DOCUMENT) {
+    *custard_dst = CHERRY_SCALAR(PRIMS_NIL__DOCUMENT);
+    return custard_result;
+  }
+  else {
+    CHERRY_ASSUME(cherry_tag(l) == PRIMS_CONS__DOCUMENT, "incomplete match in FStarC.List.map@document_cb38d8");
+    FStar_Pprint_document x = ((struct Prims_list__document_Cons_s *)l)->hd;
+    Prims_list__document t = ((struct Prims_list__document_Cons_s *)l)->tl;
+    Prims_list__document cherry_tmp2;
+    if (cherry_claim(l)) {
+      cherry_tmp2 = l;
+    } else {
+      cherry_inc(((struct Prims_list__document_Cons_s *)l)->hd);
+      cherry_inc(((struct Prims_list__document_Cons_s *)l)->tl);
+      cherry_dec_Prims_list__document(l);
+      cherry_tmp2 = NULL;
+    }
+    FStar_Pprint_document y;
+    FStar_Pprint_document cherry_tmp1 = FStar_Pprint_group(x);
+    y = FStarC_Errors_Msg_subdoc_(true, cherry_tmp1);
+    Prims_list__document custard_trmc_v = cherry_reuse_Prims_list__document_Cons(cherry_tmp2, sizeof(struct Prims_list__document_Cons_s), y, NULL);
+    *custard_dst = custard_trmc_v;
+    custard_dst = &((struct Prims_list__document_Cons_s *)custard_trmc_v)->tl;
+    {
+      Prims_list__document _ctail2 = t;
+      l = _ctail2;
+      goto custard_tail;
+    }
+  }
+}
+
 CHERRY_ABI FStar_Pprint_document FStarC_Errors_Msg_render_as_doc(Prims_list__document ds) {
-  Prims_list__document tmp = FStarC_List_map__document_90(ds);
+  Prims_list__document tmp = FStarC_List_map__document_cb38d8(ds);
   FStar_Pprint_document cherry_tmp1 = FStar_Pprint_concat(tmp);
   cherry_dec_Prims_list__document(tmp);
   return cherry_tmp1;

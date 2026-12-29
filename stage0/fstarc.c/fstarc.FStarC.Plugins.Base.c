@@ -18,9 +18,9 @@ extern cherry_string cherry_dynlink(cherry_string);
 
 CHERRY_STRING_LIT(cherry_lit_0000001505, "");
 CHERRY_STRING_LIT(cherry_lit_Cherry_13a15c187a, "Cherry");
-CHERRY_STRING_LIT(cherry_lit_so_c05654855b, ".so");
 CHERRY_STRING_LIT(cherry_lit_c_00e4d91d10, ".c");
 CHERRY_STRING_LIT(cherry_lit_dll_aae5c149b0, ".dll");
+CHERRY_STRING_LIT(cherry_lit_so_c05654855b, ".so");
 
 struct FStarC_Plugins_Base_DynlinkError_exn_s { cherry_exn_hdr hdr; cherry_string f0; };
 static CHERRY_UNUSED void FStarC_Plugins_Base_DynlinkError_exn_free(cherry_obj *x, int m);

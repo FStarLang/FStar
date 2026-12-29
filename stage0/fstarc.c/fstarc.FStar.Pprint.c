@@ -19,35 +19,35 @@ extern cherry_int cherry_str_byte_size(cherry_string);
 extern uint32_t cherry_str_byte_at(cherry_string, cherry_int);
 
 CHERRY_STRING_LIT(cherry_lit_0000001505, "");
+CHERRY_STRING_LIT(cherry_lit_000023b78a, "\n");
+CHERRY_STRING_LIT(cherry_lit_000023b7a1, "!");
+CHERRY_STRING_LIT(cherry_lit_000023b7a2, "\"");
+CHERRY_STRING_LIT(cherry_lit_000023b7a4, "$");
+CHERRY_STRING_LIT(cherry_lit_000023b7a7, "'");
+CHERRY_STRING_LIT(cherry_lit_000023b7a8, "(");
+CHERRY_STRING_LIT(cherry_lit_000023b7a9, ")");
+CHERRY_STRING_LIT(cherry_lit_000023b7ab, "+");
+CHERRY_STRING_LIT(cherry_lit_000023b7ac, ",");
+CHERRY_STRING_LIT(cherry_lit_000023b7ad, "-");
 CHERRY_STRING_LIT(cherry_lit_000023b7ae, ".");
 CHERRY_STRING_LIT(cherry_lit_000023b7af, "/");
-CHERRY_STRING_LIT(cherry_lit_000023b78a, "\n");
-CHERRY_STRING_LIT(cherry_lit_000023b7bd, "=");
-CHERRY_STRING_LIT(cherry_lit_000023b7ac, ",");
-CHERRY_STRING_LIT(cherry_lit_000023b7bb, ";");
-CHERRY_STRING_LIT(cherry_lit_000023b7bf, "\?");
-CHERRY_STRING_LIT(cherry_lit_000023b7be, ">");
-CHERRY_STRING_LIT(cherry_lit_000023b7bc, "<");
-CHERRY_STRING_LIT(cherry_lit_true_b764796818, "true");
-CHERRY_STRING_LIT(cherry_lit_false_8c280f5ec5, "false");
-CHERRY_STRING_LIT(cherry_lit_000023b7fc, "|");
-CHERRY_STRING_LIT(cherry_lit_000023b7ad, "-");
-CHERRY_STRING_LIT(cherry_lit_000023b7df, "_");
 CHERRY_STRING_LIT(cherry_lit_000023b7ba, ":");
-CHERRY_STRING_LIT(cherry_lit_000023b7a2, "\"");
-CHERRY_STRING_LIT(cherry_lit_000023b7dd, "]");
-CHERRY_STRING_LIT(cherry_lit_000023b7fd, "}");
-CHERRY_STRING_LIT(cherry_lit_000023b7fb, "{");
+CHERRY_STRING_LIT(cherry_lit_000023b7bb, ";");
+CHERRY_STRING_LIT(cherry_lit_000023b7bc, "<");
+CHERRY_STRING_LIT(cherry_lit_000023b7bd, "=");
+CHERRY_STRING_LIT(cherry_lit_000023b7be, ">");
+CHERRY_STRING_LIT(cherry_lit_000023b7bf, "\?");
 CHERRY_STRING_LIT(cherry_lit_000023b7db, "[");
-CHERRY_STRING_LIT(cherry_lit_000023b7ab, "+");
-CHERRY_STRING_LIT(cherry_lit_000023b7a9, ")");
-CHERRY_STRING_LIT(cherry_lit_000023b7a8, "(");
-CHERRY_STRING_LIT(cherry_lit_000023b7a7, "'");
-CHERRY_STRING_LIT(cherry_lit_000023b7a4, "$");
-CHERRY_STRING_LIT(cherry_lit_00e4d934a4, "<-");
-CHERRY_STRING_LIT(cherry_lit_000023b7a1, "!");
+CHERRY_STRING_LIT(cherry_lit_000023b7dd, "]");
+CHERRY_STRING_LIT(cherry_lit_000023b7df, "_");
+CHERRY_STRING_LIT(cherry_lit_000023b7fb, "{");
+CHERRY_STRING_LIT(cherry_lit_000023b7fc, "|");
+CHERRY_STRING_LIT(cherry_lit_000023b7fd, "}");
 CHERRY_STRING_LIT(cherry_lit_00e4d91b38, "->");
+CHERRY_STRING_LIT(cherry_lit_00e4d934a4, "<-");
 CHERRY_STRING_LIT(cherry_lit_c056ec7a65, "<--");
+CHERRY_STRING_LIT(cherry_lit_false_8c280f5ec5, "false");
+CHERRY_STRING_LIT(cherry_lit_true_b764796818, "true");
 
 static inline CHERRY_UNUSED FStar_Pprint_document cherry_new_FStar_Pprint_document_Text(cherry_string a0, cherry_int a1);
 static inline CHERRY_UNUSED FStar_Pprint_document cherry_new_FStar_Pprint_document_Blank(cherry_int a0);
@@ -61,6 +61,7 @@ void cherry_markf_FStar_Pprint_document(cherry_obj *x, int m);
 static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_FStar_Pprint_document(FStar_Pprint_document x);
 void cherry_mark_FStar_Pprint_document(FStar_Pprint_document x, int m);
 static inline CHERRY_UNUSED Prims_list__document cherry_new_Prims_list__document_Cons(FStar_Pprint_document a0, Prims_list__document a1);
+static inline CHERRY_UNUSED Prims_list__document cherry_reuse_Prims_list__document_Cons(cherry_obj *w, size_t cap, FStar_Pprint_document a0, Prims_list__document a1);
 void cherry_free_Prims_list__document(cherry_obj *x, int m);
 static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_Prims_list__document(Prims_list__document x);
 static inline CHERRY_UNUSED FStar_Pprint_stack cherry_new_FStar_Pprint_stack_Push(cherry_int a0, bool a1, FStar_Pprint_document a2, FStar_Pprint_stack a3);
@@ -132,6 +133,20 @@ static inline CHERRY_UNUSED Prims_list__document cherry_new_Prims_list__document
   return (Prims_list__document)c;
 }
 
+static inline CHERRY_UNUSED Prims_list__document cherry_reuse_Prims_list__document_Cons(cherry_obj *w, size_t cap, FStar_Pprint_document a0, Prims_list__document a1) {
+  struct Prims_list__document_Cons_s *c;
+  if (w != NULL && sizeof(struct Prims_list__document_Cons_s) <= cap) {
+    c = (struct Prims_list__document_Cons_s *)w;
+    ((cherry_obj *)c)->tag = PRIMS_CONS__DOCUMENT;
+  } else {
+    free(w);
+    c = (struct Prims_list__document_Cons_s *)cherry_alloc(sizeof(struct Prims_list__document_Cons_s), PRIMS_CONS__DOCUMENT);
+  }
+  c->hd = a0;
+  c->tl = a1;
+  return (Prims_list__document)c;
+}
+
 static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_Prims_list__document(Prims_list__document x) {
   cherry_dec_with(x, cherry_free_Prims_list__document);
 }
@@ -173,6 +188,7 @@ CHERRY_ABI FStar_Pprint_document FStar_Pprint_flow_acc(FStar_Pprint_document sep
 CHERRY_ABI FStar_Pprint_document FStar_Pprint_flow(FStar_Pprint_document sep, Prims_list__document docs);
 CHERRY_ABI FStar_Pprint_document FStar_Pprint_blank(cherry_int n);
 CHERRY_ABI FStar_Pprint_document FStar_Pprint_break_(cherry_int n);
+CHERRY_ABI Prims_list__document FStar_List_Tot_Base_rev_acc__document(Prims_list__document l, Prims_list__document acc);
 CHERRY_ABI Prims_list__document FStar_List_Tot_Base_rev__document(Prims_list__document l);
 CHERRY_ABI FStar_Pprint_document FStar_Pprint_text(cherry_string s);
 CHERRY_ABI FStar_Pprint_document FStar_Pprint_piece(cherry_string s, cherry_int start, cherry_int i);
@@ -249,10 +265,10 @@ CHERRY_ABI FStar_Pprint_document FStar_Pprint_braces(FStar_Pprint_document d);
 extern FStar_Pprint_document FStar_Pprint_rangle;
 
 static inline CHERRY_UNUSED CHERRY_ABI bool cherry_apply_59cfdb902b_1(cherry_fn f, uint32_t a0);
-static inline CHERRY_UNUSED CHERRY_ABI bool cherry_entry_FStar_Pprint_is_space_0(cherry_fn self, uint32_t p0);
-CHERRY_STATIC_CLOSURE(cherry_clo_FStar_Pprint_is_space, cherry_entry_FStar_Pprint_is_space_0, 1);
 static inline CHERRY_UNUSED CHERRY_ABI bool cherry_entry_FStar_Pprint_is_newline_0(cherry_fn self, uint32_t p0);
 CHERRY_STATIC_CLOSURE(cherry_clo_FStar_Pprint_is_newline, cherry_entry_FStar_Pprint_is_newline_0, 1);
+static inline CHERRY_UNUSED CHERRY_ABI bool cherry_entry_FStar_Pprint_is_space_0(cherry_fn self, uint32_t p0);
+CHERRY_STATIC_CLOSURE(cherry_clo_FStar_Pprint_is_space, cherry_entry_FStar_Pprint_is_space_0, 1);
 static inline CHERRY_UNUSED CHERRY_ABI bool cherry_entry_FStar_Pprint_is_url_sep_0(cherry_fn self, uint32_t p0);
 CHERRY_STATIC_CLOSURE(cherry_clo_FStar_Pprint_is_url_sep, cherry_entry_FStar_Pprint_is_url_sep_0, 1);
 
@@ -275,14 +291,14 @@ static inline CHERRY_UNUSED CHERRY_ABI bool cherry_apply_59cfdb902b_1(cherry_fn 
   }
 }
 
-static inline CHERRY_UNUSED CHERRY_ABI bool cherry_entry_FStar_Pprint_is_space_0(cherry_fn self, uint32_t p0) {
-  (void)self;
-  CHERRY_MUSTTAIL_ANYSIG return FStar_Pprint_is_space(p0);
-}
-
 static inline CHERRY_UNUSED CHERRY_ABI bool cherry_entry_FStar_Pprint_is_newline_0(cherry_fn self, uint32_t p0) {
   (void)self;
   CHERRY_MUSTTAIL_ANYSIG return FStar_Pprint_is_newline(p0);
+}
+
+static inline CHERRY_UNUSED CHERRY_ABI bool cherry_entry_FStar_Pprint_is_space_0(cherry_fn self, uint32_t p0) {
+  (void)self;
+  CHERRY_MUSTTAIL_ANYSIG return FStar_Pprint_is_space(p0);
 }
 
 static inline CHERRY_UNUSED CHERRY_ABI bool cherry_entry_FStar_Pprint_is_url_sep_0(cherry_fn self, uint32_t p0) {
@@ -311,10 +327,12 @@ CHERRY_ABI cherry_int FStar_Pprint_req_add(cherry_int a, cherry_int b) {
     cherry_tmp1 = (cherry_int_lt(b, CHERRY_INT_SMALL(0)));
   }
   if (cherry_tmp1) {
+    cherry_dec(a);
+    cherry_dec(b);
     return CHERRY_INT_SMALL(-1);
   }
   else {
-    return (cherry_int_add(a, b));
+    return (cherry_int_add_oo(a, b));
   }
 }
 
@@ -323,27 +341,27 @@ CHERRY_ABI cherry_int FStar_Pprint_req(FStar_Pprint_document d) {
     return CHERRY_INT_SMALL(0);
   }
   else if (cherry_tag(d) == FSTAR_PPRINT_TEXT) {
-    cherry_int n_1 = ((struct FStar_Pprint_document_Text_s *)d)->len;
-    cherry_inc(n_1);
-    return n_1;
-  }
-  else if (cherry_tag(d) == FSTAR_PPRINT_BLANK) {
-    cherry_int n = ((struct FStar_Pprint_document_Blank_s *)d)->n;
+    cherry_int n = ((struct FStar_Pprint_document_Text_s *)d)->len;
     cherry_inc(n);
     return n;
+  }
+  else if (cherry_tag(d) == FSTAR_PPRINT_BLANK) {
+    cherry_int n_1 = ((struct FStar_Pprint_document_Blank_s *)d)->n;
+    cherry_inc(n_1);
+    return n_1;
   }
   else if (cherry_tag(d) == FSTAR_PPRINT_HARD) {
     return CHERRY_INT_SMALL(-1);
   }
   else if (cherry_tag(d) == FSTAR_PPRINT_IFFLAT) {
-    cherry_int r_4 = ((struct FStar_Pprint_document_IfFlat_s *)d)->req;
-    cherry_inc(r_4);
-    return r_4;
+    cherry_int r = ((struct FStar_Pprint_document_IfFlat_s *)d)->req;
+    cherry_inc(r);
+    return r;
   }
   else if (cherry_tag(d) == FSTAR_PPRINT_CAT) {
-    cherry_int r_3 = ((struct FStar_Pprint_document_Cat_s *)d)->req;
-    cherry_inc(r_3);
-    return r_3;
+    cherry_int r_1 = ((struct FStar_Pprint_document_Cat_s *)d)->req;
+    cherry_inc(r_1);
+    return r_1;
   }
   else if (cherry_tag(d) == FSTAR_PPRINT_NEST) {
     cherry_int r_2 = ((struct FStar_Pprint_document_Nest_s *)d)->req;
@@ -351,15 +369,15 @@ CHERRY_ABI cherry_int FStar_Pprint_req(FStar_Pprint_document d) {
     return r_2;
   }
   else if (cherry_tag(d) == FSTAR_PPRINT_GROUP) {
-    cherry_int r_1 = ((struct FStar_Pprint_document_Group_s *)d)->req;
-    cherry_inc(r_1);
-    return r_1;
+    cherry_int r_3 = ((struct FStar_Pprint_document_Group_s *)d)->req;
+    cherry_inc(r_3);
+    return r_3;
   }
   else {
     CHERRY_ASSUME(cherry_tag(d) == FSTAR_PPRINT_ALIGN, "incomplete match in FStar.Pprint.req");
-    cherry_int r = ((struct FStar_Pprint_document_Align_s *)d)->req;
-    cherry_inc(r);
-    return r;
+    cherry_int r_4 = ((struct FStar_Pprint_document_Align_s *)d)->req;
+    cherry_inc(r_4);
+    return r_4;
   }
 }
 
@@ -375,10 +393,7 @@ CHERRY_ABI FStar_Pprint_document FStar_Pprint_op_Hat_Hat(FStar_Pprint_document x
       cherry_int cherry_tmp1;
       cherry_int cherry_tmp2 = FStar_Pprint_req(x);
       cherry_int cherry_tmp3 = FStar_Pprint_req(y);
-      cherry_int cherry_tmp4 = FStar_Pprint_req_add(cherry_tmp2, cherry_tmp3);
-      cherry_dec(cherry_tmp3);
-      cherry_dec(cherry_tmp2);
-      cherry_tmp1 = cherry_tmp4;
+      cherry_tmp1 = FStar_Pprint_req_add(cherry_tmp2, cherry_tmp3);
       return cherry_new_FStar_Pprint_document_Cat(cherry_tmp1, x, y);
     }
   }
@@ -417,10 +432,10 @@ custard_tail:;
     cherry_tmp2 = FStar_Pprint_group(cherry_tmp3);
     cherry_tmp1 = FStar_Pprint_op_Hat_Hat(acc, cherry_tmp2);
     {
-      FStar_Pprint_document _ctail1 = cherry_tmp1;
-      Prims_list__document _ctail2 = rest;
-      acc = _ctail1;
-      docs = _ctail2;
+      FStar_Pprint_document _ctail2 = cherry_tmp1;
+      Prims_list__document _ctail3 = rest;
+      acc = _ctail2;
+      docs = _ctail3;
       goto custard_tail;
     }
   }
@@ -466,6 +481,40 @@ CHERRY_ABI FStar_Pprint_document FStar_Pprint_break_(cherry_int n) {
   return cherry_new_FStar_Pprint_document_IfFlat(cherry_tmp1, cherry_tmp3, cherry_tmp4);
 }
 
+CHERRY_ABI Prims_list__document FStar_List_Tot_Base_rev_acc__document(Prims_list__document l, Prims_list__document acc) {
+custard_tail:;
+  if (cherry_tag(l) == PRIMS_NIL__DOCUMENT) {
+    return acc;
+  }
+  else {
+    CHERRY_ASSUME(cherry_tag(l) == PRIMS_CONS__DOCUMENT, "incomplete match in FStar.List.Tot.Base.rev_acc@document");
+    FStar_Pprint_document hd = ((struct Prims_list__document_Cons_s *)l)->hd;
+    Prims_list__document tl = ((struct Prims_list__document_Cons_s *)l)->tl;
+    Prims_list__document cherry_tmp2;
+    if (cherry_claim(l)) {
+      cherry_tmp2 = l;
+    } else {
+      cherry_inc(((struct Prims_list__document_Cons_s *)l)->hd);
+      cherry_inc(((struct Prims_list__document_Cons_s *)l)->tl);
+      cherry_dec_Prims_list__document(l);
+      cherry_tmp2 = NULL;
+    }
+    Prims_list__document cherry_tmp1 = cherry_reuse_Prims_list__document_Cons(cherry_tmp2, sizeof(struct Prims_list__document_Cons_s), hd, acc);
+    {
+      Prims_list__document _ctail2 = tl;
+      Prims_list__document _ctail3 = cherry_tmp1;
+      l = _ctail2;
+      acc = _ctail3;
+      goto custard_tail;
+    }
+  }
+}
+
+CHERRY_ABI Prims_list__document FStar_List_Tot_Base_rev__document(Prims_list__document l) {
+  Prims_list__document cherry_tmp1 = CHERRY_SCALAR(PRIMS_NIL__DOCUMENT);
+  CHERRY_MUSTTAIL_ANYSIG return FStar_List_Tot_Base_rev_acc__document(l, cherry_tmp1);
+}
+
 CHERRY_ABI FStar_Pprint_document FStar_Pprint_text(cherry_string s) {
   bool cherry_tmp1 = (cherry_str_eq(s, ((cherry_string)&cherry_lit_0000001505)));
   if (cherry_tmp1) {
@@ -481,13 +530,16 @@ CHERRY_ABI FStar_Pprint_document FStar_Pprint_text(cherry_string s) {
 CHERRY_ABI FStar_Pprint_document FStar_Pprint_piece(cherry_string s, cherry_int start, cherry_int i) {
   bool cherry_tmp1 = (cherry_int_le(i, start));
   if (cherry_tmp1) {
+    cherry_dec(start);
+    cherry_dec(i);
     return CHERRY_SCALAR(FSTAR_PPRINT_EMPTY);
   }
   else {
     cherry_string cherry_tmp2;
-    cherry_int cherry_tmp3 = (cherry_int_sub(i, start));
+    cherry_int cherry_tmp3 = (cherry_int_sub_ob(i, start));
     cherry_string cherry_tmp4 = (cherry_str_byte_sub(s, start, cherry_tmp3));
     cherry_dec(cherry_tmp3);
+    cherry_dec(start);
     cherry_tmp2 = cherry_tmp4;
     CHERRY_MUSTTAIL_ANYSIG return FStar_Pprint_text(cherry_tmp2);
   }
@@ -513,11 +565,7 @@ custard_tail:;
     }
     if (cherry_tmp2) {
       Prims_list__document cherry_tmp3;
-      FStar_Pprint_document cherry_tmp4;
-      FStar_Pprint_document cherry_tmp5 = FStar_Pprint_piece(s, start, i);
-      cherry_dec(start);
-      cherry_dec(i);
-      cherry_tmp4 = cherry_tmp5;
+      FStar_Pprint_document cherry_tmp4 = FStar_Pprint_piece(s, start, i);
       cherry_tmp3 = cherry_new_Prims_list__document_Cons(cherry_tmp4, acc);
       CHERRY_MUSTTAIL_ANYSIG return FStar_List_Tot_Base_rev__document(cherry_tmp3);
     }
@@ -529,22 +577,21 @@ custard_tail:;
   }
   else {
     uint32_t c = (cherry_str_byte_at(s, i));
-    bool cherry_tmp6 = cherry_apply_59cfdb902b_1(ok, c);
-    if (cherry_tmp6) {
+    bool cherry_tmp5 = cherry_apply_59cfdb902b_1(ok, c);
+    if (cherry_tmp5) {
       Prims_list__document acc1;
-      bool cherry_tmp7;
+      bool cherry_tmp6;
       if (keep_empty) {
-        cherry_tmp7 = true;
+        cherry_tmp6 = true;
       }
       else {
-        cherry_tmp7 = (cherry_int_gt(i, start));
+        cherry_tmp6 = (cherry_int_gt(i, start));
       }
-      if (cherry_tmp7) {
-        FStar_Pprint_document cherry_tmp8;
-        FStar_Pprint_document cherry_tmp9 = FStar_Pprint_piece(s, start, i);
-        cherry_dec(start);
-        cherry_tmp8 = cherry_tmp9;
-        acc1 = cherry_new_Prims_list__document_Cons(cherry_tmp8, acc);
+      if (cherry_tmp6) {
+        FStar_Pprint_document cherry_tmp7;
+        cherry_inc(i);
+        cherry_tmp7 = FStar_Pprint_piece(s, start, i);
+        acc1 = cherry_new_Prims_list__document_Cons(cherry_tmp7, acc);
       }
       else {
         cherry_dec(start);
@@ -552,22 +599,19 @@ custard_tail:;
       }
       Prims_list__document acc2;
       if (keep) {
-        FStar_Pprint_document cherry_tmp10;
-        cherry_string cherry_tmp11 = (cherry_str_byte_sub(s, i, CHERRY_INT_SMALL(1)));
-        cherry_tmp10 = FStar_Pprint_text(cherry_tmp11);
-        acc2 = cherry_new_Prims_list__document_Cons(cherry_tmp10, acc1);
+        FStar_Pprint_document cherry_tmp8;
+        cherry_string cherry_tmp9 = (cherry_str_byte_sub(s, i, CHERRY_INT_SMALL(1)));
+        cherry_tmp8 = FStar_Pprint_text(cherry_tmp9);
+        acc2 = cherry_new_Prims_list__document_Cons(cherry_tmp8, acc1);
       }
       else {
         acc2 = acc1;
       }
-      cherry_int cherry_tmp12 = (cherry_int_add(i, CHERRY_INT_SMALL(1)));
-      cherry_int cherry_tmp13;
-      cherry_int cherry_tmp14 = (cherry_int_add(i, CHERRY_INT_SMALL(1)));
-      cherry_dec(i);
-      cherry_tmp13 = cherry_tmp14;
+      cherry_int cherry_tmp10 = (cherry_int_add(i, CHERRY_INT_SMALL(1)));
+      cherry_int cherry_tmp11 = (cherry_int_add_ob(i, CHERRY_INT_SMALL(1)));
       {
-        cherry_int _ctail1 = cherry_tmp12;
-        cherry_int _ctail2 = cherry_tmp13;
+        cherry_int _ctail1 = cherry_tmp10;
+        cherry_int _ctail2 = cherry_tmp11;
         Prims_list__document _ctail3 = acc2;
         start = _ctail1;
         i = _ctail2;
@@ -576,12 +620,9 @@ custard_tail:;
       }
     }
     else {
-      cherry_int cherry_tmp15;
-      cherry_int cherry_tmp16 = (cherry_int_add(i, CHERRY_INT_SMALL(1)));
-      cherry_dec(i);
-      cherry_tmp15 = cherry_tmp16;
+      cherry_int cherry_tmp12 = (cherry_int_add_ob(i, CHERRY_INT_SMALL(1)));
       {
-        cherry_int _ctail4 = cherry_tmp15;
+        cherry_int _ctail4 = cherry_tmp12;
         i = _ctail4;
         goto custard_tail;
       }
@@ -647,10 +688,10 @@ custard_tail:;
     cherry_tmp2 = FStar_Pprint_op_Hat_Hat(sep, d);
     cherry_tmp1 = FStar_Pprint_op_Hat_Hat(acc, cherry_tmp2);
     {
-      FStar_Pprint_document _ctail1 = cherry_tmp1;
-      Prims_list__document _ctail2 = rest;
-      acc = _ctail1;
-      docs = _ctail2;
+      FStar_Pprint_document _ctail2 = cherry_tmp1;
+      Prims_list__document _ctail3 = rest;
+      acc = _ctail2;
+      docs = _ctail3;
       goto custard_tail;
     }
   }
@@ -703,10 +744,10 @@ custard_tail:;
     cherry_inc(d);
     cherry_tmp1 = FStar_Pprint_op_Hat_Hat(acc, d);
     {
-      FStar_Pprint_document _ctail1 = cherry_tmp1;
-      Prims_list__document _ctail2 = rest;
-      acc = _ctail1;
-      docs = _ctail2;
+      FStar_Pprint_document _ctail2 = cherry_tmp1;
+      Prims_list__document _ctail3 = rest;
+      acc = _ctail2;
+      docs = _ctail3;
       goto custard_tail;
     }
   }
@@ -739,6 +780,7 @@ CHERRY_ABI cherry_string FStar_Pprint_render_loop(cherry_int width, cherry_int r
   (void)base;
 custard_tail:;
   if (cherry_tag(k) == FSTAR_PPRINT_DONE) {
+    cherry_dec(rib);
     cherry_dec(col);
     cherry_dec(pend);
     cherry_dec(base);
@@ -750,162 +792,147 @@ custard_tail:;
     bool f = ((struct FStar_Pprint_stack_Push_s *)k)->flat;
     FStar_Pprint_document d = ((struct FStar_Pprint_stack_Push_s *)k)->d;
     FStar_Pprint_stack rest = ((struct FStar_Pprint_stack_Push_s *)k)->rest;
-    FStar_Pprint_stack cherry_tmp39;
+    FStar_Pprint_stack cherry_tmp33;
     if (cherry_claim(k)) {
-      cherry_tmp39 = k;
+      cherry_tmp33 = k;
     } else {
       cherry_inc(((struct FStar_Pprint_stack_Push_s *)k)->indent);
       cherry_inc(((struct FStar_Pprint_stack_Push_s *)k)->d);
       cherry_inc(((struct FStar_Pprint_stack_Push_s *)k)->rest);
       cherry_dec_FStar_Pprint_stack(k);
-      cherry_tmp39 = NULL;
+      cherry_tmp33 = NULL;
     }
     if (cherry_tag(d) == FSTAR_PPRINT_EMPTY) {
-      free(cherry_tmp39);
+      free(cherry_tmp33);
       cherry_dec(i);
       {
-        FStar_Pprint_stack _ctail21 = rest;
-        k = _ctail21;
+        FStar_Pprint_stack _ctail3 = rest;
+        k = _ctail3;
         goto custard_tail;
       }
     }
     else if (cherry_tag(d) == FSTAR_PPRINT_TEXT) {
       cherry_string s = ((struct FStar_Pprint_document_Text_s *)d)->s;
-      cherry_int n_1 = ((struct FStar_Pprint_document_Text_s *)d)->len;
-      free(cherry_tmp39);
+      cherry_int n = ((struct FStar_Pprint_document_Text_s *)d)->len;
+      free(cherry_tmp33);
       cherry_dec(i);
       cherry_inc(s);
-      cherry_inc(n_1);
+      cherry_inc(n);
       cherry_dec_FStar_Pprint_document(d);
       bool cherry_tmp1 = (cherry_str_eq(s, ((cherry_string)&cherry_lit_0000001505)));
       if (cherry_tmp1) {
         cherry_dec(s);
-        cherry_int cherry_tmp2;
-        cherry_int cherry_tmp3 = (cherry_int_add(col, n_1));
-        cherry_dec(col);
-        cherry_dec(n_1);
-        cherry_tmp2 = cherry_tmp3;
+        cherry_int cherry_tmp2 = (cherry_int_add_oo(col, n));
         {
-          cherry_int _ctail15 = cherry_tmp2;
-          FStar_Pprint_stack _ctail16 = rest;
-          col = _ctail15;
-          k = _ctail16;
-          goto custard_tail;
-        }
-      }
-      else {
-        cherry_string cherry_tmp4;
-        cherry_string cherry_tmp5;
-        cherry_string cherry_tmp6 = FStar_Pprint_add_spaces(out, pend);
-        cherry_dec(pend);
-        cherry_tmp5 = cherry_tmp6;
-        cherry_string cherry_tmp7 = (cherry_str_append(cherry_tmp5, s));
-        cherry_dec(s);
-        cherry_tmp4 = cherry_tmp7;
-        cherry_int cherry_tmp8;
-        cherry_int cherry_tmp9 = (cherry_int_add(col, n_1));
-        cherry_dec(col);
-        cherry_dec(n_1);
-        cherry_tmp8 = cherry_tmp9;
-        {
-          cherry_string _ctail17 = cherry_tmp4;
-          cherry_int _ctail18 = cherry_tmp8;
-          cherry_int _ctail19 = CHERRY_INT_SMALL(0);
-          FStar_Pprint_stack _ctail20 = rest;
-          out = _ctail17;
-          col = _ctail18;
-          pend = _ctail19;
-          k = _ctail20;
-          goto custard_tail;
-        }
-      }
-    }
-    else if (cherry_tag(d) == FSTAR_PPRINT_BLANK) {
-      cherry_int n = ((struct FStar_Pprint_document_Blank_s *)d)->n;
-      free(cherry_tmp39);
-      cherry_dec(i);
-      cherry_inc(n);
-      cherry_dec_FStar_Pprint_document(d);
-      cherry_int cherry_tmp11;
-      cherry_int cherry_tmp12 = (cherry_int_add(col, n));
-      cherry_dec(col);
-      cherry_tmp11 = cherry_tmp12;
-      cherry_int cherry_tmp13;
-      cherry_int cherry_tmp14 = (cherry_int_add(pend, n));
-      cherry_dec(pend);
-      cherry_dec(n);
-      cherry_tmp13 = cherry_tmp14;
-      {
-        cherry_int _ctail12 = cherry_tmp11;
-        cherry_int _ctail13 = cherry_tmp13;
-        FStar_Pprint_stack _ctail14 = rest;
-        col = _ctail12;
-        pend = _ctail13;
-        k = _ctail14;
-        goto custard_tail;
-      }
-    }
-    else if (cherry_tag(d) == FSTAR_PPRINT_HARD) {
-      free(cherry_tmp39);
-      cherry_dec(col);
-      cherry_dec(pend);
-      cherry_dec(base);
-      cherry_string cherry_tmp16 = (cherry_str_append(out, ((cherry_string)&cherry_lit_000023b78a)));
-      cherry_inc(i);
-      cherry_inc(i);
-      {
-        cherry_string _ctail7 = cherry_tmp16;
-        cherry_int _ctail8 = i;
-        cherry_int _ctail9 = i;
-        cherry_int _ctail10 = i;
-        FStar_Pprint_stack _ctail11 = rest;
-        out = _ctail7;
-        col = _ctail8;
-        pend = _ctail9;
-        base = _ctail10;
-        k = _ctail11;
-        goto custard_tail;
-      }
-    }
-    else if (cherry_tag(d) == FSTAR_PPRINT_IFFLAT) {
-      FStar_Pprint_document a_4 = ((struct FStar_Pprint_document_IfFlat_s *)d)->flat;
-      FStar_Pprint_document b_1 = ((struct FStar_Pprint_document_IfFlat_s *)d)->brk;
-      cherry_inc(a_4);
-      cherry_inc(b_1);
-      cherry_dec_FStar_Pprint_document(d);
-      if (f) {
-        cherry_dec_FStar_Pprint_document(b_1);
-        FStar_Pprint_stack cherry_tmp17 = cherry_reuse_FStar_Pprint_stack_Push(cherry_tmp39, sizeof(struct FStar_Pprint_stack_Push_s), i, f, a_4, rest);
-        {
-          FStar_Pprint_stack _ctail5 = cherry_tmp17;
+          cherry_int _ctail4 = cherry_tmp2;
+          FStar_Pprint_stack _ctail5 = rest;
+          col = _ctail4;
           k = _ctail5;
           goto custard_tail;
         }
       }
       else {
-        cherry_dec_FStar_Pprint_document(a_4);
-        FStar_Pprint_stack cherry_tmp18 = cherry_reuse_FStar_Pprint_stack_Push(cherry_tmp39, sizeof(struct FStar_Pprint_stack_Push_s), i, f, b_1, rest);
+        cherry_string cherry_tmp3;
+        cherry_string cherry_tmp4;
+        cherry_string cherry_tmp5 = FStar_Pprint_add_spaces(out, pend);
+        cherry_dec(pend);
+        cherry_tmp4 = cherry_tmp5;
+        cherry_string cherry_tmp6 = (cherry_str_append(cherry_tmp4, s));
+        cherry_dec(s);
+        cherry_tmp3 = cherry_tmp6;
+        cherry_int cherry_tmp7 = (cherry_int_add_oo(col, n));
         {
-          FStar_Pprint_stack _ctail6 = cherry_tmp18;
-          k = _ctail6;
+          cherry_string _ctail6 = cherry_tmp3;
+          cherry_int _ctail7 = cherry_tmp7;
+          cherry_int _ctail8 = CHERRY_INT_SMALL(0);
+          FStar_Pprint_stack _ctail9 = rest;
+          out = _ctail6;
+          col = _ctail7;
+          pend = _ctail8;
+          k = _ctail9;
+          goto custard_tail;
+        }
+      }
+    }
+    else if (cherry_tag(d) == FSTAR_PPRINT_BLANK) {
+      cherry_int n_1 = ((struct FStar_Pprint_document_Blank_s *)d)->n;
+      free(cherry_tmp33);
+      cherry_dec(i);
+      cherry_inc(n_1);
+      cherry_dec_FStar_Pprint_document(d);
+      cherry_int cherry_tmp9 = (cherry_int_add_ob(col, n_1));
+      cherry_int cherry_tmp10 = (cherry_int_add_oo(pend, n_1));
+      {
+        cherry_int _ctail10 = cherry_tmp9;
+        cherry_int _ctail11 = cherry_tmp10;
+        FStar_Pprint_stack _ctail12 = rest;
+        col = _ctail10;
+        pend = _ctail11;
+        k = _ctail12;
+        goto custard_tail;
+      }
+    }
+    else if (cherry_tag(d) == FSTAR_PPRINT_HARD) {
+      free(cherry_tmp33);
+      cherry_dec(col);
+      cherry_dec(pend);
+      cherry_dec(base);
+      cherry_string cherry_tmp12 = (cherry_str_append(out, ((cherry_string)&cherry_lit_000023b78a)));
+      cherry_inc(i);
+      cherry_inc(i);
+      {
+        cherry_string _ctail13 = cherry_tmp12;
+        cherry_int _ctail14 = i;
+        cherry_int _ctail15 = i;
+        cherry_int _ctail16 = i;
+        FStar_Pprint_stack _ctail17 = rest;
+        out = _ctail13;
+        col = _ctail14;
+        pend = _ctail15;
+        base = _ctail16;
+        k = _ctail17;
+        goto custard_tail;
+      }
+    }
+    else if (cherry_tag(d) == FSTAR_PPRINT_IFFLAT) {
+      FStar_Pprint_document a = ((struct FStar_Pprint_document_IfFlat_s *)d)->flat;
+      FStar_Pprint_document b = ((struct FStar_Pprint_document_IfFlat_s *)d)->brk;
+      cherry_inc(a);
+      cherry_inc(b);
+      cherry_dec_FStar_Pprint_document(d);
+      if (f) {
+        cherry_dec_FStar_Pprint_document(b);
+        FStar_Pprint_stack cherry_tmp13 = cherry_reuse_FStar_Pprint_stack_Push(cherry_tmp33, sizeof(struct FStar_Pprint_stack_Push_s), i, f, a, rest);
+        {
+          FStar_Pprint_stack _ctail18 = cherry_tmp13;
+          k = _ctail18;
+          goto custard_tail;
+        }
+      }
+      else {
+        cherry_dec_FStar_Pprint_document(a);
+        FStar_Pprint_stack cherry_tmp14 = cherry_reuse_FStar_Pprint_stack_Push(cherry_tmp33, sizeof(struct FStar_Pprint_stack_Push_s), i, f, b, rest);
+        {
+          FStar_Pprint_stack _ctail19 = cherry_tmp14;
+          k = _ctail19;
           goto custard_tail;
         }
       }
     }
     else if (cherry_tag(d) == FSTAR_PPRINT_CAT) {
-      FStar_Pprint_document a_3 = ((struct FStar_Pprint_document_Cat_s *)d)->a;
-      FStar_Pprint_document b = ((struct FStar_Pprint_document_Cat_s *)d)->b;
-      cherry_inc(a_3);
-      cherry_inc(b);
+      FStar_Pprint_document a_1 = ((struct FStar_Pprint_document_Cat_s *)d)->a;
+      FStar_Pprint_document b_1 = ((struct FStar_Pprint_document_Cat_s *)d)->b;
+      cherry_inc(a_1);
+      cherry_inc(b_1);
       cherry_dec_FStar_Pprint_document(d);
-      FStar_Pprint_stack cherry_tmp20;
-      FStar_Pprint_stack cherry_tmp21;
+      FStar_Pprint_stack cherry_tmp16;
+      FStar_Pprint_stack cherry_tmp17;
       cherry_inc(i);
-      cherry_tmp21 = cherry_reuse_FStar_Pprint_stack_Push(cherry_tmp39, sizeof(struct FStar_Pprint_stack_Push_s), i, f, b, rest);
-      cherry_tmp20 = cherry_new_FStar_Pprint_stack_Push(i, f, a_3, cherry_tmp21);
+      cherry_tmp17 = cherry_reuse_FStar_Pprint_stack_Push(cherry_tmp33, sizeof(struct FStar_Pprint_stack_Push_s), i, f, b_1, rest);
+      cherry_tmp16 = cherry_new_FStar_Pprint_stack_Push(i, f, a_1, cherry_tmp17);
       {
-        FStar_Pprint_stack _ctail4 = cherry_tmp20;
-        k = _ctail4;
+        FStar_Pprint_stack _ctail20 = cherry_tmp16;
+        k = _ctail20;
         goto custard_tail;
       }
     }
@@ -915,39 +942,35 @@ custard_tail:;
       cherry_inc(j);
       cherry_inc(a_2);
       cherry_dec_FStar_Pprint_document(d);
-      FStar_Pprint_stack cherry_tmp23;
-      cherry_int cherry_tmp24;
-      cherry_int cherry_tmp25 = (cherry_int_add(i, j));
-      cherry_dec(i);
-      cherry_dec(j);
-      cherry_tmp24 = cherry_tmp25;
-      cherry_tmp23 = cherry_reuse_FStar_Pprint_stack_Push(cherry_tmp39, sizeof(struct FStar_Pprint_stack_Push_s), cherry_tmp24, f, a_2, rest);
+      FStar_Pprint_stack cherry_tmp19;
+      cherry_int cherry_tmp20 = (cherry_int_add_oo(i, j));
+      cherry_tmp19 = cherry_reuse_FStar_Pprint_stack_Push(cherry_tmp33, sizeof(struct FStar_Pprint_stack_Push_s), cherry_tmp20, f, a_2, rest);
       {
-        FStar_Pprint_stack _ctail3 = cherry_tmp23;
-        k = _ctail3;
+        FStar_Pprint_stack _ctail21 = cherry_tmp19;
+        k = _ctail21;
         goto custard_tail;
       }
     }
     else if (cherry_tag(d) == FSTAR_PPRINT_ALIGN) {
-      FStar_Pprint_document a_1 = ((struct FStar_Pprint_document_Align_s *)d)->d;
+      FStar_Pprint_document a_3 = ((struct FStar_Pprint_document_Align_s *)d)->d;
       cherry_dec(i);
-      cherry_inc(a_1);
+      cherry_inc(a_3);
       cherry_dec_FStar_Pprint_document(d);
-      FStar_Pprint_stack cherry_tmp27;
+      FStar_Pprint_stack cherry_tmp22;
       cherry_inc(col);
-      cherry_tmp27 = cherry_reuse_FStar_Pprint_stack_Push(cherry_tmp39, sizeof(struct FStar_Pprint_stack_Push_s), col, f, a_1, rest);
+      cherry_tmp22 = cherry_reuse_FStar_Pprint_stack_Push(cherry_tmp33, sizeof(struct FStar_Pprint_stack_Push_s), col, f, a_3, rest);
       {
-        FStar_Pprint_stack _ctail2 = cherry_tmp27;
-        k = _ctail2;
+        FStar_Pprint_stack _ctail22 = cherry_tmp22;
+        k = _ctail22;
         goto custard_tail;
       }
     }
     else {
       CHERRY_ASSUME(cherry_tag(d) == FSTAR_PPRINT_GROUP, "incomplete match in FStar.Pprint.render_loop");
       cherry_int r = ((struct FStar_Pprint_document_Group_s *)d)->req;
-      FStar_Pprint_document a = ((struct FStar_Pprint_document_Group_s *)d)->d;
+      FStar_Pprint_document a_4 = ((struct FStar_Pprint_document_Group_s *)d)->d;
       cherry_inc(r);
-      cherry_inc(a);
+      cherry_inc(a_4);
       cherry_dec_FStar_Pprint_document(d);
       bool f_;
       if (f) {
@@ -955,37 +978,34 @@ custard_tail:;
         f_ = true;
       }
       else {
-        bool cherry_tmp29;
-        bool cherry_tmp30 = (cherry_int_ge(r, CHERRY_INT_SMALL(0)));
-        if (cherry_tmp30) {
-          cherry_int cherry_tmp31 = (cherry_int_add(col, r));
-          bool cherry_tmp32 = (cherry_int_le(cherry_tmp31, width));
-          cherry_dec(cherry_tmp31);
-          cherry_tmp29 = cherry_tmp32;
+        bool cherry_tmp24;
+        bool cherry_tmp25 = (cherry_int_ge(r, CHERRY_INT_SMALL(0)));
+        if (cherry_tmp25) {
+          cherry_int cherry_tmp26 = (cherry_int_add(col, r));
+          bool cherry_tmp27 = (cherry_int_le(cherry_tmp26, width));
+          cherry_dec(cherry_tmp26);
+          cherry_tmp24 = cherry_tmp27;
         }
         else {
-          cherry_tmp29 = false;
+          cherry_tmp24 = false;
         }
-        if (cherry_tmp29) {
-          cherry_int cherry_tmp33;
-          cherry_int cherry_tmp34 = (cherry_int_add(col, r));
-          cherry_dec(r);
-          cherry_tmp33 = cherry_tmp34;
-          cherry_int cherry_tmp35 = (cherry_int_add(base, rib));
-          bool cherry_tmp36 = (cherry_int_le(cherry_tmp33, cherry_tmp35));
-          cherry_dec(cherry_tmp35);
-          cherry_dec(cherry_tmp33);
-          f_ = cherry_tmp36;
+        if (cherry_tmp24) {
+          cherry_int cherry_tmp28 = (cherry_int_add_bo(col, r));
+          cherry_int cherry_tmp29 = (cherry_int_add(base, rib));
+          bool cherry_tmp30 = (cherry_int_le(cherry_tmp28, cherry_tmp29));
+          cherry_dec(cherry_tmp29);
+          cherry_dec(cherry_tmp28);
+          f_ = cherry_tmp30;
         }
         else {
           cherry_dec(r);
           f_ = false;
         }
       }
-      FStar_Pprint_stack cherry_tmp37 = cherry_reuse_FStar_Pprint_stack_Push(cherry_tmp39, sizeof(struct FStar_Pprint_stack_Push_s), i, f_, a, rest);
+      FStar_Pprint_stack cherry_tmp31 = cherry_reuse_FStar_Pprint_stack_Push(cherry_tmp33, sizeof(struct FStar_Pprint_stack_Push_s), i, f_, a_4, rest);
       {
-        FStar_Pprint_stack _ctail1 = cherry_tmp37;
-        k = _ctail1;
+        FStar_Pprint_stack _ctail23 = cherry_tmp31;
+        k = _ctail23;
         goto custard_tail;
       }
     }
@@ -1020,18 +1040,16 @@ custard_tail:;
     cherry_int mid;
     cherry_int cherry_tmp4;
     cherry_int cherry_tmp5 = (cherry_int_add(lo, hi));
-    cherry_int cherry_tmp6 = (cherry_int_add(cherry_tmp5, CHERRY_INT_SMALL(1)));
-    cherry_dec(cherry_tmp5);
-    cherry_tmp4 = cherry_tmp6;
-    cherry_int cherry_tmp7 = (cherry_int_div(cherry_tmp4, CHERRY_INT_SMALL(2)));
+    cherry_tmp4 = (cherry_int_add_ob(cherry_tmp5, CHERRY_INT_SMALL(1)));
+    cherry_int cherry_tmp6 = (cherry_int_div(cherry_tmp4, CHERRY_INT_SMALL(2)));
     cherry_dec(cherry_tmp4);
-    mid = cherry_tmp7;
-    bool cherry_tmp8;
-    double cherry_tmp9;
-    int64_t cherry_tmp10 = (int64_t)cherry_int_to_i64(mid);
-    cherry_tmp9 = (double)cherry_tmp10;
-    cherry_tmp8 = (cherry_tmp9 <= x);
-    if (cherry_tmp8) {
+    mid = cherry_tmp6;
+    bool cherry_tmp7;
+    double cherry_tmp8;
+    int64_t cherry_tmp9 = (int64_t)cherry_int_to_i64(mid);
+    cherry_tmp8 = (double)cherry_tmp9;
+    cherry_tmp7 = (cherry_tmp8 <= x);
+    if (cherry_tmp7) {
       cherry_dec(lo);
       {
         cherry_int _ctail1 = mid;
@@ -1041,12 +1059,9 @@ custard_tail:;
     }
     else {
       cherry_dec(hi);
-      cherry_int cherry_tmp11;
-      cherry_int cherry_tmp12 = (cherry_int_sub(mid, CHERRY_INT_SMALL(1)));
-      cherry_dec(mid);
-      cherry_tmp11 = cherry_tmp12;
+      cherry_int cherry_tmp10 = (cherry_int_sub_ob(mid, CHERRY_INT_SMALL(1)));
       {
-        cherry_int _ctail2 = cherry_tmp11;
+        cherry_int _ctail2 = cherry_tmp10;
         hi = _ctail2;
         goto custard_tail;
       }
@@ -1089,9 +1104,7 @@ CHERRY_ABI cherry_string FStar_Pprint_pretty_string(double rfrac, cherry_int wid
   FStar_Pprint_stack cherry_tmp2;
   FStar_Pprint_stack cherry_tmp3 = CHERRY_SCALAR(FSTAR_PPRINT_DONE);
   cherry_tmp2 = cherry_new_FStar_Pprint_stack_Push(CHERRY_INT_SMALL(0), false, doc, cherry_tmp3);
-  cherry_string cherry_tmp4 = FStar_Pprint_render_loop(width, cherry_tmp1, ((cherry_string)&cherry_lit_0000001505), CHERRY_INT_SMALL(0), CHERRY_INT_SMALL(0), CHERRY_INT_SMALL(0), cherry_tmp2);
-  cherry_dec(cherry_tmp1);
-  return cherry_tmp4;
+  return FStar_Pprint_render_loop(width, cherry_tmp1, ((cherry_string)&cherry_lit_0000001505), CHERRY_INT_SMALL(0), CHERRY_INT_SMALL(0), CHERRY_INT_SMALL(0), cherry_tmp2);
 }
 
 CHERRY_ABI FStar_Pprint_document FStar_Pprint_prefix(cherry_int n, cherry_int b, FStar_Pprint_document left, FStar_Pprint_document right) {
@@ -1148,16 +1161,13 @@ custard_tail:;
     return acc;
   }
   else {
-    cherry_int cherry_tmp2;
-    cherry_int cherry_tmp3 = (cherry_int_sub(n, CHERRY_INT_SMALL(1)));
-    cherry_dec(n);
-    cherry_tmp2 = cherry_tmp3;
-    FStar_Pprint_document cherry_tmp4;
+    cherry_int cherry_tmp2 = (cherry_int_sub_ob(n, CHERRY_INT_SMALL(1)));
+    FStar_Pprint_document cherry_tmp3;
     cherry_inc(doc);
-    cherry_tmp4 = FStar_Pprint_op_Hat_Hat(acc, doc);
+    cherry_tmp3 = FStar_Pprint_op_Hat_Hat(acc, doc);
     {
       cherry_int _ctail1 = cherry_tmp2;
-      FStar_Pprint_document _ctail2 = cherry_tmp4;
+      FStar_Pprint_document _ctail2 = cherry_tmp3;
       n = _ctail1;
       acc = _ctail2;
       goto custard_tail;
@@ -1373,14 +1383,14 @@ void cherry_free_FStar_Pprint_document(cherry_obj *x, int m) {
       case FSTAR_PPRINT_IFFLAT: {
         struct FStar_Pprint_document_IfFlat_s *c = (struct FStar_Pprint_document_IfFlat_s *)x;
         cherry_dec(c->req);
-        cherry_dec_FStar_Pprint_document(c->flat);
+        cherry_dec_field(c->flat, cherry_free_FStar_Pprint_document);
         next = c->brk;
         break;
       }
       case FSTAR_PPRINT_CAT: {
         struct FStar_Pprint_document_Cat_s *c = (struct FStar_Pprint_document_Cat_s *)x;
         cherry_dec(c->req);
-        cherry_dec_FStar_Pprint_document(c->a);
+        cherry_dec_field(c->a, cherry_free_FStar_Pprint_document);
         next = c->b;
         break;
       }

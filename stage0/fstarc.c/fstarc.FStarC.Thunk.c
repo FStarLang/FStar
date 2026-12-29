@@ -15,8 +15,6 @@ typedef struct custard_closure { void (*code)(void); } custard_closure;
 
 void cherry_free_FStarC_Range_Type_range(cherry_obj *x, int m);
 static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_FStarC_Range_Type_range(FStarC_Range_Type_range x);
-void cherry_free_FStarC_Syntax_Syntax_universe(cherry_obj *x, int m);
-static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_FStarC_Syntax_Syntax_universe(FStarC_Syntax_Syntax_universe x);
 void cherry_free_FStarC_Syntax_Syntax_metadata(cherry_obj *x, int m);
 static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_FStarC_Syntax_Syntax_metadata(FStarC_Syntax_Syntax_metadata x);
 static inline CHERRY_UNUSED void cherry_inc_FStar_Pervasives_either__fn_syntax_term_(FStar_Pervasives_either__fn_syntax_term_ x);
@@ -47,87 +45,70 @@ void cherry_mark_FStar_Pervasives_either__fn_string(FStar_Pervasives_either__fn_
 static inline CHERRY_UNUSED void cherry_inc_FStar_Pervasives_either__fn_option_syntax_term_(FStar_Pervasives_either__fn_option_syntax_term_ x);
 static inline CHERRY_UNUSED void cherry_dec_FStar_Pervasives_either__fn_option_syntax_term_(FStar_Pervasives_either__fn_option_syntax_term_ x);
 void cherry_mark_FStar_Pervasives_either__fn_option_syntax_term_(FStar_Pervasives_either__fn_option_syntax_term_ x, int m);
-static inline CHERRY_UNUSED void cherry_inc_FStar_Pervasives_either__fn_universe(FStar_Pervasives_either__fn_universe x);
-static inline CHERRY_UNUSED void cherry_dec_FStar_Pervasives_either__fn_universe(FStar_Pervasives_either__fn_universe x);
-void cherry_mark_FStar_Pervasives_either__fn_universe(FStar_Pervasives_either__fn_universe x, int m);
 
-struct cherry_ref118_s { cherry_ref_hdr h; FStar_Pervasives_either__fn_syntax_term_ v; };
-static inline CHERRY_UNUSED cherry_ref cherry_ref118_new(FStar_Pervasives_either__fn_syntax_term_ v);
-static inline CHERRY_UNUSED FStar_Pervasives_either__fn_syntax_term_ cherry_ref118_get(cherry_ref r);
-static inline CHERRY_UNUSED void cherry_ref118_set(cherry_ref r, FStar_Pervasives_either__fn_syntax_term_ v);
-static inline CHERRY_UNUSED void cherry_ref118_dec(cherry_ref r);
-static inline CHERRY_UNUSED void cherry_ref118_mark(cherry_ref r, int m);
-static inline CHERRY_UNUSED void cherry_ref118_free(cherry_obj *r, int m);
-static inline CHERRY_UNUSED void cherry_ref118_markf(cherry_obj *r, int m);
-static CHERRY_ALWAYS_INLINE CHERRY_UNUSED FStar_Pervasives_either__fn_syntax_term_ cherry_ref118_peek(cherry_ref r);
-static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_ref118_unpeek(cherry_ref r, FStar_Pervasives_either__fn_syntax_term_ x);
-struct cherry_ref121_s { cherry_ref_hdr h; FStar_Pervasives_either__fn_t v; };
-static inline CHERRY_UNUSED cherry_ref cherry_ref121_new(FStar_Pervasives_either__fn_t v);
-static inline CHERRY_UNUSED FStar_Pervasives_either__fn_t cherry_ref121_get(cherry_ref r);
-static inline CHERRY_UNUSED void cherry_ref121_set(cherry_ref r, FStar_Pervasives_either__fn_t v);
-static inline CHERRY_UNUSED void cherry_ref121_dec(cherry_ref r);
-static inline CHERRY_UNUSED void cherry_ref121_mark(cherry_ref r, int m);
-static inline CHERRY_UNUSED void cherry_ref121_free(cherry_obj *r, int m);
-static inline CHERRY_UNUSED void cherry_ref121_markf(cherry_obj *r, int m);
-static CHERRY_ALWAYS_INLINE CHERRY_UNUSED FStar_Pervasives_either__fn_t cherry_ref121_peek(cherry_ref r);
-static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_ref121_unpeek(cherry_ref r, FStar_Pervasives_either__fn_t x);
-struct cherry_ref123_s { cherry_ref_hdr h; FStar_Pervasives_either__fn_metadata v; };
-static inline CHERRY_UNUSED cherry_ref cherry_ref123_new(FStar_Pervasives_either__fn_metadata v);
-static inline CHERRY_UNUSED FStar_Pervasives_either__fn_metadata cherry_ref123_get(cherry_ref r);
-static inline CHERRY_UNUSED void cherry_ref123_set(cherry_ref r, FStar_Pervasives_either__fn_metadata v);
-static inline CHERRY_UNUSED void cherry_ref123_dec(cherry_ref r);
-static inline CHERRY_UNUSED void cherry_ref123_mark(cherry_ref r, int m);
-static inline CHERRY_UNUSED void cherry_ref123_free(cherry_obj *r, int m);
-static inline CHERRY_UNUSED void cherry_ref123_markf(cherry_obj *r, int m);
-static CHERRY_ALWAYS_INLINE CHERRY_UNUSED FStar_Pervasives_either__fn_metadata cherry_ref123_peek(cherry_ref r);
-static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_ref123_unpeek(cherry_ref r, FStar_Pervasives_either__fn_metadata x);
-struct cherry_ref155_s { cherry_ref_hdr h; FStar_Pervasives_either__fn_string v; };
-static inline CHERRY_UNUSED cherry_ref cherry_ref155_new(FStar_Pervasives_either__fn_string v);
-static inline CHERRY_UNUSED FStar_Pervasives_either__fn_string cherry_ref155_get(cherry_ref r);
-static inline CHERRY_UNUSED void cherry_ref155_set(cherry_ref r, FStar_Pervasives_either__fn_string v);
-static inline CHERRY_UNUSED void cherry_ref155_dec(cherry_ref r);
-static inline CHERRY_UNUSED void cherry_ref155_mark(cherry_ref r, int m);
-static inline CHERRY_UNUSED void cherry_ref155_free(cherry_obj *r, int m);
-static inline CHERRY_UNUSED void cherry_ref155_markf(cherry_obj *r, int m);
-static CHERRY_ALWAYS_INLINE CHERRY_UNUSED FStar_Pervasives_either__fn_string cherry_ref155_peek(cherry_ref r);
-static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_ref155_unpeek(cherry_ref r, FStar_Pervasives_either__fn_string x);
-struct cherry_ref171_s { cherry_ref_hdr h; FStar_Pervasives_either__fn_list_syntax_term_ v; };
-static inline CHERRY_UNUSED cherry_ref cherry_ref171_new(FStar_Pervasives_either__fn_list_syntax_term_ v);
-static inline CHERRY_UNUSED FStar_Pervasives_either__fn_list_syntax_term_ cherry_ref171_get(cherry_ref r);
-static inline CHERRY_UNUSED void cherry_ref171_set(cherry_ref r, FStar_Pervasives_either__fn_list_syntax_term_ v);
-static inline CHERRY_UNUSED void cherry_ref171_dec(cherry_ref r);
-static inline CHERRY_UNUSED void cherry_ref171_mark(cherry_ref r, int m);
-static inline CHERRY_UNUSED void cherry_ref171_free(cherry_obj *r, int m);
-static inline CHERRY_UNUSED void cherry_ref171_markf(cherry_obj *r, int m);
-static CHERRY_ALWAYS_INLINE CHERRY_UNUSED FStar_Pervasives_either__fn_list_syntax_term_ cherry_ref171_peek(cherry_ref r);
-static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_ref171_unpeek(cherry_ref r, FStar_Pervasives_either__fn_list_syntax_term_ x);
-struct cherry_ref172_s { cherry_ref_hdr h; FStar_Pervasives_either__fn_option_syntax_term_ v; };
-static inline CHERRY_UNUSED cherry_ref cherry_ref172_new(FStar_Pervasives_either__fn_option_syntax_term_ v);
-static inline CHERRY_UNUSED FStar_Pervasives_either__fn_option_syntax_term_ cherry_ref172_get(cherry_ref r);
-static inline CHERRY_UNUSED void cherry_ref172_set(cherry_ref r, FStar_Pervasives_either__fn_option_syntax_term_ v);
-static inline CHERRY_UNUSED void cherry_ref172_dec(cherry_ref r);
-static inline CHERRY_UNUSED void cherry_ref172_mark(cherry_ref r, int m);
-static inline CHERRY_UNUSED void cherry_ref172_free(cherry_obj *r, int m);
-static inline CHERRY_UNUSED void cherry_ref172_markf(cherry_obj *r, int m);
-static CHERRY_ALWAYS_INLINE CHERRY_UNUSED FStar_Pervasives_either__fn_option_syntax_term_ cherry_ref172_peek(cherry_ref r);
-static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_ref172_unpeek(cherry_ref r, FStar_Pervasives_either__fn_option_syntax_term_ x);
-struct cherry_ref176_s { cherry_ref_hdr h; FStar_Pervasives_either__fn_universe v; };
-static inline CHERRY_UNUSED cherry_ref cherry_ref176_new(FStar_Pervasives_either__fn_universe v);
-static inline CHERRY_UNUSED FStar_Pervasives_either__fn_universe cherry_ref176_get(cherry_ref r);
-static inline CHERRY_UNUSED void cherry_ref176_set(cherry_ref r, FStar_Pervasives_either__fn_universe v);
-static inline CHERRY_UNUSED void cherry_ref176_dec(cherry_ref r);
-static inline CHERRY_UNUSED void cherry_ref176_mark(cherry_ref r, int m);
-static inline CHERRY_UNUSED void cherry_ref176_free(cherry_obj *r, int m);
-static inline CHERRY_UNUSED void cherry_ref176_markf(cherry_obj *r, int m);
-static CHERRY_ALWAYS_INLINE CHERRY_UNUSED FStar_Pervasives_either__fn_universe cherry_ref176_peek(cherry_ref r);
-static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_ref176_unpeek(cherry_ref r, FStar_Pervasives_either__fn_universe x);
+struct cherry_ref_FStar_Pervasives_either__fn_list_syntax_term__s { cherry_ref_hdr h; FStar_Pervasives_either__fn_list_syntax_term_ v; };
+static inline CHERRY_UNUSED cherry_ref cherry_ref_FStar_Pervasives_either__fn_list_syntax_term__new(FStar_Pervasives_either__fn_list_syntax_term_ v);
+static inline CHERRY_UNUSED FStar_Pervasives_either__fn_list_syntax_term_ cherry_ref_FStar_Pervasives_either__fn_list_syntax_term__get(cherry_ref r);
+static inline CHERRY_UNUSED void cherry_ref_FStar_Pervasives_either__fn_list_syntax_term__set(cherry_ref r, FStar_Pervasives_either__fn_list_syntax_term_ v);
+static inline CHERRY_UNUSED void cherry_ref_FStar_Pervasives_either__fn_list_syntax_term__dec(cherry_ref r);
+static inline CHERRY_UNUSED void cherry_ref_FStar_Pervasives_either__fn_list_syntax_term__mark(cherry_ref r, int m);
+static inline CHERRY_UNUSED void cherry_ref_FStar_Pervasives_either__fn_list_syntax_term__free(cherry_obj *r, int m);
+static inline CHERRY_UNUSED void cherry_ref_FStar_Pervasives_either__fn_list_syntax_term__markf(cherry_obj *r, int m);
+static CHERRY_ALWAYS_INLINE CHERRY_UNUSED FStar_Pervasives_either__fn_list_syntax_term_ cherry_ref_FStar_Pervasives_either__fn_list_syntax_term__peek(cherry_ref r);
+static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_ref_FStar_Pervasives_either__fn_list_syntax_term__unpeek(cherry_ref r, FStar_Pervasives_either__fn_list_syntax_term_ x);
+struct cherry_ref_FStar_Pervasives_either__fn_metadata_s { cherry_ref_hdr h; FStar_Pervasives_either__fn_metadata v; };
+static inline CHERRY_UNUSED cherry_ref cherry_ref_FStar_Pervasives_either__fn_metadata_new(FStar_Pervasives_either__fn_metadata v);
+static inline CHERRY_UNUSED FStar_Pervasives_either__fn_metadata cherry_ref_FStar_Pervasives_either__fn_metadata_get(cherry_ref r);
+static inline CHERRY_UNUSED void cherry_ref_FStar_Pervasives_either__fn_metadata_set(cherry_ref r, FStar_Pervasives_either__fn_metadata v);
+static inline CHERRY_UNUSED void cherry_ref_FStar_Pervasives_either__fn_metadata_dec(cherry_ref r);
+static inline CHERRY_UNUSED void cherry_ref_FStar_Pervasives_either__fn_metadata_mark(cherry_ref r, int m);
+static inline CHERRY_UNUSED void cherry_ref_FStar_Pervasives_either__fn_metadata_free(cherry_obj *r, int m);
+static inline CHERRY_UNUSED void cherry_ref_FStar_Pervasives_either__fn_metadata_markf(cherry_obj *r, int m);
+static CHERRY_ALWAYS_INLINE CHERRY_UNUSED FStar_Pervasives_either__fn_metadata cherry_ref_FStar_Pervasives_either__fn_metadata_peek(cherry_ref r);
+static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_ref_FStar_Pervasives_either__fn_metadata_unpeek(cherry_ref r, FStar_Pervasives_either__fn_metadata x);
+struct cherry_ref_FStar_Pervasives_either__fn_option_syntax_term__s { cherry_ref_hdr h; FStar_Pervasives_either__fn_option_syntax_term_ v; };
+static inline CHERRY_UNUSED cherry_ref cherry_ref_FStar_Pervasives_either__fn_option_syntax_term__new(FStar_Pervasives_either__fn_option_syntax_term_ v);
+static inline CHERRY_UNUSED FStar_Pervasives_either__fn_option_syntax_term_ cherry_ref_FStar_Pervasives_either__fn_option_syntax_term__get(cherry_ref r);
+static inline CHERRY_UNUSED void cherry_ref_FStar_Pervasives_either__fn_option_syntax_term__set(cherry_ref r, FStar_Pervasives_either__fn_option_syntax_term_ v);
+static inline CHERRY_UNUSED void cherry_ref_FStar_Pervasives_either__fn_option_syntax_term__dec(cherry_ref r);
+static inline CHERRY_UNUSED void cherry_ref_FStar_Pervasives_either__fn_option_syntax_term__mark(cherry_ref r, int m);
+static inline CHERRY_UNUSED void cherry_ref_FStar_Pervasives_either__fn_option_syntax_term__free(cherry_obj *r, int m);
+static inline CHERRY_UNUSED void cherry_ref_FStar_Pervasives_either__fn_option_syntax_term__markf(cherry_obj *r, int m);
+static CHERRY_ALWAYS_INLINE CHERRY_UNUSED FStar_Pervasives_either__fn_option_syntax_term_ cherry_ref_FStar_Pervasives_either__fn_option_syntax_term__peek(cherry_ref r);
+static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_ref_FStar_Pervasives_either__fn_option_syntax_term__unpeek(cherry_ref r, FStar_Pervasives_either__fn_option_syntax_term_ x);
+struct cherry_ref_FStar_Pervasives_either__fn_string_s { cherry_ref_hdr h; FStar_Pervasives_either__fn_string v; };
+static inline CHERRY_UNUSED cherry_ref cherry_ref_FStar_Pervasives_either__fn_string_new(FStar_Pervasives_either__fn_string v);
+static inline CHERRY_UNUSED FStar_Pervasives_either__fn_string cherry_ref_FStar_Pervasives_either__fn_string_get(cherry_ref r);
+static inline CHERRY_UNUSED void cherry_ref_FStar_Pervasives_either__fn_string_set(cherry_ref r, FStar_Pervasives_either__fn_string v);
+static inline CHERRY_UNUSED void cherry_ref_FStar_Pervasives_either__fn_string_dec(cherry_ref r);
+static inline CHERRY_UNUSED void cherry_ref_FStar_Pervasives_either__fn_string_mark(cherry_ref r, int m);
+static inline CHERRY_UNUSED void cherry_ref_FStar_Pervasives_either__fn_string_free(cherry_obj *r, int m);
+static inline CHERRY_UNUSED void cherry_ref_FStar_Pervasives_either__fn_string_markf(cherry_obj *r, int m);
+static CHERRY_ALWAYS_INLINE CHERRY_UNUSED FStar_Pervasives_either__fn_string cherry_ref_FStar_Pervasives_either__fn_string_peek(cherry_ref r);
+static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_ref_FStar_Pervasives_either__fn_string_unpeek(cherry_ref r, FStar_Pervasives_either__fn_string x);
+struct cherry_ref_FStar_Pervasives_either__fn_syntax_term__s { cherry_ref_hdr h; FStar_Pervasives_either__fn_syntax_term_ v; };
+static inline CHERRY_UNUSED cherry_ref cherry_ref_FStar_Pervasives_either__fn_syntax_term__new(FStar_Pervasives_either__fn_syntax_term_ v);
+static inline CHERRY_UNUSED FStar_Pervasives_either__fn_syntax_term_ cherry_ref_FStar_Pervasives_either__fn_syntax_term__get(cherry_ref r);
+static inline CHERRY_UNUSED void cherry_ref_FStar_Pervasives_either__fn_syntax_term__set(cherry_ref r, FStar_Pervasives_either__fn_syntax_term_ v);
+static inline CHERRY_UNUSED void cherry_ref_FStar_Pervasives_either__fn_syntax_term__dec(cherry_ref r);
+static inline CHERRY_UNUSED void cherry_ref_FStar_Pervasives_either__fn_syntax_term__mark(cherry_ref r, int m);
+static inline CHERRY_UNUSED void cherry_ref_FStar_Pervasives_either__fn_syntax_term__free(cherry_obj *r, int m);
+static inline CHERRY_UNUSED void cherry_ref_FStar_Pervasives_either__fn_syntax_term__markf(cherry_obj *r, int m);
+static CHERRY_ALWAYS_INLINE CHERRY_UNUSED FStar_Pervasives_either__fn_syntax_term_ cherry_ref_FStar_Pervasives_either__fn_syntax_term__peek(cherry_ref r);
+static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_ref_FStar_Pervasives_either__fn_syntax_term__unpeek(cherry_ref r, FStar_Pervasives_either__fn_syntax_term_ x);
+struct cherry_ref_FStar_Pervasives_either__fn_t_s { cherry_ref_hdr h; FStar_Pervasives_either__fn_t v; };
+static inline CHERRY_UNUSED cherry_ref cherry_ref_FStar_Pervasives_either__fn_t_new(FStar_Pervasives_either__fn_t v);
+static inline CHERRY_UNUSED FStar_Pervasives_either__fn_t cherry_ref_FStar_Pervasives_either__fn_t_get(cherry_ref r);
+static inline CHERRY_UNUSED void cherry_ref_FStar_Pervasives_either__fn_t_set(cherry_ref r, FStar_Pervasives_either__fn_t v);
+static inline CHERRY_UNUSED void cherry_ref_FStar_Pervasives_either__fn_t_dec(cherry_ref r);
+static inline CHERRY_UNUSED void cherry_ref_FStar_Pervasives_either__fn_t_mark(cherry_ref r, int m);
+static inline CHERRY_UNUSED void cherry_ref_FStar_Pervasives_either__fn_t_free(cherry_obj *r, int m);
+static inline CHERRY_UNUSED void cherry_ref_FStar_Pervasives_either__fn_t_markf(cherry_obj *r, int m);
+static CHERRY_ALWAYS_INLINE CHERRY_UNUSED FStar_Pervasives_either__fn_t cherry_ref_FStar_Pervasives_either__fn_t_peek(cherry_ref r);
+static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_ref_FStar_Pervasives_either__fn_t_unpeek(cherry_ref r, FStar_Pervasives_either__fn_t x);
 
 static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_FStarC_Range_Type_range(FStarC_Range_Type_range x) {
   cherry_dec_with_ptr(x, cherry_free_FStarC_Range_Type_range);
-}
-
-static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_FStarC_Syntax_Syntax_universe(FStarC_Syntax_Syntax_universe x) {
-  cherry_dec_with(x, cherry_free_FStarC_Syntax_Syntax_universe);
 }
 
 static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_FStarC_Syntax_Syntax_metadata(FStarC_Syntax_Syntax_metadata x) {
@@ -318,65 +299,22 @@ static inline CHERRY_UNUSED void cherry_dec_FStar_Pervasives_either__fn_option_s
   }
 }
 
-static inline CHERRY_UNUSED void cherry_inc_FStar_Pervasives_either__fn_universe(FStar_Pervasives_either__fn_universe x) {
-  (void)x;
-  switch (x.tag) {
-    case FSTAR_PERVASIVES_INL__FN_UNIVERSE:
-      cherry_inc_ptr(x.val.Inl);
-      break;
-    case FSTAR_PERVASIVES_INR__FN_UNIVERSE:
-      cherry_inc(x.val.Inr);
-      break;
-    default: break;
-  }
-}
-
-static inline CHERRY_UNUSED void cherry_dec_FStar_Pervasives_either__fn_universe(FStar_Pervasives_either__fn_universe x) {
-  (void)x;
-  switch (x.tag) {
-    case FSTAR_PERVASIVES_INL__FN_UNIVERSE:
-      cherry_dec_fn(x.val.Inl);
-      break;
-    case FSTAR_PERVASIVES_INR__FN_UNIVERSE:
-      cherry_dec_FStarC_Syntax_Syntax_universe(x.val.Inr);
-      break;
-    default: break;
-  }
-}
-
 CHERRY_ABI FStarC_Syntax_Syntax_syntax__term_ FStarC_Thunk_force__syntax_term_(cherry_ref t);
 CHERRY_ABI cherry_ref FStarC_Thunk_mk__t(cherry_fn f);
 CHERRY_ABI cherry_ref FStarC_Thunk_mk__syntax_term_(cherry_fn f);
 CHERRY_ABI FStarC_TypeChecker_NBETerm_t FStarC_Thunk_force__t(cherry_ref t);
 CHERRY_ABI cherry_ref FStarC_Thunk_mk__metadata(cherry_fn f);
 CHERRY_ABI FStarC_Syntax_Syntax_metadata FStarC_Thunk_force__metadata(cherry_ref t);
-CHERRY_ABI cherry_string FStarC_Thunk_force__string(cherry_ref t);
 CHERRY_ABI cherry_ref FStarC_Thunk_mkv__string(cherry_string v);
 CHERRY_ABI cherry_ref FStarC_Thunk_mk__string(cherry_fn f);
-CHERRY_ABI cherry_ref FStarC_Thunk_mkv__list_syntax_term_(Prims_list__syntax_term_ v);
 CHERRY_ABI cherry_ref FStarC_Thunk_mk__list_syntax_term_(cherry_fn f);
 CHERRY_ABI Prims_list__syntax_term_ FStarC_Thunk_force__list_syntax_term_(cherry_ref t);
 CHERRY_ABI cherry_ref FStarC_Thunk_mkv__option_syntax_term_(FStar_Pervasives_Native_option__syntax_term_ v);
-CHERRY_ABI FStar_Pervasives_Native_option__syntax_term_ FStarC_Thunk_force__option_syntax_term_(cherry_ref t);
-CHERRY_ABI cherry_ref FStarC_Thunk_mk__option_syntax_term_(cherry_fn f);
-CHERRY_ABI cherry_ref FStarC_Thunk_mk__universe(cherry_fn f);
-CHERRY_ABI FStarC_Syntax_Syntax_universe FStarC_Thunk_force__universe(cherry_ref t);
 
-static inline CHERRY_UNUSED CHERRY_ABI cherry_string cherry_apply_f4e48f0f50_1(cherry_fn f);
 static inline CHERRY_UNUSED CHERRY_ABI FStarC_Syntax_Syntax_syntax__term_ cherry_apply_69ec3eb3d1_1(cherry_fn f);
 static inline CHERRY_UNUSED CHERRY_ABI FStarC_TypeChecker_NBETerm_t cherry_apply_6e9d5bcf8d_1(cherry_fn f);
-static inline CHERRY_UNUSED CHERRY_ABI FStarC_Syntax_Syntax_metadata cherry_apply_e4eb61670f_1(cherry_fn f);
-static inline CHERRY_UNUSED CHERRY_ABI FStarC_Syntax_Syntax_universe cherry_apply_e04b1a9e5f_1(cherry_fn f);
 static inline CHERRY_UNUSED CHERRY_ABI Prims_list__syntax_term_ cherry_apply_e172b9c880_1(cherry_fn f);
-static inline CHERRY_UNUSED CHERRY_ABI FStar_Pervasives_Native_option__syntax_term_ cherry_apply_2225d35217_1(cherry_fn f);
-
-static inline CHERRY_UNUSED CHERRY_ABI cherry_string cherry_apply_f4e48f0f50_1(cherry_fn f) {
-  switch (CHERRY_CLOSURE(f)->arity) {
-    case 0: CHERRY_MUSTTAIL return ((cherry_string (CHERRY_ABI *)(cherry_fn))CHERRY_CLOSURE(f)->fn)(f);
-    case CHERRY_ARITY_UNITS: CHERRY_MUSTTAIL return ((cherry_string (CHERRY_ABI *)(cherry_fn))CHERRY_CLOSURE(f)->fn)(f);
-    default: abort();
-  }
-}
+static inline CHERRY_UNUSED CHERRY_ABI FStarC_Syntax_Syntax_metadata cherry_apply_e4eb61670f_1(cherry_fn f);
 
 static inline CHERRY_UNUSED CHERRY_ABI FStarC_Syntax_Syntax_syntax__term_ cherry_apply_69ec3eb3d1_1(cherry_fn f) {
   switch (CHERRY_CLOSURE(f)->arity) {
@@ -394,22 +332,6 @@ static inline CHERRY_UNUSED CHERRY_ABI FStarC_TypeChecker_NBETerm_t cherry_apply
   }
 }
 
-static inline CHERRY_UNUSED CHERRY_ABI FStarC_Syntax_Syntax_metadata cherry_apply_e4eb61670f_1(cherry_fn f) {
-  switch (CHERRY_CLOSURE(f)->arity) {
-    case 0: CHERRY_MUSTTAIL return ((FStarC_Syntax_Syntax_metadata (CHERRY_ABI *)(cherry_fn))CHERRY_CLOSURE(f)->fn)(f);
-    case CHERRY_ARITY_UNITS: CHERRY_MUSTTAIL return ((FStarC_Syntax_Syntax_metadata (CHERRY_ABI *)(cherry_fn))CHERRY_CLOSURE(f)->fn)(f);
-    default: abort();
-  }
-}
-
-static inline CHERRY_UNUSED CHERRY_ABI FStarC_Syntax_Syntax_universe cherry_apply_e04b1a9e5f_1(cherry_fn f) {
-  switch (CHERRY_CLOSURE(f)->arity) {
-    case 0: CHERRY_MUSTTAIL return ((FStarC_Syntax_Syntax_universe (CHERRY_ABI *)(cherry_fn))CHERRY_CLOSURE(f)->fn)(f);
-    case CHERRY_ARITY_UNITS: CHERRY_MUSTTAIL return ((FStarC_Syntax_Syntax_universe (CHERRY_ABI *)(cherry_fn))CHERRY_CLOSURE(f)->fn)(f);
-    default: abort();
-  }
-}
-
 static inline CHERRY_UNUSED CHERRY_ABI Prims_list__syntax_term_ cherry_apply_e172b9c880_1(cherry_fn f) {
   switch (CHERRY_CLOSURE(f)->arity) {
     case 0: CHERRY_MUSTTAIL return ((Prims_list__syntax_term_ (CHERRY_ABI *)(cherry_fn))CHERRY_CLOSURE(f)->fn)(f);
@@ -418,327 +340,23 @@ static inline CHERRY_UNUSED CHERRY_ABI Prims_list__syntax_term_ cherry_apply_e17
   }
 }
 
-static inline CHERRY_UNUSED CHERRY_ABI FStar_Pervasives_Native_option__syntax_term_ cherry_apply_2225d35217_1(cherry_fn f) {
+static inline CHERRY_UNUSED CHERRY_ABI FStarC_Syntax_Syntax_metadata cherry_apply_e4eb61670f_1(cherry_fn f) {
   switch (CHERRY_CLOSURE(f)->arity) {
-    case 0: CHERRY_MUSTTAIL return ((FStar_Pervasives_Native_option__syntax_term_ (CHERRY_ABI *)(cherry_fn))CHERRY_CLOSURE(f)->fn)(f);
-    case CHERRY_ARITY_UNITS: CHERRY_MUSTTAIL return ((FStar_Pervasives_Native_option__syntax_term_ (CHERRY_ABI *)(cherry_fn))CHERRY_CLOSURE(f)->fn)(f);
+    case 0: CHERRY_MUSTTAIL return ((FStarC_Syntax_Syntax_metadata (CHERRY_ABI *)(cherry_fn))CHERRY_CLOSURE(f)->fn)(f);
+    case CHERRY_ARITY_UNITS: CHERRY_MUSTTAIL return ((FStarC_Syntax_Syntax_metadata (CHERRY_ABI *)(cherry_fn))CHERRY_CLOSURE(f)->fn)(f);
     default: abort();
   }
 }
 
-static inline CHERRY_UNUSED cherry_ref cherry_ref118_new(FStar_Pervasives_either__fn_syntax_term_ v) {
-  struct cherry_ref118_s *c = (struct cherry_ref118_s *)cherry_alloc(sizeof(struct cherry_ref118_s), 0);
+static inline CHERRY_UNUSED cherry_ref cherry_ref_FStar_Pervasives_either__fn_list_syntax_term__new(FStar_Pervasives_either__fn_list_syntax_term_ v) {
+  struct cherry_ref_FStar_Pervasives_either__fn_list_syntax_term__s *c = (struct cherry_ref_FStar_Pervasives_either__fn_list_syntax_term__s *)cherry_alloc(sizeof(struct cherry_ref_FStar_Pervasives_either__fn_list_syntax_term__s), 0);
   c->h.lock = 0;
   c->v = v;
   return (cherry_ref)c;
 }
 
-static inline CHERRY_UNUSED FStar_Pervasives_either__fn_syntax_term_ cherry_ref118_get(cherry_ref r) {
-  struct cherry_ref118_s *c = (struct cherry_ref118_s *)r;
-  if (cherry_ref_is_local(r)) {
-  cherry_inc_FStar_Pervasives_either__fn_syntax_term_(c->v);
-  return c->v;
-  }
-  cherry_ref_lock(r);
-  FStar_Pervasives_either__fn_syntax_term_ x = c->v;
-  cherry_inc_FStar_Pervasives_either__fn_syntax_term_(x);
-  cherry_ref_unlock(r);
-  return x;
-}
-
-static inline CHERRY_UNUSED void cherry_ref118_set(cherry_ref r, FStar_Pervasives_either__fn_syntax_term_ v) {
-  struct cherry_ref118_s *c = (struct cherry_ref118_s *)r;
-  FStar_Pervasives_either__fn_syntax_term_ old;
-  if (cherry_ref_is_local(r)) {
-  old = c->v;
-  c->v = v;
-  cherry_dec_FStar_Pervasives_either__fn_syntax_term_(old);
-  return;
-  }
-  cherry_mark_FStar_Pervasives_either__fn_syntax_term_(v, CHERRY_SHARE);
-  cherry_ref_lock(r);
-  old = c->v;
-  c->v = v;
-  cherry_ref_unlock(r);
-  cherry_dec_FStar_Pervasives_either__fn_syntax_term_(old);
-}
-
-static inline CHERRY_UNUSED void cherry_ref118_dec(cherry_ref r) {
-  cherry_dec_with_ptr(r, cherry_ref118_free);
-}
-
-static inline CHERRY_UNUSED void cherry_ref118_mark(cherry_ref r, int m) {
-  if (cherry_mark_ref(r, m)) {
-    if (m == CHERRY_PERSIST) cherry_note_global_ref(r, cherry_ref118_markf);
-    else cherry_defer(r, cherry_ref118_markf, m);
-  }
-}
-
-static inline CHERRY_UNUSED void cherry_ref118_free(cherry_obj *r, int m) {
-  (void)m;
-  struct cherry_ref118_s *c = (struct cherry_ref118_s *)r;
-  cherry_dec_FStar_Pervasives_either__fn_syntax_term_(c->v);
-  free(r);
-}
-
-static inline CHERRY_UNUSED void cherry_ref118_markf(cherry_obj *r, int m) {
-  (void)r; (void)m;
-  struct cherry_ref118_s *c = (struct cherry_ref118_s *)r;
-  cherry_mark_FStar_Pervasives_either__fn_syntax_term_(c->v, m);
-}
-
-static CHERRY_ALWAYS_INLINE CHERRY_UNUSED FStar_Pervasives_either__fn_syntax_term_ cherry_ref118_peek(cherry_ref r) {
-  struct cherry_ref118_s *c = (struct cherry_ref118_s *)r;
-  if (cherry_ref_is_local(r)) return c->v;
-  cherry_ref_lock(r);
-  FStar_Pervasives_either__fn_syntax_term_ x = c->v;
-  cherry_inc_FStar_Pervasives_either__fn_syntax_term_(x);
-  cherry_ref_unlock(r);
-  return x;
-}
-
-static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_ref118_unpeek(cherry_ref r, FStar_Pervasives_either__fn_syntax_term_ x) {
-  (void)x;
-  if (!cherry_ref_is_local(r)) cherry_dec_FStar_Pervasives_either__fn_syntax_term_(x);
-}
-
-static inline CHERRY_UNUSED cherry_ref cherry_ref121_new(FStar_Pervasives_either__fn_t v) {
-  struct cherry_ref121_s *c = (struct cherry_ref121_s *)cherry_alloc(sizeof(struct cherry_ref121_s), 0);
-  c->h.lock = 0;
-  c->v = v;
-  return (cherry_ref)c;
-}
-
-static inline CHERRY_UNUSED FStar_Pervasives_either__fn_t cherry_ref121_get(cherry_ref r) {
-  struct cherry_ref121_s *c = (struct cherry_ref121_s *)r;
-  if (cherry_ref_is_local(r)) {
-  cherry_inc_FStar_Pervasives_either__fn_t(c->v);
-  return c->v;
-  }
-  cherry_ref_lock(r);
-  FStar_Pervasives_either__fn_t x = c->v;
-  cherry_inc_FStar_Pervasives_either__fn_t(x);
-  cherry_ref_unlock(r);
-  return x;
-}
-
-static inline CHERRY_UNUSED void cherry_ref121_set(cherry_ref r, FStar_Pervasives_either__fn_t v) {
-  struct cherry_ref121_s *c = (struct cherry_ref121_s *)r;
-  FStar_Pervasives_either__fn_t old;
-  if (cherry_ref_is_local(r)) {
-  old = c->v;
-  c->v = v;
-  cherry_dec_FStar_Pervasives_either__fn_t(old);
-  return;
-  }
-  cherry_mark_FStar_Pervasives_either__fn_t(v, CHERRY_SHARE);
-  cherry_ref_lock(r);
-  old = c->v;
-  c->v = v;
-  cherry_ref_unlock(r);
-  cherry_dec_FStar_Pervasives_either__fn_t(old);
-}
-
-static inline CHERRY_UNUSED void cherry_ref121_dec(cherry_ref r) {
-  cherry_dec_with_ptr(r, cherry_ref121_free);
-}
-
-static inline CHERRY_UNUSED void cherry_ref121_mark(cherry_ref r, int m) {
-  if (cherry_mark_ref(r, m)) {
-    if (m == CHERRY_PERSIST) cherry_note_global_ref(r, cherry_ref121_markf);
-    else cherry_defer(r, cherry_ref121_markf, m);
-  }
-}
-
-static inline CHERRY_UNUSED void cherry_ref121_free(cherry_obj *r, int m) {
-  (void)m;
-  struct cherry_ref121_s *c = (struct cherry_ref121_s *)r;
-  cherry_dec_FStar_Pervasives_either__fn_t(c->v);
-  free(r);
-}
-
-static inline CHERRY_UNUSED void cherry_ref121_markf(cherry_obj *r, int m) {
-  (void)r; (void)m;
-  struct cherry_ref121_s *c = (struct cherry_ref121_s *)r;
-  cherry_mark_FStar_Pervasives_either__fn_t(c->v, m);
-}
-
-static CHERRY_ALWAYS_INLINE CHERRY_UNUSED FStar_Pervasives_either__fn_t cherry_ref121_peek(cherry_ref r) {
-  struct cherry_ref121_s *c = (struct cherry_ref121_s *)r;
-  if (cherry_ref_is_local(r)) return c->v;
-  cherry_ref_lock(r);
-  FStar_Pervasives_either__fn_t x = c->v;
-  cherry_inc_FStar_Pervasives_either__fn_t(x);
-  cherry_ref_unlock(r);
-  return x;
-}
-
-static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_ref121_unpeek(cherry_ref r, FStar_Pervasives_either__fn_t x) {
-  (void)x;
-  if (!cherry_ref_is_local(r)) cherry_dec_FStar_Pervasives_either__fn_t(x);
-}
-
-static inline CHERRY_UNUSED cherry_ref cherry_ref123_new(FStar_Pervasives_either__fn_metadata v) {
-  struct cherry_ref123_s *c = (struct cherry_ref123_s *)cherry_alloc(sizeof(struct cherry_ref123_s), 0);
-  c->h.lock = 0;
-  c->v = v;
-  return (cherry_ref)c;
-}
-
-static inline CHERRY_UNUSED FStar_Pervasives_either__fn_metadata cherry_ref123_get(cherry_ref r) {
-  struct cherry_ref123_s *c = (struct cherry_ref123_s *)r;
-  if (cherry_ref_is_local(r)) {
-  cherry_inc_FStar_Pervasives_either__fn_metadata(c->v);
-  return c->v;
-  }
-  cherry_ref_lock(r);
-  FStar_Pervasives_either__fn_metadata x = c->v;
-  cherry_inc_FStar_Pervasives_either__fn_metadata(x);
-  cherry_ref_unlock(r);
-  return x;
-}
-
-static inline CHERRY_UNUSED void cherry_ref123_set(cherry_ref r, FStar_Pervasives_either__fn_metadata v) {
-  struct cherry_ref123_s *c = (struct cherry_ref123_s *)r;
-  FStar_Pervasives_either__fn_metadata old;
-  if (cherry_ref_is_local(r)) {
-  old = c->v;
-  c->v = v;
-  cherry_dec_FStar_Pervasives_either__fn_metadata(old);
-  return;
-  }
-  cherry_mark_FStar_Pervasives_either__fn_metadata(v, CHERRY_SHARE);
-  cherry_ref_lock(r);
-  old = c->v;
-  c->v = v;
-  cherry_ref_unlock(r);
-  cherry_dec_FStar_Pervasives_either__fn_metadata(old);
-}
-
-static inline CHERRY_UNUSED void cherry_ref123_dec(cherry_ref r) {
-  cherry_dec_with_ptr(r, cherry_ref123_free);
-}
-
-static inline CHERRY_UNUSED void cherry_ref123_mark(cherry_ref r, int m) {
-  if (cherry_mark_ref(r, m)) {
-    if (m == CHERRY_PERSIST) cherry_note_global_ref(r, cherry_ref123_markf);
-    else cherry_defer(r, cherry_ref123_markf, m);
-  }
-}
-
-static inline CHERRY_UNUSED void cherry_ref123_free(cherry_obj *r, int m) {
-  (void)m;
-  struct cherry_ref123_s *c = (struct cherry_ref123_s *)r;
-  cherry_dec_FStar_Pervasives_either__fn_metadata(c->v);
-  free(r);
-}
-
-static inline CHERRY_UNUSED void cherry_ref123_markf(cherry_obj *r, int m) {
-  (void)r; (void)m;
-  struct cherry_ref123_s *c = (struct cherry_ref123_s *)r;
-  cherry_mark_FStar_Pervasives_either__fn_metadata(c->v, m);
-}
-
-static CHERRY_ALWAYS_INLINE CHERRY_UNUSED FStar_Pervasives_either__fn_metadata cherry_ref123_peek(cherry_ref r) {
-  struct cherry_ref123_s *c = (struct cherry_ref123_s *)r;
-  if (cherry_ref_is_local(r)) return c->v;
-  cherry_ref_lock(r);
-  FStar_Pervasives_either__fn_metadata x = c->v;
-  cherry_inc_FStar_Pervasives_either__fn_metadata(x);
-  cherry_ref_unlock(r);
-  return x;
-}
-
-static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_ref123_unpeek(cherry_ref r, FStar_Pervasives_either__fn_metadata x) {
-  (void)x;
-  if (!cherry_ref_is_local(r)) cherry_dec_FStar_Pervasives_either__fn_metadata(x);
-}
-
-static inline CHERRY_UNUSED cherry_ref cherry_ref155_new(FStar_Pervasives_either__fn_string v) {
-  struct cherry_ref155_s *c = (struct cherry_ref155_s *)cherry_alloc(sizeof(struct cherry_ref155_s), 0);
-  c->h.lock = 0;
-  c->v = v;
-  return (cherry_ref)c;
-}
-
-static inline CHERRY_UNUSED FStar_Pervasives_either__fn_string cherry_ref155_get(cherry_ref r) {
-  struct cherry_ref155_s *c = (struct cherry_ref155_s *)r;
-  if (cherry_ref_is_local(r)) {
-  cherry_inc_FStar_Pervasives_either__fn_string(c->v);
-  return c->v;
-  }
-  cherry_ref_lock(r);
-  FStar_Pervasives_either__fn_string x = c->v;
-  cherry_inc_FStar_Pervasives_either__fn_string(x);
-  cherry_ref_unlock(r);
-  return x;
-}
-
-static inline CHERRY_UNUSED void cherry_ref155_set(cherry_ref r, FStar_Pervasives_either__fn_string v) {
-  struct cherry_ref155_s *c = (struct cherry_ref155_s *)r;
-  FStar_Pervasives_either__fn_string old;
-  if (cherry_ref_is_local(r)) {
-  old = c->v;
-  c->v = v;
-  cherry_dec_FStar_Pervasives_either__fn_string(old);
-  return;
-  }
-  cherry_mark_FStar_Pervasives_either__fn_string(v, CHERRY_SHARE);
-  cherry_ref_lock(r);
-  old = c->v;
-  c->v = v;
-  cherry_ref_unlock(r);
-  cherry_dec_FStar_Pervasives_either__fn_string(old);
-}
-
-static inline CHERRY_UNUSED void cherry_ref155_dec(cherry_ref r) {
-  cherry_dec_with_ptr(r, cherry_ref155_free);
-}
-
-static inline CHERRY_UNUSED void cherry_ref155_mark(cherry_ref r, int m) {
-  if (cherry_mark_ref(r, m)) {
-    if (m == CHERRY_PERSIST) cherry_note_global_ref(r, cherry_ref155_markf);
-    else cherry_defer(r, cherry_ref155_markf, m);
-  }
-}
-
-static inline CHERRY_UNUSED void cherry_ref155_free(cherry_obj *r, int m) {
-  (void)m;
-  struct cherry_ref155_s *c = (struct cherry_ref155_s *)r;
-  cherry_dec_FStar_Pervasives_either__fn_string(c->v);
-  free(r);
-}
-
-static inline CHERRY_UNUSED void cherry_ref155_markf(cherry_obj *r, int m) {
-  (void)r; (void)m;
-  struct cherry_ref155_s *c = (struct cherry_ref155_s *)r;
-  cherry_mark_FStar_Pervasives_either__fn_string(c->v, m);
-}
-
-static CHERRY_ALWAYS_INLINE CHERRY_UNUSED FStar_Pervasives_either__fn_string cherry_ref155_peek(cherry_ref r) {
-  struct cherry_ref155_s *c = (struct cherry_ref155_s *)r;
-  if (cherry_ref_is_local(r)) return c->v;
-  cherry_ref_lock(r);
-  FStar_Pervasives_either__fn_string x = c->v;
-  cherry_inc_FStar_Pervasives_either__fn_string(x);
-  cherry_ref_unlock(r);
-  return x;
-}
-
-static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_ref155_unpeek(cherry_ref r, FStar_Pervasives_either__fn_string x) {
-  (void)x;
-  if (!cherry_ref_is_local(r)) cherry_dec_FStar_Pervasives_either__fn_string(x);
-}
-
-static inline CHERRY_UNUSED cherry_ref cherry_ref171_new(FStar_Pervasives_either__fn_list_syntax_term_ v) {
-  struct cherry_ref171_s *c = (struct cherry_ref171_s *)cherry_alloc(sizeof(struct cherry_ref171_s), 0);
-  c->h.lock = 0;
-  c->v = v;
-  return (cherry_ref)c;
-}
-
-static inline CHERRY_UNUSED FStar_Pervasives_either__fn_list_syntax_term_ cherry_ref171_get(cherry_ref r) {
-  struct cherry_ref171_s *c = (struct cherry_ref171_s *)r;
+static inline CHERRY_UNUSED FStar_Pervasives_either__fn_list_syntax_term_ cherry_ref_FStar_Pervasives_either__fn_list_syntax_term__get(cherry_ref r) {
+  struct cherry_ref_FStar_Pervasives_either__fn_list_syntax_term__s *c = (struct cherry_ref_FStar_Pervasives_either__fn_list_syntax_term__s *)r;
   if (cherry_ref_is_local(r)) {
   cherry_inc_FStar_Pervasives_either__fn_list_syntax_term_(c->v);
   return c->v;
@@ -750,8 +368,8 @@ static inline CHERRY_UNUSED FStar_Pervasives_either__fn_list_syntax_term_ cherry
   return x;
 }
 
-static inline CHERRY_UNUSED void cherry_ref171_set(cherry_ref r, FStar_Pervasives_either__fn_list_syntax_term_ v) {
-  struct cherry_ref171_s *c = (struct cherry_ref171_s *)r;
+static inline CHERRY_UNUSED void cherry_ref_FStar_Pervasives_either__fn_list_syntax_term__set(cherry_ref r, FStar_Pervasives_either__fn_list_syntax_term_ v) {
+  struct cherry_ref_FStar_Pervasives_either__fn_list_syntax_term__s *c = (struct cherry_ref_FStar_Pervasives_either__fn_list_syntax_term__s *)r;
   FStar_Pervasives_either__fn_list_syntax_term_ old;
   if (cherry_ref_is_local(r)) {
   old = c->v;
@@ -767,32 +385,32 @@ static inline CHERRY_UNUSED void cherry_ref171_set(cherry_ref r, FStar_Pervasive
   cherry_dec_FStar_Pervasives_either__fn_list_syntax_term_(old);
 }
 
-static inline CHERRY_UNUSED void cherry_ref171_dec(cherry_ref r) {
-  cherry_dec_with_ptr(r, cherry_ref171_free);
+static inline CHERRY_UNUSED void cherry_ref_FStar_Pervasives_either__fn_list_syntax_term__dec(cherry_ref r) {
+  cherry_dec_with_ptr(r, cherry_ref_FStar_Pervasives_either__fn_list_syntax_term__free);
 }
 
-static inline CHERRY_UNUSED void cherry_ref171_mark(cherry_ref r, int m) {
+static inline CHERRY_UNUSED void cherry_ref_FStar_Pervasives_either__fn_list_syntax_term__mark(cherry_ref r, int m) {
   if (cherry_mark_ref(r, m)) {
-    if (m == CHERRY_PERSIST) cherry_note_global_ref(r, cherry_ref171_markf);
-    else cherry_defer(r, cherry_ref171_markf, m);
+    if (m == CHERRY_PERSIST) cherry_note_global_ref(r, cherry_ref_FStar_Pervasives_either__fn_list_syntax_term__markf);
+    else cherry_defer(r, cherry_ref_FStar_Pervasives_either__fn_list_syntax_term__markf, m);
   }
 }
 
-static inline CHERRY_UNUSED void cherry_ref171_free(cherry_obj *r, int m) {
+static inline CHERRY_UNUSED void cherry_ref_FStar_Pervasives_either__fn_list_syntax_term__free(cherry_obj *r, int m) {
   (void)m;
-  struct cherry_ref171_s *c = (struct cherry_ref171_s *)r;
+  struct cherry_ref_FStar_Pervasives_either__fn_list_syntax_term__s *c = (struct cherry_ref_FStar_Pervasives_either__fn_list_syntax_term__s *)r;
   cherry_dec_FStar_Pervasives_either__fn_list_syntax_term_(c->v);
   free(r);
 }
 
-static inline CHERRY_UNUSED void cherry_ref171_markf(cherry_obj *r, int m) {
+static inline CHERRY_UNUSED void cherry_ref_FStar_Pervasives_either__fn_list_syntax_term__markf(cherry_obj *r, int m) {
   (void)r; (void)m;
-  struct cherry_ref171_s *c = (struct cherry_ref171_s *)r;
+  struct cherry_ref_FStar_Pervasives_either__fn_list_syntax_term__s *c = (struct cherry_ref_FStar_Pervasives_either__fn_list_syntax_term__s *)r;
   cherry_mark_FStar_Pervasives_either__fn_list_syntax_term_(c->v, m);
 }
 
-static CHERRY_ALWAYS_INLINE CHERRY_UNUSED FStar_Pervasives_either__fn_list_syntax_term_ cherry_ref171_peek(cherry_ref r) {
-  struct cherry_ref171_s *c = (struct cherry_ref171_s *)r;
+static CHERRY_ALWAYS_INLINE CHERRY_UNUSED FStar_Pervasives_either__fn_list_syntax_term_ cherry_ref_FStar_Pervasives_either__fn_list_syntax_term__peek(cherry_ref r) {
+  struct cherry_ref_FStar_Pervasives_either__fn_list_syntax_term__s *c = (struct cherry_ref_FStar_Pervasives_either__fn_list_syntax_term__s *)r;
   if (cherry_ref_is_local(r)) return c->v;
   cherry_ref_lock(r);
   FStar_Pervasives_either__fn_list_syntax_term_ x = c->v;
@@ -801,20 +419,96 @@ static CHERRY_ALWAYS_INLINE CHERRY_UNUSED FStar_Pervasives_either__fn_list_synta
   return x;
 }
 
-static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_ref171_unpeek(cherry_ref r, FStar_Pervasives_either__fn_list_syntax_term_ x) {
+static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_ref_FStar_Pervasives_either__fn_list_syntax_term__unpeek(cherry_ref r, FStar_Pervasives_either__fn_list_syntax_term_ x) {
   (void)x;
   if (!cherry_ref_is_local(r)) cherry_dec_FStar_Pervasives_either__fn_list_syntax_term_(x);
 }
 
-static inline CHERRY_UNUSED cherry_ref cherry_ref172_new(FStar_Pervasives_either__fn_option_syntax_term_ v) {
-  struct cherry_ref172_s *c = (struct cherry_ref172_s *)cherry_alloc(sizeof(struct cherry_ref172_s), 0);
+static inline CHERRY_UNUSED cherry_ref cherry_ref_FStar_Pervasives_either__fn_metadata_new(FStar_Pervasives_either__fn_metadata v) {
+  struct cherry_ref_FStar_Pervasives_either__fn_metadata_s *c = (struct cherry_ref_FStar_Pervasives_either__fn_metadata_s *)cherry_alloc(sizeof(struct cherry_ref_FStar_Pervasives_either__fn_metadata_s), 0);
   c->h.lock = 0;
   c->v = v;
   return (cherry_ref)c;
 }
 
-static inline CHERRY_UNUSED FStar_Pervasives_either__fn_option_syntax_term_ cherry_ref172_get(cherry_ref r) {
-  struct cherry_ref172_s *c = (struct cherry_ref172_s *)r;
+static inline CHERRY_UNUSED FStar_Pervasives_either__fn_metadata cherry_ref_FStar_Pervasives_either__fn_metadata_get(cherry_ref r) {
+  struct cherry_ref_FStar_Pervasives_either__fn_metadata_s *c = (struct cherry_ref_FStar_Pervasives_either__fn_metadata_s *)r;
+  if (cherry_ref_is_local(r)) {
+  cherry_inc_FStar_Pervasives_either__fn_metadata(c->v);
+  return c->v;
+  }
+  cherry_ref_lock(r);
+  FStar_Pervasives_either__fn_metadata x = c->v;
+  cherry_inc_FStar_Pervasives_either__fn_metadata(x);
+  cherry_ref_unlock(r);
+  return x;
+}
+
+static inline CHERRY_UNUSED void cherry_ref_FStar_Pervasives_either__fn_metadata_set(cherry_ref r, FStar_Pervasives_either__fn_metadata v) {
+  struct cherry_ref_FStar_Pervasives_either__fn_metadata_s *c = (struct cherry_ref_FStar_Pervasives_either__fn_metadata_s *)r;
+  FStar_Pervasives_either__fn_metadata old;
+  if (cherry_ref_is_local(r)) {
+  old = c->v;
+  c->v = v;
+  cherry_dec_FStar_Pervasives_either__fn_metadata(old);
+  return;
+  }
+  cherry_mark_FStar_Pervasives_either__fn_metadata(v, CHERRY_SHARE);
+  cherry_ref_lock(r);
+  old = c->v;
+  c->v = v;
+  cherry_ref_unlock(r);
+  cherry_dec_FStar_Pervasives_either__fn_metadata(old);
+}
+
+static inline CHERRY_UNUSED void cherry_ref_FStar_Pervasives_either__fn_metadata_dec(cherry_ref r) {
+  cherry_dec_with_ptr(r, cherry_ref_FStar_Pervasives_either__fn_metadata_free);
+}
+
+static inline CHERRY_UNUSED void cherry_ref_FStar_Pervasives_either__fn_metadata_mark(cherry_ref r, int m) {
+  if (cherry_mark_ref(r, m)) {
+    if (m == CHERRY_PERSIST) cherry_note_global_ref(r, cherry_ref_FStar_Pervasives_either__fn_metadata_markf);
+    else cherry_defer(r, cherry_ref_FStar_Pervasives_either__fn_metadata_markf, m);
+  }
+}
+
+static inline CHERRY_UNUSED void cherry_ref_FStar_Pervasives_either__fn_metadata_free(cherry_obj *r, int m) {
+  (void)m;
+  struct cherry_ref_FStar_Pervasives_either__fn_metadata_s *c = (struct cherry_ref_FStar_Pervasives_either__fn_metadata_s *)r;
+  cherry_dec_FStar_Pervasives_either__fn_metadata(c->v);
+  free(r);
+}
+
+static inline CHERRY_UNUSED void cherry_ref_FStar_Pervasives_either__fn_metadata_markf(cherry_obj *r, int m) {
+  (void)r; (void)m;
+  struct cherry_ref_FStar_Pervasives_either__fn_metadata_s *c = (struct cherry_ref_FStar_Pervasives_either__fn_metadata_s *)r;
+  cherry_mark_FStar_Pervasives_either__fn_metadata(c->v, m);
+}
+
+static CHERRY_ALWAYS_INLINE CHERRY_UNUSED FStar_Pervasives_either__fn_metadata cherry_ref_FStar_Pervasives_either__fn_metadata_peek(cherry_ref r) {
+  struct cherry_ref_FStar_Pervasives_either__fn_metadata_s *c = (struct cherry_ref_FStar_Pervasives_either__fn_metadata_s *)r;
+  if (cherry_ref_is_local(r)) return c->v;
+  cherry_ref_lock(r);
+  FStar_Pervasives_either__fn_metadata x = c->v;
+  cherry_inc_FStar_Pervasives_either__fn_metadata(x);
+  cherry_ref_unlock(r);
+  return x;
+}
+
+static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_ref_FStar_Pervasives_either__fn_metadata_unpeek(cherry_ref r, FStar_Pervasives_either__fn_metadata x) {
+  (void)x;
+  if (!cherry_ref_is_local(r)) cherry_dec_FStar_Pervasives_either__fn_metadata(x);
+}
+
+static inline CHERRY_UNUSED cherry_ref cherry_ref_FStar_Pervasives_either__fn_option_syntax_term__new(FStar_Pervasives_either__fn_option_syntax_term_ v) {
+  struct cherry_ref_FStar_Pervasives_either__fn_option_syntax_term__s *c = (struct cherry_ref_FStar_Pervasives_either__fn_option_syntax_term__s *)cherry_alloc(sizeof(struct cherry_ref_FStar_Pervasives_either__fn_option_syntax_term__s), 0);
+  c->h.lock = 0;
+  c->v = v;
+  return (cherry_ref)c;
+}
+
+static inline CHERRY_UNUSED FStar_Pervasives_either__fn_option_syntax_term_ cherry_ref_FStar_Pervasives_either__fn_option_syntax_term__get(cherry_ref r) {
+  struct cherry_ref_FStar_Pervasives_either__fn_option_syntax_term__s *c = (struct cherry_ref_FStar_Pervasives_either__fn_option_syntax_term__s *)r;
   if (cherry_ref_is_local(r)) {
   cherry_inc_FStar_Pervasives_either__fn_option_syntax_term_(c->v);
   return c->v;
@@ -826,8 +520,8 @@ static inline CHERRY_UNUSED FStar_Pervasives_either__fn_option_syntax_term_ cher
   return x;
 }
 
-static inline CHERRY_UNUSED void cherry_ref172_set(cherry_ref r, FStar_Pervasives_either__fn_option_syntax_term_ v) {
-  struct cherry_ref172_s *c = (struct cherry_ref172_s *)r;
+static inline CHERRY_UNUSED void cherry_ref_FStar_Pervasives_either__fn_option_syntax_term__set(cherry_ref r, FStar_Pervasives_either__fn_option_syntax_term_ v) {
+  struct cherry_ref_FStar_Pervasives_either__fn_option_syntax_term__s *c = (struct cherry_ref_FStar_Pervasives_either__fn_option_syntax_term__s *)r;
   FStar_Pervasives_either__fn_option_syntax_term_ old;
   if (cherry_ref_is_local(r)) {
   old = c->v;
@@ -843,32 +537,32 @@ static inline CHERRY_UNUSED void cherry_ref172_set(cherry_ref r, FStar_Pervasive
   cherry_dec_FStar_Pervasives_either__fn_option_syntax_term_(old);
 }
 
-static inline CHERRY_UNUSED void cherry_ref172_dec(cherry_ref r) {
-  cherry_dec_with_ptr(r, cherry_ref172_free);
+static inline CHERRY_UNUSED void cherry_ref_FStar_Pervasives_either__fn_option_syntax_term__dec(cherry_ref r) {
+  cherry_dec_with_ptr(r, cherry_ref_FStar_Pervasives_either__fn_option_syntax_term__free);
 }
 
-static inline CHERRY_UNUSED void cherry_ref172_mark(cherry_ref r, int m) {
+static inline CHERRY_UNUSED void cherry_ref_FStar_Pervasives_either__fn_option_syntax_term__mark(cherry_ref r, int m) {
   if (cherry_mark_ref(r, m)) {
-    if (m == CHERRY_PERSIST) cherry_note_global_ref(r, cherry_ref172_markf);
-    else cherry_defer(r, cherry_ref172_markf, m);
+    if (m == CHERRY_PERSIST) cherry_note_global_ref(r, cherry_ref_FStar_Pervasives_either__fn_option_syntax_term__markf);
+    else cherry_defer(r, cherry_ref_FStar_Pervasives_either__fn_option_syntax_term__markf, m);
   }
 }
 
-static inline CHERRY_UNUSED void cherry_ref172_free(cherry_obj *r, int m) {
+static inline CHERRY_UNUSED void cherry_ref_FStar_Pervasives_either__fn_option_syntax_term__free(cherry_obj *r, int m) {
   (void)m;
-  struct cherry_ref172_s *c = (struct cherry_ref172_s *)r;
+  struct cherry_ref_FStar_Pervasives_either__fn_option_syntax_term__s *c = (struct cherry_ref_FStar_Pervasives_either__fn_option_syntax_term__s *)r;
   cherry_dec_FStar_Pervasives_either__fn_option_syntax_term_(c->v);
   free(r);
 }
 
-static inline CHERRY_UNUSED void cherry_ref172_markf(cherry_obj *r, int m) {
+static inline CHERRY_UNUSED void cherry_ref_FStar_Pervasives_either__fn_option_syntax_term__markf(cherry_obj *r, int m) {
   (void)r; (void)m;
-  struct cherry_ref172_s *c = (struct cherry_ref172_s *)r;
+  struct cherry_ref_FStar_Pervasives_either__fn_option_syntax_term__s *c = (struct cherry_ref_FStar_Pervasives_either__fn_option_syntax_term__s *)r;
   cherry_mark_FStar_Pervasives_either__fn_option_syntax_term_(c->v, m);
 }
 
-static CHERRY_ALWAYS_INLINE CHERRY_UNUSED FStar_Pervasives_either__fn_option_syntax_term_ cherry_ref172_peek(cherry_ref r) {
-  struct cherry_ref172_s *c = (struct cherry_ref172_s *)r;
+static CHERRY_ALWAYS_INLINE CHERRY_UNUSED FStar_Pervasives_either__fn_option_syntax_term_ cherry_ref_FStar_Pervasives_either__fn_option_syntax_term__peek(cherry_ref r) {
+  struct cherry_ref_FStar_Pervasives_either__fn_option_syntax_term__s *c = (struct cherry_ref_FStar_Pervasives_either__fn_option_syntax_term__s *)r;
   if (cherry_ref_is_local(r)) return c->v;
   cherry_ref_lock(r);
   FStar_Pervasives_either__fn_option_syntax_term_ x = c->v;
@@ -877,97 +571,249 @@ static CHERRY_ALWAYS_INLINE CHERRY_UNUSED FStar_Pervasives_either__fn_option_syn
   return x;
 }
 
-static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_ref172_unpeek(cherry_ref r, FStar_Pervasives_either__fn_option_syntax_term_ x) {
+static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_ref_FStar_Pervasives_either__fn_option_syntax_term__unpeek(cherry_ref r, FStar_Pervasives_either__fn_option_syntax_term_ x) {
   (void)x;
   if (!cherry_ref_is_local(r)) cherry_dec_FStar_Pervasives_either__fn_option_syntax_term_(x);
 }
 
-static inline CHERRY_UNUSED cherry_ref cherry_ref176_new(FStar_Pervasives_either__fn_universe v) {
-  struct cherry_ref176_s *c = (struct cherry_ref176_s *)cherry_alloc(sizeof(struct cherry_ref176_s), 0);
+static inline CHERRY_UNUSED cherry_ref cherry_ref_FStar_Pervasives_either__fn_string_new(FStar_Pervasives_either__fn_string v) {
+  struct cherry_ref_FStar_Pervasives_either__fn_string_s *c = (struct cherry_ref_FStar_Pervasives_either__fn_string_s *)cherry_alloc(sizeof(struct cherry_ref_FStar_Pervasives_either__fn_string_s), 0);
   c->h.lock = 0;
   c->v = v;
   return (cherry_ref)c;
 }
 
-static inline CHERRY_UNUSED FStar_Pervasives_either__fn_universe cherry_ref176_get(cherry_ref r) {
-  struct cherry_ref176_s *c = (struct cherry_ref176_s *)r;
+static inline CHERRY_UNUSED FStar_Pervasives_either__fn_string cherry_ref_FStar_Pervasives_either__fn_string_get(cherry_ref r) {
+  struct cherry_ref_FStar_Pervasives_either__fn_string_s *c = (struct cherry_ref_FStar_Pervasives_either__fn_string_s *)r;
   if (cherry_ref_is_local(r)) {
-  cherry_inc_FStar_Pervasives_either__fn_universe(c->v);
+  cherry_inc_FStar_Pervasives_either__fn_string(c->v);
   return c->v;
   }
   cherry_ref_lock(r);
-  FStar_Pervasives_either__fn_universe x = c->v;
-  cherry_inc_FStar_Pervasives_either__fn_universe(x);
+  FStar_Pervasives_either__fn_string x = c->v;
+  cherry_inc_FStar_Pervasives_either__fn_string(x);
   cherry_ref_unlock(r);
   return x;
 }
 
-static inline CHERRY_UNUSED void cherry_ref176_set(cherry_ref r, FStar_Pervasives_either__fn_universe v) {
-  struct cherry_ref176_s *c = (struct cherry_ref176_s *)r;
-  FStar_Pervasives_either__fn_universe old;
+static inline CHERRY_UNUSED void cherry_ref_FStar_Pervasives_either__fn_string_set(cherry_ref r, FStar_Pervasives_either__fn_string v) {
+  struct cherry_ref_FStar_Pervasives_either__fn_string_s *c = (struct cherry_ref_FStar_Pervasives_either__fn_string_s *)r;
+  FStar_Pervasives_either__fn_string old;
   if (cherry_ref_is_local(r)) {
   old = c->v;
   c->v = v;
-  cherry_dec_FStar_Pervasives_either__fn_universe(old);
+  cherry_dec_FStar_Pervasives_either__fn_string(old);
   return;
   }
-  cherry_mark_FStar_Pervasives_either__fn_universe(v, CHERRY_SHARE);
+  cherry_mark_FStar_Pervasives_either__fn_string(v, CHERRY_SHARE);
   cherry_ref_lock(r);
   old = c->v;
   c->v = v;
   cherry_ref_unlock(r);
-  cherry_dec_FStar_Pervasives_either__fn_universe(old);
+  cherry_dec_FStar_Pervasives_either__fn_string(old);
 }
 
-static inline CHERRY_UNUSED void cherry_ref176_dec(cherry_ref r) {
-  cherry_dec_with_ptr(r, cherry_ref176_free);
+static inline CHERRY_UNUSED void cherry_ref_FStar_Pervasives_either__fn_string_dec(cherry_ref r) {
+  cherry_dec_with_ptr(r, cherry_ref_FStar_Pervasives_either__fn_string_free);
 }
 
-static inline CHERRY_UNUSED void cherry_ref176_mark(cherry_ref r, int m) {
+static inline CHERRY_UNUSED void cherry_ref_FStar_Pervasives_either__fn_string_mark(cherry_ref r, int m) {
   if (cherry_mark_ref(r, m)) {
-    if (m == CHERRY_PERSIST) cherry_note_global_ref(r, cherry_ref176_markf);
-    else cherry_defer(r, cherry_ref176_markf, m);
+    if (m == CHERRY_PERSIST) cherry_note_global_ref(r, cherry_ref_FStar_Pervasives_either__fn_string_markf);
+    else cherry_defer(r, cherry_ref_FStar_Pervasives_either__fn_string_markf, m);
   }
 }
 
-static inline CHERRY_UNUSED void cherry_ref176_free(cherry_obj *r, int m) {
+static inline CHERRY_UNUSED void cherry_ref_FStar_Pervasives_either__fn_string_free(cherry_obj *r, int m) {
   (void)m;
-  struct cherry_ref176_s *c = (struct cherry_ref176_s *)r;
-  cherry_dec_FStar_Pervasives_either__fn_universe(c->v);
+  struct cherry_ref_FStar_Pervasives_either__fn_string_s *c = (struct cherry_ref_FStar_Pervasives_either__fn_string_s *)r;
+  cherry_dec_FStar_Pervasives_either__fn_string(c->v);
   free(r);
 }
 
-static inline CHERRY_UNUSED void cherry_ref176_markf(cherry_obj *r, int m) {
+static inline CHERRY_UNUSED void cherry_ref_FStar_Pervasives_either__fn_string_markf(cherry_obj *r, int m) {
   (void)r; (void)m;
-  struct cherry_ref176_s *c = (struct cherry_ref176_s *)r;
-  cherry_mark_FStar_Pervasives_either__fn_universe(c->v, m);
+  struct cherry_ref_FStar_Pervasives_either__fn_string_s *c = (struct cherry_ref_FStar_Pervasives_either__fn_string_s *)r;
+  cherry_mark_FStar_Pervasives_either__fn_string(c->v, m);
 }
 
-static CHERRY_ALWAYS_INLINE CHERRY_UNUSED FStar_Pervasives_either__fn_universe cherry_ref176_peek(cherry_ref r) {
-  struct cherry_ref176_s *c = (struct cherry_ref176_s *)r;
+static CHERRY_ALWAYS_INLINE CHERRY_UNUSED FStar_Pervasives_either__fn_string cherry_ref_FStar_Pervasives_either__fn_string_peek(cherry_ref r) {
+  struct cherry_ref_FStar_Pervasives_either__fn_string_s *c = (struct cherry_ref_FStar_Pervasives_either__fn_string_s *)r;
   if (cherry_ref_is_local(r)) return c->v;
   cherry_ref_lock(r);
-  FStar_Pervasives_either__fn_universe x = c->v;
-  cherry_inc_FStar_Pervasives_either__fn_universe(x);
+  FStar_Pervasives_either__fn_string x = c->v;
+  cherry_inc_FStar_Pervasives_either__fn_string(x);
   cherry_ref_unlock(r);
   return x;
 }
 
-static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_ref176_unpeek(cherry_ref r, FStar_Pervasives_either__fn_universe x) {
+static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_ref_FStar_Pervasives_either__fn_string_unpeek(cherry_ref r, FStar_Pervasives_either__fn_string x) {
   (void)x;
-  if (!cherry_ref_is_local(r)) cherry_dec_FStar_Pervasives_either__fn_universe(x);
+  if (!cherry_ref_is_local(r)) cherry_dec_FStar_Pervasives_either__fn_string(x);
+}
+
+static inline CHERRY_UNUSED cherry_ref cherry_ref_FStar_Pervasives_either__fn_syntax_term__new(FStar_Pervasives_either__fn_syntax_term_ v) {
+  struct cherry_ref_FStar_Pervasives_either__fn_syntax_term__s *c = (struct cherry_ref_FStar_Pervasives_either__fn_syntax_term__s *)cherry_alloc(sizeof(struct cherry_ref_FStar_Pervasives_either__fn_syntax_term__s), 0);
+  c->h.lock = 0;
+  c->v = v;
+  return (cherry_ref)c;
+}
+
+static inline CHERRY_UNUSED FStar_Pervasives_either__fn_syntax_term_ cherry_ref_FStar_Pervasives_either__fn_syntax_term__get(cherry_ref r) {
+  struct cherry_ref_FStar_Pervasives_either__fn_syntax_term__s *c = (struct cherry_ref_FStar_Pervasives_either__fn_syntax_term__s *)r;
+  if (cherry_ref_is_local(r)) {
+  cherry_inc_FStar_Pervasives_either__fn_syntax_term_(c->v);
+  return c->v;
+  }
+  cherry_ref_lock(r);
+  FStar_Pervasives_either__fn_syntax_term_ x = c->v;
+  cherry_inc_FStar_Pervasives_either__fn_syntax_term_(x);
+  cherry_ref_unlock(r);
+  return x;
+}
+
+static inline CHERRY_UNUSED void cherry_ref_FStar_Pervasives_either__fn_syntax_term__set(cherry_ref r, FStar_Pervasives_either__fn_syntax_term_ v) {
+  struct cherry_ref_FStar_Pervasives_either__fn_syntax_term__s *c = (struct cherry_ref_FStar_Pervasives_either__fn_syntax_term__s *)r;
+  FStar_Pervasives_either__fn_syntax_term_ old;
+  if (cherry_ref_is_local(r)) {
+  old = c->v;
+  c->v = v;
+  cherry_dec_FStar_Pervasives_either__fn_syntax_term_(old);
+  return;
+  }
+  cherry_mark_FStar_Pervasives_either__fn_syntax_term_(v, CHERRY_SHARE);
+  cherry_ref_lock(r);
+  old = c->v;
+  c->v = v;
+  cherry_ref_unlock(r);
+  cherry_dec_FStar_Pervasives_either__fn_syntax_term_(old);
+}
+
+static inline CHERRY_UNUSED void cherry_ref_FStar_Pervasives_either__fn_syntax_term__dec(cherry_ref r) {
+  cherry_dec_with_ptr(r, cherry_ref_FStar_Pervasives_either__fn_syntax_term__free);
+}
+
+static inline CHERRY_UNUSED void cherry_ref_FStar_Pervasives_either__fn_syntax_term__mark(cherry_ref r, int m) {
+  if (cherry_mark_ref(r, m)) {
+    if (m == CHERRY_PERSIST) cherry_note_global_ref(r, cherry_ref_FStar_Pervasives_either__fn_syntax_term__markf);
+    else cherry_defer(r, cherry_ref_FStar_Pervasives_either__fn_syntax_term__markf, m);
+  }
+}
+
+static inline CHERRY_UNUSED void cherry_ref_FStar_Pervasives_either__fn_syntax_term__free(cherry_obj *r, int m) {
+  (void)m;
+  struct cherry_ref_FStar_Pervasives_either__fn_syntax_term__s *c = (struct cherry_ref_FStar_Pervasives_either__fn_syntax_term__s *)r;
+  cherry_dec_FStar_Pervasives_either__fn_syntax_term_(c->v);
+  free(r);
+}
+
+static inline CHERRY_UNUSED void cherry_ref_FStar_Pervasives_either__fn_syntax_term__markf(cherry_obj *r, int m) {
+  (void)r; (void)m;
+  struct cherry_ref_FStar_Pervasives_either__fn_syntax_term__s *c = (struct cherry_ref_FStar_Pervasives_either__fn_syntax_term__s *)r;
+  cherry_mark_FStar_Pervasives_either__fn_syntax_term_(c->v, m);
+}
+
+static CHERRY_ALWAYS_INLINE CHERRY_UNUSED FStar_Pervasives_either__fn_syntax_term_ cherry_ref_FStar_Pervasives_either__fn_syntax_term__peek(cherry_ref r) {
+  struct cherry_ref_FStar_Pervasives_either__fn_syntax_term__s *c = (struct cherry_ref_FStar_Pervasives_either__fn_syntax_term__s *)r;
+  if (cherry_ref_is_local(r)) return c->v;
+  cherry_ref_lock(r);
+  FStar_Pervasives_either__fn_syntax_term_ x = c->v;
+  cherry_inc_FStar_Pervasives_either__fn_syntax_term_(x);
+  cherry_ref_unlock(r);
+  return x;
+}
+
+static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_ref_FStar_Pervasives_either__fn_syntax_term__unpeek(cherry_ref r, FStar_Pervasives_either__fn_syntax_term_ x) {
+  (void)x;
+  if (!cherry_ref_is_local(r)) cherry_dec_FStar_Pervasives_either__fn_syntax_term_(x);
+}
+
+static inline CHERRY_UNUSED cherry_ref cherry_ref_FStar_Pervasives_either__fn_t_new(FStar_Pervasives_either__fn_t v) {
+  struct cherry_ref_FStar_Pervasives_either__fn_t_s *c = (struct cherry_ref_FStar_Pervasives_either__fn_t_s *)cherry_alloc(sizeof(struct cherry_ref_FStar_Pervasives_either__fn_t_s), 0);
+  c->h.lock = 0;
+  c->v = v;
+  return (cherry_ref)c;
+}
+
+static inline CHERRY_UNUSED FStar_Pervasives_either__fn_t cherry_ref_FStar_Pervasives_either__fn_t_get(cherry_ref r) {
+  struct cherry_ref_FStar_Pervasives_either__fn_t_s *c = (struct cherry_ref_FStar_Pervasives_either__fn_t_s *)r;
+  if (cherry_ref_is_local(r)) {
+  cherry_inc_FStar_Pervasives_either__fn_t(c->v);
+  return c->v;
+  }
+  cherry_ref_lock(r);
+  FStar_Pervasives_either__fn_t x = c->v;
+  cherry_inc_FStar_Pervasives_either__fn_t(x);
+  cherry_ref_unlock(r);
+  return x;
+}
+
+static inline CHERRY_UNUSED void cherry_ref_FStar_Pervasives_either__fn_t_set(cherry_ref r, FStar_Pervasives_either__fn_t v) {
+  struct cherry_ref_FStar_Pervasives_either__fn_t_s *c = (struct cherry_ref_FStar_Pervasives_either__fn_t_s *)r;
+  FStar_Pervasives_either__fn_t old;
+  if (cherry_ref_is_local(r)) {
+  old = c->v;
+  c->v = v;
+  cherry_dec_FStar_Pervasives_either__fn_t(old);
+  return;
+  }
+  cherry_mark_FStar_Pervasives_either__fn_t(v, CHERRY_SHARE);
+  cherry_ref_lock(r);
+  old = c->v;
+  c->v = v;
+  cherry_ref_unlock(r);
+  cherry_dec_FStar_Pervasives_either__fn_t(old);
+}
+
+static inline CHERRY_UNUSED void cherry_ref_FStar_Pervasives_either__fn_t_dec(cherry_ref r) {
+  cherry_dec_with_ptr(r, cherry_ref_FStar_Pervasives_either__fn_t_free);
+}
+
+static inline CHERRY_UNUSED void cherry_ref_FStar_Pervasives_either__fn_t_mark(cherry_ref r, int m) {
+  if (cherry_mark_ref(r, m)) {
+    if (m == CHERRY_PERSIST) cherry_note_global_ref(r, cherry_ref_FStar_Pervasives_either__fn_t_markf);
+    else cherry_defer(r, cherry_ref_FStar_Pervasives_either__fn_t_markf, m);
+  }
+}
+
+static inline CHERRY_UNUSED void cherry_ref_FStar_Pervasives_either__fn_t_free(cherry_obj *r, int m) {
+  (void)m;
+  struct cherry_ref_FStar_Pervasives_either__fn_t_s *c = (struct cherry_ref_FStar_Pervasives_either__fn_t_s *)r;
+  cherry_dec_FStar_Pervasives_either__fn_t(c->v);
+  free(r);
+}
+
+static inline CHERRY_UNUSED void cherry_ref_FStar_Pervasives_either__fn_t_markf(cherry_obj *r, int m) {
+  (void)r; (void)m;
+  struct cherry_ref_FStar_Pervasives_either__fn_t_s *c = (struct cherry_ref_FStar_Pervasives_either__fn_t_s *)r;
+  cherry_mark_FStar_Pervasives_either__fn_t(c->v, m);
+}
+
+static CHERRY_ALWAYS_INLINE CHERRY_UNUSED FStar_Pervasives_either__fn_t cherry_ref_FStar_Pervasives_either__fn_t_peek(cherry_ref r) {
+  struct cherry_ref_FStar_Pervasives_either__fn_t_s *c = (struct cherry_ref_FStar_Pervasives_either__fn_t_s *)r;
+  if (cherry_ref_is_local(r)) return c->v;
+  cherry_ref_lock(r);
+  FStar_Pervasives_either__fn_t x = c->v;
+  cherry_inc_FStar_Pervasives_either__fn_t(x);
+  cherry_ref_unlock(r);
+  return x;
+}
+
+static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_ref_FStar_Pervasives_either__fn_t_unpeek(cherry_ref r, FStar_Pervasives_either__fn_t x) {
+  (void)x;
+  if (!cherry_ref_is_local(r)) cherry_dec_FStar_Pervasives_either__fn_t(x);
 }
 
 CHERRY_ABI FStarC_Syntax_Syntax_syntax__term_ FStarC_Thunk_force__syntax_term_(cherry_ref t) {
-  FStar_Pervasives_either__fn_syntax_term_ tmp = cherry_ref118_get(t);
+  FStar_Pervasives_either__fn_syntax_term_ tmp = cherry_ref_FStar_Pervasives_either__fn_syntax_term__get(t);
   if (tmp.tag == FSTAR_PERVASIVES_INR__FN_SYNTAX_TERM_) {
-    FStarC_Syntax_Syntax_syntax__term_ a_1 = tmp.val.Inr;
-    return a_1;
+    FStarC_Syntax_Syntax_syntax__term_ a = tmp.val.Inr;
+    return a;
   }
   else {
     CHERRY_ASSUME(tmp.tag == FSTAR_PERVASIVES_INL__FN_SYNTAX_TERM_, "incomplete match in FStarC.Thunk.force@syntax_term'");
     cherry_fn f = tmp.val.Inl;
-    FStarC_Syntax_Syntax_syntax__term_ a;
+    FStarC_Syntax_Syntax_syntax__term_ a_1;
     FStarC_Syntax_Syntax_syntax__term_ cherry_tmp1 = cherry_apply_69ec3eb3d1_1(f);
     if (CHERRY_EXN_PENDING()) {
       cherry_dec_fn(f);
@@ -975,36 +821,36 @@ CHERRY_ABI FStarC_Syntax_Syntax_syntax__term_ FStarC_Thunk_force__syntax_term_(c
     }
     else {
       cherry_dec_fn(f);
-      a = cherry_tmp1;
+      a_1 = cherry_tmp1;
     }
     FStar_Pervasives_either__fn_syntax_term_ cherry_tmp2;
-    cherry_inc_ptr(a);
-    cherry_tmp2 = (FStar_Pervasives_either__fn_syntax_term_){ .tag = FSTAR_PERVASIVES_INR__FN_SYNTAX_TERM_, .val = { .Inr = a } };
-    cherry_ref118_set(t, cherry_tmp2);
-    return a;
+    cherry_inc_ptr(a_1);
+    cherry_tmp2 = (FStar_Pervasives_either__fn_syntax_term_){ .tag = FSTAR_PERVASIVES_INR__FN_SYNTAX_TERM_, .val = { .Inr = a_1 } };
+    cherry_ref_FStar_Pervasives_either__fn_syntax_term__set(t, cherry_tmp2);
+    return a_1;
   }
 }
 
 CHERRY_ABI cherry_ref FStarC_Thunk_mk__t(cherry_fn f) {
   FStar_Pervasives_either__fn_t cherry_tmp1 = (FStar_Pervasives_either__fn_t){ .tag = FSTAR_PERVASIVES_INL__FN_T, .val = { .Inl = f } };
-  return cherry_ref121_new(cherry_tmp1);
+  return cherry_ref_FStar_Pervasives_either__fn_t_new(cherry_tmp1);
 }
 
 CHERRY_ABI cherry_ref FStarC_Thunk_mk__syntax_term_(cherry_fn f) {
   FStar_Pervasives_either__fn_syntax_term_ cherry_tmp1 = (FStar_Pervasives_either__fn_syntax_term_){ .tag = FSTAR_PERVASIVES_INL__FN_SYNTAX_TERM_, .val = { .Inl = f } };
-  return cherry_ref118_new(cherry_tmp1);
+  return cherry_ref_FStar_Pervasives_either__fn_syntax_term__new(cherry_tmp1);
 }
 
 CHERRY_ABI FStarC_TypeChecker_NBETerm_t FStarC_Thunk_force__t(cherry_ref t) {
-  FStar_Pervasives_either__fn_t tmp = cherry_ref121_get(t);
+  FStar_Pervasives_either__fn_t tmp = cherry_ref_FStar_Pervasives_either__fn_t_get(t);
   if (tmp.tag == FSTAR_PERVASIVES_INR__FN_T) {
-    FStarC_TypeChecker_NBETerm_t a_1 = tmp.val.Inr;
-    return a_1;
+    FStarC_TypeChecker_NBETerm_t a = tmp.val.Inr;
+    return a;
   }
   else {
     CHERRY_ASSUME(tmp.tag == FSTAR_PERVASIVES_INL__FN_T, "incomplete match in FStarC.Thunk.force@t");
     cherry_fn f = tmp.val.Inl;
-    FStarC_TypeChecker_NBETerm_t a;
+    FStarC_TypeChecker_NBETerm_t a_1;
     FStarC_TypeChecker_NBETerm_t cherry_tmp1 = cherry_apply_6e9d5bcf8d_1(f);
     if (CHERRY_EXN_PENDING()) {
       cherry_dec_fn(f);
@@ -1012,31 +858,31 @@ CHERRY_ABI FStarC_TypeChecker_NBETerm_t FStarC_Thunk_force__t(cherry_ref t) {
     }
     else {
       cherry_dec_fn(f);
-      a = cherry_tmp1;
+      a_1 = cherry_tmp1;
     }
     FStar_Pervasives_either__fn_t cherry_tmp2;
-    cherry_inc_FStarC_TypeChecker_NBETerm_t(a);
-    cherry_tmp2 = (FStar_Pervasives_either__fn_t){ .tag = FSTAR_PERVASIVES_INR__FN_T, .val = { .Inr = a } };
-    cherry_ref121_set(t, cherry_tmp2);
-    return a;
+    cherry_inc_FStarC_TypeChecker_NBETerm_t(a_1);
+    cherry_tmp2 = (FStar_Pervasives_either__fn_t){ .tag = FSTAR_PERVASIVES_INR__FN_T, .val = { .Inr = a_1 } };
+    cherry_ref_FStar_Pervasives_either__fn_t_set(t, cherry_tmp2);
+    return a_1;
   }
 }
 
 CHERRY_ABI cherry_ref FStarC_Thunk_mk__metadata(cherry_fn f) {
   FStar_Pervasives_either__fn_metadata cherry_tmp1 = (FStar_Pervasives_either__fn_metadata){ .tag = FSTAR_PERVASIVES_INL__FN_METADATA, .val = { .Inl = f } };
-  return cherry_ref123_new(cherry_tmp1);
+  return cherry_ref_FStar_Pervasives_either__fn_metadata_new(cherry_tmp1);
 }
 
 CHERRY_ABI FStarC_Syntax_Syntax_metadata FStarC_Thunk_force__metadata(cherry_ref t) {
-  FStar_Pervasives_either__fn_metadata tmp = cherry_ref123_get(t);
+  FStar_Pervasives_either__fn_metadata tmp = cherry_ref_FStar_Pervasives_either__fn_metadata_get(t);
   if (tmp.tag == FSTAR_PERVASIVES_INR__FN_METADATA) {
-    FStarC_Syntax_Syntax_metadata a_1 = tmp.val.Inr;
-    return a_1;
+    FStarC_Syntax_Syntax_metadata a = tmp.val.Inr;
+    return a;
   }
   else {
     CHERRY_ASSUME(tmp.tag == FSTAR_PERVASIVES_INL__FN_METADATA, "incomplete match in FStarC.Thunk.force@metadata");
     cherry_fn f = tmp.val.Inl;
-    FStarC_Syntax_Syntax_metadata a;
+    FStarC_Syntax_Syntax_metadata a_1;
     FStarC_Syntax_Syntax_metadata cherry_tmp1 = cherry_apply_e4eb61670f_1(f);
     if (CHERRY_EXN_PENDING()) {
       cherry_dec_fn(f);
@@ -1044,73 +890,41 @@ CHERRY_ABI FStarC_Syntax_Syntax_metadata FStarC_Thunk_force__metadata(cherry_ref
     }
     else {
       cherry_dec_fn(f);
-      a = cherry_tmp1;
+      a_1 = cherry_tmp1;
     }
     FStar_Pervasives_either__fn_metadata cherry_tmp2;
-    cherry_inc_ptr(a);
-    cherry_tmp2 = (FStar_Pervasives_either__fn_metadata){ .tag = FSTAR_PERVASIVES_INR__FN_METADATA, .val = { .Inr = a } };
-    cherry_ref123_set(t, cherry_tmp2);
-    return a;
-  }
-}
-
-CHERRY_ABI cherry_string FStarC_Thunk_force__string(cherry_ref t) {
-  FStar_Pervasives_either__fn_string tmp = cherry_ref155_get(t);
-  if (tmp.tag == FSTAR_PERVASIVES_INR__FN_STRING) {
-    cherry_string a_1 = tmp.val.Inr;
+    cherry_inc_ptr(a_1);
+    cherry_tmp2 = (FStar_Pervasives_either__fn_metadata){ .tag = FSTAR_PERVASIVES_INR__FN_METADATA, .val = { .Inr = a_1 } };
+    cherry_ref_FStar_Pervasives_either__fn_metadata_set(t, cherry_tmp2);
     return a_1;
-  }
-  else {
-    CHERRY_ASSUME(tmp.tag == FSTAR_PERVASIVES_INL__FN_STRING, "incomplete match in FStarC.Thunk.force@string");
-    cherry_fn f = tmp.val.Inl;
-    cherry_string a;
-    cherry_string cherry_tmp1 = cherry_apply_f4e48f0f50_1(f);
-    if (CHERRY_EXN_PENDING()) {
-      cherry_dec_fn(f);
-      { cherry_string cherry_dummy; memset(&cherry_dummy, 0, sizeof cherry_dummy); return cherry_dummy; }
-    }
-    else {
-      cherry_dec_fn(f);
-      a = cherry_tmp1;
-    }
-    FStar_Pervasives_either__fn_string cherry_tmp2;
-    cherry_inc(a);
-    cherry_tmp2 = (FStar_Pervasives_either__fn_string){ .tag = FSTAR_PERVASIVES_INR__FN_STRING, .val = { .Inr = a } };
-    cherry_ref155_set(t, cherry_tmp2);
-    return a;
   }
 }
 
 CHERRY_ABI cherry_ref FStarC_Thunk_mkv__string(cherry_string v) {
   FStar_Pervasives_either__fn_string cherry_tmp1 = (FStar_Pervasives_either__fn_string){ .tag = FSTAR_PERVASIVES_INR__FN_STRING, .val = { .Inr = v } };
-  return cherry_ref155_new(cherry_tmp1);
+  return cherry_ref_FStar_Pervasives_either__fn_string_new(cherry_tmp1);
 }
 
 CHERRY_ABI cherry_ref FStarC_Thunk_mk__string(cherry_fn f) {
   FStar_Pervasives_either__fn_string cherry_tmp1 = (FStar_Pervasives_either__fn_string){ .tag = FSTAR_PERVASIVES_INL__FN_STRING, .val = { .Inl = f } };
-  return cherry_ref155_new(cherry_tmp1);
-}
-
-CHERRY_ABI cherry_ref FStarC_Thunk_mkv__list_syntax_term_(Prims_list__syntax_term_ v) {
-  FStar_Pervasives_either__fn_list_syntax_term_ cherry_tmp1 = (FStar_Pervasives_either__fn_list_syntax_term_){ .tag = FSTAR_PERVASIVES_INR__FN_LIST_SYNTAX_TERM_, .val = { .Inr = v } };
-  return cherry_ref171_new(cherry_tmp1);
+  return cherry_ref_FStar_Pervasives_either__fn_string_new(cherry_tmp1);
 }
 
 CHERRY_ABI cherry_ref FStarC_Thunk_mk__list_syntax_term_(cherry_fn f) {
   FStar_Pervasives_either__fn_list_syntax_term_ cherry_tmp1 = (FStar_Pervasives_either__fn_list_syntax_term_){ .tag = FSTAR_PERVASIVES_INL__FN_LIST_SYNTAX_TERM_, .val = { .Inl = f } };
-  return cherry_ref171_new(cherry_tmp1);
+  return cherry_ref_FStar_Pervasives_either__fn_list_syntax_term__new(cherry_tmp1);
 }
 
 CHERRY_ABI Prims_list__syntax_term_ FStarC_Thunk_force__list_syntax_term_(cherry_ref t) {
-  FStar_Pervasives_either__fn_list_syntax_term_ tmp = cherry_ref171_get(t);
+  FStar_Pervasives_either__fn_list_syntax_term_ tmp = cherry_ref_FStar_Pervasives_either__fn_list_syntax_term__get(t);
   if (tmp.tag == FSTAR_PERVASIVES_INR__FN_LIST_SYNTAX_TERM_) {
-    Prims_list__syntax_term_ a_1 = tmp.val.Inr;
-    return a_1;
+    Prims_list__syntax_term_ a = tmp.val.Inr;
+    return a;
   }
   else {
     CHERRY_ASSUME(tmp.tag == FSTAR_PERVASIVES_INL__FN_LIST_SYNTAX_TERM_, "incomplete match in FStarC.Thunk.force@list_syntax_term'");
     cherry_fn f = tmp.val.Inl;
-    Prims_list__syntax_term_ a;
+    Prims_list__syntax_term_ a_1;
     Prims_list__syntax_term_ cherry_tmp1 = cherry_apply_e172b9c880_1(f);
     if (CHERRY_EXN_PENDING()) {
       cherry_dec_fn(f);
@@ -1118,82 +932,18 @@ CHERRY_ABI Prims_list__syntax_term_ FStarC_Thunk_force__list_syntax_term_(cherry
     }
     else {
       cherry_dec_fn(f);
-      a = cherry_tmp1;
+      a_1 = cherry_tmp1;
     }
     FStar_Pervasives_either__fn_list_syntax_term_ cherry_tmp2;
-    cherry_inc(a);
-    cherry_tmp2 = (FStar_Pervasives_either__fn_list_syntax_term_){ .tag = FSTAR_PERVASIVES_INR__FN_LIST_SYNTAX_TERM_, .val = { .Inr = a } };
-    cherry_ref171_set(t, cherry_tmp2);
-    return a;
+    cherry_inc(a_1);
+    cherry_tmp2 = (FStar_Pervasives_either__fn_list_syntax_term_){ .tag = FSTAR_PERVASIVES_INR__FN_LIST_SYNTAX_TERM_, .val = { .Inr = a_1 } };
+    cherry_ref_FStar_Pervasives_either__fn_list_syntax_term__set(t, cherry_tmp2);
+    return a_1;
   }
 }
 
 CHERRY_ABI cherry_ref FStarC_Thunk_mkv__option_syntax_term_(FStar_Pervasives_Native_option__syntax_term_ v) {
   FStar_Pervasives_either__fn_option_syntax_term_ cherry_tmp1 = (FStar_Pervasives_either__fn_option_syntax_term_){ .tag = FSTAR_PERVASIVES_INR__FN_OPTION_SYNTAX_TERM_, .val = { .Inr = v } };
-  return cherry_ref172_new(cherry_tmp1);
-}
-
-CHERRY_ABI FStar_Pervasives_Native_option__syntax_term_ FStarC_Thunk_force__option_syntax_term_(cherry_ref t) {
-  FStar_Pervasives_either__fn_option_syntax_term_ tmp = cherry_ref172_get(t);
-  if (tmp.tag == FSTAR_PERVASIVES_INR__FN_OPTION_SYNTAX_TERM_) {
-    FStar_Pervasives_Native_option__syntax_term_ a_1 = tmp.val.Inr;
-    return a_1;
-  }
-  else {
-    CHERRY_ASSUME(tmp.tag == FSTAR_PERVASIVES_INL__FN_OPTION_SYNTAX_TERM_, "incomplete match in FStarC.Thunk.force@option_syntax_term'");
-    cherry_fn f = tmp.val.Inl;
-    FStar_Pervasives_Native_option__syntax_term_ a;
-    FStar_Pervasives_Native_option__syntax_term_ cherry_tmp1 = cherry_apply_2225d35217_1(f);
-    if (CHERRY_EXN_PENDING()) {
-      cherry_dec_fn(f);
-      { FStar_Pervasives_Native_option__syntax_term_ cherry_dummy; memset(&cherry_dummy, 0, sizeof cherry_dummy); return cherry_dummy; }
-    }
-    else {
-      cherry_dec_fn(f);
-      a = cherry_tmp1;
-    }
-    FStar_Pervasives_either__fn_option_syntax_term_ cherry_tmp2;
-    cherry_inc(a);
-    cherry_tmp2 = (FStar_Pervasives_either__fn_option_syntax_term_){ .tag = FSTAR_PERVASIVES_INR__FN_OPTION_SYNTAX_TERM_, .val = { .Inr = a } };
-    cherry_ref172_set(t, cherry_tmp2);
-    return a;
-  }
-}
-
-CHERRY_ABI cherry_ref FStarC_Thunk_mk__option_syntax_term_(cherry_fn f) {
-  FStar_Pervasives_either__fn_option_syntax_term_ cherry_tmp1 = (FStar_Pervasives_either__fn_option_syntax_term_){ .tag = FSTAR_PERVASIVES_INL__FN_OPTION_SYNTAX_TERM_, .val = { .Inl = f } };
-  return cherry_ref172_new(cherry_tmp1);
-}
-
-CHERRY_ABI cherry_ref FStarC_Thunk_mk__universe(cherry_fn f) {
-  FStar_Pervasives_either__fn_universe cherry_tmp1 = (FStar_Pervasives_either__fn_universe){ .tag = FSTAR_PERVASIVES_INL__FN_UNIVERSE, .val = { .Inl = f } };
-  return cherry_ref176_new(cherry_tmp1);
-}
-
-CHERRY_ABI FStarC_Syntax_Syntax_universe FStarC_Thunk_force__universe(cherry_ref t) {
-  FStar_Pervasives_either__fn_universe tmp = cherry_ref176_get(t);
-  if (tmp.tag == FSTAR_PERVASIVES_INR__FN_UNIVERSE) {
-    FStarC_Syntax_Syntax_universe a_1 = tmp.val.Inr;
-    return a_1;
-  }
-  else {
-    CHERRY_ASSUME(tmp.tag == FSTAR_PERVASIVES_INL__FN_UNIVERSE, "incomplete match in FStarC.Thunk.force@universe");
-    cherry_fn f = tmp.val.Inl;
-    FStarC_Syntax_Syntax_universe a;
-    FStarC_Syntax_Syntax_universe cherry_tmp1 = cherry_apply_e04b1a9e5f_1(f);
-    if (CHERRY_EXN_PENDING()) {
-      cherry_dec_fn(f);
-      { FStarC_Syntax_Syntax_universe cherry_dummy; memset(&cherry_dummy, 0, sizeof cherry_dummy); return cherry_dummy; }
-    }
-    else {
-      cherry_dec_fn(f);
-      a = cherry_tmp1;
-    }
-    FStar_Pervasives_either__fn_universe cherry_tmp2;
-    cherry_inc(a);
-    cherry_tmp2 = (FStar_Pervasives_either__fn_universe){ .tag = FSTAR_PERVASIVES_INR__FN_UNIVERSE, .val = { .Inr = a } };
-    cherry_ref176_set(t, cherry_tmp2);
-    return a;
-  }
+  return cherry_ref_FStar_Pervasives_either__fn_option_syntax_term__new(cherry_tmp1);
 }
 

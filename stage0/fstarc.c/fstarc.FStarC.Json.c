@@ -20,36 +20,36 @@ extern int64_t cherry_str_size64(cherry_string);
 extern cherry_int cherry_smallint_to_int(int64_t);
 extern cherry_string cherry_str_of_byte(uint32_t);
 
-CHERRY_STRING_LIT(cherry_lit_0000001505, "");
-CHERRY_STRING_LIT(cherry_lit_000023b7af, "/");
-CHERRY_STRING_LIT(cherry_lit_000023b78a, "\n");
-CHERRY_STRING_LIT(cherry_lit_000023b7ac, ",");
-CHERRY_STRING_LIT(cherry_lit_true_b764796818, "true");
-CHERRY_STRING_LIT(cherry_lit_false_8c280f5ec5, "false");
-CHERRY_STRING_LIT(cherry_lit_000023b7ba, ":");
-CHERRY_STRING_LIT(cherry_lit_00e4d96af9, "\\\"");
-CHERRY_STRING_LIT(cherry_lit_00e4d96b33, "\\\\");
-CHERRY_STRING_LIT(cherry_lit_b_00e4d96b39, "\\b");
-CHERRY_STRING_LIT(cherry_lit_t_00e4d96b4b, "\\t");
-CHERRY_STRING_LIT(cherry_lit_n_00e4d96b45, "\\n");
-CHERRY_STRING_LIT(cherry_lit_f_00e4d96b3d, "\\f");
-CHERRY_STRING_LIT(cherry_lit_r_00e4d96b49, "\\r");
-CHERRY_STRING_LIT(cherry_lit_u00_b31c19bc0a, "\\u00");
-CHERRY_STRING_LIT(cherry_lit_000023b7a2, "\"");
-CHERRY_STRING_LIT(cherry_lit_000023b7dd, "]");
-CHERRY_STRING_LIT(cherry_lit_000023b7fd, "}");
-CHERRY_STRING_LIT(cherry_lit_000023b7fb, "{");
-CHERRY_STRING_LIT(cherry_lit_00e4d9a001, "{}");
-CHERRY_STRING_LIT(cherry_lit_000023b7db, "[");
-CHERRY_STRING_LIT(cherry_lit_00e4d96981, "[]");
-CHERRY_STRING_LIT(cherry_lit_null_b6527a0a4a, "null");
-CHERRY_STRING_LIT(cherry_lit_000023b7dc, "\\");
+CHERRY_INT_LIT(cherry_intlit_4611686018427387903, 0, 2, 4294967295u, 1073741823u);
 CHERRY_INT_LIT(cherry_intlit_m4611686018427387904, 1, 2, 0u, 1073741824u);
+CHERRY_STRING_LIT(cherry_lit_0000001505, "");
 CHERRY_STRING_LIT(cherry_lit_000023b788, "\010");
+CHERRY_STRING_LIT(cherry_lit_000023b789, "\t");
+CHERRY_STRING_LIT(cherry_lit_000023b78a, "\n");
 CHERRY_STRING_LIT(cherry_lit_000023b78c, "\014");
 CHERRY_STRING_LIT(cherry_lit_000023b78d, "\r");
-CHERRY_STRING_LIT(cherry_lit_000023b789, "\t");
-CHERRY_INT_LIT(cherry_intlit_4611686018427387903, 0, 2, 4294967295u, 1073741823u);
+CHERRY_STRING_LIT(cherry_lit_000023b7a2, "\"");
+CHERRY_STRING_LIT(cherry_lit_000023b7ac, ",");
+CHERRY_STRING_LIT(cherry_lit_000023b7af, "/");
+CHERRY_STRING_LIT(cherry_lit_000023b7ba, ":");
+CHERRY_STRING_LIT(cherry_lit_000023b7db, "[");
+CHERRY_STRING_LIT(cherry_lit_000023b7dc, "\\");
+CHERRY_STRING_LIT(cherry_lit_000023b7dd, "]");
+CHERRY_STRING_LIT(cherry_lit_000023b7fb, "{");
+CHERRY_STRING_LIT(cherry_lit_000023b7fd, "}");
+CHERRY_STRING_LIT(cherry_lit_00e4d96981, "[]");
+CHERRY_STRING_LIT(cherry_lit_00e4d96af9, "\\\"");
+CHERRY_STRING_LIT(cherry_lit_00e4d96b33, "\\\\");
+CHERRY_STRING_LIT(cherry_lit_00e4d9a001, "{}");
+CHERRY_STRING_LIT(cherry_lit_b_00e4d96b39, "\\b");
+CHERRY_STRING_LIT(cherry_lit_f_00e4d96b3d, "\\f");
+CHERRY_STRING_LIT(cherry_lit_false_8c280f5ec5, "false");
+CHERRY_STRING_LIT(cherry_lit_n_00e4d96b45, "\\n");
+CHERRY_STRING_LIT(cherry_lit_null_b6527a0a4a, "null");
+CHERRY_STRING_LIT(cherry_lit_r_00e4d96b49, "\\r");
+CHERRY_STRING_LIT(cherry_lit_t_00e4d96b4b, "\\t");
+CHERRY_STRING_LIT(cherry_lit_true_b764796818, "true");
+CHERRY_STRING_LIT(cherry_lit_u00_b31c19bc0a, "\\u00");
 
 static inline CHERRY_UNUSED FStarC_Json_json cherry_new_FStarC_Json_json_JsonBool(bool a0);
 static inline CHERRY_UNUSED FStarC_Json_json cherry_new_FStarC_Json_json_JsonInt(cherry_int a0);
@@ -61,9 +61,11 @@ void cherry_markf_FStarC_Json_json(cherry_obj *x, int m);
 static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_FStarC_Json_json(FStarC_Json_json x);
 void cherry_mark_FStarC_Json_json(FStarC_Json_json x, int m);
 static inline CHERRY_UNUSED Prims_list__tuple2_string_json cherry_new_Prims_list__tuple2_string_json_Cons(FStar_Pervasives_Native_tuple2__string_json a0, Prims_list__tuple2_string_json a1);
+static inline CHERRY_UNUSED Prims_list__tuple2_string_json cherry_reuse_Prims_list__tuple2_string_json_Cons(cherry_obj *w, size_t cap, FStar_Pervasives_Native_tuple2__string_json a0, Prims_list__tuple2_string_json a1);
 void cherry_free_Prims_list__tuple2_string_json(cherry_obj *x, int m);
 static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_Prims_list__tuple2_string_json(Prims_list__tuple2_string_json x);
 void cherry_mark_Prims_list__tuple2_string_json(Prims_list__tuple2_string_json x, int m);
+static inline CHERRY_UNUSED void cherry_inc_FStar_Pervasives_Native_tuple2__string_json(FStar_Pervasives_Native_tuple2__string_json x);
 static inline CHERRY_UNUSED Prims_list__json cherry_new_Prims_list__json_Cons(FStarC_Json_json a0, Prims_list__json a1);
 void cherry_free_Prims_list__json(cherry_obj *x, int m);
 static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_Prims_list__json(Prims_list__json x);
@@ -114,8 +116,28 @@ static inline CHERRY_UNUSED Prims_list__tuple2_string_json cherry_new_Prims_list
   return (Prims_list__tuple2_string_json)c;
 }
 
+static inline CHERRY_UNUSED Prims_list__tuple2_string_json cherry_reuse_Prims_list__tuple2_string_json_Cons(cherry_obj *w, size_t cap, FStar_Pervasives_Native_tuple2__string_json a0, Prims_list__tuple2_string_json a1) {
+  struct Prims_list__tuple2_string_json_Cons_s *c;
+  if (w != NULL && sizeof(struct Prims_list__tuple2_string_json_Cons_s) <= cap) {
+    c = (struct Prims_list__tuple2_string_json_Cons_s *)w;
+    ((cherry_obj *)c)->tag = PRIMS_CONS__TUPLE2_STRING_JSON;
+  } else {
+    free(w);
+    c = (struct Prims_list__tuple2_string_json_Cons_s *)cherry_alloc(sizeof(struct Prims_list__tuple2_string_json_Cons_s), PRIMS_CONS__TUPLE2_STRING_JSON);
+  }
+  c->hd = a0;
+  c->tl = a1;
+  return (Prims_list__tuple2_string_json)c;
+}
+
 static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_Prims_list__tuple2_string_json(Prims_list__tuple2_string_json x) {
   cherry_dec_with(x, cherry_free_Prims_list__tuple2_string_json);
+}
+
+static inline CHERRY_UNUSED void cherry_inc_FStar_Pervasives_Native_tuple2__string_json(FStar_Pervasives_Native_tuple2__string_json x) {
+  (void)x;
+  cherry_inc(x._1);
+  cherry_inc(x._2);
 }
 
 static inline CHERRY_UNUSED Prims_list__json cherry_new_Prims_list__json_Cons(FStarC_Json_json a0, Prims_list__json a1) {
@@ -189,6 +211,7 @@ CHERRY_ABI FStar_Pervasives_Native_option__tuple2_json_int64 FStarC_Json_number(
 CHERRY_ABI bool FStarC_Json_is_ident_start(cherry_int c);
 CHERRY_ABI bool FStarC_Json_is_ident(cherry_int c);
 CHERRY_ABI int64_t FStarC_Json_ident_end(cherry_string s, int64_t i);
+CHERRY_ABI Prims_list__tuple2_string_json FStarC_List_rev_acc__tuple2_string_json(Prims_list__tuple2_string_json l, Prims_list__tuple2_string_json acc);
 CHERRY_ABI Prims_list__tuple2_string_json FStarC_List_rev__tuple2_string_json(Prims_list__tuple2_string_json l);
 CHERRY_ABI FStar_Pervasives_Native_option__tuple2_json_int64 FStarC_Json_elements(cherry_string s, Prims_list__json acc, int64_t i);
 CHERRY_ABI FStar_Pervasives_Native_option__tuple2_json_int64 FStarC_Json_members(cherry_string s, Prims_list__tuple2_string_json acc, int64_t i);
@@ -206,7 +229,7 @@ CHERRY_ABI cherry_string FStarC_Json_hex(cherry_int n) {
   bool cherry_tmp1 = (cherry_int_lt(n, CHERRY_INT_SMALL(10)));
   if (cherry_tmp1) {
     uint32_t cherry_tmp2;
-    cherry_int cherry_tmp3 = (cherry_int_add(CHERRY_INT_SMALL(48), n));
+    cherry_int cherry_tmp3 = (cherry_int_add_bo(CHERRY_INT_SMALL(48), n));
     uint32_t cherry_tmp4 = (uint32_t)cherry_int_to_u64(cherry_tmp3);
     cherry_dec(cherry_tmp3);
     cherry_tmp2 = cherry_tmp4;
@@ -214,7 +237,7 @@ CHERRY_ABI cherry_string FStarC_Json_hex(cherry_int n) {
   }
   else {
     uint32_t cherry_tmp5;
-    cherry_int cherry_tmp6 = (cherry_int_add(CHERRY_INT_SMALL(87), n));
+    cherry_int cherry_tmp6 = (cherry_int_add_bo(CHERRY_INT_SMALL(87), n));
     uint32_t cherry_tmp7 = (uint32_t)cherry_int_to_u64(cherry_tmp6);
     cherry_dec(cherry_tmp6);
     cherry_tmp5 = cherry_tmp7;
@@ -310,23 +333,19 @@ custard_tail:;
                     cherry_string cherry_tmp15;
                     cherry_string cherry_tmp16;
                     cherry_int cherry_tmp17 = (cherry_int_div(c, CHERRY_INT_SMALL(16)));
-                    cherry_string cherry_tmp18 = FStarC_Json_hex(cherry_tmp17);
-                    cherry_dec(cherry_tmp17);
-                    cherry_tmp16 = cherry_tmp18;
-                    cherry_string cherry_tmp19;
-                    cherry_int cherry_tmp20;
-                    cherry_int cherry_tmp21 = (cherry_int_mod(c, CHERRY_INT_SMALL(16)));
+                    cherry_tmp16 = FStarC_Json_hex(cherry_tmp17);
+                    cherry_string cherry_tmp18;
+                    cherry_int cherry_tmp19;
+                    cherry_int cherry_tmp20 = (cherry_int_mod(c, CHERRY_INT_SMALL(16)));
                     cherry_dec(c);
-                    cherry_tmp20 = cherry_tmp21;
-                    cherry_string cherry_tmp22 = FStarC_Json_hex(cherry_tmp20);
-                    cherry_dec(cherry_tmp20);
-                    cherry_tmp19 = cherry_tmp22;
-                    cherry_string cherry_tmp23 = (cherry_str_append(cherry_tmp16, cherry_tmp19));
-                    cherry_dec(cherry_tmp19);
-                    cherry_tmp15 = cherry_tmp23;
-                    cherry_string cherry_tmp24 = (cherry_str_append(((cherry_string)&cherry_lit_u00_b31c19bc0a), cherry_tmp15));
+                    cherry_tmp19 = cherry_tmp20;
+                    cherry_tmp18 = FStarC_Json_hex(cherry_tmp19);
+                    cherry_string cherry_tmp21 = (cherry_str_append(cherry_tmp16, cherry_tmp18));
+                    cherry_dec(cherry_tmp18);
+                    cherry_tmp15 = cherry_tmp21;
+                    cherry_string cherry_tmp22 = (cherry_str_append(((cherry_string)&cherry_lit_u00_b31c19bc0a), cherry_tmp15));
                     cherry_dec(cherry_tmp15);
-                    e = cherry_tmp24;
+                    e = cherry_tmp22;
                   }
                 }
               }
@@ -334,17 +353,17 @@ custard_tail:;
           }
         }
       }
-      cherry_string cherry_tmp25;
-      cherry_string cherry_tmp26;
-      cherry_string cherry_tmp27 = (cherry_str_slice64(s, start, i));
-      cherry_string cherry_tmp28 = (cherry_str_append(acc, cherry_tmp27));
-      cherry_dec(cherry_tmp27);
-      cherry_tmp26 = cherry_tmp28;
-      cherry_string cherry_tmp29 = (cherry_str_append(cherry_tmp26, e));
+      cherry_string cherry_tmp23;
+      cherry_string cherry_tmp24;
+      cherry_string cherry_tmp25 = (cherry_str_slice64(s, start, i));
+      cherry_string cherry_tmp26 = (cherry_str_append(acc, cherry_tmp25));
+      cherry_dec(cherry_tmp25);
+      cherry_tmp24 = cherry_tmp26;
+      cherry_string cherry_tmp27 = (cherry_str_append(cherry_tmp24, e));
       cherry_dec(e);
-      cherry_tmp25 = cherry_tmp29;
+      cherry_tmp23 = cherry_tmp27;
       {
-        cherry_string _ctail1 = cherry_tmp25;
+        cherry_string _ctail1 = cherry_tmp23;
         int64_t _ctail2 = FStarC_Json_incr(i);
         int64_t _ctail3 = FStarC_Json_incr(i);
         acc = _ctail1;
@@ -384,10 +403,10 @@ custard_tail:;
     cherry_string cherry_tmp2 = (cherry_str_append(acc, ((cherry_string)&cherry_lit_000023b7ac)));
     cherry_tmp1 = FStarC_Json_print(cherry_tmp2, x);
     {
-      cherry_string _ctail1 = cherry_tmp1;
-      Prims_list__json _ctail2 = l1;
-      acc = _ctail1;
-      l = _ctail2;
+      cherry_string _ctail2 = cherry_tmp1;
+      Prims_list__json _ctail3 = l1;
+      acc = _ctail2;
+      l = _ctail3;
       goto custard_tail;
     }
   }
@@ -411,10 +430,10 @@ custard_tail:;
     cherry_tmp2 = (cherry_str_append(cherry_tmp3, ((cherry_string)&cherry_lit_000023b7ba)));
     cherry_tmp1 = FStarC_Json_print(cherry_tmp2, v);
     {
-      cherry_string _ctail1 = cherry_tmp1;
-      Prims_list__tuple2_string_json _ctail2 = l1;
-      acc = _ctail1;
-      l = _ctail2;
+      cherry_string _ctail2 = cherry_tmp1;
+      Prims_list__tuple2_string_json _ctail3 = l1;
+      acc = _ctail2;
+      l = _ctail3;
       goto custard_tail;
     }
   }
@@ -448,33 +467,39 @@ CHERRY_ABI cherry_string FStarC_Json_print(cherry_string acc, FStarC_Json_json j
     cherry_string s = ((struct FStarC_Json_json_JsonStr_s *)j)->_0;
     CHERRY_MUSTTAIL_ANYSIG return FStarC_Json_quoted(acc, s);
   }
-  else if (cherry_tag(j) == FSTARC_JSON_JSONLIST && cherry_tag(((struct FStarC_Json_json_JsonList_s *)j)->_0) == PRIMS_NIL__JSON) {
-    return (cherry_str_append(acc, ((cherry_string)&cherry_lit_00e4d96981)));
-  }
-  else if (cherry_tag(j) == FSTARC_JSON_JSONLIST && cherry_tag(((struct FStarC_Json_json_JsonList_s *)j)->_0) == PRIMS_CONS__JSON) {
-    FStarC_Json_json x = ((struct Prims_list__json_Cons_s *)((struct FStarC_Json_json_JsonList_s *)j)->_0)->hd;
-    Prims_list__json l_1 = ((struct Prims_list__json_Cons_s *)((struct FStarC_Json_json_JsonList_s *)j)->_0)->tl;
-    cherry_string cherry_tmp5;
-    cherry_string cherry_tmp6 = (cherry_str_append(acc, ((cherry_string)&cherry_lit_000023b7db)));
-    cherry_tmp5 = FStarC_Json_print(cherry_tmp6, x);
-    CHERRY_MUSTTAIL_ANYSIG return FStarC_Json_print_list(cherry_tmp5, l_1);
-  }
-  else if (cherry_tag(j) == FSTARC_JSON_JSONASSOC && cherry_tag(((struct FStarC_Json_json_JsonAssoc_s *)j)->_0) == PRIMS_NIL__TUPLE2_STRING_JSON) {
-    return (cherry_str_append(acc, ((cherry_string)&cherry_lit_00e4d9a001)));
+  else if (cherry_tag(j) == FSTARC_JSON_JSONLIST) {
+    if (cherry_tag(((struct FStarC_Json_json_JsonList_s *)j)->_0) == PRIMS_NIL__JSON) {
+      return (cherry_str_append(acc, ((cherry_string)&cherry_lit_00e4d96981)));
+    }
+    else {
+      CHERRY_ASSUME(cherry_tag(((struct FStarC_Json_json_JsonList_s *)j)->_0) == PRIMS_CONS__JSON, "incomplete match in FStarC.Json.print");
+      FStarC_Json_json x = ((struct Prims_list__json_Cons_s *)((struct FStarC_Json_json_JsonList_s *)j)->_0)->hd;
+      Prims_list__json l = ((struct Prims_list__json_Cons_s *)((struct FStarC_Json_json_JsonList_s *)j)->_0)->tl;
+      cherry_string cherry_tmp5;
+      cherry_string cherry_tmp6 = (cherry_str_append(acc, ((cherry_string)&cherry_lit_000023b7db)));
+      cherry_tmp5 = FStarC_Json_print(cherry_tmp6, x);
+      CHERRY_MUSTTAIL_ANYSIG return FStarC_Json_print_list(cherry_tmp5, l);
+    }
   }
   else {
-    CHERRY_ASSUME(cherry_tag(j) == FSTARC_JSON_JSONASSOC && cherry_tag(((struct FStarC_Json_json_JsonAssoc_s *)j)->_0) == PRIMS_CONS__TUPLE2_STRING_JSON, "incomplete match in FStarC.Json.print");
-    cherry_string k = ((struct Prims_list__tuple2_string_json_Cons_s *)((struct FStarC_Json_json_JsonAssoc_s *)j)->_0)->hd._1;
-    FStarC_Json_json v = ((struct Prims_list__tuple2_string_json_Cons_s *)((struct FStarC_Json_json_JsonAssoc_s *)j)->_0)->hd._2;
-    Prims_list__tuple2_string_json l = ((struct Prims_list__tuple2_string_json_Cons_s *)((struct FStarC_Json_json_JsonAssoc_s *)j)->_0)->tl;
-    cherry_string cherry_tmp7;
-    cherry_string cherry_tmp8;
-    cherry_string cherry_tmp9;
-    cherry_string cherry_tmp10 = (cherry_str_append(acc, ((cherry_string)&cherry_lit_000023b7fb)));
-    cherry_tmp9 = FStarC_Json_quoted(cherry_tmp10, k);
-    cherry_tmp8 = (cherry_str_append(cherry_tmp9, ((cherry_string)&cherry_lit_000023b7ba)));
-    cherry_tmp7 = FStarC_Json_print(cherry_tmp8, v);
-    CHERRY_MUSTTAIL_ANYSIG return FStarC_Json_print_assoc(cherry_tmp7, l);
+    CHERRY_ASSUME(cherry_tag(j) == FSTARC_JSON_JSONASSOC, "incomplete match in FStarC.Json.print");
+    if (cherry_tag(((struct FStarC_Json_json_JsonAssoc_s *)j)->_0) == PRIMS_NIL__TUPLE2_STRING_JSON) {
+      return (cherry_str_append(acc, ((cherry_string)&cherry_lit_00e4d9a001)));
+    }
+    else {
+      CHERRY_ASSUME(cherry_tag(((struct FStarC_Json_json_JsonAssoc_s *)j)->_0) == PRIMS_CONS__TUPLE2_STRING_JSON, "incomplete match in FStarC.Json.print");
+      cherry_string k = ((struct Prims_list__tuple2_string_json_Cons_s *)((struct FStarC_Json_json_JsonAssoc_s *)j)->_0)->hd._1;
+      FStarC_Json_json v = ((struct Prims_list__tuple2_string_json_Cons_s *)((struct FStarC_Json_json_JsonAssoc_s *)j)->_0)->hd._2;
+      Prims_list__tuple2_string_json l_1 = ((struct Prims_list__tuple2_string_json_Cons_s *)((struct FStarC_Json_json_JsonAssoc_s *)j)->_0)->tl;
+      cherry_string cherry_tmp7;
+      cherry_string cherry_tmp8;
+      cherry_string cherry_tmp9;
+      cherry_string cherry_tmp10 = (cherry_str_append(acc, ((cherry_string)&cherry_lit_000023b7fb)));
+      cherry_tmp9 = FStarC_Json_quoted(cherry_tmp10, k);
+      cherry_tmp8 = (cherry_str_append(cherry_tmp9, ((cherry_string)&cherry_lit_000023b7ba)));
+      cherry_tmp7 = FStarC_Json_print(cherry_tmp8, v);
+      CHERRY_MUSTTAIL_ANYSIG return FStarC_Json_print_assoc(cherry_tmp7, l_1);
+    }
   }
 }
 
@@ -720,7 +745,7 @@ CHERRY_ABI bool FStarC_Json_is_digit(cherry_int c) {
 CHERRY_ABI cherry_int FStarC_Json_hex_digit(cherry_int c) {
   bool cherry_tmp1 = FStarC_Json_is_digit(c);
   if (cherry_tmp1) {
-    return (cherry_int_sub(c, CHERRY_INT_SMALL(48)));
+    return (cherry_int_sub_ob(c, CHERRY_INT_SMALL(48)));
   }
   else {
     bool cherry_tmp2;
@@ -732,7 +757,7 @@ CHERRY_ABI cherry_int FStarC_Json_hex_digit(cherry_int c) {
       cherry_tmp2 = false;
     }
     if (cherry_tmp2) {
-      return (cherry_int_sub(c, CHERRY_INT_SMALL(87)));
+      return (cherry_int_sub_ob(c, CHERRY_INT_SMALL(87)));
     }
     else {
       bool cherry_tmp4;
@@ -744,9 +769,10 @@ CHERRY_ABI cherry_int FStarC_Json_hex_digit(cherry_int c) {
         cherry_tmp4 = false;
       }
       if (cherry_tmp4) {
-        return (cherry_int_sub(c, CHERRY_INT_SMALL(55)));
+        return (cherry_int_sub_ob(c, CHERRY_INT_SMALL(55)));
       }
       else {
+        cherry_dec(c);
         return CHERRY_INT_SMALL(-1);
       }
     }
@@ -756,53 +782,45 @@ CHERRY_ABI cherry_int FStarC_Json_hex_digit(cherry_int c) {
 CHERRY_ABI cherry_int FStarC_Json_hex4(cherry_string s, int64_t i) {
   cherry_int d0;
   cherry_int cherry_tmp1 = FStarC_Json_byte(s, i);
-  cherry_int cherry_tmp2 = FStarC_Json_hex_digit(cherry_tmp1);
-  cherry_dec(cherry_tmp1);
-  d0 = cherry_tmp2;
+  d0 = FStarC_Json_hex_digit(cherry_tmp1);
   cherry_int d1;
-  cherry_int cherry_tmp3;
-  int64_t cherry_tmp4 = FStarC_Json_add(i, CHERRY_INT_SMALL(1));
-  cherry_tmp3 = FStarC_Json_byte(s, cherry_tmp4);
-  cherry_int cherry_tmp5 = FStarC_Json_hex_digit(cherry_tmp3);
-  cherry_dec(cherry_tmp3);
-  d1 = cherry_tmp5;
+  cherry_int cherry_tmp2;
+  int64_t cherry_tmp3 = FStarC_Json_add(i, CHERRY_INT_SMALL(1));
+  cherry_tmp2 = FStarC_Json_byte(s, cherry_tmp3);
+  d1 = FStarC_Json_hex_digit(cherry_tmp2);
   cherry_int d2;
-  cherry_int cherry_tmp6;
-  int64_t cherry_tmp7 = FStarC_Json_add(i, CHERRY_INT_SMALL(2));
-  cherry_tmp6 = FStarC_Json_byte(s, cherry_tmp7);
-  cherry_int cherry_tmp8 = FStarC_Json_hex_digit(cherry_tmp6);
-  cherry_dec(cherry_tmp6);
-  d2 = cherry_tmp8;
+  cherry_int cherry_tmp4;
+  int64_t cherry_tmp5 = FStarC_Json_add(i, CHERRY_INT_SMALL(2));
+  cherry_tmp4 = FStarC_Json_byte(s, cherry_tmp5);
+  d2 = FStarC_Json_hex_digit(cherry_tmp4);
   cherry_int d3;
-  cherry_int cherry_tmp9;
-  int64_t cherry_tmp10 = FStarC_Json_add(i, CHERRY_INT_SMALL(3));
-  cherry_tmp9 = FStarC_Json_byte(s, cherry_tmp10);
-  cherry_int cherry_tmp11 = FStarC_Json_hex_digit(cherry_tmp9);
-  cherry_dec(cherry_tmp9);
-  d3 = cherry_tmp11;
-  bool cherry_tmp12;
-  bool cherry_tmp13;
-  bool cherry_tmp14;
-  bool cherry_tmp15 = (cherry_int_lt(d0, CHERRY_INT_SMALL(0)));
-  if (cherry_tmp15) {
-    cherry_tmp14 = true;
+  cherry_int cherry_tmp6;
+  int64_t cherry_tmp7 = FStarC_Json_add(i, CHERRY_INT_SMALL(3));
+  cherry_tmp6 = FStarC_Json_byte(s, cherry_tmp7);
+  d3 = FStarC_Json_hex_digit(cherry_tmp6);
+  bool cherry_tmp8;
+  bool cherry_tmp9;
+  bool cherry_tmp10;
+  bool cherry_tmp11 = (cherry_int_lt(d0, CHERRY_INT_SMALL(0)));
+  if (cherry_tmp11) {
+    cherry_tmp10 = true;
   }
   else {
-    cherry_tmp14 = (cherry_int_lt(d1, CHERRY_INT_SMALL(0)));
+    cherry_tmp10 = (cherry_int_lt(d1, CHERRY_INT_SMALL(0)));
   }
-  if (cherry_tmp14) {
-    cherry_tmp13 = true;
-  }
-  else {
-    cherry_tmp13 = (cherry_int_lt(d2, CHERRY_INT_SMALL(0)));
-  }
-  if (cherry_tmp13) {
-    cherry_tmp12 = true;
+  if (cherry_tmp10) {
+    cherry_tmp9 = true;
   }
   else {
-    cherry_tmp12 = (cherry_int_lt(d3, CHERRY_INT_SMALL(0)));
+    cherry_tmp9 = (cherry_int_lt(d2, CHERRY_INT_SMALL(0)));
   }
-  if (cherry_tmp12) {
+  if (cherry_tmp9) {
+    cherry_tmp8 = true;
+  }
+  else {
+    cherry_tmp8 = (cherry_int_lt(d3, CHERRY_INT_SMALL(0)));
+  }
+  if (cherry_tmp8) {
     cherry_dec(d3);
     cherry_dec(d2);
     cherry_dec(d1);
@@ -810,32 +828,23 @@ CHERRY_ABI cherry_int FStarC_Json_hex4(cherry_string s, int64_t i) {
     return CHERRY_INT_SMALL(-1);
   }
   else {
+    cherry_int cherry_tmp12;
+    cherry_int cherry_tmp13;
+    cherry_int cherry_tmp14;
+    cherry_int cherry_tmp15;
     cherry_int cherry_tmp16;
-    cherry_int cherry_tmp17;
-    cherry_int cherry_tmp18;
-    cherry_int cherry_tmp19;
-    cherry_int cherry_tmp20;
-    cherry_int cherry_tmp21 = (cherry_int_mul(d0, CHERRY_INT_SMALL(16)));
+    cherry_int cherry_tmp17 = (cherry_int_mul(d0, CHERRY_INT_SMALL(16)));
     cherry_dec(d0);
-    cherry_tmp20 = cherry_tmp21;
-    cherry_int cherry_tmp22 = (cherry_int_add(cherry_tmp20, d1));
-    cherry_dec(cherry_tmp20);
-    cherry_dec(d1);
-    cherry_tmp19 = cherry_tmp22;
-    cherry_int cherry_tmp23 = (cherry_int_mul(cherry_tmp19, CHERRY_INT_SMALL(16)));
-    cherry_dec(cherry_tmp19);
-    cherry_tmp18 = cherry_tmp23;
-    cherry_int cherry_tmp24 = (cherry_int_add(cherry_tmp18, d2));
-    cherry_dec(cherry_tmp18);
-    cherry_dec(d2);
-    cherry_tmp17 = cherry_tmp24;
-    cherry_int cherry_tmp25 = (cherry_int_mul(cherry_tmp17, CHERRY_INT_SMALL(16)));
-    cherry_dec(cherry_tmp17);
-    cherry_tmp16 = cherry_tmp25;
-    cherry_int cherry_tmp26 = (cherry_int_add(cherry_tmp16, d3));
-    cherry_dec(cherry_tmp16);
-    cherry_dec(d3);
-    return cherry_tmp26;
+    cherry_tmp16 = cherry_tmp17;
+    cherry_tmp15 = (cherry_int_add_oo(cherry_tmp16, d1));
+    cherry_int cherry_tmp18 = (cherry_int_mul(cherry_tmp15, CHERRY_INT_SMALL(16)));
+    cherry_dec(cherry_tmp15);
+    cherry_tmp14 = cherry_tmp18;
+    cherry_tmp13 = (cherry_int_add_oo(cherry_tmp14, d2));
+    cherry_int cherry_tmp19 = (cherry_int_mul(cherry_tmp13, CHERRY_INT_SMALL(16)));
+    cherry_dec(cherry_tmp13);
+    cherry_tmp12 = cherry_tmp19;
+    return (cherry_int_add_oo(cherry_tmp12, d3));
   }
 }
 
@@ -855,123 +864,105 @@ CHERRY_ABI cherry_string FStarC_Json_utf8(cherry_int n) {
       cherry_string cherry_tmp3;
       cherry_int cherry_tmp4;
       cherry_int cherry_tmp5 = (cherry_int_div(n, CHERRY_INT_SMALL(64)));
-      cherry_int cherry_tmp6 = (cherry_int_add(CHERRY_INT_SMALL(192), cherry_tmp5));
-      cherry_dec(cherry_tmp5);
-      cherry_tmp4 = cherry_tmp6;
-      cherry_string cherry_tmp7 = FStarC_Json_utf8__b(cherry_tmp4);
+      cherry_tmp4 = (cherry_int_add_bo(CHERRY_INT_SMALL(192), cherry_tmp5));
+      cherry_string cherry_tmp6 = FStarC_Json_utf8__b(cherry_tmp4);
       cherry_dec(cherry_tmp4);
-      cherry_tmp3 = cherry_tmp7;
-      cherry_string cherry_tmp8;
-      cherry_int cherry_tmp9;
-      cherry_int cherry_tmp10 = (cherry_int_mod(n, CHERRY_INT_SMALL(64)));
-      cherry_int cherry_tmp11 = (cherry_int_add(CHERRY_INT_SMALL(128), cherry_tmp10));
-      cherry_dec(cherry_tmp10);
-      cherry_tmp9 = cherry_tmp11;
-      cherry_string cherry_tmp12 = FStarC_Json_utf8__b(cherry_tmp9);
-      cherry_dec(cherry_tmp9);
-      cherry_tmp8 = cherry_tmp12;
-      cherry_string cherry_tmp13 = (cherry_str_append(cherry_tmp3, cherry_tmp8));
+      cherry_tmp3 = cherry_tmp6;
+      cherry_string cherry_tmp7;
+      cherry_int cherry_tmp8;
+      cherry_int cherry_tmp9 = (cherry_int_mod(n, CHERRY_INT_SMALL(64)));
+      cherry_tmp8 = (cherry_int_add_bo(CHERRY_INT_SMALL(128), cherry_tmp9));
+      cherry_string cherry_tmp10 = FStarC_Json_utf8__b(cherry_tmp8);
       cherry_dec(cherry_tmp8);
-      return cherry_tmp13;
+      cherry_tmp7 = cherry_tmp10;
+      cherry_string cherry_tmp11 = (cherry_str_append(cherry_tmp3, cherry_tmp7));
+      cherry_dec(cherry_tmp7);
+      return cherry_tmp11;
     }
     else {
-      bool cherry_tmp14 = (cherry_int_lt(n, CHERRY_INT_SMALL(65536)));
-      if (cherry_tmp14) {
-        cherry_string cherry_tmp15;
-        cherry_int cherry_tmp16;
-        cherry_int cherry_tmp17 = (cherry_int_div(n, CHERRY_INT_SMALL(4096)));
-        cherry_int cherry_tmp18 = (cherry_int_add(CHERRY_INT_SMALL(224), cherry_tmp17));
-        cherry_dec(cherry_tmp17);
-        cherry_tmp16 = cherry_tmp18;
-        cherry_string cherry_tmp19 = FStarC_Json_utf8__b(cherry_tmp16);
-        cherry_dec(cherry_tmp16);
-        cherry_tmp15 = cherry_tmp19;
-        cherry_string cherry_tmp20;
-        cherry_string cherry_tmp21;
-        cherry_int cherry_tmp22;
-        cherry_int cherry_tmp23;
-        cherry_int cherry_tmp24 = (cherry_int_div(n, CHERRY_INT_SMALL(64)));
-        cherry_int cherry_tmp25 = (cherry_int_mod(cherry_tmp24, CHERRY_INT_SMALL(64)));
+      bool cherry_tmp12 = (cherry_int_lt(n, CHERRY_INT_SMALL(65536)));
+      if (cherry_tmp12) {
+        cherry_string cherry_tmp13;
+        cherry_int cherry_tmp14;
+        cherry_int cherry_tmp15 = (cherry_int_div(n, CHERRY_INT_SMALL(4096)));
+        cherry_tmp14 = (cherry_int_add_bo(CHERRY_INT_SMALL(224), cherry_tmp15));
+        cherry_string cherry_tmp16 = FStarC_Json_utf8__b(cherry_tmp14);
+        cherry_dec(cherry_tmp14);
+        cherry_tmp13 = cherry_tmp16;
+        cherry_string cherry_tmp17;
+        cherry_string cherry_tmp18;
+        cherry_int cherry_tmp19;
+        cherry_int cherry_tmp20;
+        cherry_int cherry_tmp21 = (cherry_int_div(n, CHERRY_INT_SMALL(64)));
+        cherry_int cherry_tmp22 = (cherry_int_mod(cherry_tmp21, CHERRY_INT_SMALL(64)));
+        cherry_dec(cherry_tmp21);
+        cherry_tmp20 = cherry_tmp22;
+        cherry_tmp19 = (cherry_int_add_bo(CHERRY_INT_SMALL(128), cherry_tmp20));
+        cherry_string cherry_tmp23 = FStarC_Json_utf8__b(cherry_tmp19);
+        cherry_dec(cherry_tmp19);
+        cherry_tmp18 = cherry_tmp23;
+        cherry_string cherry_tmp24;
+        cherry_int cherry_tmp25;
+        cherry_int cherry_tmp26 = (cherry_int_mod(n, CHERRY_INT_SMALL(64)));
+        cherry_tmp25 = (cherry_int_add_bo(CHERRY_INT_SMALL(128), cherry_tmp26));
+        cherry_string cherry_tmp27 = FStarC_Json_utf8__b(cherry_tmp25);
+        cherry_dec(cherry_tmp25);
+        cherry_tmp24 = cherry_tmp27;
+        cherry_string cherry_tmp28 = (cherry_str_append(cherry_tmp18, cherry_tmp24));
         cherry_dec(cherry_tmp24);
-        cherry_tmp23 = cherry_tmp25;
-        cherry_int cherry_tmp26 = (cherry_int_add(CHERRY_INT_SMALL(128), cherry_tmp23));
-        cherry_dec(cherry_tmp23);
-        cherry_tmp22 = cherry_tmp26;
-        cherry_string cherry_tmp27 = FStarC_Json_utf8__b(cherry_tmp22);
-        cherry_dec(cherry_tmp22);
-        cherry_tmp21 = cherry_tmp27;
-        cherry_string cherry_tmp28;
-        cherry_int cherry_tmp29;
-        cherry_int cherry_tmp30 = (cherry_int_mod(n, CHERRY_INT_SMALL(64)));
-        cherry_int cherry_tmp31 = (cherry_int_add(CHERRY_INT_SMALL(128), cherry_tmp30));
-        cherry_dec(cherry_tmp30);
-        cherry_tmp29 = cherry_tmp31;
-        cherry_string cherry_tmp32 = FStarC_Json_utf8__b(cherry_tmp29);
-        cherry_dec(cherry_tmp29);
-        cherry_tmp28 = cherry_tmp32;
-        cherry_string cherry_tmp33 = (cherry_str_append(cherry_tmp21, cherry_tmp28));
-        cherry_dec(cherry_tmp28);
-        cherry_tmp20 = cherry_tmp33;
-        cherry_string cherry_tmp34 = (cherry_str_append(cherry_tmp15, cherry_tmp20));
-        cherry_dec(cherry_tmp20);
-        return cherry_tmp34;
+        cherry_tmp17 = cherry_tmp28;
+        cherry_string cherry_tmp29 = (cherry_str_append(cherry_tmp13, cherry_tmp17));
+        cherry_dec(cherry_tmp17);
+        return cherry_tmp29;
       }
       else {
+        cherry_string cherry_tmp30;
+        cherry_int cherry_tmp31;
+        cherry_int cherry_tmp32 = (cherry_int_div(n, CHERRY_INT_SMALL(262144)));
+        cherry_tmp31 = (cherry_int_add_bo(CHERRY_INT_SMALL(240), cherry_tmp32));
+        cherry_string cherry_tmp33 = FStarC_Json_utf8__b(cherry_tmp31);
+        cherry_dec(cherry_tmp31);
+        cherry_tmp30 = cherry_tmp33;
+        cherry_string cherry_tmp34;
         cherry_string cherry_tmp35;
         cherry_int cherry_tmp36;
-        cherry_int cherry_tmp37 = (cherry_int_div(n, CHERRY_INT_SMALL(262144)));
-        cherry_int cherry_tmp38 = (cherry_int_add(CHERRY_INT_SMALL(240), cherry_tmp37));
-        cherry_dec(cherry_tmp37);
-        cherry_tmp36 = cherry_tmp38;
-        cherry_string cherry_tmp39 = FStarC_Json_utf8__b(cherry_tmp36);
+        cherry_int cherry_tmp37;
+        cherry_int cherry_tmp38 = (cherry_int_div(n, CHERRY_INT_SMALL(4096)));
+        cherry_int cherry_tmp39 = (cherry_int_mod(cherry_tmp38, CHERRY_INT_SMALL(64)));
+        cherry_dec(cherry_tmp38);
+        cherry_tmp37 = cherry_tmp39;
+        cherry_tmp36 = (cherry_int_add_bo(CHERRY_INT_SMALL(128), cherry_tmp37));
+        cherry_string cherry_tmp40 = FStarC_Json_utf8__b(cherry_tmp36);
         cherry_dec(cherry_tmp36);
-        cherry_tmp35 = cherry_tmp39;
-        cherry_string cherry_tmp40;
+        cherry_tmp35 = cherry_tmp40;
         cherry_string cherry_tmp41;
-        cherry_int cherry_tmp42;
+        cherry_string cherry_tmp42;
         cherry_int cherry_tmp43;
-        cherry_int cherry_tmp44 = (cherry_int_div(n, CHERRY_INT_SMALL(4096)));
-        cherry_int cherry_tmp45 = (cherry_int_mod(cherry_tmp44, CHERRY_INT_SMALL(64)));
-        cherry_dec(cherry_tmp44);
-        cherry_tmp43 = cherry_tmp45;
-        cherry_int cherry_tmp46 = (cherry_int_add(CHERRY_INT_SMALL(128), cherry_tmp43));
+        cherry_int cherry_tmp44;
+        cherry_int cherry_tmp45 = (cherry_int_div(n, CHERRY_INT_SMALL(64)));
+        cherry_int cherry_tmp46 = (cherry_int_mod(cherry_tmp45, CHERRY_INT_SMALL(64)));
+        cherry_dec(cherry_tmp45);
+        cherry_tmp44 = cherry_tmp46;
+        cherry_tmp43 = (cherry_int_add_bo(CHERRY_INT_SMALL(128), cherry_tmp44));
+        cherry_string cherry_tmp47 = FStarC_Json_utf8__b(cherry_tmp43);
         cherry_dec(cherry_tmp43);
-        cherry_tmp42 = cherry_tmp46;
-        cherry_string cherry_tmp47 = FStarC_Json_utf8__b(cherry_tmp42);
-        cherry_dec(cherry_tmp42);
-        cherry_tmp41 = cherry_tmp47;
+        cherry_tmp42 = cherry_tmp47;
         cherry_string cherry_tmp48;
-        cherry_string cherry_tmp49;
-        cherry_int cherry_tmp50;
-        cherry_int cherry_tmp51;
-        cherry_int cherry_tmp52 = (cherry_int_div(n, CHERRY_INT_SMALL(64)));
-        cherry_int cherry_tmp53 = (cherry_int_mod(cherry_tmp52, CHERRY_INT_SMALL(64)));
-        cherry_dec(cherry_tmp52);
-        cherry_tmp51 = cherry_tmp53;
-        cherry_int cherry_tmp54 = (cherry_int_add(CHERRY_INT_SMALL(128), cherry_tmp51));
-        cherry_dec(cherry_tmp51);
-        cherry_tmp50 = cherry_tmp54;
-        cherry_string cherry_tmp55 = FStarC_Json_utf8__b(cherry_tmp50);
-        cherry_dec(cherry_tmp50);
-        cherry_tmp49 = cherry_tmp55;
-        cherry_string cherry_tmp56;
-        cherry_int cherry_tmp57;
-        cherry_int cherry_tmp58 = (cherry_int_mod(n, CHERRY_INT_SMALL(64)));
-        cherry_int cherry_tmp59 = (cherry_int_add(CHERRY_INT_SMALL(128), cherry_tmp58));
-        cherry_dec(cherry_tmp58);
-        cherry_tmp57 = cherry_tmp59;
-        cherry_string cherry_tmp60 = FStarC_Json_utf8__b(cherry_tmp57);
-        cherry_dec(cherry_tmp57);
-        cherry_tmp56 = cherry_tmp60;
-        cherry_string cherry_tmp61 = (cherry_str_append(cherry_tmp49, cherry_tmp56));
-        cherry_dec(cherry_tmp56);
-        cherry_tmp48 = cherry_tmp61;
-        cherry_string cherry_tmp62 = (cherry_str_append(cherry_tmp41, cherry_tmp48));
+        cherry_int cherry_tmp49;
+        cherry_int cherry_tmp50 = (cherry_int_mod(n, CHERRY_INT_SMALL(64)));
+        cherry_tmp49 = (cherry_int_add_bo(CHERRY_INT_SMALL(128), cherry_tmp50));
+        cherry_string cherry_tmp51 = FStarC_Json_utf8__b(cherry_tmp49);
+        cherry_dec(cherry_tmp49);
+        cherry_tmp48 = cherry_tmp51;
+        cherry_string cherry_tmp52 = (cherry_str_append(cherry_tmp42, cherry_tmp48));
         cherry_dec(cherry_tmp48);
-        cherry_tmp40 = cherry_tmp62;
-        cherry_string cherry_tmp63 = (cherry_str_append(cherry_tmp35, cherry_tmp40));
-        cherry_dec(cherry_tmp40);
-        return cherry_tmp63;
+        cherry_tmp41 = cherry_tmp52;
+        cherry_string cherry_tmp53 = (cherry_str_append(cherry_tmp35, cherry_tmp41));
+        cherry_dec(cherry_tmp41);
+        cherry_tmp34 = cherry_tmp53;
+        cherry_string cherry_tmp54 = (cherry_str_append(cherry_tmp30, cherry_tmp34));
+        cherry_dec(cherry_tmp34);
+        return cherry_tmp54;
       }
     }
   }
@@ -1252,36 +1243,25 @@ custard_tail_1: {
                                   cherry_int cherry_tmp38;
                                   cherry_int cherry_tmp39;
                                   cherry_int cherry_tmp40;
-                                  cherry_int cherry_tmp41;
-                                  cherry_int cherry_tmp42 = (cherry_int_sub(n, CHERRY_INT_SMALL(55296)));
-                                  cherry_dec(n);
-                                  cherry_tmp41 = cherry_tmp42;
-                                  cherry_int cherry_tmp43 = (cherry_int_mul(cherry_tmp41, CHERRY_INT_SMALL(1024)));
+                                  cherry_int cherry_tmp41 = (cherry_int_sub_ob(n, CHERRY_INT_SMALL(55296)));
+                                  cherry_int cherry_tmp42 = (cherry_int_mul(cherry_tmp41, CHERRY_INT_SMALL(1024)));
                                   cherry_dec(cherry_tmp41);
-                                  cherry_tmp40 = cherry_tmp43;
-                                  cherry_int cherry_tmp44 = (cherry_int_add(CHERRY_INT_SMALL(65536), cherry_tmp40));
-                                  cherry_dec(cherry_tmp40);
-                                  cherry_tmp39 = cherry_tmp44;
-                                  cherry_int cherry_tmp45;
-                                  cherry_int cherry_tmp46 = (cherry_int_sub(lo, CHERRY_INT_SMALL(56320)));
-                                  cherry_dec(lo);
-                                  cherry_tmp45 = cherry_tmp46;
-                                  cherry_int cherry_tmp47 = (cherry_int_add(cherry_tmp39, cherry_tmp45));
-                                  cherry_dec(cherry_tmp45);
-                                  cherry_dec(cherry_tmp39);
-                                  cherry_tmp38 = cherry_tmp47;
-                                  cherry_string cherry_tmp48 = FStarC_Json_utf8(cherry_tmp38);
+                                  cherry_tmp40 = cherry_tmp42;
+                                  cherry_tmp39 = (cherry_int_add_bo(CHERRY_INT_SMALL(65536), cherry_tmp40));
+                                  cherry_int cherry_tmp43 = (cherry_int_sub_ob(lo, CHERRY_INT_SMALL(56320)));
+                                  cherry_tmp38 = (cherry_int_add_oo(cherry_tmp39, cherry_tmp43));
+                                  cherry_string cherry_tmp44 = FStarC_Json_utf8(cherry_tmp38);
                                   cherry_dec(cherry_tmp38);
-                                  cherry_tmp37 = cherry_tmp48;
-                                  cherry_string cherry_tmp49 = (cherry_str_append(acc1, cherry_tmp37));
+                                  cherry_tmp37 = cherry_tmp44;
+                                  cherry_string cherry_tmp45 = (cherry_str_append(acc1, cherry_tmp37));
                                   cherry_dec(cherry_tmp37);
-                                  cherry_tmp36 = cherry_tmp49;
-                                  int64_t cherry_tmp50 = FStarC_Json_add(i_1, CHERRY_INT_SMALL(12));
-                                  int64_t cherry_tmp51 = FStarC_Json_add(i_1, CHERRY_INT_SMALL(12));
+                                  cherry_tmp36 = cherry_tmp45;
+                                  int64_t cherry_tmp46 = FStarC_Json_add(i_1, CHERRY_INT_SMALL(12));
+                                  int64_t cherry_tmp47 = FStarC_Json_add(i_1, CHERRY_INT_SMALL(12));
                                   {
                                     cherry_string _ctail37 = cherry_tmp36;
-                                    int64_t _ctail38 = cherry_tmp50;
-                                    int64_t _ctail39 = cherry_tmp51;
+                                    int64_t _ctail38 = cherry_tmp46;
+                                    int64_t _ctail39 = cherry_tmp47;
                                     acc_1 = _ctail37;
                                     start = _ctail38;
                                     i_1 = _ctail39;
@@ -1296,20 +1276,20 @@ custard_tail_1: {
                                 }
                               }
                               else {
-                                cherry_string cherry_tmp52;
-                                cherry_string cherry_tmp53;
-                                cherry_string cherry_tmp54 = FStarC_Json_utf8(n);
+                                cherry_string cherry_tmp48;
+                                cherry_string cherry_tmp49;
+                                cherry_string cherry_tmp50 = FStarC_Json_utf8(n);
                                 cherry_dec(n);
-                                cherry_tmp53 = cherry_tmp54;
-                                cherry_string cherry_tmp55 = (cherry_str_append(acc1, cherry_tmp53));
-                                cherry_dec(cherry_tmp53);
-                                cherry_tmp52 = cherry_tmp55;
-                                int64_t cherry_tmp56 = FStarC_Json_add(i_1, CHERRY_INT_SMALL(6));
-                                int64_t cherry_tmp57 = FStarC_Json_add(i_1, CHERRY_INT_SMALL(6));
+                                cherry_tmp49 = cherry_tmp50;
+                                cherry_string cherry_tmp51 = (cherry_str_append(acc1, cherry_tmp49));
+                                cherry_dec(cherry_tmp49);
+                                cherry_tmp48 = cherry_tmp51;
+                                int64_t cherry_tmp52 = FStarC_Json_add(i_1, CHERRY_INT_SMALL(6));
+                                int64_t cherry_tmp53 = FStarC_Json_add(i_1, CHERRY_INT_SMALL(6));
                                 {
-                                  cherry_string _ctail40 = cherry_tmp52;
-                                  int64_t _ctail41 = cherry_tmp56;
-                                  int64_t _ctail42 = cherry_tmp57;
+                                  cherry_string _ctail40 = cherry_tmp48;
+                                  int64_t _ctail41 = cherry_tmp52;
+                                  int64_t _ctail42 = cherry_tmp53;
                                   acc_1 = _ctail40;
                                   start = _ctail41;
                                   i_1 = _ctail42;
@@ -1370,37 +1350,31 @@ custard_tail:;
     cherry_int cherry_tmp3 = (cherry_int_mul(n, CHERRY_INT_SMALL(10)));
     cherry_dec(n);
     cherry_tmp2 = cherry_tmp3;
-    cherry_int cherry_tmp4;
-    cherry_int cherry_tmp5 = (cherry_int_sub(c, CHERRY_INT_SMALL(48)));
-    cherry_dec(c);
-    cherry_tmp4 = cherry_tmp5;
-    cherry_int cherry_tmp6 = (cherry_int_add(cherry_tmp2, cherry_tmp4));
-    cherry_dec(cherry_tmp4);
-    cherry_dec(cherry_tmp2);
-    n1 = cherry_tmp6;
-    bool cherry_tmp7;
-    bool cherry_tmp8;
+    cherry_int cherry_tmp4 = (cherry_int_sub_ob(c, CHERRY_INT_SMALL(48)));
+    n1 = (cherry_int_add_oo(cherry_tmp2, cherry_tmp4));
+    bool cherry_tmp5;
+    bool cherry_tmp6;
     if (neg) {
-      cherry_int cherry_tmp9 = (cherry_int_neg(n1));
-      bool cherry_tmp10 = (cherry_int_lt(cherry_tmp9, FStarC_Json_min_int));
-      cherry_dec(cherry_tmp9);
-      cherry_tmp8 = cherry_tmp10;
+      cherry_int cherry_tmp7 = (cherry_int_neg(n1));
+      bool cherry_tmp8 = (cherry_int_lt(cherry_tmp7, FStarC_Json_min_int));
+      cherry_dec(cherry_tmp7);
+      cherry_tmp6 = cherry_tmp8;
     }
     else {
-      cherry_tmp8 = false;
+      cherry_tmp6 = false;
     }
-    if (cherry_tmp8) {
-      cherry_tmp7 = true;
+    if (cherry_tmp6) {
+      cherry_tmp5 = true;
     }
     else {
       if (!(neg)) {
-        cherry_tmp7 = (cherry_int_gt(n1, FStarC_Json_max_int));
+        cherry_tmp5 = (cherry_int_gt(n1, FStarC_Json_max_int));
       }
       else {
-        cherry_tmp7 = false;
+        cherry_tmp5 = false;
       }
     }
-    if (cherry_tmp7) {
+    if (cherry_tmp5) {
       cherry_dec(n1);
       return (FStar_Pervasives_Native_option__tuple2_json_int64){ .tag = FSTAR_PERVASIVES_NATIVE_NONE__TUPLE2_JSON_INT64 };
     }
@@ -1415,43 +1389,43 @@ custard_tail:;
     }
   }
   else {
-    bool cherry_tmp11;
-    bool cherry_tmp12;
-    bool cherry_tmp13 = (cherry_int_eq(c, CHERRY_INT_SMALL(46)));
-    if (cherry_tmp13) {
-      cherry_tmp12 = true;
-    }
-    else {
-      cherry_tmp12 = (cherry_int_eq(c, CHERRY_INT_SMALL(101)));
-    }
-    if (cherry_tmp12) {
-      cherry_dec(c);
-      cherry_tmp11 = true;
-    }
-    else {
-      bool cherry_tmp14 = (cherry_int_eq(c, CHERRY_INT_SMALL(69)));
-      cherry_dec(c);
-      cherry_tmp11 = cherry_tmp14;
-    }
+    bool cherry_tmp9;
+    bool cherry_tmp10;
+    bool cherry_tmp11 = (cherry_int_eq(c, CHERRY_INT_SMALL(46)));
     if (cherry_tmp11) {
+      cherry_tmp10 = true;
+    }
+    else {
+      cherry_tmp10 = (cherry_int_eq(c, CHERRY_INT_SMALL(101)));
+    }
+    if (cherry_tmp10) {
+      cherry_dec(c);
+      cherry_tmp9 = true;
+    }
+    else {
+      bool cherry_tmp12 = (cherry_int_eq(c, CHERRY_INT_SMALL(69)));
+      cherry_dec(c);
+      cherry_tmp9 = cherry_tmp12;
+    }
+    if (cherry_tmp9) {
       cherry_dec(n);
       return (FStar_Pervasives_Native_option__tuple2_json_int64){ .tag = FSTAR_PERVASIVES_NATIVE_NONE__TUPLE2_JSON_INT64 };
     }
     else {
-      FStar_Pervasives_Native_tuple2__json_int64 cherry_tmp15;
-      FStarC_Json_json cherry_tmp16;
-      cherry_int cherry_tmp17;
+      FStar_Pervasives_Native_tuple2__json_int64 cherry_tmp13;
+      FStarC_Json_json cherry_tmp14;
+      cherry_int cherry_tmp15;
       if (neg) {
-        cherry_int cherry_tmp18 = (cherry_int_neg(n));
+        cherry_int cherry_tmp16 = (cherry_int_neg(n));
         cherry_dec(n);
-        cherry_tmp17 = cherry_tmp18;
+        cherry_tmp15 = cherry_tmp16;
       }
       else {
-        cherry_tmp17 = n;
+        cherry_tmp15 = n;
       }
-      cherry_tmp16 = cherry_new_FStarC_Json_json_JsonInt(cherry_tmp17);
-      cherry_tmp15 = (FStar_Pervasives_Native_tuple2__json_int64){ ._1 = cherry_tmp16, ._2 = i };
-      return (FStar_Pervasives_Native_option__tuple2_json_int64){ .tag = FSTAR_PERVASIVES_NATIVE_SOME__TUPLE2_JSON_INT64, .val = { .Some = cherry_tmp15 } };
+      cherry_tmp14 = cherry_new_FStarC_Json_json_JsonInt(cherry_tmp15);
+      cherry_tmp13 = (FStar_Pervasives_Native_tuple2__json_int64){ ._1 = cherry_tmp14, ._2 = i };
+      return (FStar_Pervasives_Native_option__tuple2_json_int64){ .tag = FSTAR_PERVASIVES_NATIVE_SOME__TUPLE2_JSON_INT64, .val = { .Some = cherry_tmp13 } };
     }
   }
 }
@@ -1571,6 +1545,40 @@ custard_tail:;
   }
 }
 
+CHERRY_ABI Prims_list__tuple2_string_json FStarC_List_rev_acc__tuple2_string_json(Prims_list__tuple2_string_json l, Prims_list__tuple2_string_json acc) {
+custard_tail:;
+  if (cherry_tag(l) == PRIMS_NIL__TUPLE2_STRING_JSON) {
+    return acc;
+  }
+  else {
+    CHERRY_ASSUME(cherry_tag(l) == PRIMS_CONS__TUPLE2_STRING_JSON, "incomplete match in FStarC.List.rev_acc@tuple2_string_json");
+    FStar_Pervasives_Native_tuple2__string_json x = ((struct Prims_list__tuple2_string_json_Cons_s *)l)->hd;
+    Prims_list__tuple2_string_json t = ((struct Prims_list__tuple2_string_json_Cons_s *)l)->tl;
+    Prims_list__tuple2_string_json cherry_tmp2;
+    if (cherry_claim(l)) {
+      cherry_tmp2 = l;
+    } else {
+      cherry_inc_FStar_Pervasives_Native_tuple2__string_json(((struct Prims_list__tuple2_string_json_Cons_s *)l)->hd);
+      cherry_inc(((struct Prims_list__tuple2_string_json_Cons_s *)l)->tl);
+      cherry_dec_Prims_list__tuple2_string_json(l);
+      cherry_tmp2 = NULL;
+    }
+    Prims_list__tuple2_string_json cherry_tmp1 = cherry_reuse_Prims_list__tuple2_string_json_Cons(cherry_tmp2, sizeof(struct Prims_list__tuple2_string_json_Cons_s), x, acc);
+    {
+      Prims_list__tuple2_string_json _ctail2 = t;
+      Prims_list__tuple2_string_json _ctail3 = cherry_tmp1;
+      l = _ctail2;
+      acc = _ctail3;
+      goto custard_tail;
+    }
+  }
+}
+
+CHERRY_ABI Prims_list__tuple2_string_json FStarC_List_rev__tuple2_string_json(Prims_list__tuple2_string_json l) {
+  Prims_list__tuple2_string_json cherry_tmp1 = CHERRY_SCALAR(PRIMS_NIL__TUPLE2_STRING_JSON);
+  CHERRY_MUSTTAIL_ANYSIG return FStarC_List_rev_acc__tuple2_string_json(l, cherry_tmp1);
+}
+
 CHERRY_ABI FStar_Pervasives_Native_option__tuple2_json_int64 FStarC_Json_elements(cherry_string s, Prims_list__json acc, int64_t i) {
   (void)s;
 custard_tail:;
@@ -1601,10 +1609,10 @@ custard_tail:;
         if (cherry_tmp4.tag == FSTAR_PERVASIVES_NATIVE_SOME__INT64) {
           Prims_list__json cherry_tmp5 = cherry_new_Prims_list__json_Cons(v, acc);
           {
-            Prims_list__json _ctail1 = cherry_tmp5;
-            int64_t _ctail2 = cherry_tmp4.val.Some;
-            acc = _ctail1;
-            i = _ctail2;
+            Prims_list__json _ctail4 = cherry_tmp5;
+            int64_t _ctail5 = cherry_tmp4.val.Some;
+            acc = _ctail4;
+            i = _ctail5;
             goto custard_tail;
           }
         }
@@ -1728,10 +1736,10 @@ custard_tail:;
                   FStar_Pervasives_Native_tuple2__string_json cherry_tmp15 = (FStar_Pervasives_Native_tuple2__string_json){ ._1 = k, ._2 = v };
                   cherry_tmp14 = cherry_new_Prims_list__tuple2_string_json_Cons(cherry_tmp15, acc);
                   {
-                    Prims_list__tuple2_string_json _ctail1 = cherry_tmp14;
-                    int64_t _ctail2 = cherry_tmp13.val.Some;
-                    acc = _ctail1;
-                    i = _ctail2;
+                    Prims_list__tuple2_string_json _ctail8 = cherry_tmp14;
+                    int64_t _ctail9 = cherry_tmp13.val.Some;
+                    acc = _ctail8;
+                    i = _ctail9;
                     goto custard_tail;
                   }
                 }

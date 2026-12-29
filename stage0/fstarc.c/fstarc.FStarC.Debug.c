@@ -13,52 +13,113 @@ typedef struct custard_closure { void (*code)(void); } custard_closure;
 #define CUSTARD_INF INFINITY
 #endif
 
+extern int64_t cherry_str_compare_i64(cherry_string, cherry_string);
+extern cherry_int cherry_str_length(cherry_string);
+
+CHERRY_STRING_LIT(cherry_lit_Extreme_0449f9315d, "Extreme");
+CHERRY_STRING_LIT(cherry_lit_High_af89d78e65, "High");
+CHERRY_STRING_LIT(cherry_lit_Low_c0579b1d65, "Low");
+CHERRY_STRING_LIT(cherry_lit_Medium_bf657c435a, "Medium");
+
+static inline CHERRY_UNUSED Prims_list__string cherry_new_Prims_list__string_Cons(cherry_string a0, Prims_list__string a1);
+static inline CHERRY_UNUSED FStarC_AVLMap_tree__string_bool_ref cherry_new_FStarC_AVLMap_tree__string_bool_ref_Node(FStarC_AVLMap_tree__string_bool_ref a0, cherry_string a1, cherry_ref a2, FStarC_AVLMap_tree__string_bool_ref a3, int64_t a4);
+static inline CHERRY_UNUSED FStarC_AVLMap_tree__string_bool_ref cherry_reuse_FStarC_AVLMap_tree__string_bool_ref_Node(cherry_obj *w, size_t cap, FStarC_AVLMap_tree__string_bool_ref a0, cherry_string a1, cherry_ref a2, FStarC_AVLMap_tree__string_bool_ref a3, int64_t a4);
 void cherry_free_FStarC_AVLMap_tree__string_bool_ref(cherry_obj *x, int m);
 static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_FStarC_AVLMap_tree__string_bool_ref(FStarC_AVLMap_tree__string_bool_ref x);
 void cherry_mark_FStarC_AVLMap_tree__string_bool_ref(FStarC_AVLMap_tree__string_bool_ref x, int m);
+static inline CHERRY_UNUSED Prims_list__tuple2_string_bool cherry_new_Prims_list__tuple2_string_bool_Cons(FStar_Pervasives_Native_tuple2__string_bool a0, Prims_list__tuple2_string_bool a1);
 void cherry_mark_Prims_list__tuple2_string_bool(Prims_list__tuple2_string_bool x, int m);
 void cherry_mark_FStarC_Debug_saved_state(FStarC_Debug_saved_state x, int m);
 
-struct cherry_ref4_s { cherry_ref_hdr h; bool v; };
-static inline CHERRY_UNUSED cherry_ref cherry_ref4_new(bool v);
-static inline CHERRY_UNUSED bool cherry_ref4_get(cherry_ref r);
-static inline CHERRY_UNUSED void cherry_ref4_set(cherry_ref r, bool v);
-static inline CHERRY_UNUSED void cherry_ref4_dec(cherry_ref r);
-static inline CHERRY_UNUSED void cherry_ref4_mark(cherry_ref r, int m);
-static inline CHERRY_UNUSED void cherry_ref4_free(cherry_obj *r, int m);
-static inline CHERRY_UNUSED void cherry_ref4_markf(cherry_obj *r, int m);
-static CHERRY_ALWAYS_INLINE CHERRY_UNUSED bool cherry_ref4_peek(cherry_ref r);
-static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_ref4_unpeek(cherry_ref r, bool x);
-struct cherry_ref5_s { cherry_ref_hdr h; FStarC_AVLMap_tree__string_bool_ref v; };
-static inline CHERRY_UNUSED cherry_ref cherry_ref5_new(FStarC_AVLMap_tree__string_bool_ref v);
-static inline CHERRY_UNUSED FStarC_AVLMap_tree__string_bool_ref cherry_ref5_get(cherry_ref r);
-static inline CHERRY_UNUSED void cherry_ref5_set(cherry_ref r, FStarC_AVLMap_tree__string_bool_ref v);
-static inline CHERRY_UNUSED void cherry_ref5_dec(cherry_ref r);
-static inline CHERRY_UNUSED void cherry_ref5_mark(cherry_ref r, int m);
-static inline CHERRY_UNUSED void cherry_ref5_free(cherry_obj *r, int m);
-static inline CHERRY_UNUSED void cherry_ref5_markf(cherry_obj *r, int m);
-static CHERRY_ALWAYS_INLINE CHERRY_UNUSED FStarC_AVLMap_tree__string_bool_ref cherry_ref5_peek(cherry_ref r);
-static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_ref5_unpeek(cherry_ref r, FStarC_AVLMap_tree__string_bool_ref x);
-struct cherry_ref7_s { cherry_ref_hdr h; cherry_int v; };
-static inline CHERRY_UNUSED cherry_ref cherry_ref7_new(cherry_int v);
-static inline CHERRY_UNUSED cherry_int cherry_ref7_get(cherry_ref r);
-static inline CHERRY_UNUSED void cherry_ref7_set(cherry_ref r, cherry_int v);
-static inline CHERRY_UNUSED void cherry_ref7_dec(cherry_ref r);
-static inline CHERRY_UNUSED void cherry_ref7_mark(cherry_ref r, int m);
-static inline CHERRY_UNUSED void cherry_ref7_free(cherry_obj *r, int m);
-static inline CHERRY_UNUSED void cherry_ref7_markf(cherry_obj *r, int m);
-static CHERRY_ALWAYS_INLINE CHERRY_UNUSED cherry_int cherry_ref7_peek(cherry_ref r);
-static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_ref7_unpeek(cherry_ref r, cherry_int x);
+struct cherry_ref_FStarC_AVLMap_tree__string_bool_ref_s { cherry_ref_hdr h; FStarC_AVLMap_tree__string_bool_ref v; };
+static inline CHERRY_UNUSED cherry_ref cherry_ref_FStarC_AVLMap_tree__string_bool_ref_new(FStarC_AVLMap_tree__string_bool_ref v);
+static inline CHERRY_UNUSED FStarC_AVLMap_tree__string_bool_ref cherry_ref_FStarC_AVLMap_tree__string_bool_ref_get(cherry_ref r);
+static inline CHERRY_UNUSED void cherry_ref_FStarC_AVLMap_tree__string_bool_ref_set(cherry_ref r, FStarC_AVLMap_tree__string_bool_ref v);
+static inline CHERRY_UNUSED void cherry_ref_FStarC_AVLMap_tree__string_bool_ref_dec(cherry_ref r);
+static inline CHERRY_UNUSED void cherry_ref_FStarC_AVLMap_tree__string_bool_ref_mark(cherry_ref r, int m);
+static inline CHERRY_UNUSED void cherry_ref_FStarC_AVLMap_tree__string_bool_ref_free(cherry_obj *r, int m);
+static inline CHERRY_UNUSED void cherry_ref_FStarC_AVLMap_tree__string_bool_ref_markf(cherry_obj *r, int m);
+static CHERRY_ALWAYS_INLINE CHERRY_UNUSED FStarC_AVLMap_tree__string_bool_ref cherry_ref_FStarC_AVLMap_tree__string_bool_ref_peek(cherry_ref r);
+static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_ref_FStarC_AVLMap_tree__string_bool_ref_unpeek(cherry_ref r, FStarC_AVLMap_tree__string_bool_ref x);
+struct cherry_ref_Prims_bool_s { cherry_ref_hdr h; bool v; };
+static inline CHERRY_UNUSED cherry_ref cherry_ref_Prims_bool_new(bool v);
+static inline CHERRY_UNUSED bool cherry_ref_Prims_bool_get(cherry_ref r);
+static inline CHERRY_UNUSED void cherry_ref_Prims_bool_set(cherry_ref r, bool v);
+static inline CHERRY_UNUSED void cherry_ref_Prims_bool_dec(cherry_ref r);
+static inline CHERRY_UNUSED void cherry_ref_Prims_bool_mark(cherry_ref r, int m);
+static inline CHERRY_UNUSED void cherry_ref_Prims_bool_free(cherry_obj *r, int m);
+static inline CHERRY_UNUSED void cherry_ref_Prims_bool_markf(cherry_obj *r, int m);
+static CHERRY_ALWAYS_INLINE CHERRY_UNUSED bool cherry_ref_Prims_bool_peek(cherry_ref r);
+static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_ref_Prims_bool_unpeek(cherry_ref r, bool x);
+struct cherry_ref_Prims_int_s { cherry_ref_hdr h; cherry_int v; };
+static inline CHERRY_UNUSED cherry_ref cherry_ref_Prims_int_new(cherry_int v);
+static inline CHERRY_UNUSED cherry_int cherry_ref_Prims_int_get(cherry_ref r);
+static inline CHERRY_UNUSED void cherry_ref_Prims_int_set(cherry_ref r, cherry_int v);
+static inline CHERRY_UNUSED void cherry_ref_Prims_int_dec(cherry_ref r);
+static inline CHERRY_UNUSED void cherry_ref_Prims_int_mark(cherry_ref r, int m);
+static inline CHERRY_UNUSED void cherry_ref_Prims_int_free(cherry_obj *r, int m);
+static inline CHERRY_UNUSED void cherry_ref_Prims_int_markf(cherry_obj *r, int m);
+static CHERRY_ALWAYS_INLINE CHERRY_UNUSED cherry_int cherry_ref_Prims_int_peek(cherry_ref r);
+static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_ref_Prims_int_unpeek(cherry_ref r, cherry_int x);
+
+static inline CHERRY_UNUSED Prims_list__string cherry_new_Prims_list__string_Cons(cherry_string a0, Prims_list__string a1) {
+  struct Prims_list__string_Cons_s *c = (struct Prims_list__string_Cons_s *)cherry_alloc(sizeof(struct Prims_list__string_Cons_s), PRIMS_CONS__STRING);
+  c->hd = a0;
+  c->tl = a1;
+  return (Prims_list__string)c;
+}
+
+static inline CHERRY_UNUSED FStarC_AVLMap_tree__string_bool_ref cherry_new_FStarC_AVLMap_tree__string_bool_ref_Node(FStarC_AVLMap_tree__string_bool_ref a0, cherry_string a1, cherry_ref a2, FStarC_AVLMap_tree__string_bool_ref a3, int64_t a4) {
+  struct FStarC_AVLMap_tree__string_bool_ref_Node_s *c = (struct FStarC_AVLMap_tree__string_bool_ref_Node_s *)cherry_alloc(sizeof(struct FStarC_AVLMap_tree__string_bool_ref_Node_s), FSTARC_AVLMAP_NODE__STRING_BOOL_REF);
+  c->l = a0;
+  c->key = a1;
+  c->value = a2;
+  c->r = a3;
+  c->h = a4;
+  return (FStarC_AVLMap_tree__string_bool_ref)c;
+}
+
+static inline CHERRY_UNUSED FStarC_AVLMap_tree__string_bool_ref cherry_reuse_FStarC_AVLMap_tree__string_bool_ref_Node(cherry_obj *w, size_t cap, FStarC_AVLMap_tree__string_bool_ref a0, cherry_string a1, cherry_ref a2, FStarC_AVLMap_tree__string_bool_ref a3, int64_t a4) {
+  struct FStarC_AVLMap_tree__string_bool_ref_Node_s *c;
+  if (w != NULL && sizeof(struct FStarC_AVLMap_tree__string_bool_ref_Node_s) <= cap) {
+    c = (struct FStarC_AVLMap_tree__string_bool_ref_Node_s *)w;
+    ((cherry_obj *)c)->tag = FSTARC_AVLMAP_NODE__STRING_BOOL_REF;
+  } else {
+    free(w);
+    c = (struct FStarC_AVLMap_tree__string_bool_ref_Node_s *)cherry_alloc(sizeof(struct FStarC_AVLMap_tree__string_bool_ref_Node_s), FSTARC_AVLMAP_NODE__STRING_BOOL_REF);
+  }
+  c->l = a0;
+  c->key = a1;
+  c->value = a2;
+  c->r = a3;
+  c->h = a4;
+  return (FStarC_AVLMap_tree__string_bool_ref)c;
+}
 
 static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_FStarC_AVLMap_tree__string_bool_ref(FStarC_AVLMap_tree__string_bool_ref x) {
   cherry_dec_with(x, cherry_free_FStarC_AVLMap_tree__string_bool_ref);
 }
 
+static inline CHERRY_UNUSED Prims_list__tuple2_string_bool cherry_new_Prims_list__tuple2_string_bool_Cons(FStar_Pervasives_Native_tuple2__string_bool a0, Prims_list__tuple2_string_bool a1) {
+  struct Prims_list__tuple2_string_bool_Cons_s *c = (struct Prims_list__tuple2_string_bool_Cons_s *)cherry_alloc(sizeof(struct Prims_list__tuple2_string_bool_Cons_s), PRIMS_CONS__TUPLE2_STRING_BOOL);
+  c->hd = a0;
+  c->tl = a1;
+  return (Prims_list__tuple2_string_bool)c;
+}
+
+extern int64_t FStarC_SmallInt_zero;
+extern int64_t FStarC_SmallInt_one;
+extern FStarC_AVLMap_tree__string_bool_ref FStarC_AVLMap_empty__string_ref_bool;
 extern FStarC_AVLMap_tree__string_bool_ref FStarC_PSMap_empty__ref_bool;
 CHERRY_ABI FStar_Pervasives_Native_option__bool_ref FStarC_AVLMap_find__string_ref_bool_cmp(cherry_string key, FStarC_AVLMap_tree__string_bool_ref m);
+CHERRY_ABI int64_t FStarC_AVLMap_height__string_ref_bool(FStarC_AVLMap_tree__string_bool_ref m);
+CHERRY_ABI int64_t FStarC_SmallInt_max(int64_t a, int64_t b);
+CHERRY_ABI FStarC_AVLMap_tree__string_bool_ref FStarC_AVLMap_node__string_ref_bool(FStarC_AVLMap_tree__string_bool_ref l, cherry_string key, cherry_ref value, FStarC_AVLMap_tree__string_bool_ref r);
+CHERRY_ABI FStarC_AVLMap_tree__string_bool_ref FStarC_AVLMap_bal__string_ref_bool(FStarC_AVLMap_tree__string_bool_ref l, cherry_string key, cherry_ref value, FStarC_AVLMap_tree__string_bool_ref r);
 CHERRY_ABI FStarC_AVLMap_tree__string_bool_ref FStarC_AVLMap_add__string_ref_bool_cmp(cherry_string key, cherry_ref value, FStarC_AVLMap_tree__string_bool_ref m);
 CHERRY_ABI cherry_ref FStarC_Debug_register_toggle(cherry_string k);
 CHERRY_ABI cherry_ref FStarC_Debug_get_toggle(cherry_string k);
+CHERRY_ABI Prims_list__string FStarC_AVLMap_fold_pure__string_ref_bool_list_string(FStarC_AVLMap_tree__string_bool_ref m, Prims_list__string acc);
 CHERRY_ABI Prims_list__string FStarC_PSMap_keys__ref_bool(FStarC_AVLMap_tree__string_bool_ref m);
 CHERRY_ABI Prims_list__string FStarC_Debug_list_all_toggles(void);
 CHERRY_ABI void FStarC_AVLMap_iter__string_ref_bool(FStarC_AVLMap_tree__string_bool_ref m);
@@ -68,11 +129,13 @@ CHERRY_ABI void FStarC_Debug_set_level_low(void);
 CHERRY_ABI void FStarC_Debug_set_level_medium(void);
 CHERRY_ABI void FStarC_Debug_set_level_high(void);
 CHERRY_ABI void FStarC_Debug_set_level_extreme(void);
-CHERRY_ABI void FStarC_List_iter__string_5(Prims_list__string l);
+CHERRY_ABI uint32_t FStarC_String_get(cherry_string s, cherry_int i);
+CHERRY_ABI cherry_string FStarC_String_substring(cherry_string s, cherry_int start, cherry_int len);
+CHERRY_ABI void FStarC_List_iter__string_2fbcb8(Prims_list__string l);
 CHERRY_ABI void FStarC_Debug_enable_toggles(Prims_list__string keys);
 CHERRY_ABI Prims_list__tuple2_string_bool FStarC_AVLMap_fold__string_ref_bool_list_tuple2_string_bool(FStarC_AVLMap_tree__string_bool_ref m, Prims_list__tuple2_string_bool acc);
 CHERRY_ABI FStarC_Debug_saved_state FStarC_Debug_snapshot(void);
-CHERRY_ABI void FStarC_AVLMap_iter__string_ref_bool_1(FStarC_AVLMap_tree__string_bool_ref m);
+CHERRY_ABI void FStarC_AVLMap_iter__string_ref_bool_613a02(FStarC_AVLMap_tree__string_bool_ref m);
 CHERRY_ABI void FStarC_Debug_disable_all(void);
 CHERRY_ABI bool FStarC_Debug_any(void);
 CHERRY_ABI bool FStarC_Debug_high(void);
@@ -82,75 +145,15 @@ CHERRY_ABI void FStarC_List_iter__tuple2_string_bool(Prims_list__tuple2_string_b
 CHERRY_ABI void FStarC_Debug_restore(FStarC_Debug_saved_state s);
 CHERRY_ABI bool FStarC_Debug_low(void);
 
-static inline CHERRY_UNUSED cherry_ref cherry_ref4_new(bool v) {
-  struct cherry_ref4_s *c = (struct cherry_ref4_s *)cherry_alloc(sizeof(struct cherry_ref4_s), 0);
+static inline CHERRY_UNUSED cherry_ref cherry_ref_FStarC_AVLMap_tree__string_bool_ref_new(FStarC_AVLMap_tree__string_bool_ref v) {
+  struct cherry_ref_FStarC_AVLMap_tree__string_bool_ref_s *c = (struct cherry_ref_FStarC_AVLMap_tree__string_bool_ref_s *)cherry_alloc(sizeof(struct cherry_ref_FStarC_AVLMap_tree__string_bool_ref_s), 0);
   c->h.lock = 0;
   c->v = v;
   return (cherry_ref)c;
 }
 
-static inline CHERRY_UNUSED bool cherry_ref4_get(cherry_ref r) {
-  struct cherry_ref4_s *c = (struct cherry_ref4_s *)r;
-  if (cherry_ref_is_local(r)) {
-  return c->v;
-  }
-  cherry_ref_lock(r);
-  bool x = c->v;
-  cherry_ref_unlock(r);
-  return x;
-}
-
-static inline CHERRY_UNUSED void cherry_ref4_set(cherry_ref r, bool v) {
-  struct cherry_ref4_s *c = (struct cherry_ref4_s *)r;
-  if (cherry_ref_is_local(r)) {
-  c->v = v;
-  return;
-  }
-  cherry_ref_lock(r);
-  c->v = v;
-  cherry_ref_unlock(r);
-}
-
-static inline CHERRY_UNUSED void cherry_ref4_dec(cherry_ref r) {
-  cherry_dec_with_ptr(r, NULL);
-}
-
-static inline CHERRY_UNUSED void cherry_ref4_mark(cherry_ref r, int m) {
-  (void)cherry_mark_ref(r, m);
-}
-
-static inline CHERRY_UNUSED void cherry_ref4_free(cherry_obj *r, int m) {
-  (void)m;
-  free(r);
-}
-
-static inline CHERRY_UNUSED void cherry_ref4_markf(cherry_obj *r, int m) {
-  (void)r; (void)m;
-}
-
-static CHERRY_ALWAYS_INLINE CHERRY_UNUSED bool cherry_ref4_peek(cherry_ref r) {
-  struct cherry_ref4_s *c = (struct cherry_ref4_s *)r;
-  if (cherry_ref_is_local(r)) return c->v;
-  cherry_ref_lock(r);
-  bool x = c->v;
-  cherry_ref_unlock(r);
-  return x;
-}
-
-static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_ref4_unpeek(cherry_ref r, bool x) {
-  (void)x;
-  (void)r;
-}
-
-static inline CHERRY_UNUSED cherry_ref cherry_ref5_new(FStarC_AVLMap_tree__string_bool_ref v) {
-  struct cherry_ref5_s *c = (struct cherry_ref5_s *)cherry_alloc(sizeof(struct cherry_ref5_s), 0);
-  c->h.lock = 0;
-  c->v = v;
-  return (cherry_ref)c;
-}
-
-static inline CHERRY_UNUSED FStarC_AVLMap_tree__string_bool_ref cherry_ref5_get(cherry_ref r) {
-  struct cherry_ref5_s *c = (struct cherry_ref5_s *)r;
+static inline CHERRY_UNUSED FStarC_AVLMap_tree__string_bool_ref cherry_ref_FStarC_AVLMap_tree__string_bool_ref_get(cherry_ref r) {
+  struct cherry_ref_FStarC_AVLMap_tree__string_bool_ref_s *c = (struct cherry_ref_FStarC_AVLMap_tree__string_bool_ref_s *)r;
   if (cherry_ref_is_local(r)) {
   cherry_inc(c->v);
   return c->v;
@@ -162,8 +165,8 @@ static inline CHERRY_UNUSED FStarC_AVLMap_tree__string_bool_ref cherry_ref5_get(
   return x;
 }
 
-static inline CHERRY_UNUSED void cherry_ref5_set(cherry_ref r, FStarC_AVLMap_tree__string_bool_ref v) {
-  struct cherry_ref5_s *c = (struct cherry_ref5_s *)r;
+static inline CHERRY_UNUSED void cherry_ref_FStarC_AVLMap_tree__string_bool_ref_set(cherry_ref r, FStarC_AVLMap_tree__string_bool_ref v) {
+  struct cherry_ref_FStarC_AVLMap_tree__string_bool_ref_s *c = (struct cherry_ref_FStarC_AVLMap_tree__string_bool_ref_s *)r;
   FStarC_AVLMap_tree__string_bool_ref old;
   if (cherry_ref_is_local(r)) {
   old = c->v;
@@ -179,32 +182,32 @@ static inline CHERRY_UNUSED void cherry_ref5_set(cherry_ref r, FStarC_AVLMap_tre
   cherry_dec_FStarC_AVLMap_tree__string_bool_ref(old);
 }
 
-static inline CHERRY_UNUSED void cherry_ref5_dec(cherry_ref r) {
-  cherry_dec_with_ptr(r, cherry_ref5_free);
+static inline CHERRY_UNUSED void cherry_ref_FStarC_AVLMap_tree__string_bool_ref_dec(cherry_ref r) {
+  cherry_dec_with_ptr(r, cherry_ref_FStarC_AVLMap_tree__string_bool_ref_free);
 }
 
-static inline CHERRY_UNUSED void cherry_ref5_mark(cherry_ref r, int m) {
+static inline CHERRY_UNUSED void cherry_ref_FStarC_AVLMap_tree__string_bool_ref_mark(cherry_ref r, int m) {
   if (cherry_mark_ref(r, m)) {
-    if (m == CHERRY_PERSIST) cherry_note_global_ref(r, cherry_ref5_markf);
-    else cherry_defer(r, cherry_ref5_markf, m);
+    if (m == CHERRY_PERSIST) cherry_note_global_ref(r, cherry_ref_FStarC_AVLMap_tree__string_bool_ref_markf);
+    else cherry_defer(r, cherry_ref_FStarC_AVLMap_tree__string_bool_ref_markf, m);
   }
 }
 
-static inline CHERRY_UNUSED void cherry_ref5_free(cherry_obj *r, int m) {
+static inline CHERRY_UNUSED void cherry_ref_FStarC_AVLMap_tree__string_bool_ref_free(cherry_obj *r, int m) {
   (void)m;
-  struct cherry_ref5_s *c = (struct cherry_ref5_s *)r;
+  struct cherry_ref_FStarC_AVLMap_tree__string_bool_ref_s *c = (struct cherry_ref_FStarC_AVLMap_tree__string_bool_ref_s *)r;
   cherry_dec_FStarC_AVLMap_tree__string_bool_ref(c->v);
   free(r);
 }
 
-static inline CHERRY_UNUSED void cherry_ref5_markf(cherry_obj *r, int m) {
+static inline CHERRY_UNUSED void cherry_ref_FStarC_AVLMap_tree__string_bool_ref_markf(cherry_obj *r, int m) {
   (void)r; (void)m;
-  struct cherry_ref5_s *c = (struct cherry_ref5_s *)r;
+  struct cherry_ref_FStarC_AVLMap_tree__string_bool_ref_s *c = (struct cherry_ref_FStarC_AVLMap_tree__string_bool_ref_s *)r;
   cherry_mark_FStarC_AVLMap_tree__string_bool_ref(c->v, m);
 }
 
-static CHERRY_ALWAYS_INLINE CHERRY_UNUSED FStarC_AVLMap_tree__string_bool_ref cherry_ref5_peek(cherry_ref r) {
-  struct cherry_ref5_s *c = (struct cherry_ref5_s *)r;
+static CHERRY_ALWAYS_INLINE CHERRY_UNUSED FStarC_AVLMap_tree__string_bool_ref cherry_ref_FStarC_AVLMap_tree__string_bool_ref_peek(cherry_ref r) {
+  struct cherry_ref_FStarC_AVLMap_tree__string_bool_ref_s *c = (struct cherry_ref_FStarC_AVLMap_tree__string_bool_ref_s *)r;
   if (cherry_ref_is_local(r)) return c->v;
   cherry_ref_lock(r);
   FStarC_AVLMap_tree__string_bool_ref x = c->v;
@@ -213,20 +216,80 @@ static CHERRY_ALWAYS_INLINE CHERRY_UNUSED FStarC_AVLMap_tree__string_bool_ref ch
   return x;
 }
 
-static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_ref5_unpeek(cherry_ref r, FStarC_AVLMap_tree__string_bool_ref x) {
+static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_ref_FStarC_AVLMap_tree__string_bool_ref_unpeek(cherry_ref r, FStarC_AVLMap_tree__string_bool_ref x) {
   (void)x;
   if (!cherry_ref_is_local(r)) cherry_dec_FStarC_AVLMap_tree__string_bool_ref(x);
 }
 
-static inline CHERRY_UNUSED cherry_ref cherry_ref7_new(cherry_int v) {
-  struct cherry_ref7_s *c = (struct cherry_ref7_s *)cherry_alloc(sizeof(struct cherry_ref7_s), 0);
+static inline CHERRY_UNUSED cherry_ref cherry_ref_Prims_bool_new(bool v) {
+  struct cherry_ref_Prims_bool_s *c = (struct cherry_ref_Prims_bool_s *)cherry_alloc(sizeof(struct cherry_ref_Prims_bool_s), 0);
   c->h.lock = 0;
   c->v = v;
   return (cherry_ref)c;
 }
 
-static inline CHERRY_UNUSED cherry_int cherry_ref7_get(cherry_ref r) {
-  struct cherry_ref7_s *c = (struct cherry_ref7_s *)r;
+static inline CHERRY_UNUSED bool cherry_ref_Prims_bool_get(cherry_ref r) {
+  struct cherry_ref_Prims_bool_s *c = (struct cherry_ref_Prims_bool_s *)r;
+  if (cherry_ref_is_local(r)) {
+  return c->v;
+  }
+  cherry_ref_lock(r);
+  bool x = c->v;
+  cherry_ref_unlock(r);
+  return x;
+}
+
+static inline CHERRY_UNUSED void cherry_ref_Prims_bool_set(cherry_ref r, bool v) {
+  struct cherry_ref_Prims_bool_s *c = (struct cherry_ref_Prims_bool_s *)r;
+  if (cherry_ref_is_local(r)) {
+  c->v = v;
+  return;
+  }
+  cherry_ref_lock(r);
+  c->v = v;
+  cherry_ref_unlock(r);
+}
+
+static inline CHERRY_UNUSED void cherry_ref_Prims_bool_dec(cherry_ref r) {
+  cherry_dec_with_ptr(r, NULL);
+}
+
+static inline CHERRY_UNUSED void cherry_ref_Prims_bool_mark(cherry_ref r, int m) {
+  (void)cherry_mark_ref(r, m);
+}
+
+static inline CHERRY_UNUSED void cherry_ref_Prims_bool_free(cherry_obj *r, int m) {
+  (void)m;
+  free(r);
+}
+
+static inline CHERRY_UNUSED void cherry_ref_Prims_bool_markf(cherry_obj *r, int m) {
+  (void)r; (void)m;
+}
+
+static CHERRY_ALWAYS_INLINE CHERRY_UNUSED bool cherry_ref_Prims_bool_peek(cherry_ref r) {
+  struct cherry_ref_Prims_bool_s *c = (struct cherry_ref_Prims_bool_s *)r;
+  if (cherry_ref_is_local(r)) return c->v;
+  cherry_ref_lock(r);
+  bool x = c->v;
+  cherry_ref_unlock(r);
+  return x;
+}
+
+static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_ref_Prims_bool_unpeek(cherry_ref r, bool x) {
+  (void)x;
+  (void)r;
+}
+
+static inline CHERRY_UNUSED cherry_ref cherry_ref_Prims_int_new(cherry_int v) {
+  struct cherry_ref_Prims_int_s *c = (struct cherry_ref_Prims_int_s *)cherry_alloc(sizeof(struct cherry_ref_Prims_int_s), 0);
+  c->h.lock = 0;
+  c->v = v;
+  return (cherry_ref)c;
+}
+
+static inline CHERRY_UNUSED cherry_int cherry_ref_Prims_int_get(cherry_ref r) {
+  struct cherry_ref_Prims_int_s *c = (struct cherry_ref_Prims_int_s *)r;
   if (cherry_ref_is_local(r)) {
   cherry_inc(c->v);
   return c->v;
@@ -238,8 +301,8 @@ static inline CHERRY_UNUSED cherry_int cherry_ref7_get(cherry_ref r) {
   return x;
 }
 
-static inline CHERRY_UNUSED void cherry_ref7_set(cherry_ref r, cherry_int v) {
-  struct cherry_ref7_s *c = (struct cherry_ref7_s *)r;
+static inline CHERRY_UNUSED void cherry_ref_Prims_int_set(cherry_ref r, cherry_int v) {
+  struct cherry_ref_Prims_int_s *c = (struct cherry_ref_Prims_int_s *)r;
   cherry_int old;
   if (cherry_ref_is_local(r)) {
   old = c->v;
@@ -255,32 +318,32 @@ static inline CHERRY_UNUSED void cherry_ref7_set(cherry_ref r, cherry_int v) {
   cherry_dec(old);
 }
 
-static inline CHERRY_UNUSED void cherry_ref7_dec(cherry_ref r) {
-  cherry_dec_with_ptr(r, cherry_ref7_free);
+static inline CHERRY_UNUSED void cherry_ref_Prims_int_dec(cherry_ref r) {
+  cherry_dec_with_ptr(r, cherry_ref_Prims_int_free);
 }
 
-static inline CHERRY_UNUSED void cherry_ref7_mark(cherry_ref r, int m) {
+static inline CHERRY_UNUSED void cherry_ref_Prims_int_mark(cherry_ref r, int m) {
   if (cherry_mark_ref(r, m)) {
-    if (m == CHERRY_PERSIST) cherry_note_global_ref(r, cherry_ref7_markf);
-    else cherry_defer(r, cherry_ref7_markf, m);
+    if (m == CHERRY_PERSIST) cherry_note_global_ref(r, cherry_ref_Prims_int_markf);
+    else cherry_defer(r, cherry_ref_Prims_int_markf, m);
   }
 }
 
-static inline CHERRY_UNUSED void cherry_ref7_free(cherry_obj *r, int m) {
+static inline CHERRY_UNUSED void cherry_ref_Prims_int_free(cherry_obj *r, int m) {
   (void)m;
-  struct cherry_ref7_s *c = (struct cherry_ref7_s *)r;
+  struct cherry_ref_Prims_int_s *c = (struct cherry_ref_Prims_int_s *)r;
   cherry_dec(c->v);
   free(r);
 }
 
-static inline CHERRY_UNUSED void cherry_ref7_markf(cherry_obj *r, int m) {
+static inline CHERRY_UNUSED void cherry_ref_Prims_int_markf(cherry_obj *r, int m) {
   (void)r; (void)m;
-  struct cherry_ref7_s *c = (struct cherry_ref7_s *)r;
+  struct cherry_ref_Prims_int_s *c = (struct cherry_ref_Prims_int_s *)r;
   cherry_mark(c->v, m);
 }
 
-static CHERRY_ALWAYS_INLINE CHERRY_UNUSED cherry_int cherry_ref7_peek(cherry_ref r) {
-  struct cherry_ref7_s *c = (struct cherry_ref7_s *)r;
+static CHERRY_ALWAYS_INLINE CHERRY_UNUSED cherry_int cherry_ref_Prims_int_peek(cherry_ref r) {
+  struct cherry_ref_Prims_int_s *c = (struct cherry_ref_Prims_int_s *)r;
   if (cherry_ref_is_local(r)) return c->v;
   cherry_ref_lock(r);
   cherry_int x = c->v;
@@ -289,29 +352,243 @@ static CHERRY_ALWAYS_INLINE CHERRY_UNUSED cherry_int cherry_ref7_peek(cherry_ref
   return x;
 }
 
-static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_ref7_unpeek(cherry_ref r, cherry_int x) {
+static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_ref_Prims_int_unpeek(cherry_ref r, cherry_int x) {
   (void)x;
   if (!cherry_ref_is_local(r)) cherry_dec(x);
 }
 
 void fstarc_init_globals__FStarC_Debug(void);
 
-CHERRY_ABI cherry_ref FStarC_Debug_register_toggle(cherry_string k) {
-  cherry_ref r = cherry_ref4_new(false);
-  bool tmp = cherry_ref4_get(FStarC_Debug__debug_all);
-  if (tmp) {
-    cherry_ref4_set(r, true);
+CHERRY_ABI FStar_Pervasives_Native_option__bool_ref FStarC_AVLMap_find__string_ref_bool_cmp(cherry_string key, FStarC_AVLMap_tree__string_bool_ref m) {
+  (void)key;
+custard_tail:;
+  if (cherry_tag(m) == FSTARC_AVLMAP_LEAF__STRING_BOOL_REF) {
+    return (FStar_Pervasives_Native_option__bool_ref){ .tag = FSTAR_PERVASIVES_NATIVE_NONE__BOOL_REF };
   }
-  FStarC_AVLMap_tree__string_bool_ref tmp1 = cherry_ref5_get(FStarC_Debug_toggle_list);
+  else {
+    CHERRY_ASSUME(cherry_tag(m) == FSTARC_AVLMAP_NODE__STRING_BOOL_REF, "incomplete match in FStarC.AVLMap.find@string_ref_bool_cmp");
+    FStarC_AVLMap_tree__string_bool_ref l = ((struct FStarC_AVLMap_tree__string_bool_ref_Node_s *)m)->l;
+    cherry_string k_ = ((struct FStarC_AVLMap_tree__string_bool_ref_Node_s *)m)->key;
+    cherry_ref v_ = ((struct FStarC_AVLMap_tree__string_bool_ref_Node_s *)m)->value;
+    FStarC_AVLMap_tree__string_bool_ref r = ((struct FStarC_AVLMap_tree__string_bool_ref_Node_s *)m)->r;
+    int64_t o = (cherry_str_compare_i64(key, k_));
+    if (o == FStarC_SmallInt_zero) {
+      cherry_inc_ptr(v_);
+      return (FStar_Pervasives_Native_option__bool_ref){ .tag = FSTAR_PERVASIVES_NATIVE_SOME__BOOL_REF, .val = { .Some = v_ } };
+    }
+    else {
+      if (o < FStarC_SmallInt_zero) {
+        {
+          FStarC_AVLMap_tree__string_bool_ref _ctail2 = l;
+          m = _ctail2;
+          goto custard_tail;
+        }
+      }
+      else {
+        {
+          FStarC_AVLMap_tree__string_bool_ref _ctail3 = r;
+          m = _ctail3;
+          goto custard_tail;
+        }
+      }
+    }
+  }
+}
+
+CHERRY_ABI int64_t FStarC_AVLMap_height__string_ref_bool(FStarC_AVLMap_tree__string_bool_ref m) {
+  if (cherry_tag(m) == FSTARC_AVLMAP_LEAF__STRING_BOOL_REF) {
+    return FStarC_SmallInt_zero;
+  }
+  else {
+    CHERRY_ASSUME(cherry_tag(m) == FSTARC_AVLMAP_NODE__STRING_BOOL_REF, "incomplete match in FStarC.AVLMap.height@string_ref_bool");
+    int64_t h = ((struct FStarC_AVLMap_tree__string_bool_ref_Node_s *)m)->h;
+    return h;
+  }
+}
+
+CHERRY_ABI FStarC_AVLMap_tree__string_bool_ref FStarC_AVLMap_node__string_ref_bool(FStarC_AVLMap_tree__string_bool_ref l, cherry_string key, cherry_ref value, FStarC_AVLMap_tree__string_bool_ref r) {
+  int64_t cherry_tmp1;
+  uint64_t cherry_tmp2;
+  uint64_t cherry_tmp3;
+  int64_t cherry_tmp4;
+  int64_t cherry_tmp5 = FStarC_AVLMap_height__string_ref_bool(l);
+  int64_t cherry_tmp6 = FStarC_AVLMap_height__string_ref_bool(r);
+  cherry_tmp4 = FStarC_SmallInt_max(cherry_tmp5, cherry_tmp6);
+  cherry_tmp3 = (uint64_t)cherry_tmp4;
+  cherry_tmp2 = (cherry_tmp3 + (uint64_t)FStarC_SmallInt_one);
+  cherry_tmp1 = (int64_t)cherry_tmp2;
+  return cherry_new_FStarC_AVLMap_tree__string_bool_ref_Node(l, key, value, r, cherry_tmp1);
+}
+
+CHERRY_ABI FStarC_AVLMap_tree__string_bool_ref FStarC_AVLMap_bal__string_ref_bool(FStarC_AVLMap_tree__string_bool_ref l, cherry_string key, cherry_ref value, FStarC_AVLMap_tree__string_bool_ref r) {
+  int64_t hl = FStarC_AVLMap_height__string_ref_bool(l);
+  int64_t hr = FStarC_AVLMap_height__string_ref_bool(r);
+  int64_t two = (int64_t)((uint64_t)FStarC_SmallInt_one + (uint64_t)FStarC_SmallInt_one);
+  if (hl > (int64_t)((uint64_t)hr + (uint64_t)two)) {
+    if (cherry_tag(l) == FSTARC_AVLMAP_NODE__STRING_BOOL_REF) {
+      FStarC_AVLMap_tree__string_bool_ref ll = ((struct FStarC_AVLMap_tree__string_bool_ref_Node_s *)l)->l;
+      cherry_string lk = ((struct FStarC_AVLMap_tree__string_bool_ref_Node_s *)l)->key;
+      cherry_ref lv = ((struct FStarC_AVLMap_tree__string_bool_ref_Node_s *)l)->value;
+      FStarC_AVLMap_tree__string_bool_ref lr = ((struct FStarC_AVLMap_tree__string_bool_ref_Node_s *)l)->r;
+      cherry_inc(ll);
+      cherry_inc(lk);
+      cherry_inc_ptr(lv);
+      cherry_inc(lr);
+      bool cherry_tmp1;
+      int64_t cherry_tmp2 = FStarC_AVLMap_height__string_ref_bool(ll);
+      int64_t cherry_tmp3 = FStarC_AVLMap_height__string_ref_bool(lr);
+      cherry_tmp1 = (cherry_tmp2 >= cherry_tmp3);
+      if (cherry_tmp1) {
+        cherry_dec_FStarC_AVLMap_tree__string_bool_ref(l);
+        FStarC_AVLMap_tree__string_bool_ref cherry_tmp4 = FStarC_AVLMap_node__string_ref_bool(lr, key, value, r);
+        CHERRY_MUSTTAIL return FStarC_AVLMap_node__string_ref_bool(ll, lk, lv, cherry_tmp4);
+      }
+      else {
+        if (cherry_tag(lr) == FSTARC_AVLMAP_NODE__STRING_BOOL_REF) {
+          FStarC_AVLMap_tree__string_bool_ref lrl = ((struct FStarC_AVLMap_tree__string_bool_ref_Node_s *)lr)->l;
+          cherry_string lrk = ((struct FStarC_AVLMap_tree__string_bool_ref_Node_s *)lr)->key;
+          cherry_ref lrv = ((struct FStarC_AVLMap_tree__string_bool_ref_Node_s *)lr)->value;
+          FStarC_AVLMap_tree__string_bool_ref lrr = ((struct FStarC_AVLMap_tree__string_bool_ref_Node_s *)lr)->r;
+          cherry_dec_FStarC_AVLMap_tree__string_bool_ref(l);
+          cherry_inc(lrl);
+          cherry_inc(lrk);
+          cherry_inc_ptr(lrv);
+          cherry_inc(lrr);
+          cherry_dec_FStarC_AVLMap_tree__string_bool_ref(lr);
+          FStarC_AVLMap_tree__string_bool_ref cherry_tmp5 = FStarC_AVLMap_node__string_ref_bool(ll, lk, lv, lrl);
+          FStarC_AVLMap_tree__string_bool_ref cherry_tmp6 = FStarC_AVLMap_node__string_ref_bool(lrr, key, value, r);
+          CHERRY_MUSTTAIL return FStarC_AVLMap_node__string_ref_bool(cherry_tmp5, lrk, lrv, cherry_tmp6);
+        }
+        else {
+          CHERRY_ASSUME(cherry_tag(lr) == FSTARC_AVLMAP_LEAF__STRING_BOOL_REF, "incomplete match in FStarC.AVLMap.bal@string_ref_bool");
+          cherry_dec_FStarC_AVLMap_tree__string_bool_ref(ll);
+          cherry_dec(lk);
+          cherry_ref_Prims_bool_dec(lv);
+          CHERRY_MUSTTAIL return FStarC_AVLMap_node__string_ref_bool(l, key, value, r);
+        }
+      }
+    }
+    else {
+      CHERRY_ASSUME(cherry_tag(l) == FSTARC_AVLMAP_LEAF__STRING_BOOL_REF, "incomplete match in FStarC.AVLMap.bal@string_ref_bool");
+      CHERRY_MUSTTAIL return FStarC_AVLMap_node__string_ref_bool(l, key, value, r);
+    }
+  }
+  else {
+    if (hr > (int64_t)((uint64_t)hl + (uint64_t)two)) {
+      if (cherry_tag(r) == FSTARC_AVLMAP_NODE__STRING_BOOL_REF) {
+        FStarC_AVLMap_tree__string_bool_ref rl = ((struct FStarC_AVLMap_tree__string_bool_ref_Node_s *)r)->l;
+        cherry_string rk = ((struct FStarC_AVLMap_tree__string_bool_ref_Node_s *)r)->key;
+        cherry_ref rv = ((struct FStarC_AVLMap_tree__string_bool_ref_Node_s *)r)->value;
+        FStarC_AVLMap_tree__string_bool_ref rr = ((struct FStarC_AVLMap_tree__string_bool_ref_Node_s *)r)->r;
+        cherry_inc(rl);
+        cherry_inc(rk);
+        cherry_inc_ptr(rv);
+        cherry_inc(rr);
+        bool cherry_tmp10;
+        int64_t cherry_tmp11 = FStarC_AVLMap_height__string_ref_bool(rr);
+        int64_t cherry_tmp12 = FStarC_AVLMap_height__string_ref_bool(rl);
+        cherry_tmp10 = (cherry_tmp11 >= cherry_tmp12);
+        if (cherry_tmp10) {
+          cherry_dec_FStarC_AVLMap_tree__string_bool_ref(r);
+          FStarC_AVLMap_tree__string_bool_ref cherry_tmp13 = FStarC_AVLMap_node__string_ref_bool(l, key, value, rl);
+          CHERRY_MUSTTAIL return FStarC_AVLMap_node__string_ref_bool(cherry_tmp13, rk, rv, rr);
+        }
+        else {
+          if (cherry_tag(rl) == FSTARC_AVLMAP_NODE__STRING_BOOL_REF) {
+            FStarC_AVLMap_tree__string_bool_ref rll = ((struct FStarC_AVLMap_tree__string_bool_ref_Node_s *)rl)->l;
+            cherry_string rlk = ((struct FStarC_AVLMap_tree__string_bool_ref_Node_s *)rl)->key;
+            cherry_ref rlv = ((struct FStarC_AVLMap_tree__string_bool_ref_Node_s *)rl)->value;
+            FStarC_AVLMap_tree__string_bool_ref rlr = ((struct FStarC_AVLMap_tree__string_bool_ref_Node_s *)rl)->r;
+            cherry_dec_FStarC_AVLMap_tree__string_bool_ref(r);
+            cherry_inc(rll);
+            cherry_inc(rlk);
+            cherry_inc_ptr(rlv);
+            cherry_inc(rlr);
+            cherry_dec_FStarC_AVLMap_tree__string_bool_ref(rl);
+            FStarC_AVLMap_tree__string_bool_ref cherry_tmp14 = FStarC_AVLMap_node__string_ref_bool(l, key, value, rll);
+            FStarC_AVLMap_tree__string_bool_ref cherry_tmp15 = FStarC_AVLMap_node__string_ref_bool(rlr, rk, rv, rr);
+            CHERRY_MUSTTAIL return FStarC_AVLMap_node__string_ref_bool(cherry_tmp14, rlk, rlv, cherry_tmp15);
+          }
+          else {
+            CHERRY_ASSUME(cherry_tag(rl) == FSTARC_AVLMAP_LEAF__STRING_BOOL_REF, "incomplete match in FStarC.AVLMap.bal@string_ref_bool");
+            cherry_dec(rk);
+            cherry_ref_Prims_bool_dec(rv);
+            cherry_dec_FStarC_AVLMap_tree__string_bool_ref(rr);
+            CHERRY_MUSTTAIL return FStarC_AVLMap_node__string_ref_bool(l, key, value, r);
+          }
+        }
+      }
+      else {
+        CHERRY_ASSUME(cherry_tag(r) == FSTARC_AVLMAP_LEAF__STRING_BOOL_REF, "incomplete match in FStarC.AVLMap.bal@string_ref_bool");
+        CHERRY_MUSTTAIL return FStarC_AVLMap_node__string_ref_bool(l, key, value, r);
+      }
+    }
+    else {
+      return cherry_new_FStarC_AVLMap_tree__string_bool_ref_Node(l, key, value, r, (int64_t)((uint64_t)FStarC_SmallInt_max(hl, hr) + (uint64_t)FStarC_SmallInt_one));
+    }
+  }
+}
+
+CHERRY_ABI FStarC_AVLMap_tree__string_bool_ref FStarC_AVLMap_add__string_ref_bool_cmp(cherry_string key, cherry_ref value, FStarC_AVLMap_tree__string_bool_ref m) {
+  if (cherry_tag(m) == FSTARC_AVLMAP_LEAF__STRING_BOOL_REF) {
+    FStarC_AVLMap_tree__string_bool_ref cherry_tmp1 = CHERRY_SCALAR(FSTARC_AVLMAP_LEAF__STRING_BOOL_REF);
+    FStarC_AVLMap_tree__string_bool_ref cherry_tmp2 = CHERRY_SCALAR(FSTARC_AVLMAP_LEAF__STRING_BOOL_REF);
+    return cherry_new_FStarC_AVLMap_tree__string_bool_ref_Node(cherry_tmp1, key, value, cherry_tmp2, FStarC_SmallInt_one);
+  }
+  else {
+    CHERRY_ASSUME(cherry_tag(m) == FSTARC_AVLMAP_NODE__STRING_BOOL_REF, "incomplete match in FStarC.AVLMap.add@string_ref_bool_cmp");
+    FStarC_AVLMap_tree__string_bool_ref l = ((struct FStarC_AVLMap_tree__string_bool_ref_Node_s *)m)->l;
+    cherry_string k_ = ((struct FStarC_AVLMap_tree__string_bool_ref_Node_s *)m)->key;
+    cherry_ref v_ = ((struct FStarC_AVLMap_tree__string_bool_ref_Node_s *)m)->value;
+    FStarC_AVLMap_tree__string_bool_ref r = ((struct FStarC_AVLMap_tree__string_bool_ref_Node_s *)m)->r;
+    int64_t h = ((struct FStarC_AVLMap_tree__string_bool_ref_Node_s *)m)->h;
+    FStarC_AVLMap_tree__string_bool_ref cherry_tmp5;
+    if (cherry_claim(m)) {
+      cherry_tmp5 = m;
+    } else {
+      cherry_inc(((struct FStarC_AVLMap_tree__string_bool_ref_Node_s *)m)->l);
+      cherry_inc(((struct FStarC_AVLMap_tree__string_bool_ref_Node_s *)m)->key);
+      cherry_inc_ptr(((struct FStarC_AVLMap_tree__string_bool_ref_Node_s *)m)->value);
+      cherry_inc(((struct FStarC_AVLMap_tree__string_bool_ref_Node_s *)m)->r);
+      cherry_dec_FStarC_AVLMap_tree__string_bool_ref(m);
+      cherry_tmp5 = NULL;
+    }
+    int64_t o = (cherry_str_compare_i64(key, k_));
+    if (o == FStarC_SmallInt_zero) {
+      cherry_dec(k_);
+      cherry_ref_Prims_bool_dec(v_);
+      return cherry_reuse_FStarC_AVLMap_tree__string_bool_ref_Node(cherry_tmp5, sizeof(struct FStarC_AVLMap_tree__string_bool_ref_Node_s), l, key, value, r, h);
+    }
+    else {
+      free(cherry_tmp5);
+      if (o < FStarC_SmallInt_zero) {
+        FStarC_AVLMap_tree__string_bool_ref cherry_tmp3 = FStarC_AVLMap_add__string_ref_bool_cmp(key, value, l);
+        CHERRY_MUSTTAIL_ANYSIG return FStarC_AVLMap_bal__string_ref_bool(cherry_tmp3, k_, v_, r);
+      }
+      else {
+        FStarC_AVLMap_tree__string_bool_ref cherry_tmp4 = FStarC_AVLMap_add__string_ref_bool_cmp(key, value, r);
+        CHERRY_MUSTTAIL_ANYSIG return FStarC_AVLMap_bal__string_ref_bool(l, k_, v_, cherry_tmp4);
+      }
+    }
+  }
+}
+
+CHERRY_ABI cherry_ref FStarC_Debug_register_toggle(cherry_string k) {
+  cherry_ref r = cherry_ref_Prims_bool_new(false);
+  bool tmp = cherry_ref_Prims_bool_get(FStarC_Debug__debug_all);
+  if (tmp) {
+    cherry_ref_Prims_bool_set(r, true);
+  }
+  FStarC_AVLMap_tree__string_bool_ref tmp1 = cherry_ref_FStarC_AVLMap_tree__string_bool_ref_get(FStarC_Debug_toggle_list);
   FStarC_AVLMap_tree__string_bool_ref tmp2;
   cherry_inc_ptr(r);
   tmp2 = FStarC_AVLMap_add__string_ref_bool_cmp(k, r, tmp1);
-  cherry_ref5_set(FStarC_Debug_toggle_list, tmp2);
+  cherry_ref_FStarC_AVLMap_tree__string_bool_ref_set(FStarC_Debug_toggle_list, tmp2);
   return r;
 }
 
 CHERRY_ABI cherry_ref FStarC_Debug_get_toggle(cherry_string k) {
-  FStarC_AVLMap_tree__string_bool_ref tmp = cherry_ref5_get(FStarC_Debug_toggle_list);
+  FStarC_AVLMap_tree__string_bool_ref tmp = cherry_ref_FStarC_AVLMap_tree__string_bool_ref_get(FStarC_Debug_toggle_list);
   FStar_Pervasives_Native_option__bool_ref tmp1;
   FStar_Pervasives_Native_option__bool_ref cherry_tmp1 = FStarC_AVLMap_find__string_ref_bool_cmp(k, tmp);
   cherry_dec_FStarC_AVLMap_tree__string_bool_ref(tmp);
@@ -327,39 +604,158 @@ CHERRY_ABI cherry_ref FStarC_Debug_get_toggle(cherry_string k) {
   }
 }
 
+CHERRY_ABI Prims_list__string FStarC_AVLMap_fold_pure__string_ref_bool_list_string(FStarC_AVLMap_tree__string_bool_ref m, Prims_list__string acc) {
+custard_tail:;
+  if (cherry_tag(m) == FSTARC_AVLMAP_LEAF__STRING_BOOL_REF) {
+    return acc;
+  }
+  else {
+    CHERRY_ASSUME(cherry_tag(m) == FSTARC_AVLMAP_NODE__STRING_BOOL_REF, "incomplete match in FStarC.AVLMap.fold_pure@string_ref_bool_list_string");
+    FStarC_AVLMap_tree__string_bool_ref l = ((struct FStarC_AVLMap_tree__string_bool_ref_Node_s *)m)->l;
+    cherry_string key = ((struct FStarC_AVLMap_tree__string_bool_ref_Node_s *)m)->key;
+    FStarC_AVLMap_tree__string_bool_ref r = ((struct FStarC_AVLMap_tree__string_bool_ref_Node_s *)m)->r;
+    Prims_list__string acc1 = FStarC_AVLMap_fold_pure__string_ref_bool_list_string(l, acc);
+    Prims_list__string acc2;
+    cherry_inc(key);
+    acc2 = cherry_new_Prims_list__string_Cons(key, acc1);
+    {
+      FStarC_AVLMap_tree__string_bool_ref _ctail2 = r;
+      Prims_list__string _ctail3 = acc2;
+      m = _ctail2;
+      acc = _ctail3;
+      goto custard_tail;
+    }
+  }
+}
+
+CHERRY_ABI Prims_list__string FStarC_PSMap_keys__ref_bool(FStarC_AVLMap_tree__string_bool_ref m) {
+  Prims_list__string cherry_tmp1 = CHERRY_SCALAR(PRIMS_NIL__STRING);
+  CHERRY_MUSTTAIL_ANYSIG return FStarC_AVLMap_fold_pure__string_ref_bool_list_string(m, cherry_tmp1);
+}
+
 CHERRY_ABI Prims_list__string FStarC_Debug_list_all_toggles(void) {
-  FStarC_AVLMap_tree__string_bool_ref tmp1 = cherry_ref5_get(FStarC_Debug_toggle_list);
+  FStarC_AVLMap_tree__string_bool_ref tmp1 = cherry_ref_FStarC_AVLMap_tree__string_bool_ref_get(FStarC_Debug_toggle_list);
   Prims_list__string cherry_tmp1 = FStarC_PSMap_keys__ref_bool(tmp1);
   cherry_dec_FStarC_AVLMap_tree__string_bool_ref(tmp1);
   return cherry_tmp1;
 }
 
+CHERRY_ABI void FStarC_AVLMap_iter__string_ref_bool(FStarC_AVLMap_tree__string_bool_ref m) {
+custard_tail:;
+  if (cherry_tag(m) == FSTARC_AVLMAP_LEAF__STRING_BOOL_REF) { }
+  else {
+    CHERRY_ASSUME(cherry_tag(m) == FSTARC_AVLMAP_NODE__STRING_BOOL_REF, "incomplete match in FStarC.AVLMap.iter@string_ref_bool");
+    FStarC_AVLMap_tree__string_bool_ref l = ((struct FStarC_AVLMap_tree__string_bool_ref_Node_s *)m)->l;
+    cherry_ref value = ((struct FStarC_AVLMap_tree__string_bool_ref_Node_s *)m)->value;
+    FStarC_AVLMap_tree__string_bool_ref r = ((struct FStarC_AVLMap_tree__string_bool_ref_Node_s *)m)->r;
+    FStarC_AVLMap_iter__string_ref_bool(l);
+    cherry_ref_Prims_bool_set(value, true);
+    {
+      FStarC_AVLMap_tree__string_bool_ref _ctail2 = r;
+      m = _ctail2;
+      goto custard_tail;
+    }
+  }
+}
+
 CHERRY_ABI void FStarC_Debug_set_debug_all(void) {
-  cherry_ref4_set(FStarC_Debug__debug_all, true);
-  cherry_ref7_set(FStarC_Debug_dbg_level, CHERRY_INT_SMALL(4));
-  FStarC_AVLMap_tree__string_bool_ref tmp1 = cherry_ref5_get(FStarC_Debug_toggle_list);
+  cherry_ref_Prims_bool_set(FStarC_Debug__debug_all, true);
+  cherry_ref_Prims_int_set(FStarC_Debug_dbg_level, CHERRY_INT_SMALL(4));
+  FStarC_AVLMap_tree__string_bool_ref tmp1 = cherry_ref_FStarC_AVLMap_tree__string_bool_ref_get(FStarC_Debug_toggle_list);
   FStarC_AVLMap_iter__string_ref_bool(tmp1);
   cherry_dec_FStarC_AVLMap_tree__string_bool_ref(tmp1);
 }
 
 CHERRY_ABI void FStarC_Debug_enable(void) {
-  cherry_ref4_set(FStarC_Debug_anyref, true);
+  cherry_ref_Prims_bool_set(FStarC_Debug_anyref, true);
 }
 
 CHERRY_ABI void FStarC_Debug_set_level_low(void) {
-  cherry_ref7_set(FStarC_Debug_dbg_level, CHERRY_INT_SMALL(1));
+  cherry_ref_Prims_int_set(FStarC_Debug_dbg_level, CHERRY_INT_SMALL(1));
 }
 
 CHERRY_ABI void FStarC_Debug_set_level_medium(void) {
-  cherry_ref7_set(FStarC_Debug_dbg_level, CHERRY_INT_SMALL(2));
+  cherry_ref_Prims_int_set(FStarC_Debug_dbg_level, CHERRY_INT_SMALL(2));
 }
 
 CHERRY_ABI void FStarC_Debug_set_level_high(void) {
-  cherry_ref7_set(FStarC_Debug_dbg_level, CHERRY_INT_SMALL(3));
+  cherry_ref_Prims_int_set(FStarC_Debug_dbg_level, CHERRY_INT_SMALL(3));
 }
 
 CHERRY_ABI void FStarC_Debug_set_level_extreme(void) {
-  cherry_ref7_set(FStarC_Debug_dbg_level, CHERRY_INT_SMALL(4));
+  cherry_ref_Prims_int_set(FStarC_Debug_dbg_level, CHERRY_INT_SMALL(4));
+}
+
+CHERRY_ABI void FStarC_List_iter__string_2fbcb8(Prims_list__string l) {
+custard_tail:;
+  if (cherry_tag(l) == PRIMS_NIL__STRING) { }
+  else {
+    CHERRY_ASSUME(cherry_tag(l) == PRIMS_CONS__STRING, "incomplete match in FStarC.List.iter@string_2fbcb8");
+    cherry_string x = ((struct Prims_list__string_Cons_s *)l)->hd;
+    Prims_list__string t = ((struct Prims_list__string_Cons_s *)l)->tl;
+    if (cherry_str_eq(x, ((cherry_string)&cherry_lit_Low_c0579b1d65))) {
+      FStarC_Debug_set_level_low();
+    }
+    else if (cherry_str_eq(x, ((cherry_string)&cherry_lit_Medium_bf657c435a))) {
+      FStarC_Debug_set_level_medium();
+    }
+    else if (cherry_str_eq(x, ((cherry_string)&cherry_lit_High_af89d78e65))) {
+      FStarC_Debug_set_level_high();
+    }
+    else if (cherry_str_eq(x, ((cherry_string)&cherry_lit_Extreme_0449f9315d))) {
+      FStarC_Debug_set_level_extreme();
+    }
+    else {
+      bool tmp1;
+      bool cherry_tmp1;
+      cherry_int cherry_tmp2 = (cherry_str_length(x));
+      bool cherry_tmp3 = (cherry_int_gt(cherry_tmp2, CHERRY_INT_SMALL(0)));
+      cherry_dec(cherry_tmp2);
+      cherry_tmp1 = cherry_tmp3;
+      if (cherry_tmp1) {
+        uint32_t tmp1_1;
+        uint32_t cherry_tmp4 = FStarC_String_get(x, CHERRY_INT_SMALL(0));
+        if (CHERRY_EXN_PENDING()) {
+          return;
+        }
+        else {
+          tmp1_1 = cherry_tmp4;
+        }
+        tmp1 = (tmp1_1 == 45);
+      }
+      else {
+        tmp1 = false;
+      }
+      if (tmp1) {
+        cherry_string k;
+        cherry_int cherry_tmp5;
+        cherry_int cherry_tmp6 = (cherry_str_length(x));
+        cherry_tmp5 = (cherry_int_sub_ob(cherry_tmp6, CHERRY_INT_SMALL(1)));
+        cherry_string cherry_tmp7 = FStarC_String_substring(x, CHERRY_INT_SMALL(1), cherry_tmp5);
+        if (CHERRY_EXN_PENDING()) {
+          return;
+        }
+        else {
+          k = cherry_tmp7;
+        }
+        cherry_ref t1 = FStarC_Debug_get_toggle(k);
+        cherry_ref_Prims_bool_set(t1, false);
+        cherry_ref_Prims_bool_dec(t1);
+      }
+      else {
+        cherry_ref t1_1;
+        cherry_inc(x);
+        t1_1 = FStarC_Debug_get_toggle(x);
+        cherry_ref_Prims_bool_set(t1_1, true);
+        cherry_ref_Prims_bool_dec(t1_1);
+      }
+    }
+    {
+      Prims_list__string _ctail3 = t;
+      l = _ctail3;
+      goto custard_tail;
+    }
+  }
 }
 
 CHERRY_ABI void FStarC_Debug_enable_toggles(Prims_list__string keys) {
@@ -373,42 +769,87 @@ CHERRY_ABI void FStarC_Debug_enable_toggles(Prims_list__string keys) {
   if (cherry_tmp1) {
     FStarC_Debug_enable();
   }
-  CHERRY_TAILCALL_VOID(FStarC_List_iter__string_5(keys));
+  CHERRY_TAILCALL_VOID(FStarC_List_iter__string_2fbcb8(keys));
+}
+
+CHERRY_ABI Prims_list__tuple2_string_bool FStarC_AVLMap_fold__string_ref_bool_list_tuple2_string_bool(FStarC_AVLMap_tree__string_bool_ref m, Prims_list__tuple2_string_bool acc) {
+custard_tail:;
+  if (cherry_tag(m) == FSTARC_AVLMAP_LEAF__STRING_BOOL_REF) {
+    return acc;
+  }
+  else {
+    CHERRY_ASSUME(cherry_tag(m) == FSTARC_AVLMAP_NODE__STRING_BOOL_REF, "incomplete match in FStarC.AVLMap.fold@string_ref_bool_list_tuple2_string_bool");
+    FStarC_AVLMap_tree__string_bool_ref l = ((struct FStarC_AVLMap_tree__string_bool_ref_Node_s *)m)->l;
+    cherry_string key = ((struct FStarC_AVLMap_tree__string_bool_ref_Node_s *)m)->key;
+    cherry_ref value = ((struct FStarC_AVLMap_tree__string_bool_ref_Node_s *)m)->value;
+    FStarC_AVLMap_tree__string_bool_ref r = ((struct FStarC_AVLMap_tree__string_bool_ref_Node_s *)m)->r;
+    Prims_list__tuple2_string_bool acc1 = FStarC_AVLMap_fold__string_ref_bool_list_tuple2_string_bool(l, acc);
+    bool tmp1 = cherry_ref_Prims_bool_get(value);
+    FStar_Pervasives_Native_tuple2__string_bool tmp2;
+    cherry_inc(key);
+    tmp2 = (FStar_Pervasives_Native_tuple2__string_bool){ ._1 = key, ._2 = tmp1 };
+    Prims_list__tuple2_string_bool acc2 = cherry_new_Prims_list__tuple2_string_bool_Cons(tmp2, acc1);
+    {
+      FStarC_AVLMap_tree__string_bool_ref _ctail2 = r;
+      Prims_list__tuple2_string_bool _ctail3 = acc2;
+      m = _ctail2;
+      acc = _ctail3;
+      goto custard_tail;
+    }
+  }
 }
 
 CHERRY_ABI FStarC_Debug_saved_state FStarC_Debug_snapshot(void) {
-  FStarC_AVLMap_tree__string_bool_ref tmp1 = cherry_ref5_get(FStarC_Debug_toggle_list);
+  FStarC_AVLMap_tree__string_bool_ref tmp1 = cherry_ref_FStarC_AVLMap_tree__string_bool_ref_get(FStarC_Debug_toggle_list);
   Prims_list__tuple2_string_bool tmp2;
   Prims_list__tuple2_string_bool cherry_tmp1 = CHERRY_SCALAR(PRIMS_NIL__TUPLE2_STRING_BOOL);
   Prims_list__tuple2_string_bool cherry_tmp2 = FStarC_AVLMap_fold__string_ref_bool_list_tuple2_string_bool(tmp1, cherry_tmp1);
   cherry_dec_FStarC_AVLMap_tree__string_bool_ref(tmp1);
   tmp2 = cherry_tmp2;
-  bool tmp3 = cherry_ref4_get(FStarC_Debug_anyref);
-  bool tmp4 = cherry_ref4_get(FStarC_Debug__debug_all);
-  cherry_int tmp5 = cherry_ref7_get(FStarC_Debug_dbg_level);
+  bool tmp3 = cherry_ref_Prims_bool_get(FStarC_Debug_anyref);
+  bool tmp4 = cherry_ref_Prims_bool_get(FStarC_Debug__debug_all);
+  cherry_int tmp5 = cherry_ref_Prims_int_get(FStarC_Debug_dbg_level);
   return (FStarC_Debug_saved_state){ .toggles = tmp2, .any = tmp3, .all = tmp4, .level = tmp5 };
 }
 
+CHERRY_ABI void FStarC_AVLMap_iter__string_ref_bool_613a02(FStarC_AVLMap_tree__string_bool_ref m) {
+custard_tail:;
+  if (cherry_tag(m) == FSTARC_AVLMAP_LEAF__STRING_BOOL_REF) { }
+  else {
+    CHERRY_ASSUME(cherry_tag(m) == FSTARC_AVLMAP_NODE__STRING_BOOL_REF, "incomplete match in FStarC.AVLMap.iter@string_ref_bool_613a02");
+    FStarC_AVLMap_tree__string_bool_ref l = ((struct FStarC_AVLMap_tree__string_bool_ref_Node_s *)m)->l;
+    cherry_ref value = ((struct FStarC_AVLMap_tree__string_bool_ref_Node_s *)m)->value;
+    FStarC_AVLMap_tree__string_bool_ref r = ((struct FStarC_AVLMap_tree__string_bool_ref_Node_s *)m)->r;
+    FStarC_AVLMap_iter__string_ref_bool_613a02(l);
+    cherry_ref_Prims_bool_set(value, false);
+    {
+      FStarC_AVLMap_tree__string_bool_ref _ctail2 = r;
+      m = _ctail2;
+      goto custard_tail;
+    }
+  }
+}
+
 CHERRY_ABI void FStarC_Debug_disable_all(void) {
-  cherry_ref4_set(FStarC_Debug_anyref, false);
-  cherry_ref7_set(FStarC_Debug_dbg_level, CHERRY_INT_SMALL(0));
-  FStarC_AVLMap_tree__string_bool_ref tmp1 = cherry_ref5_get(FStarC_Debug_toggle_list);
-  FStarC_AVLMap_iter__string_ref_bool_1(tmp1);
+  cherry_ref_Prims_bool_set(FStarC_Debug_anyref, false);
+  cherry_ref_Prims_int_set(FStarC_Debug_dbg_level, CHERRY_INT_SMALL(0));
+  FStarC_AVLMap_tree__string_bool_ref tmp1 = cherry_ref_FStarC_AVLMap_tree__string_bool_ref_get(FStarC_Debug_toggle_list);
+  FStarC_AVLMap_iter__string_ref_bool_613a02(tmp1);
   cherry_dec_FStarC_AVLMap_tree__string_bool_ref(tmp1);
 }
 
 CHERRY_ABI bool FStarC_Debug_any(void) {
-  bool tmp1 = cherry_ref4_get(FStarC_Debug_anyref);
+  bool tmp1 = cherry_ref_Prims_bool_get(FStarC_Debug_anyref);
   if (tmp1) {
     return true;
   }
   else {
-    return cherry_ref4_get(FStarC_Debug__debug_all);
+    return cherry_ref_Prims_bool_get(FStarC_Debug__debug_all);
   }
 }
 
 CHERRY_ABI bool FStarC_Debug_high(void) {
-  cherry_int tmp1 = cherry_ref7_get(FStarC_Debug_dbg_level);
+  cherry_int tmp1 = cherry_ref_Prims_int_get(FStarC_Debug_dbg_level);
   bool tmp2;
   bool cherry_tmp1 = (cherry_int_ge(tmp1, CHERRY_INT_SMALL(3)));
   cherry_dec(tmp1);
@@ -417,12 +858,12 @@ CHERRY_ABI bool FStarC_Debug_high(void) {
     return true;
   }
   else {
-    return cherry_ref4_get(FStarC_Debug__debug_all);
+    return cherry_ref_Prims_bool_get(FStarC_Debug__debug_all);
   }
 }
 
 CHERRY_ABI bool FStarC_Debug_medium(void) {
-  cherry_int tmp1 = cherry_ref7_get(FStarC_Debug_dbg_level);
+  cherry_int tmp1 = cherry_ref_Prims_int_get(FStarC_Debug_dbg_level);
   bool tmp2;
   bool cherry_tmp1 = (cherry_int_ge(tmp1, CHERRY_INT_SMALL(2)));
   cherry_dec(tmp1);
@@ -431,12 +872,12 @@ CHERRY_ABI bool FStarC_Debug_medium(void) {
     return true;
   }
   else {
-    return cherry_ref4_get(FStarC_Debug__debug_all);
+    return cherry_ref_Prims_bool_get(FStarC_Debug__debug_all);
   }
 }
 
 CHERRY_ABI bool FStarC_Debug_extreme(void) {
-  cherry_int tmp1 = cherry_ref7_get(FStarC_Debug_dbg_level);
+  cherry_int tmp1 = cherry_ref_Prims_int_get(FStarC_Debug_dbg_level);
   bool tmp2;
   bool cherry_tmp1 = (cherry_int_ge(tmp1, CHERRY_INT_SMALL(4)));
   cherry_dec(tmp1);
@@ -445,27 +886,49 @@ CHERRY_ABI bool FStarC_Debug_extreme(void) {
     return true;
   }
   else {
-    return cherry_ref4_get(FStarC_Debug__debug_all);
+    return cherry_ref_Prims_bool_get(FStarC_Debug__debug_all);
+  }
+}
+
+CHERRY_ABI void FStarC_List_iter__tuple2_string_bool(Prims_list__tuple2_string_bool l) {
+custard_tail:;
+  if (cherry_tag(l) == PRIMS_NIL__TUPLE2_STRING_BOOL) { }
+  else {
+    CHERRY_ASSUME(cherry_tag(l) == PRIMS_CONS__TUPLE2_STRING_BOOL, "incomplete match in FStarC.List.iter@tuple2_string_bool");
+    FStar_Pervasives_Native_tuple2__string_bool x = ((struct Prims_list__tuple2_string_bool_Cons_s *)l)->hd;
+    Prims_list__tuple2_string_bool t = ((struct Prims_list__tuple2_string_bool_Cons_s *)l)->tl;
+    cherry_string k = x._1;
+    bool b = x._2;
+    cherry_ref r;
+    cherry_inc(k);
+    r = FStarC_Debug_get_toggle(k);
+    cherry_ref_Prims_bool_set(r, b);
+    cherry_ref_Prims_bool_dec(r);
+    {
+      Prims_list__tuple2_string_bool _ctail3 = t;
+      l = _ctail3;
+      goto custard_tail;
+    }
   }
 }
 
 CHERRY_ABI void FStarC_Debug_restore(FStarC_Debug_saved_state s) {
-  FStarC_AVLMap_tree__string_bool_ref tmp = cherry_ref5_get(FStarC_Debug_toggle_list);
-  FStarC_AVLMap_iter__string_ref_bool_1(tmp);
+  FStarC_AVLMap_tree__string_bool_ref tmp = cherry_ref_FStarC_AVLMap_tree__string_bool_ref_get(FStarC_Debug_toggle_list);
+  FStarC_AVLMap_iter__string_ref_bool_613a02(tmp);
   cherry_dec_FStarC_AVLMap_tree__string_bool_ref(tmp);
   Prims_list__tuple2_string_bool cherry_tmp2 = s.toggles;
   FStarC_List_iter__tuple2_string_bool(cherry_tmp2);
   bool cherry_tmp3 = s.any;
-  cherry_ref4_set(FStarC_Debug_anyref, cherry_tmp3);
+  cherry_ref_Prims_bool_set(FStarC_Debug_anyref, cherry_tmp3);
   bool cherry_tmp4 = s.all;
-  cherry_ref4_set(FStarC_Debug__debug_all, cherry_tmp4);
+  cherry_ref_Prims_bool_set(FStarC_Debug__debug_all, cherry_tmp4);
   cherry_int cherry_tmp5 = s.level;
   cherry_inc(cherry_tmp5);
-  cherry_ref7_set(FStarC_Debug_dbg_level, cherry_tmp5);
+  cherry_ref_Prims_int_set(FStarC_Debug_dbg_level, cherry_tmp5);
 }
 
 CHERRY_ABI bool FStarC_Debug_low(void) {
-  cherry_int tmp1 = cherry_ref7_get(FStarC_Debug_dbg_level);
+  cherry_int tmp1 = cherry_ref_Prims_int_get(FStarC_Debug_dbg_level);
   bool tmp2;
   bool cherry_tmp1 = (cherry_int_ge(tmp1, CHERRY_INT_SMALL(1)));
   cherry_dec(tmp1);
@@ -474,9 +937,13 @@ CHERRY_ABI bool FStarC_Debug_low(void) {
     return true;
   }
   else {
-    return cherry_ref4_get(FStarC_Debug__debug_all);
+    return cherry_ref_Prims_bool_get(FStarC_Debug__debug_all);
   }
 }
+
+FStarC_AVLMap_tree__string_bool_ref FStarC_AVLMap_empty__string_ref_bool;
+
+FStarC_AVLMap_tree__string_bool_ref FStarC_PSMap_empty__ref_bool;
 
 cherry_ref FStarC_Debug_toggle_list;
 
@@ -494,13 +961,17 @@ void cherry_mark_FStarC_Debug_saved_state(FStarC_Debug_saved_state x, int m) {
 }
 
 void fstarc_init_globals__FStarC_Debug(void) {
-  FStarC_Debug_toggle_list = cherry_ref5_new(FStarC_PSMap_empty__ref_bool);
-  cherry_ref5_mark(FStarC_Debug_toggle_list, CHERRY_PERSIST);
-  FStarC_Debug__debug_all = cherry_ref4_new(false);
-  cherry_ref4_mark(FStarC_Debug__debug_all, CHERRY_PERSIST);
-  FStarC_Debug_anyref = cherry_ref4_new(false);
-  cherry_ref4_mark(FStarC_Debug_anyref, CHERRY_PERSIST);
-  FStarC_Debug_dbg_level = cherry_ref7_new(CHERRY_INT_SMALL(0));
-  cherry_ref7_mark(FStarC_Debug_dbg_level, CHERRY_PERSIST);
+  FStarC_AVLMap_empty__string_ref_bool = CHERRY_SCALAR(FSTARC_AVLMAP_LEAF__STRING_BOOL_REF);
+  cherry_mark_FStarC_AVLMap_tree__string_bool_ref(FStarC_AVLMap_empty__string_ref_bool, CHERRY_PERSIST);
+  FStarC_PSMap_empty__ref_bool = FStarC_AVLMap_empty__string_ref_bool;
+  cherry_mark_FStarC_AVLMap_tree__string_bool_ref(FStarC_PSMap_empty__ref_bool, CHERRY_PERSIST);
+  FStarC_Debug_toggle_list = cherry_ref_FStarC_AVLMap_tree__string_bool_ref_new(FStarC_PSMap_empty__ref_bool);
+  cherry_ref_FStarC_AVLMap_tree__string_bool_ref_mark(FStarC_Debug_toggle_list, CHERRY_PERSIST);
+  FStarC_Debug__debug_all = cherry_ref_Prims_bool_new(false);
+  cherry_ref_Prims_bool_mark(FStarC_Debug__debug_all, CHERRY_PERSIST);
+  FStarC_Debug_anyref = cherry_ref_Prims_bool_new(false);
+  cherry_ref_Prims_bool_mark(FStarC_Debug_anyref, CHERRY_PERSIST);
+  FStarC_Debug_dbg_level = cherry_ref_Prims_int_new(CHERRY_INT_SMALL(0));
+  cherry_ref_Prims_int_mark(FStarC_Debug_dbg_level, CHERRY_PERSIST);
 }
 

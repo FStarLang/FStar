@@ -18,98 +18,118 @@ extern cherry_int cherry_smallint_to_int(int64_t);
 extern cherry_int cherry_str_length(cherry_string);
 
 CHERRY_STRING_LIT(cherry_lit_FStarC_Array_ind_2de649a9a4, "FStarC.Array: index out of bounds");
+CHERRY_STRING_LIT(cherry_lit_FStarC_Array_mak_061628a73a, "FStarC.Array.make: negative length");
 
+static inline CHERRY_UNUSED Prims_list__int64 cherry_new_Prims_list__int64_Cons(int64_t a0, Prims_list__int64 a1);
 void cherry_free_Prims_list__int64(cherry_obj *x, int m);
 static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_Prims_list__int64(Prims_list__int64 x);
 void cherry_mark_Prims_list__int64(Prims_list__int64 x, int m);
+static inline CHERRY_UNUSED void cherry_inc_FStar_Pervasives_Native_tuple2__int_int(FStar_Pervasives_Native_tuple2__int_int x);
 static inline CHERRY_UNUSED Prims_list__tuple2_int_int cherry_new_Prims_list__tuple2_int_int_Cons(FStar_Pervasives_Native_tuple2__int_int a0, Prims_list__tuple2_int_int a1);
+static inline CHERRY_UNUSED Prims_list__tuple2_int_int cherry_reuse_Prims_list__tuple2_int_int_Cons(cherry_obj *w, size_t cap, FStar_Pervasives_Native_tuple2__int_int a0, Prims_list__tuple2_int_int a1);
 void cherry_free_Prims_list__tuple2_int_int(cherry_obj *x, int m);
 static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_Prims_list__tuple2_int_int(Prims_list__tuple2_int_int x);
 void cherry_mark_Prims_list__tuple2_int_int(Prims_list__tuple2_int_int x, int m);
 static inline CHERRY_UNUSED FStarC_HashTable_tbl__int_int cherry_new_FStarC_HashTable_tbl__int_int_Mk_tbl(cherry_ref a0, cherry_ref a1, cherry_ref a2, cherry_ref a3);
 void cherry_free_FStarC_HashTable_tbl__int_int(cherry_obj *x, int m);
 static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_FStarC_HashTable_tbl__int_int(FStarC_HashTable_tbl__int_int x);
+void cherry_mark_FStarC_HashTable_tbl__int_int(FStarC_HashTable_tbl__int_int x, int m);
+static inline CHERRY_UNUSED void cherry_inc_FStar_Pervasives_Native_tuple2__int_tbl_int_int(FStar_Pervasives_Native_tuple2__int_tbl_int_int x);
 static inline CHERRY_UNUSED Prims_list__tuple2_int_tbl_int_int cherry_new_Prims_list__tuple2_int_tbl_int_int_Cons(FStar_Pervasives_Native_tuple2__int_tbl_int_int a0, Prims_list__tuple2_int_tbl_int_int a1);
+static inline CHERRY_UNUSED Prims_list__tuple2_int_tbl_int_int cherry_reuse_Prims_list__tuple2_int_tbl_int_int_Cons(cherry_obj *w, size_t cap, FStar_Pervasives_Native_tuple2__int_tbl_int_int a0, Prims_list__tuple2_int_tbl_int_int a1);
 void cherry_free_Prims_list__tuple2_int_tbl_int_int(cherry_obj *x, int m);
 static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_Prims_list__tuple2_int_tbl_int_int(Prims_list__tuple2_int_tbl_int_int x);
 void cherry_mark_Prims_list__tuple2_int_tbl_int_int(Prims_list__tuple2_int_tbl_int_int x, int m);
 static inline CHERRY_UNUSED FStarC_HashTable_tbl__int_tbl_int_int cherry_new_FStarC_HashTable_tbl__int_tbl_int_int_Mk_tbl(cherry_ref a0, cherry_ref a1, cherry_ref a2, cherry_ref a3);
 void cherry_free_FStarC_HashTable_tbl__int_tbl_int_int(cherry_obj *x, int m);
 static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_FStarC_HashTable_tbl__int_tbl_int_int(FStarC_HashTable_tbl__int_tbl_int_int x);
+void cherry_mark_FStarC_HashTable_tbl__int_tbl_int_int(FStarC_HashTable_tbl__int_tbl_int_int x, int m);
+void cherry_free_Prims_list__list_tuple2_int_int(cherry_obj *x, int m);
+static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_Prims_list__list_tuple2_int_int(Prims_list__list_tuple2_int_int x);
+void cherry_free_Prims_list__list_tuple2_int_tbl_int_int(cherry_obj *x, int m);
+static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_Prims_list__list_tuple2_int_tbl_int_int(Prims_list__list_tuple2_int_tbl_int_int x);
 
-struct cherry_ref7_s { cherry_ref_hdr h; cherry_int v; };
-static inline CHERRY_UNUSED cherry_ref cherry_ref7_new(cherry_int v);
-static inline CHERRY_UNUSED cherry_int cherry_ref7_get(cherry_ref r);
-static inline CHERRY_UNUSED void cherry_ref7_set(cherry_ref r, cherry_int v);
-static inline CHERRY_UNUSED void cherry_ref7_dec(cherry_ref r);
-static inline CHERRY_UNUSED void cherry_ref7_mark(cherry_ref r, int m);
-static inline CHERRY_UNUSED void cherry_ref7_free(cherry_obj *r, int m);
-static inline CHERRY_UNUSED void cherry_ref7_markf(cherry_obj *r, int m);
-static CHERRY_ALWAYS_INLINE CHERRY_UNUSED cherry_int cherry_ref7_peek(cherry_ref r);
-static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_ref7_unpeek(cherry_ref r, cherry_int x);
-struct cherry_ref10_s { cherry_ref_hdr h; Prims_list__int64 v; };
-static inline CHERRY_UNUSED cherry_ref cherry_ref10_new(Prims_list__int64 v);
-static inline CHERRY_UNUSED Prims_list__int64 cherry_ref10_get(cherry_ref r);
-static inline CHERRY_UNUSED void cherry_ref10_set(cherry_ref r, Prims_list__int64 v);
-static inline CHERRY_UNUSED void cherry_ref10_dec(cherry_ref r);
-static inline CHERRY_UNUSED void cherry_ref10_mark(cherry_ref r, int m);
-static inline CHERRY_UNUSED void cherry_ref10_free(cherry_obj *r, int m);
-static inline CHERRY_UNUSED void cherry_ref10_markf(cherry_obj *r, int m);
-static CHERRY_ALWAYS_INLINE CHERRY_UNUSED Prims_list__int64 cherry_ref10_peek(cherry_ref r);
-static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_ref10_unpeek(cherry_ref r, Prims_list__int64 x);
-struct cherry_ref201_s { cherry_ref_hdr h; cherry_iarray v; };
-static inline CHERRY_UNUSED cherry_ref cherry_ref201_new(cherry_iarray v);
-static inline CHERRY_UNUSED cherry_iarray cherry_ref201_get(cherry_ref r);
-static inline CHERRY_UNUSED void cherry_ref201_set(cherry_ref r, cherry_iarray v);
-static inline CHERRY_UNUSED void cherry_ref201_dec(cherry_ref r);
-static inline CHERRY_UNUSED void cherry_ref201_mark(cherry_ref r, int m);
-static inline CHERRY_UNUSED void cherry_ref201_free(cherry_obj *r, int m);
-static inline CHERRY_UNUSED void cherry_ref201_markf(cherry_obj *r, int m);
-static CHERRY_ALWAYS_INLINE CHERRY_UNUSED cherry_iarray cherry_ref201_peek(cherry_ref r);
-static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_ref201_unpeek(cherry_ref r, cherry_iarray x);
-struct cherry_ref202_s { cherry_ref_hdr h; cherry_ref v; };
-static inline CHERRY_UNUSED cherry_ref cherry_ref202_new(cherry_ref v);
-static inline CHERRY_UNUSED cherry_ref cherry_ref202_get(cherry_ref r);
-static inline CHERRY_UNUSED void cherry_ref202_set(cherry_ref r, cherry_ref v);
-static inline CHERRY_UNUSED void cherry_ref202_dec(cherry_ref r);
-static inline CHERRY_UNUSED void cherry_ref202_mark(cherry_ref r, int m);
-static inline CHERRY_UNUSED void cherry_ref202_free(cherry_obj *r, int m);
-static inline CHERRY_UNUSED void cherry_ref202_markf(cherry_obj *r, int m);
-static CHERRY_ALWAYS_INLINE CHERRY_UNUSED cherry_ref cherry_ref202_peek(cherry_ref r);
-static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_ref202_unpeek(cherry_ref r, cherry_ref x);
-struct cherry_ref203_s { cherry_ref_hdr h; cherry_ref v; };
-static inline CHERRY_UNUSED cherry_ref cherry_ref203_new(cherry_ref v);
-static inline CHERRY_UNUSED cherry_ref cherry_ref203_get(cherry_ref r);
-static inline CHERRY_UNUSED void cherry_ref203_set(cherry_ref r, cherry_ref v);
-static inline CHERRY_UNUSED void cherry_ref203_dec(cherry_ref r);
-static inline CHERRY_UNUSED void cherry_ref203_mark(cherry_ref r, int m);
-static inline CHERRY_UNUSED void cherry_ref203_free(cherry_obj *r, int m);
-static inline CHERRY_UNUSED void cherry_ref203_markf(cherry_obj *r, int m);
-static CHERRY_ALWAYS_INLINE CHERRY_UNUSED cherry_ref cherry_ref203_peek(cherry_ref r);
-static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_ref203_unpeek(cherry_ref r, cherry_ref x);
-struct cherry_ref204_s { cherry_ref_hdr h; cherry_iarray v; };
-static inline CHERRY_UNUSED cherry_ref cherry_ref204_new(cherry_iarray v);
-static inline CHERRY_UNUSED cherry_iarray cherry_ref204_get(cherry_ref r);
-static inline CHERRY_UNUSED void cherry_ref204_set(cherry_ref r, cherry_iarray v);
-static inline CHERRY_UNUSED void cherry_ref204_dec(cherry_ref r);
-static inline CHERRY_UNUSED void cherry_ref204_mark(cherry_ref r, int m);
-static inline CHERRY_UNUSED void cherry_ref204_free(cherry_obj *r, int m);
-static inline CHERRY_UNUSED void cherry_ref204_markf(cherry_obj *r, int m);
-static CHERRY_ALWAYS_INLINE CHERRY_UNUSED cherry_iarray cherry_ref204_peek(cherry_ref r);
-static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_ref204_unpeek(cherry_ref r, cherry_iarray x);
+struct cherry_ref_1d563653f5_s { cherry_ref_hdr h; cherry_ref v; };
+static inline CHERRY_UNUSED cherry_ref cherry_ref_1d563653f5_new(cherry_ref v);
+static inline CHERRY_UNUSED cherry_ref cherry_ref_1d563653f5_get(cherry_ref r);
+static inline CHERRY_UNUSED void cherry_ref_1d563653f5_set(cherry_ref r, cherry_ref v);
+static inline CHERRY_UNUSED void cherry_ref_1d563653f5_dec(cherry_ref r);
+static inline CHERRY_UNUSED void cherry_ref_1d563653f5_mark(cherry_ref r, int m);
+static inline CHERRY_UNUSED void cherry_ref_1d563653f5_free(cherry_obj *r, int m);
+static inline CHERRY_UNUSED void cherry_ref_1d563653f5_markf(cherry_obj *r, int m);
+static CHERRY_ALWAYS_INLINE CHERRY_UNUSED cherry_ref cherry_ref_1d563653f5_peek(cherry_ref r);
+static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_ref_1d563653f5_unpeek(cherry_ref r, cherry_ref x);
+struct cherry_ref_40e4f39e4e_s { cherry_ref_hdr h; cherry_iarray v; };
+static inline CHERRY_UNUSED cherry_ref cherry_ref_40e4f39e4e_new(cherry_iarray v);
+static inline CHERRY_UNUSED cherry_iarray cherry_ref_40e4f39e4e_get(cherry_ref r);
+static inline CHERRY_UNUSED void cherry_ref_40e4f39e4e_set(cherry_ref r, cherry_iarray v);
+static inline CHERRY_UNUSED void cherry_ref_40e4f39e4e_dec(cherry_ref r);
+static inline CHERRY_UNUSED void cherry_ref_40e4f39e4e_mark(cherry_ref r, int m);
+static inline CHERRY_UNUSED void cherry_ref_40e4f39e4e_free(cherry_obj *r, int m);
+static inline CHERRY_UNUSED void cherry_ref_40e4f39e4e_markf(cherry_obj *r, int m);
+static CHERRY_ALWAYS_INLINE CHERRY_UNUSED cherry_iarray cherry_ref_40e4f39e4e_peek(cherry_ref r);
+static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_ref_40e4f39e4e_unpeek(cherry_ref r, cherry_iarray x);
+struct cherry_ref_4ddba3d839_s { cherry_ref_hdr h; cherry_ref v; };
+static inline CHERRY_UNUSED cherry_ref cherry_ref_4ddba3d839_new(cherry_ref v);
+static inline CHERRY_UNUSED cherry_ref cherry_ref_4ddba3d839_get(cherry_ref r);
+static inline CHERRY_UNUSED void cherry_ref_4ddba3d839_set(cherry_ref r, cherry_ref v);
+static inline CHERRY_UNUSED void cherry_ref_4ddba3d839_dec(cherry_ref r);
+static inline CHERRY_UNUSED void cherry_ref_4ddba3d839_mark(cherry_ref r, int m);
+static inline CHERRY_UNUSED void cherry_ref_4ddba3d839_free(cherry_obj *r, int m);
+static inline CHERRY_UNUSED void cherry_ref_4ddba3d839_markf(cherry_obj *r, int m);
+static CHERRY_ALWAYS_INLINE CHERRY_UNUSED cherry_ref cherry_ref_4ddba3d839_peek(cherry_ref r);
+static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_ref_4ddba3d839_unpeek(cherry_ref r, cherry_ref x);
+struct cherry_ref_Prims_int_s { cherry_ref_hdr h; cherry_int v; };
+static inline CHERRY_UNUSED cherry_ref cherry_ref_Prims_int_new(cherry_int v);
+static inline CHERRY_UNUSED cherry_int cherry_ref_Prims_int_get(cherry_ref r);
+static inline CHERRY_UNUSED void cherry_ref_Prims_int_set(cherry_ref r, cherry_int v);
+static inline CHERRY_UNUSED void cherry_ref_Prims_int_dec(cherry_ref r);
+static inline CHERRY_UNUSED void cherry_ref_Prims_int_mark(cherry_ref r, int m);
+static inline CHERRY_UNUSED void cherry_ref_Prims_int_free(cherry_obj *r, int m);
+static inline CHERRY_UNUSED void cherry_ref_Prims_int_markf(cherry_obj *r, int m);
+static CHERRY_ALWAYS_INLINE CHERRY_UNUSED cherry_int cherry_ref_Prims_int_peek(cherry_ref r);
+static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_ref_Prims_int_unpeek(cherry_ref r, cherry_int x);
+struct cherry_ref_Prims_list__int64_s { cherry_ref_hdr h; Prims_list__int64 v; };
+static inline CHERRY_UNUSED cherry_ref cherry_ref_Prims_list__int64_new(Prims_list__int64 v);
+static inline CHERRY_UNUSED Prims_list__int64 cherry_ref_Prims_list__int64_get(cherry_ref r);
+static inline CHERRY_UNUSED void cherry_ref_Prims_list__int64_set(cherry_ref r, Prims_list__int64 v);
+static inline CHERRY_UNUSED void cherry_ref_Prims_list__int64_dec(cherry_ref r);
+static inline CHERRY_UNUSED void cherry_ref_Prims_list__int64_mark(cherry_ref r, int m);
+static inline CHERRY_UNUSED void cherry_ref_Prims_list__int64_free(cherry_obj *r, int m);
+static inline CHERRY_UNUSED void cherry_ref_Prims_list__int64_markf(cherry_obj *r, int m);
+static CHERRY_ALWAYS_INLINE CHERRY_UNUSED Prims_list__int64 cherry_ref_Prims_list__int64_peek(cherry_ref r);
+static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_ref_Prims_list__int64_unpeek(cherry_ref r, Prims_list__int64 x);
+struct cherry_ref_b9d62e975e_s { cherry_ref_hdr h; cherry_iarray v; };
+static inline CHERRY_UNUSED cherry_ref cherry_ref_b9d62e975e_new(cherry_iarray v);
+static inline CHERRY_UNUSED cherry_iarray cherry_ref_b9d62e975e_get(cherry_ref r);
+static inline CHERRY_UNUSED void cherry_ref_b9d62e975e_set(cherry_ref r, cherry_iarray v);
+static inline CHERRY_UNUSED void cherry_ref_b9d62e975e_dec(cherry_ref r);
+static inline CHERRY_UNUSED void cherry_ref_b9d62e975e_mark(cherry_ref r, int m);
+static inline CHERRY_UNUSED void cherry_ref_b9d62e975e_free(cherry_obj *r, int m);
+static inline CHERRY_UNUSED void cherry_ref_b9d62e975e_markf(cherry_obj *r, int m);
+static CHERRY_ALWAYS_INLINE CHERRY_UNUSED cherry_iarray cherry_ref_b9d62e975e_peek(cherry_ref r);
+static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_ref_b9d62e975e_unpeek(cherry_ref r, cherry_iarray x);
 
-struct cherry_iarr62_s { cherry_iarray_hdr h; Prims_list__tuple2_int_tbl_int_int data[]; };
-static inline CHERRY_UNUSED void cherry_iarr62_free(cherry_obj *a, int m);
-static inline CHERRY_UNUSED void cherry_iarr62_markf(cherry_obj *a, int m);
-static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_iarr62_dec(cherry_iarray a);
-static inline CHERRY_UNUSED void cherry_iarr62_mark(cherry_iarray a, int m);
-static CHERRY_ALWAYS_INLINE CHERRY_UNUSED Prims_list__tuple2_int_tbl_int_int cherry_iarr62_index(cherry_iarray a, cherry_int i);
-struct cherry_iarr63_s { cherry_iarray_hdr h; Prims_list__tuple2_int_int data[]; };
-static inline CHERRY_UNUSED void cherry_iarr63_free(cherry_obj *a, int m);
-static inline CHERRY_UNUSED void cherry_iarr63_markf(cherry_obj *a, int m);
-static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_iarr63_dec(cherry_iarray a);
-static inline CHERRY_UNUSED void cherry_iarr63_mark(cherry_iarray a, int m);
-static CHERRY_ALWAYS_INLINE CHERRY_UNUSED Prims_list__tuple2_int_int cherry_iarr63_index(cherry_iarray a, cherry_int i);
+struct cherry_iarr_Prims_list__tuple2_int_int_s { cherry_iarray_hdr h; Prims_list__tuple2_int_int data[]; };
+static inline CHERRY_UNUSED cherry_iarray cherry_iarr_Prims_list__tuple2_int_int_alloc(size_t n, size_t cap);
+static inline CHERRY_UNUSED void cherry_iarr_Prims_list__tuple2_int_int_free(cherry_obj *a, int m);
+static inline CHERRY_UNUSED void cherry_iarr_Prims_list__tuple2_int_int_markf(cherry_obj *a, int m);
+static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_iarr_Prims_list__tuple2_int_int_dec(cherry_iarray a);
+static inline CHERRY_UNUSED void cherry_iarr_Prims_list__tuple2_int_int_mark(cherry_iarray a, int m);
+static CHERRY_ALWAYS_INLINE CHERRY_UNUSED Prims_list__tuple2_int_int cherry_iarr_Prims_list__tuple2_int_int_index(cherry_iarray a, cherry_int i);
+static inline CHERRY_UNUSED cherry_iarray cherry_iarr_Prims_list__tuple2_int_int_upd(cherry_iarray a, cherry_int i, Prims_list__tuple2_int_int v);
+static inline CHERRY_UNUSED cherry_iarray cherry_iarr_Prims_list__tuple2_int_int_make(cherry_int n, Prims_list__tuple2_int_int v);
+static inline CHERRY_UNUSED cherry_iarray cherry_iarr_Prims_list__tuple2_int_int_of_list(Prims_list__list_tuple2_int_int l);
+struct cherry_iarr_Prims_list__tuple2_int_tbl_int_int_s { cherry_iarray_hdr h; Prims_list__tuple2_int_tbl_int_int data[]; };
+static inline CHERRY_UNUSED cherry_iarray cherry_iarr_Prims_list__tuple2_int_tbl_int_int_alloc(size_t n, size_t cap);
+static inline CHERRY_UNUSED void cherry_iarr_Prims_list__tuple2_int_tbl_int_int_free(cherry_obj *a, int m);
+static inline CHERRY_UNUSED void cherry_iarr_Prims_list__tuple2_int_tbl_int_int_markf(cherry_obj *a, int m);
+static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_iarr_Prims_list__tuple2_int_tbl_int_int_dec(cherry_iarray a);
+static inline CHERRY_UNUSED void cherry_iarr_Prims_list__tuple2_int_tbl_int_int_mark(cherry_iarray a, int m);
+static CHERRY_ALWAYS_INLINE CHERRY_UNUSED Prims_list__tuple2_int_tbl_int_int cherry_iarr_Prims_list__tuple2_int_tbl_int_int_index(cherry_iarray a, cherry_int i);
+static inline CHERRY_UNUSED cherry_iarray cherry_iarr_Prims_list__tuple2_int_tbl_int_int_upd(cherry_iarray a, cherry_int i, Prims_list__tuple2_int_tbl_int_int v);
+static inline CHERRY_UNUSED cherry_iarray cherry_iarr_Prims_list__tuple2_int_tbl_int_int_make(cherry_int n, Prims_list__tuple2_int_tbl_int_int v);
+static inline CHERRY_UNUSED cherry_iarray cherry_iarr_Prims_list__tuple2_int_tbl_int_int_of_list(Prims_list__list_tuple2_int_tbl_int_int l);
 
 struct FStarC_Effect_Failure_exn_s { cherry_exn_hdr hdr; cherry_string f0; };
 static CHERRY_UNUSED void FStarC_Effect_Failure_exn_free(cherry_obj *x, int m);
@@ -117,12 +137,39 @@ static CHERRY_UNUSED void FStarC_Effect_Failure_exn_markf(cherry_obj *x, int m);
 extern const cherry_exn_info FStarC_Effect_Failure_exn_info;
 static inline CHERRY_UNUSED cherry_exn cherry_exn_new_FStarC_Effect_Failure(cherry_string f0);
 
+static inline CHERRY_UNUSED Prims_list__int64 cherry_new_Prims_list__int64_Cons(int64_t a0, Prims_list__int64 a1) {
+  struct Prims_list__int64_Cons_s *c = (struct Prims_list__int64_Cons_s *)cherry_alloc(sizeof(struct Prims_list__int64_Cons_s), PRIMS_CONS__INT64);
+  c->hd = a0;
+  c->tl = a1;
+  return (Prims_list__int64)c;
+}
+
 static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_Prims_list__int64(Prims_list__int64 x) {
   cherry_dec_with(x, cherry_free_Prims_list__int64);
 }
 
+static inline CHERRY_UNUSED void cherry_inc_FStar_Pervasives_Native_tuple2__int_int(FStar_Pervasives_Native_tuple2__int_int x) {
+  (void)x;
+  cherry_inc(x._1);
+  cherry_inc(x._2);
+}
+
 static inline CHERRY_UNUSED Prims_list__tuple2_int_int cherry_new_Prims_list__tuple2_int_int_Cons(FStar_Pervasives_Native_tuple2__int_int a0, Prims_list__tuple2_int_int a1) {
   struct Prims_list__tuple2_int_int_Cons_s *c = (struct Prims_list__tuple2_int_int_Cons_s *)cherry_alloc(sizeof(struct Prims_list__tuple2_int_int_Cons_s), PRIMS_CONS__TUPLE2_INT_INT);
+  c->hd = a0;
+  c->tl = a1;
+  return (Prims_list__tuple2_int_int)c;
+}
+
+static inline CHERRY_UNUSED Prims_list__tuple2_int_int cherry_reuse_Prims_list__tuple2_int_int_Cons(cherry_obj *w, size_t cap, FStar_Pervasives_Native_tuple2__int_int a0, Prims_list__tuple2_int_int a1) {
+  struct Prims_list__tuple2_int_int_Cons_s *c;
+  if (w != NULL && sizeof(struct Prims_list__tuple2_int_int_Cons_s) <= cap) {
+    c = (struct Prims_list__tuple2_int_int_Cons_s *)w;
+    ((cherry_obj *)c)->tag = PRIMS_CONS__TUPLE2_INT_INT;
+  } else {
+    free(w);
+    c = (struct Prims_list__tuple2_int_int_Cons_s *)cherry_alloc(sizeof(struct Prims_list__tuple2_int_int_Cons_s), PRIMS_CONS__TUPLE2_INT_INT);
+  }
   c->hd = a0;
   c->tl = a1;
   return (Prims_list__tuple2_int_int)c;
@@ -145,8 +192,28 @@ static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_FStarC_HashTable_tbl__
   cherry_dec_with_ptr(x, cherry_free_FStarC_HashTable_tbl__int_int);
 }
 
+static inline CHERRY_UNUSED void cherry_inc_FStar_Pervasives_Native_tuple2__int_tbl_int_int(FStar_Pervasives_Native_tuple2__int_tbl_int_int x) {
+  (void)x;
+  cherry_inc(x._1);
+  cherry_inc_ptr(x._2);
+}
+
 static inline CHERRY_UNUSED Prims_list__tuple2_int_tbl_int_int cherry_new_Prims_list__tuple2_int_tbl_int_int_Cons(FStar_Pervasives_Native_tuple2__int_tbl_int_int a0, Prims_list__tuple2_int_tbl_int_int a1) {
   struct Prims_list__tuple2_int_tbl_int_int_Cons_s *c = (struct Prims_list__tuple2_int_tbl_int_int_Cons_s *)cherry_alloc(sizeof(struct Prims_list__tuple2_int_tbl_int_int_Cons_s), PRIMS_CONS__TUPLE2_INT_TBL_INT_INT);
+  c->hd = a0;
+  c->tl = a1;
+  return (Prims_list__tuple2_int_tbl_int_int)c;
+}
+
+static inline CHERRY_UNUSED Prims_list__tuple2_int_tbl_int_int cherry_reuse_Prims_list__tuple2_int_tbl_int_int_Cons(cherry_obj *w, size_t cap, FStar_Pervasives_Native_tuple2__int_tbl_int_int a0, Prims_list__tuple2_int_tbl_int_int a1) {
+  struct Prims_list__tuple2_int_tbl_int_int_Cons_s *c;
+  if (w != NULL && sizeof(struct Prims_list__tuple2_int_tbl_int_int_Cons_s) <= cap) {
+    c = (struct Prims_list__tuple2_int_tbl_int_int_Cons_s *)w;
+    ((cherry_obj *)c)->tag = PRIMS_CONS__TUPLE2_INT_TBL_INT_INT;
+  } else {
+    free(w);
+    c = (struct Prims_list__tuple2_int_tbl_int_int_Cons_s *)cherry_alloc(sizeof(struct Prims_list__tuple2_int_tbl_int_int_Cons_s), PRIMS_CONS__TUPLE2_INT_TBL_INT_INT);
+  }
   c->hd = a0;
   c->tl = a1;
   return (Prims_list__tuple2_int_tbl_int_int)c;
@@ -169,6 +236,14 @@ static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_FStarC_HashTable_tbl__
   cherry_dec_with_ptr(x, cherry_free_FStarC_HashTable_tbl__int_tbl_int_int);
 }
 
+static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_Prims_list__list_tuple2_int_int(Prims_list__list_tuple2_int_int x) {
+  cherry_dec_with(x, cherry_free_Prims_list__list_tuple2_int_int);
+}
+
+static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_Prims_list__list_tuple2_int_tbl_int_int(Prims_list__list_tuple2_int_tbl_int_int x) {
+  cherry_dec_with(x, cherry_free_Prims_list__list_tuple2_int_tbl_int_int);
+}
+
 extern int64_t FStarC_SmallInt_zero;
 CHERRY_ABI cherry_int FStarC_HashTable_buckets_for(cherry_int want, cherry_int n);
 CHERRY_ABI uint32_t FStarC_String_get(cherry_string s, cherry_int i);
@@ -183,25 +258,392 @@ CHERRY_ABI FStar_Pervasives_Native_option__list_tuple2_int_int FStarC_HashTable_
 CHERRY_ABI void FStarC_Array_set__list_tuple2_int_int(cherry_ref arr, int64_t i, Prims_list__tuple2_int_int x);
 CHERRY_ABI cherry_int FStarC_HashTable_nbuckets__int(FStarC_HashTable_tbl__int_int m);
 CHERRY_ABI void FStarC_HashTable_note_used__int(FStarC_HashTable_tbl__int_int m, cherry_int n, int64_t i);
+CHERRY_ABI void FStarC_HashTable_iter_buckets__int(cherry_ref d, cherry_int i, cherry_int n, cherry_fn f);
+CHERRY_ABI Prims_list__tuple2_int_int FStarC_List_append__tuple2_int_int(Prims_list__tuple2_int_int l1, Prims_list__tuple2_int_int l2);
+CHERRY_ABI void FStarC_List_iter__a90f2c(FStarC_HashTable_tbl__int_int tmp, cherry_int tmp1, cherry_ref tmp2, Prims_list__tuple2_int_int l);
+CHERRY_ABI void FStarC_HashTable_resize__clo1__int(FStarC_HashTable_tbl__int_int m, cherry_int n_, cherry_ref d, Prims_list__tuple2_int_int l);
 CHERRY_ABI void FStarC_HashTable_resize__int(FStarC_HashTable_tbl__int_int m);
 CHERRY_ABI FStar_Pervasives_Native_option__list_tuple2_int_tbl_int_int FStarC_HashTable_replace_in__int_tbl_int_int(cherry_int key, FStarC_HashTable_tbl__int_int value, Prims_list__tuple2_int_tbl_int_int l);
 CHERRY_ABI void FStarC_Array_set__list_tuple2_int_tbl(cherry_ref arr, int64_t i, Prims_list__tuple2_int_tbl_int_int x);
 CHERRY_ABI cherry_int FStarC_HashTable_nbuckets__int_tbl_int_int(FStarC_HashTable_tbl__int_tbl_int_int m);
 CHERRY_ABI void FStarC_HashTable_note_used__int_tbl_int_int(FStarC_HashTable_tbl__int_tbl_int_int m, cherry_int n, int64_t i);
+CHERRY_ABI void FStarC_HashTable_iter_buckets__int_tbl_int_int(cherry_ref d, cherry_int i, cherry_int n, cherry_fn f);
+CHERRY_ABI Prims_list__tuple2_int_tbl_int_int FStarC_List_append__tuple2_int_tbl_int_int(Prims_list__tuple2_int_tbl_int_int l1, Prims_list__tuple2_int_tbl_int_int l2);
+CHERRY_ABI void FStarC_List_iter__ec5811(FStarC_HashTable_tbl__int_tbl_int_int tmp, cherry_int tmp1, cherry_ref tmp2, Prims_list__tuple2_int_tbl_int_int l);
+CHERRY_ABI void FStarC_HashTable_resize__clo1__int_tbl_int_int(FStarC_HashTable_tbl__int_tbl_int_int m, cherry_int n_, cherry_ref d, Prims_list__tuple2_int_tbl_int_int l);
 CHERRY_ABI void FStarC_HashTable_resize__int_tbl_int_int(FStarC_HashTable_tbl__int_tbl_int_int m);
 CHERRY_ABI void FStarC_EditDist_edit_distance__set(FStarC_HashTable_tbl__int_tbl_int_int cache, cherry_int i, cherry_int j, cherry_int d);
 CHERRY_ABI cherry_int FStarC_EditDist_edit_distance__go(cherry_string s1, cherry_string s2, FStarC_HashTable_tbl__int_tbl_int_int cache, cherry_int l1, cherry_int l2, cherry_int i1, cherry_int i2);
 CHERRY_ABI cherry_int FStarC_EditDist_edit_distance(cherry_string s1, cherry_string s2);
 
-static inline CHERRY_UNUSED cherry_ref cherry_ref7_new(cherry_int v) {
-  struct cherry_ref7_s *c = (struct cherry_ref7_s *)cherry_alloc(sizeof(struct cherry_ref7_s), 0);
+static inline CHERRY_UNUSED CHERRY_ABI custard_unit cherry_apply_0fcaebe638_1(cherry_fn f, Prims_list__tuple2_int_int a0);
+static inline CHERRY_UNUSED CHERRY_ABI custard_unit cherry_apply_29e8122ff4_1(cherry_fn f, Prims_list__tuple2_int_tbl_int_int a0);
+struct cherry_envl_5450663973 {
+  cherry_closure clo;
+  FStarC_HashTable_tbl__int_int e0;
+  cherry_int e1;
+  cherry_ref e2;
+};
+static inline CHERRY_UNUSED void cherry_envl_5450663973_dec(cherry_obj *o);
+static inline CHERRY_UNUSED void cherry_envl_5450663973_mark(cherry_obj *o, int m);
+static inline CHERRY_UNUSED cherry_fn cherry_envl_5450663973_new(cherry_code cherry_entry, uint32_t cherry_arity, FStarC_HashTable_tbl__int_int e0, cherry_int e1, cherry_ref e2);
+struct cherry_envl_afa3cb60eb {
+  cherry_closure clo;
+  FStarC_HashTable_tbl__int_tbl_int_int e0;
+  cherry_int e1;
+  cherry_ref e2;
+};
+static inline CHERRY_UNUSED void cherry_envl_afa3cb60eb_dec(cherry_obj *o);
+static inline CHERRY_UNUSED void cherry_envl_afa3cb60eb_mark(cherry_obj *o, int m);
+static inline CHERRY_UNUSED cherry_fn cherry_envl_afa3cb60eb_new(cherry_code cherry_entry, uint32_t cherry_arity, FStarC_HashTable_tbl__int_tbl_int_int e0, cherry_int e1, cherry_ref e2);
+static inline CHERRY_UNUSED CHERRY_ABI custard_unit cherry_entry_FStarC_HashTable_resize__clo1__int_3(cherry_fn self, Prims_list__tuple2_int_int p3);
+#define cherry_pap_FStarC_HashTable_resize__clo1__int_3(...) cherry_envl_5450663973_new((cherry_code)cherry_entry_FStarC_HashTable_resize__clo1__int_3, 1, __VA_ARGS__)
+static inline CHERRY_UNUSED CHERRY_ABI custard_unit cherry_entry_FStarC_HashTable_resize__clo1__int_tbl_int_int_3(cherry_fn self, Prims_list__tuple2_int_tbl_int_int p3);
+#define cherry_pap_FStarC_HashTable_resize__clo1__int_tbl_int_int_3(...) cherry_envl_afa3cb60eb_new((cherry_code)cherry_entry_FStarC_HashTable_resize__clo1__int_tbl_int_int_3, 1, __VA_ARGS__)
+
+static inline CHERRY_UNUSED CHERRY_ABI custard_unit cherry_apply_0fcaebe638_1(cherry_fn f, Prims_list__tuple2_int_int a0) {
+  switch (CHERRY_CLOSURE(f)->arity) {
+    case CHERRY_ARITY_UNITS:
+    case 0: {
+      cherry_fn g = ((cherry_fn (CHERRY_ABI *)(cherry_fn))CHERRY_CLOSURE(f)->fn)(f);
+      if (CHERRY_EXN_PENDING()) {
+        cherry_dec_Prims_list__tuple2_int_int(a0);
+        custard_unit r;
+        memset(&r, 0, sizeof r);
+        return r;
+      }
+      custard_unit r = cherry_apply_0fcaebe638_1(g, a0);
+      cherry_dec_fn(g);
+      return r;
+    }
+    case 1: CHERRY_MUSTTAIL return ((custard_unit (CHERRY_ABI *)(cherry_fn, Prims_list__tuple2_int_int))CHERRY_CLOSURE(f)->fn)(f, a0);
+    default: abort();
+  }
+}
+
+static inline CHERRY_UNUSED CHERRY_ABI custard_unit cherry_apply_29e8122ff4_1(cherry_fn f, Prims_list__tuple2_int_tbl_int_int a0) {
+  switch (CHERRY_CLOSURE(f)->arity) {
+    case CHERRY_ARITY_UNITS:
+    case 0: {
+      cherry_fn g = ((cherry_fn (CHERRY_ABI *)(cherry_fn))CHERRY_CLOSURE(f)->fn)(f);
+      if (CHERRY_EXN_PENDING()) {
+        cherry_dec_Prims_list__tuple2_int_tbl_int_int(a0);
+        custard_unit r;
+        memset(&r, 0, sizeof r);
+        return r;
+      }
+      custard_unit r = cherry_apply_29e8122ff4_1(g, a0);
+      cherry_dec_fn(g);
+      return r;
+    }
+    case 1: CHERRY_MUSTTAIL return ((custard_unit (CHERRY_ABI *)(cherry_fn, Prims_list__tuple2_int_tbl_int_int))CHERRY_CLOSURE(f)->fn)(f, a0);
+    default: abort();
+  }
+}
+
+static inline CHERRY_UNUSED void cherry_envl_5450663973_dec(cherry_obj *o) {
+  struct cherry_envl_5450663973 *env = (struct cherry_envl_5450663973 *)o;
+  cherry_dec_FStarC_HashTable_tbl__int_int(env->e0);
+  cherry_dec(env->e1);
+  cherry_ref_b9d62e975e_dec(env->e2);
+}
+
+static inline CHERRY_UNUSED void cherry_envl_5450663973_mark(cherry_obj *o, int m) {
+  struct cherry_envl_5450663973 *env = (struct cherry_envl_5450663973 *)o;
+  cherry_mark_FStarC_HashTable_tbl__int_int(env->e0, m);
+  cherry_mark(env->e1, m);
+  cherry_ref_b9d62e975e_mark(env->e2, m);
+}
+
+static inline CHERRY_UNUSED cherry_fn cherry_envl_5450663973_new(cherry_code cherry_entry, uint32_t cherry_arity, FStarC_HashTable_tbl__int_int e0, cherry_int e1, cherry_ref e2) {
+  struct cherry_envl_5450663973 *env = (struct cherry_envl_5450663973 *)cherry_alloc(sizeof(struct cherry_envl_5450663973), CHERRY_TAG_CLOSURE);
+  env->clo.fn = cherry_entry;
+  env->clo.drop = cherry_envl_5450663973_dec;
+  env->clo.mark = cherry_envl_5450663973_mark;
+  env->clo.arity = cherry_arity;
+  env->e0 = e0;
+  env->e1 = e1;
+  env->e2 = e2;
+  return (cherry_fn)env;
+}
+
+static inline CHERRY_UNUSED void cherry_envl_afa3cb60eb_dec(cherry_obj *o) {
+  struct cherry_envl_afa3cb60eb *env = (struct cherry_envl_afa3cb60eb *)o;
+  cherry_dec_FStarC_HashTable_tbl__int_tbl_int_int(env->e0);
+  cherry_dec(env->e1);
+  cherry_ref_40e4f39e4e_dec(env->e2);
+}
+
+static inline CHERRY_UNUSED void cherry_envl_afa3cb60eb_mark(cherry_obj *o, int m) {
+  struct cherry_envl_afa3cb60eb *env = (struct cherry_envl_afa3cb60eb *)o;
+  cherry_mark_FStarC_HashTable_tbl__int_tbl_int_int(env->e0, m);
+  cherry_mark(env->e1, m);
+  cherry_ref_40e4f39e4e_mark(env->e2, m);
+}
+
+static inline CHERRY_UNUSED cherry_fn cherry_envl_afa3cb60eb_new(cherry_code cherry_entry, uint32_t cherry_arity, FStarC_HashTable_tbl__int_tbl_int_int e0, cherry_int e1, cherry_ref e2) {
+  struct cherry_envl_afa3cb60eb *env = (struct cherry_envl_afa3cb60eb *)cherry_alloc(sizeof(struct cherry_envl_afa3cb60eb), CHERRY_TAG_CLOSURE);
+  env->clo.fn = cherry_entry;
+  env->clo.drop = cherry_envl_afa3cb60eb_dec;
+  env->clo.mark = cherry_envl_afa3cb60eb_mark;
+  env->clo.arity = cherry_arity;
+  env->e0 = e0;
+  env->e1 = e1;
+  env->e2 = e2;
+  return (cherry_fn)env;
+}
+
+static inline CHERRY_UNUSED CHERRY_ABI custard_unit cherry_entry_FStarC_HashTable_resize__clo1__int_3(cherry_fn self, Prims_list__tuple2_int_int p3) {
+  struct cherry_envl_5450663973 *env = (struct cherry_envl_5450663973 *)self;
+  (void)env;
+  FStarC_HashTable_resize__clo1__int(env->e0, env->e1, env->e2, p3);
+  return ((custard_unit)0);
+}
+
+static inline CHERRY_UNUSED CHERRY_ABI custard_unit cherry_entry_FStarC_HashTable_resize__clo1__int_tbl_int_int_3(cherry_fn self, Prims_list__tuple2_int_tbl_int_int p3) {
+  struct cherry_envl_afa3cb60eb *env = (struct cherry_envl_afa3cb60eb *)self;
+  (void)env;
+  FStarC_HashTable_resize__clo1__int_tbl_int_int(env->e0, env->e1, env->e2, p3);
+  return ((custard_unit)0);
+}
+
+static inline CHERRY_UNUSED cherry_ref cherry_ref_1d563653f5_new(cherry_ref v) {
+  struct cherry_ref_1d563653f5_s *c = (struct cherry_ref_1d563653f5_s *)cherry_alloc(sizeof(struct cherry_ref_1d563653f5_s), 0);
   c->h.lock = 0;
   c->v = v;
   return (cherry_ref)c;
 }
 
-static inline CHERRY_UNUSED cherry_int cherry_ref7_get(cherry_ref r) {
-  struct cherry_ref7_s *c = (struct cherry_ref7_s *)r;
+static inline CHERRY_UNUSED cherry_ref cherry_ref_1d563653f5_get(cherry_ref r) {
+  struct cherry_ref_1d563653f5_s *c = (struct cherry_ref_1d563653f5_s *)r;
+  if (cherry_ref_is_local(r)) {
+  cherry_inc_ptr(c->v);
+  return c->v;
+  }
+  cherry_ref_lock(r);
+  cherry_ref x = c->v;
+  cherry_inc_ptr(x);
+  cherry_ref_unlock(r);
+  return x;
+}
+
+static inline CHERRY_UNUSED void cherry_ref_1d563653f5_set(cherry_ref r, cherry_ref v) {
+  struct cherry_ref_1d563653f5_s *c = (struct cherry_ref_1d563653f5_s *)r;
+  cherry_ref old;
+  if (cherry_ref_is_local(r)) {
+  old = c->v;
+  c->v = v;
+  cherry_ref_40e4f39e4e_dec(old);
+  return;
+  }
+  cherry_ref_40e4f39e4e_mark(v, CHERRY_SHARE);
+  cherry_ref_lock(r);
+  old = c->v;
+  c->v = v;
+  cherry_ref_unlock(r);
+  cherry_ref_40e4f39e4e_dec(old);
+}
+
+static inline CHERRY_UNUSED void cherry_ref_1d563653f5_dec(cherry_ref r) {
+  cherry_dec_with_ptr(r, cherry_ref_1d563653f5_free);
+}
+
+static inline CHERRY_UNUSED void cherry_ref_1d563653f5_mark(cherry_ref r, int m) {
+  if (cherry_mark_ref(r, m)) {
+    if (m == CHERRY_PERSIST) cherry_note_global_ref(r, cherry_ref_1d563653f5_markf);
+    else cherry_defer(r, cherry_ref_1d563653f5_markf, m);
+  }
+}
+
+static inline CHERRY_UNUSED void cherry_ref_1d563653f5_free(cherry_obj *r, int m) {
+  (void)m;
+  struct cherry_ref_1d563653f5_s *c = (struct cherry_ref_1d563653f5_s *)r;
+  cherry_ref_40e4f39e4e_dec(c->v);
+  free(r);
+}
+
+static inline CHERRY_UNUSED void cherry_ref_1d563653f5_markf(cherry_obj *r, int m) {
+  (void)r; (void)m;
+  struct cherry_ref_1d563653f5_s *c = (struct cherry_ref_1d563653f5_s *)r;
+  cherry_ref_40e4f39e4e_mark(c->v, m);
+}
+
+static CHERRY_ALWAYS_INLINE CHERRY_UNUSED cherry_ref cherry_ref_1d563653f5_peek(cherry_ref r) {
+  struct cherry_ref_1d563653f5_s *c = (struct cherry_ref_1d563653f5_s *)r;
+  if (cherry_ref_is_local(r)) return c->v;
+  cherry_ref_lock(r);
+  cherry_ref x = c->v;
+  cherry_inc_ptr(x);
+  cherry_ref_unlock(r);
+  return x;
+}
+
+static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_ref_1d563653f5_unpeek(cherry_ref r, cherry_ref x) {
+  (void)x;
+  if (!cherry_ref_is_local(r)) cherry_ref_40e4f39e4e_dec(x);
+}
+
+static inline CHERRY_UNUSED cherry_ref cherry_ref_40e4f39e4e_new(cherry_iarray v) {
+  struct cherry_ref_40e4f39e4e_s *c = (struct cherry_ref_40e4f39e4e_s *)cherry_alloc(sizeof(struct cherry_ref_40e4f39e4e_s), 0);
+  c->h.lock = 0;
+  c->v = v;
+  return (cherry_ref)c;
+}
+
+static inline CHERRY_UNUSED cherry_iarray cherry_ref_40e4f39e4e_get(cherry_ref r) {
+  struct cherry_ref_40e4f39e4e_s *c = (struct cherry_ref_40e4f39e4e_s *)r;
+  if (cherry_ref_is_local(r)) {
+  cherry_inc(c->v);
+  return c->v;
+  }
+  cherry_ref_lock(r);
+  cherry_iarray x = c->v;
+  cherry_inc(x);
+  cherry_ref_unlock(r);
+  return x;
+}
+
+static inline CHERRY_UNUSED void cherry_ref_40e4f39e4e_set(cherry_ref r, cherry_iarray v) {
+  struct cherry_ref_40e4f39e4e_s *c = (struct cherry_ref_40e4f39e4e_s *)r;
+  cherry_iarray old;
+  if (cherry_ref_is_local(r)) {
+  old = c->v;
+  c->v = v;
+  cherry_iarr_Prims_list__tuple2_int_tbl_int_int_dec(old);
+  return;
+  }
+  cherry_iarr_Prims_list__tuple2_int_tbl_int_int_mark(v, CHERRY_SHARE);
+  cherry_ref_lock(r);
+  old = c->v;
+  c->v = v;
+  cherry_ref_unlock(r);
+  cherry_iarr_Prims_list__tuple2_int_tbl_int_int_dec(old);
+}
+
+static inline CHERRY_UNUSED void cherry_ref_40e4f39e4e_dec(cherry_ref r) {
+  cherry_dec_with_ptr(r, cherry_ref_40e4f39e4e_free);
+}
+
+static inline CHERRY_UNUSED void cherry_ref_40e4f39e4e_mark(cherry_ref r, int m) {
+  if (cherry_mark_ref(r, m)) {
+    if (m == CHERRY_PERSIST) cherry_note_global_ref(r, cherry_ref_40e4f39e4e_markf);
+    else cherry_defer(r, cherry_ref_40e4f39e4e_markf, m);
+  }
+}
+
+static inline CHERRY_UNUSED void cherry_ref_40e4f39e4e_free(cherry_obj *r, int m) {
+  (void)m;
+  struct cherry_ref_40e4f39e4e_s *c = (struct cherry_ref_40e4f39e4e_s *)r;
+  cherry_iarr_Prims_list__tuple2_int_tbl_int_int_dec(c->v);
+  free(r);
+}
+
+static inline CHERRY_UNUSED void cherry_ref_40e4f39e4e_markf(cherry_obj *r, int m) {
+  (void)r; (void)m;
+  struct cherry_ref_40e4f39e4e_s *c = (struct cherry_ref_40e4f39e4e_s *)r;
+  cherry_iarr_Prims_list__tuple2_int_tbl_int_int_mark(c->v, m);
+}
+
+static CHERRY_ALWAYS_INLINE CHERRY_UNUSED cherry_iarray cherry_ref_40e4f39e4e_peek(cherry_ref r) {
+  struct cherry_ref_40e4f39e4e_s *c = (struct cherry_ref_40e4f39e4e_s *)r;
+  if (cherry_ref_is_local(r)) return c->v;
+  cherry_ref_lock(r);
+  cherry_iarray x = c->v;
+  cherry_inc(x);
+  cherry_ref_unlock(r);
+  return x;
+}
+
+static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_ref_40e4f39e4e_unpeek(cherry_ref r, cherry_iarray x) {
+  (void)x;
+  if (!cherry_ref_is_local(r)) cherry_iarr_Prims_list__tuple2_int_tbl_int_int_dec(x);
+}
+
+static inline CHERRY_UNUSED cherry_ref cherry_ref_4ddba3d839_new(cherry_ref v) {
+  struct cherry_ref_4ddba3d839_s *c = (struct cherry_ref_4ddba3d839_s *)cherry_alloc(sizeof(struct cherry_ref_4ddba3d839_s), 0);
+  c->h.lock = 0;
+  c->v = v;
+  return (cherry_ref)c;
+}
+
+static inline CHERRY_UNUSED cherry_ref cherry_ref_4ddba3d839_get(cherry_ref r) {
+  struct cherry_ref_4ddba3d839_s *c = (struct cherry_ref_4ddba3d839_s *)r;
+  if (cherry_ref_is_local(r)) {
+  cherry_inc_ptr(c->v);
+  return c->v;
+  }
+  cherry_ref_lock(r);
+  cherry_ref x = c->v;
+  cherry_inc_ptr(x);
+  cherry_ref_unlock(r);
+  return x;
+}
+
+static inline CHERRY_UNUSED void cherry_ref_4ddba3d839_set(cherry_ref r, cherry_ref v) {
+  struct cherry_ref_4ddba3d839_s *c = (struct cherry_ref_4ddba3d839_s *)r;
+  cherry_ref old;
+  if (cherry_ref_is_local(r)) {
+  old = c->v;
+  c->v = v;
+  cherry_ref_b9d62e975e_dec(old);
+  return;
+  }
+  cherry_ref_b9d62e975e_mark(v, CHERRY_SHARE);
+  cherry_ref_lock(r);
+  old = c->v;
+  c->v = v;
+  cherry_ref_unlock(r);
+  cherry_ref_b9d62e975e_dec(old);
+}
+
+static inline CHERRY_UNUSED void cherry_ref_4ddba3d839_dec(cherry_ref r) {
+  cherry_dec_with_ptr(r, cherry_ref_4ddba3d839_free);
+}
+
+static inline CHERRY_UNUSED void cherry_ref_4ddba3d839_mark(cherry_ref r, int m) {
+  if (cherry_mark_ref(r, m)) {
+    if (m == CHERRY_PERSIST) cherry_note_global_ref(r, cherry_ref_4ddba3d839_markf);
+    else cherry_defer(r, cherry_ref_4ddba3d839_markf, m);
+  }
+}
+
+static inline CHERRY_UNUSED void cherry_ref_4ddba3d839_free(cherry_obj *r, int m) {
+  (void)m;
+  struct cherry_ref_4ddba3d839_s *c = (struct cherry_ref_4ddba3d839_s *)r;
+  cherry_ref_b9d62e975e_dec(c->v);
+  free(r);
+}
+
+static inline CHERRY_UNUSED void cherry_ref_4ddba3d839_markf(cherry_obj *r, int m) {
+  (void)r; (void)m;
+  struct cherry_ref_4ddba3d839_s *c = (struct cherry_ref_4ddba3d839_s *)r;
+  cherry_ref_b9d62e975e_mark(c->v, m);
+}
+
+static CHERRY_ALWAYS_INLINE CHERRY_UNUSED cherry_ref cherry_ref_4ddba3d839_peek(cherry_ref r) {
+  struct cherry_ref_4ddba3d839_s *c = (struct cherry_ref_4ddba3d839_s *)r;
+  if (cherry_ref_is_local(r)) return c->v;
+  cherry_ref_lock(r);
+  cherry_ref x = c->v;
+  cherry_inc_ptr(x);
+  cherry_ref_unlock(r);
+  return x;
+}
+
+static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_ref_4ddba3d839_unpeek(cherry_ref r, cherry_ref x) {
+  (void)x;
+  if (!cherry_ref_is_local(r)) cherry_ref_b9d62e975e_dec(x);
+}
+
+static inline CHERRY_UNUSED cherry_ref cherry_ref_Prims_int_new(cherry_int v) {
+  struct cherry_ref_Prims_int_s *c = (struct cherry_ref_Prims_int_s *)cherry_alloc(sizeof(struct cherry_ref_Prims_int_s), 0);
+  c->h.lock = 0;
+  c->v = v;
+  return (cherry_ref)c;
+}
+
+static inline CHERRY_UNUSED cherry_int cherry_ref_Prims_int_get(cherry_ref r) {
+  struct cherry_ref_Prims_int_s *c = (struct cherry_ref_Prims_int_s *)r;
   if (cherry_ref_is_local(r)) {
   cherry_inc(c->v);
   return c->v;
@@ -213,8 +655,8 @@ static inline CHERRY_UNUSED cherry_int cherry_ref7_get(cherry_ref r) {
   return x;
 }
 
-static inline CHERRY_UNUSED void cherry_ref7_set(cherry_ref r, cherry_int v) {
-  struct cherry_ref7_s *c = (struct cherry_ref7_s *)r;
+static inline CHERRY_UNUSED void cherry_ref_Prims_int_set(cherry_ref r, cherry_int v) {
+  struct cherry_ref_Prims_int_s *c = (struct cherry_ref_Prims_int_s *)r;
   cherry_int old;
   if (cherry_ref_is_local(r)) {
   old = c->v;
@@ -230,32 +672,32 @@ static inline CHERRY_UNUSED void cherry_ref7_set(cherry_ref r, cherry_int v) {
   cherry_dec(old);
 }
 
-static inline CHERRY_UNUSED void cherry_ref7_dec(cherry_ref r) {
-  cherry_dec_with_ptr(r, cherry_ref7_free);
+static inline CHERRY_UNUSED void cherry_ref_Prims_int_dec(cherry_ref r) {
+  cherry_dec_with_ptr(r, cherry_ref_Prims_int_free);
 }
 
-static inline CHERRY_UNUSED void cherry_ref7_mark(cherry_ref r, int m) {
+static inline CHERRY_UNUSED void cherry_ref_Prims_int_mark(cherry_ref r, int m) {
   if (cherry_mark_ref(r, m)) {
-    if (m == CHERRY_PERSIST) cherry_note_global_ref(r, cherry_ref7_markf);
-    else cherry_defer(r, cherry_ref7_markf, m);
+    if (m == CHERRY_PERSIST) cherry_note_global_ref(r, cherry_ref_Prims_int_markf);
+    else cherry_defer(r, cherry_ref_Prims_int_markf, m);
   }
 }
 
-static inline CHERRY_UNUSED void cherry_ref7_free(cherry_obj *r, int m) {
+static inline CHERRY_UNUSED void cherry_ref_Prims_int_free(cherry_obj *r, int m) {
   (void)m;
-  struct cherry_ref7_s *c = (struct cherry_ref7_s *)r;
+  struct cherry_ref_Prims_int_s *c = (struct cherry_ref_Prims_int_s *)r;
   cherry_dec(c->v);
   free(r);
 }
 
-static inline CHERRY_UNUSED void cherry_ref7_markf(cherry_obj *r, int m) {
+static inline CHERRY_UNUSED void cherry_ref_Prims_int_markf(cherry_obj *r, int m) {
   (void)r; (void)m;
-  struct cherry_ref7_s *c = (struct cherry_ref7_s *)r;
+  struct cherry_ref_Prims_int_s *c = (struct cherry_ref_Prims_int_s *)r;
   cherry_mark(c->v, m);
 }
 
-static CHERRY_ALWAYS_INLINE CHERRY_UNUSED cherry_int cherry_ref7_peek(cherry_ref r) {
-  struct cherry_ref7_s *c = (struct cherry_ref7_s *)r;
+static CHERRY_ALWAYS_INLINE CHERRY_UNUSED cherry_int cherry_ref_Prims_int_peek(cherry_ref r) {
+  struct cherry_ref_Prims_int_s *c = (struct cherry_ref_Prims_int_s *)r;
   if (cherry_ref_is_local(r)) return c->v;
   cherry_ref_lock(r);
   cherry_int x = c->v;
@@ -264,20 +706,20 @@ static CHERRY_ALWAYS_INLINE CHERRY_UNUSED cherry_int cherry_ref7_peek(cherry_ref
   return x;
 }
 
-static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_ref7_unpeek(cherry_ref r, cherry_int x) {
+static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_ref_Prims_int_unpeek(cherry_ref r, cherry_int x) {
   (void)x;
   if (!cherry_ref_is_local(r)) cherry_dec(x);
 }
 
-static inline CHERRY_UNUSED cherry_ref cherry_ref10_new(Prims_list__int64 v) {
-  struct cherry_ref10_s *c = (struct cherry_ref10_s *)cherry_alloc(sizeof(struct cherry_ref10_s), 0);
+static inline CHERRY_UNUSED cherry_ref cherry_ref_Prims_list__int64_new(Prims_list__int64 v) {
+  struct cherry_ref_Prims_list__int64_s *c = (struct cherry_ref_Prims_list__int64_s *)cherry_alloc(sizeof(struct cherry_ref_Prims_list__int64_s), 0);
   c->h.lock = 0;
   c->v = v;
   return (cherry_ref)c;
 }
 
-static inline CHERRY_UNUSED Prims_list__int64 cherry_ref10_get(cherry_ref r) {
-  struct cherry_ref10_s *c = (struct cherry_ref10_s *)r;
+static inline CHERRY_UNUSED Prims_list__int64 cherry_ref_Prims_list__int64_get(cherry_ref r) {
+  struct cherry_ref_Prims_list__int64_s *c = (struct cherry_ref_Prims_list__int64_s *)r;
   if (cherry_ref_is_local(r)) {
   cherry_inc(c->v);
   return c->v;
@@ -289,8 +731,8 @@ static inline CHERRY_UNUSED Prims_list__int64 cherry_ref10_get(cherry_ref r) {
   return x;
 }
 
-static inline CHERRY_UNUSED void cherry_ref10_set(cherry_ref r, Prims_list__int64 v) {
-  struct cherry_ref10_s *c = (struct cherry_ref10_s *)r;
+static inline CHERRY_UNUSED void cherry_ref_Prims_list__int64_set(cherry_ref r, Prims_list__int64 v) {
+  struct cherry_ref_Prims_list__int64_s *c = (struct cherry_ref_Prims_list__int64_s *)r;
   Prims_list__int64 old;
   if (cherry_ref_is_local(r)) {
   old = c->v;
@@ -306,32 +748,32 @@ static inline CHERRY_UNUSED void cherry_ref10_set(cherry_ref r, Prims_list__int6
   cherry_dec_Prims_list__int64(old);
 }
 
-static inline CHERRY_UNUSED void cherry_ref10_dec(cherry_ref r) {
-  cherry_dec_with_ptr(r, cherry_ref10_free);
+static inline CHERRY_UNUSED void cherry_ref_Prims_list__int64_dec(cherry_ref r) {
+  cherry_dec_with_ptr(r, cherry_ref_Prims_list__int64_free);
 }
 
-static inline CHERRY_UNUSED void cherry_ref10_mark(cherry_ref r, int m) {
+static inline CHERRY_UNUSED void cherry_ref_Prims_list__int64_mark(cherry_ref r, int m) {
   if (cherry_mark_ref(r, m)) {
-    if (m == CHERRY_PERSIST) cherry_note_global_ref(r, cherry_ref10_markf);
-    else cherry_defer(r, cherry_ref10_markf, m);
+    if (m == CHERRY_PERSIST) cherry_note_global_ref(r, cherry_ref_Prims_list__int64_markf);
+    else cherry_defer(r, cherry_ref_Prims_list__int64_markf, m);
   }
 }
 
-static inline CHERRY_UNUSED void cherry_ref10_free(cherry_obj *r, int m) {
+static inline CHERRY_UNUSED void cherry_ref_Prims_list__int64_free(cherry_obj *r, int m) {
   (void)m;
-  struct cherry_ref10_s *c = (struct cherry_ref10_s *)r;
+  struct cherry_ref_Prims_list__int64_s *c = (struct cherry_ref_Prims_list__int64_s *)r;
   cherry_dec_Prims_list__int64(c->v);
   free(r);
 }
 
-static inline CHERRY_UNUSED void cherry_ref10_markf(cherry_obj *r, int m) {
+static inline CHERRY_UNUSED void cherry_ref_Prims_list__int64_markf(cherry_obj *r, int m) {
   (void)r; (void)m;
-  struct cherry_ref10_s *c = (struct cherry_ref10_s *)r;
+  struct cherry_ref_Prims_list__int64_s *c = (struct cherry_ref_Prims_list__int64_s *)r;
   cherry_mark_Prims_list__int64(c->v, m);
 }
 
-static CHERRY_ALWAYS_INLINE CHERRY_UNUSED Prims_list__int64 cherry_ref10_peek(cherry_ref r) {
-  struct cherry_ref10_s *c = (struct cherry_ref10_s *)r;
+static CHERRY_ALWAYS_INLINE CHERRY_UNUSED Prims_list__int64 cherry_ref_Prims_list__int64_peek(cherry_ref r) {
+  struct cherry_ref_Prims_list__int64_s *c = (struct cherry_ref_Prims_list__int64_s *)r;
   if (cherry_ref_is_local(r)) return c->v;
   cherry_ref_lock(r);
   Prims_list__int64 x = c->v;
@@ -340,20 +782,20 @@ static CHERRY_ALWAYS_INLINE CHERRY_UNUSED Prims_list__int64 cherry_ref10_peek(ch
   return x;
 }
 
-static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_ref10_unpeek(cherry_ref r, Prims_list__int64 x) {
+static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_ref_Prims_list__int64_unpeek(cherry_ref r, Prims_list__int64 x) {
   (void)x;
   if (!cherry_ref_is_local(r)) cherry_dec_Prims_list__int64(x);
 }
 
-static inline CHERRY_UNUSED cherry_ref cherry_ref201_new(cherry_iarray v) {
-  struct cherry_ref201_s *c = (struct cherry_ref201_s *)cherry_alloc(sizeof(struct cherry_ref201_s), 0);
+static inline CHERRY_UNUSED cherry_ref cherry_ref_b9d62e975e_new(cherry_iarray v) {
+  struct cherry_ref_b9d62e975e_s *c = (struct cherry_ref_b9d62e975e_s *)cherry_alloc(sizeof(struct cherry_ref_b9d62e975e_s), 0);
   c->h.lock = 0;
   c->v = v;
   return (cherry_ref)c;
 }
 
-static inline CHERRY_UNUSED cherry_iarray cherry_ref201_get(cherry_ref r) {
-  struct cherry_ref201_s *c = (struct cherry_ref201_s *)r;
+static inline CHERRY_UNUSED cherry_iarray cherry_ref_b9d62e975e_get(cherry_ref r) {
+  struct cherry_ref_b9d62e975e_s *c = (struct cherry_ref_b9d62e975e_s *)r;
   if (cherry_ref_is_local(r)) {
   cherry_inc(c->v);
   return c->v;
@@ -365,49 +807,49 @@ static inline CHERRY_UNUSED cherry_iarray cherry_ref201_get(cherry_ref r) {
   return x;
 }
 
-static inline CHERRY_UNUSED void cherry_ref201_set(cherry_ref r, cherry_iarray v) {
-  struct cherry_ref201_s *c = (struct cherry_ref201_s *)r;
+static inline CHERRY_UNUSED void cherry_ref_b9d62e975e_set(cherry_ref r, cherry_iarray v) {
+  struct cherry_ref_b9d62e975e_s *c = (struct cherry_ref_b9d62e975e_s *)r;
   cherry_iarray old;
   if (cherry_ref_is_local(r)) {
   old = c->v;
   c->v = v;
-  cherry_iarr62_dec(old);
+  cherry_iarr_Prims_list__tuple2_int_int_dec(old);
   return;
   }
-  cherry_iarr62_mark(v, CHERRY_SHARE);
+  cherry_iarr_Prims_list__tuple2_int_int_mark(v, CHERRY_SHARE);
   cherry_ref_lock(r);
   old = c->v;
   c->v = v;
   cherry_ref_unlock(r);
-  cherry_iarr62_dec(old);
+  cherry_iarr_Prims_list__tuple2_int_int_dec(old);
 }
 
-static inline CHERRY_UNUSED void cherry_ref201_dec(cherry_ref r) {
-  cherry_dec_with_ptr(r, cherry_ref201_free);
+static inline CHERRY_UNUSED void cherry_ref_b9d62e975e_dec(cherry_ref r) {
+  cherry_dec_with_ptr(r, cherry_ref_b9d62e975e_free);
 }
 
-static inline CHERRY_UNUSED void cherry_ref201_mark(cherry_ref r, int m) {
+static inline CHERRY_UNUSED void cherry_ref_b9d62e975e_mark(cherry_ref r, int m) {
   if (cherry_mark_ref(r, m)) {
-    if (m == CHERRY_PERSIST) cherry_note_global_ref(r, cherry_ref201_markf);
-    else cherry_defer(r, cherry_ref201_markf, m);
+    if (m == CHERRY_PERSIST) cherry_note_global_ref(r, cherry_ref_b9d62e975e_markf);
+    else cherry_defer(r, cherry_ref_b9d62e975e_markf, m);
   }
 }
 
-static inline CHERRY_UNUSED void cherry_ref201_free(cherry_obj *r, int m) {
+static inline CHERRY_UNUSED void cherry_ref_b9d62e975e_free(cherry_obj *r, int m) {
   (void)m;
-  struct cherry_ref201_s *c = (struct cherry_ref201_s *)r;
-  cherry_iarr62_dec(c->v);
+  struct cherry_ref_b9d62e975e_s *c = (struct cherry_ref_b9d62e975e_s *)r;
+  cherry_iarr_Prims_list__tuple2_int_int_dec(c->v);
   free(r);
 }
 
-static inline CHERRY_UNUSED void cherry_ref201_markf(cherry_obj *r, int m) {
+static inline CHERRY_UNUSED void cherry_ref_b9d62e975e_markf(cherry_obj *r, int m) {
   (void)r; (void)m;
-  struct cherry_ref201_s *c = (struct cherry_ref201_s *)r;
-  cherry_iarr62_mark(c->v, m);
+  struct cherry_ref_b9d62e975e_s *c = (struct cherry_ref_b9d62e975e_s *)r;
+  cherry_iarr_Prims_list__tuple2_int_int_mark(c->v, m);
 }
 
-static CHERRY_ALWAYS_INLINE CHERRY_UNUSED cherry_iarray cherry_ref201_peek(cherry_ref r) {
-  struct cherry_ref201_s *c = (struct cherry_ref201_s *)r;
+static CHERRY_ALWAYS_INLINE CHERRY_UNUSED cherry_iarray cherry_ref_b9d62e975e_peek(cherry_ref r) {
+  struct cherry_ref_b9d62e975e_s *c = (struct cherry_ref_b9d62e975e_s *)r;
   if (cherry_ref_is_local(r)) return c->v;
   cherry_ref_lock(r);
   cherry_iarray x = c->v;
@@ -416,293 +858,175 @@ static CHERRY_ALWAYS_INLINE CHERRY_UNUSED cherry_iarray cherry_ref201_peek(cherr
   return x;
 }
 
-static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_ref201_unpeek(cherry_ref r, cherry_iarray x) {
+static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_ref_b9d62e975e_unpeek(cherry_ref r, cherry_iarray x) {
   (void)x;
-  if (!cherry_ref_is_local(r)) cherry_iarr62_dec(x);
+  if (!cherry_ref_is_local(r)) cherry_iarr_Prims_list__tuple2_int_int_dec(x);
 }
 
-static inline CHERRY_UNUSED cherry_ref cherry_ref202_new(cherry_ref v) {
-  struct cherry_ref202_s *c = (struct cherry_ref202_s *)cherry_alloc(sizeof(struct cherry_ref202_s), 0);
-  c->h.lock = 0;
-  c->v = v;
-  return (cherry_ref)c;
+static inline CHERRY_UNUSED cherry_iarray cherry_iarr_Prims_list__tuple2_int_int_alloc(size_t n, size_t cap) {
+  if (cap > (SIZE_MAX - sizeof(struct cherry_iarr_Prims_list__tuple2_int_int_s)) / sizeof(((struct cherry_iarr_Prims_list__tuple2_int_int_s *)0)->data[0])) abort();
+  struct cherry_iarr_Prims_list__tuple2_int_int_s *c = (struct cherry_iarr_Prims_list__tuple2_int_int_s *)cherry_alloc(sizeof(struct cherry_iarr_Prims_list__tuple2_int_int_s) + cap * sizeof(c->data[0]), CHERRY_TAG_IARRAY);
+  c->h.size = n;
+  c->h.cap = cap;
+  return (cherry_iarray)c;
 }
 
-static inline CHERRY_UNUSED cherry_ref cherry_ref202_get(cherry_ref r) {
-  struct cherry_ref202_s *c = (struct cherry_ref202_s *)r;
-  if (cherry_ref_is_local(r)) {
-  cherry_inc_ptr(c->v);
-  return c->v;
-  }
-  cherry_ref_lock(r);
-  cherry_ref x = c->v;
-  cherry_inc_ptr(x);
-  cherry_ref_unlock(r);
-  return x;
-}
-
-static inline CHERRY_UNUSED void cherry_ref202_set(cherry_ref r, cherry_ref v) {
-  struct cherry_ref202_s *c = (struct cherry_ref202_s *)r;
-  cherry_ref old;
-  if (cherry_ref_is_local(r)) {
-  old = c->v;
-  c->v = v;
-  cherry_ref201_dec(old);
-  return;
-  }
-  cherry_ref201_mark(v, CHERRY_SHARE);
-  cherry_ref_lock(r);
-  old = c->v;
-  c->v = v;
-  cherry_ref_unlock(r);
-  cherry_ref201_dec(old);
-}
-
-static inline CHERRY_UNUSED void cherry_ref202_dec(cherry_ref r) {
-  cherry_dec_with_ptr(r, cherry_ref202_free);
-}
-
-static inline CHERRY_UNUSED void cherry_ref202_mark(cherry_ref r, int m) {
-  if (cherry_mark_ref(r, m)) {
-    if (m == CHERRY_PERSIST) cherry_note_global_ref(r, cherry_ref202_markf);
-    else cherry_defer(r, cherry_ref202_markf, m);
-  }
-}
-
-static inline CHERRY_UNUSED void cherry_ref202_free(cherry_obj *r, int m) {
+static inline CHERRY_UNUSED void cherry_iarr_Prims_list__tuple2_int_int_free(cherry_obj *a, int m) {
   (void)m;
-  struct cherry_ref202_s *c = (struct cherry_ref202_s *)r;
-  cherry_ref201_dec(c->v);
-  free(r);
-}
-
-static inline CHERRY_UNUSED void cherry_ref202_markf(cherry_obj *r, int m) {
-  (void)r; (void)m;
-  struct cherry_ref202_s *c = (struct cherry_ref202_s *)r;
-  cherry_ref201_mark(c->v, m);
-}
-
-static CHERRY_ALWAYS_INLINE CHERRY_UNUSED cherry_ref cherry_ref202_peek(cherry_ref r) {
-  struct cherry_ref202_s *c = (struct cherry_ref202_s *)r;
-  if (cherry_ref_is_local(r)) return c->v;
-  cherry_ref_lock(r);
-  cherry_ref x = c->v;
-  cherry_inc_ptr(x);
-  cherry_ref_unlock(r);
-  return x;
-}
-
-static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_ref202_unpeek(cherry_ref r, cherry_ref x) {
-  (void)x;
-  if (!cherry_ref_is_local(r)) cherry_ref201_dec(x);
-}
-
-static inline CHERRY_UNUSED cherry_ref cherry_ref203_new(cherry_ref v) {
-  struct cherry_ref203_s *c = (struct cherry_ref203_s *)cherry_alloc(sizeof(struct cherry_ref203_s), 0);
-  c->h.lock = 0;
-  c->v = v;
-  return (cherry_ref)c;
-}
-
-static inline CHERRY_UNUSED cherry_ref cherry_ref203_get(cherry_ref r) {
-  struct cherry_ref203_s *c = (struct cherry_ref203_s *)r;
-  if (cherry_ref_is_local(r)) {
-  cherry_inc_ptr(c->v);
-  return c->v;
-  }
-  cherry_ref_lock(r);
-  cherry_ref x = c->v;
-  cherry_inc_ptr(x);
-  cherry_ref_unlock(r);
-  return x;
-}
-
-static inline CHERRY_UNUSED void cherry_ref203_set(cherry_ref r, cherry_ref v) {
-  struct cherry_ref203_s *c = (struct cherry_ref203_s *)r;
-  cherry_ref old;
-  if (cherry_ref_is_local(r)) {
-  old = c->v;
-  c->v = v;
-  cherry_ref204_dec(old);
-  return;
-  }
-  cherry_ref204_mark(v, CHERRY_SHARE);
-  cherry_ref_lock(r);
-  old = c->v;
-  c->v = v;
-  cherry_ref_unlock(r);
-  cherry_ref204_dec(old);
-}
-
-static inline CHERRY_UNUSED void cherry_ref203_dec(cherry_ref r) {
-  cherry_dec_with_ptr(r, cherry_ref203_free);
-}
-
-static inline CHERRY_UNUSED void cherry_ref203_mark(cherry_ref r, int m) {
-  if (cherry_mark_ref(r, m)) {
-    if (m == CHERRY_PERSIST) cherry_note_global_ref(r, cherry_ref203_markf);
-    else cherry_defer(r, cherry_ref203_markf, m);
-  }
-}
-
-static inline CHERRY_UNUSED void cherry_ref203_free(cherry_obj *r, int m) {
-  (void)m;
-  struct cherry_ref203_s *c = (struct cherry_ref203_s *)r;
-  cherry_ref204_dec(c->v);
-  free(r);
-}
-
-static inline CHERRY_UNUSED void cherry_ref203_markf(cherry_obj *r, int m) {
-  (void)r; (void)m;
-  struct cherry_ref203_s *c = (struct cherry_ref203_s *)r;
-  cherry_ref204_mark(c->v, m);
-}
-
-static CHERRY_ALWAYS_INLINE CHERRY_UNUSED cherry_ref cherry_ref203_peek(cherry_ref r) {
-  struct cherry_ref203_s *c = (struct cherry_ref203_s *)r;
-  if (cherry_ref_is_local(r)) return c->v;
-  cherry_ref_lock(r);
-  cherry_ref x = c->v;
-  cherry_inc_ptr(x);
-  cherry_ref_unlock(r);
-  return x;
-}
-
-static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_ref203_unpeek(cherry_ref r, cherry_ref x) {
-  (void)x;
-  if (!cherry_ref_is_local(r)) cherry_ref204_dec(x);
-}
-
-static inline CHERRY_UNUSED cherry_ref cherry_ref204_new(cherry_iarray v) {
-  struct cherry_ref204_s *c = (struct cherry_ref204_s *)cherry_alloc(sizeof(struct cherry_ref204_s), 0);
-  c->h.lock = 0;
-  c->v = v;
-  return (cherry_ref)c;
-}
-
-static inline CHERRY_UNUSED cherry_iarray cherry_ref204_get(cherry_ref r) {
-  struct cherry_ref204_s *c = (struct cherry_ref204_s *)r;
-  if (cherry_ref_is_local(r)) {
-  cherry_inc(c->v);
-  return c->v;
-  }
-  cherry_ref_lock(r);
-  cherry_iarray x = c->v;
-  cherry_inc(x);
-  cherry_ref_unlock(r);
-  return x;
-}
-
-static inline CHERRY_UNUSED void cherry_ref204_set(cherry_ref r, cherry_iarray v) {
-  struct cherry_ref204_s *c = (struct cherry_ref204_s *)r;
-  cherry_iarray old;
-  if (cherry_ref_is_local(r)) {
-  old = c->v;
-  c->v = v;
-  cherry_iarr63_dec(old);
-  return;
-  }
-  cherry_iarr63_mark(v, CHERRY_SHARE);
-  cherry_ref_lock(r);
-  old = c->v;
-  c->v = v;
-  cherry_ref_unlock(r);
-  cherry_iarr63_dec(old);
-}
-
-static inline CHERRY_UNUSED void cherry_ref204_dec(cherry_ref r) {
-  cherry_dec_with_ptr(r, cherry_ref204_free);
-}
-
-static inline CHERRY_UNUSED void cherry_ref204_mark(cherry_ref r, int m) {
-  if (cherry_mark_ref(r, m)) {
-    if (m == CHERRY_PERSIST) cherry_note_global_ref(r, cherry_ref204_markf);
-    else cherry_defer(r, cherry_ref204_markf, m);
-  }
-}
-
-static inline CHERRY_UNUSED void cherry_ref204_free(cherry_obj *r, int m) {
-  (void)m;
-  struct cherry_ref204_s *c = (struct cherry_ref204_s *)r;
-  cherry_iarr63_dec(c->v);
-  free(r);
-}
-
-static inline CHERRY_UNUSED void cherry_ref204_markf(cherry_obj *r, int m) {
-  (void)r; (void)m;
-  struct cherry_ref204_s *c = (struct cherry_ref204_s *)r;
-  cherry_iarr63_mark(c->v, m);
-}
-
-static CHERRY_ALWAYS_INLINE CHERRY_UNUSED cherry_iarray cherry_ref204_peek(cherry_ref r) {
-  struct cherry_ref204_s *c = (struct cherry_ref204_s *)r;
-  if (cherry_ref_is_local(r)) return c->v;
-  cherry_ref_lock(r);
-  cherry_iarray x = c->v;
-  cherry_inc(x);
-  cherry_ref_unlock(r);
-  return x;
-}
-
-static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_ref204_unpeek(cherry_ref r, cherry_iarray x) {
-  (void)x;
-  if (!cherry_ref_is_local(r)) cherry_iarr63_dec(x);
-}
-
-static inline CHERRY_UNUSED void cherry_iarr62_free(cherry_obj *a, int m) {
-  (void)m;
-  struct cherry_iarr62_s *c = (struct cherry_iarr62_s *)a;
-  for (size_t j = 0; j < c->h.size; j++) cherry_dec_Prims_list__tuple2_int_tbl_int_int(c->data[j]);
-  free(a);
-}
-
-static inline CHERRY_UNUSED void cherry_iarr62_markf(cherry_obj *a, int m) {
-  (void)a; (void)m;
-  struct cherry_iarr62_s *c = (struct cherry_iarr62_s *)a;
-  for (size_t j = 0; j < c->h.size; j++) cherry_mark_Prims_list__tuple2_int_tbl_int_int(c->data[j], m);
-}
-
-static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_iarr62_dec(cherry_iarray a) {
-  if (cherry_dec_ref(a)) cherry_defer(a, cherry_iarr62_free, 0);
-}
-
-static inline CHERRY_UNUSED void cherry_iarr62_mark(cherry_iarray a, int m) {
-  if (cherry_mark_ref(a, m)) cherry_defer(a, cherry_iarr62_markf, m);
-}
-
-static CHERRY_ALWAYS_INLINE CHERRY_UNUSED Prims_list__tuple2_int_tbl_int_int cherry_iarr62_index(cherry_iarray a, cherry_int i) {
-  CHERRY_ASSUME(cherry_iarray_in_bounds(a, i), "ImmutableArray.index: index out of bounds");
-  Prims_list__tuple2_int_tbl_int_int x = ((struct cherry_iarr62_s *)a)->data[cherry_iarray_pos(i)];
-  cherry_inc(x);
-  return x;
-}
-
-static inline CHERRY_UNUSED void cherry_iarr63_free(cherry_obj *a, int m) {
-  (void)m;
-  struct cherry_iarr63_s *c = (struct cherry_iarr63_s *)a;
+  struct cherry_iarr_Prims_list__tuple2_int_int_s *c = (struct cherry_iarr_Prims_list__tuple2_int_int_s *)a;
   for (size_t j = 0; j < c->h.size; j++) cherry_dec_Prims_list__tuple2_int_int(c->data[j]);
   free(a);
 }
 
-static inline CHERRY_UNUSED void cherry_iarr63_markf(cherry_obj *a, int m) {
+static inline CHERRY_UNUSED void cherry_iarr_Prims_list__tuple2_int_int_markf(cherry_obj *a, int m) {
   (void)a; (void)m;
-  struct cherry_iarr63_s *c = (struct cherry_iarr63_s *)a;
+  struct cherry_iarr_Prims_list__tuple2_int_int_s *c = (struct cherry_iarr_Prims_list__tuple2_int_int_s *)a;
   for (size_t j = 0; j < c->h.size; j++) cherry_mark_Prims_list__tuple2_int_int(c->data[j], m);
 }
 
-static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_iarr63_dec(cherry_iarray a) {
-  if (cherry_dec_ref(a)) cherry_defer(a, cherry_iarr63_free, 0);
+static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_iarr_Prims_list__tuple2_int_int_dec(cherry_iarray a) {
+  if (cherry_dec_ref(a)) cherry_defer(a, cherry_iarr_Prims_list__tuple2_int_int_free, 0);
 }
 
-static inline CHERRY_UNUSED void cherry_iarr63_mark(cherry_iarray a, int m) {
-  if (cherry_mark_ref(a, m)) cherry_defer(a, cherry_iarr63_markf, m);
+static inline CHERRY_UNUSED void cherry_iarr_Prims_list__tuple2_int_int_mark(cherry_iarray a, int m) {
+  if (cherry_mark_ref(a, m)) cherry_defer(a, cherry_iarr_Prims_list__tuple2_int_int_markf, m);
 }
 
-static CHERRY_ALWAYS_INLINE CHERRY_UNUSED Prims_list__tuple2_int_int cherry_iarr63_index(cherry_iarray a, cherry_int i) {
+static CHERRY_ALWAYS_INLINE CHERRY_UNUSED Prims_list__tuple2_int_int cherry_iarr_Prims_list__tuple2_int_int_index(cherry_iarray a, cherry_int i) {
   CHERRY_ASSUME(cherry_iarray_in_bounds(a, i), "ImmutableArray.index: index out of bounds");
-  Prims_list__tuple2_int_int x = ((struct cherry_iarr63_s *)a)->data[cherry_iarray_pos(i)];
+  Prims_list__tuple2_int_int x = ((struct cherry_iarr_Prims_list__tuple2_int_int_s *)a)->data[cherry_iarray_pos(i)];
   cherry_inc(x);
   return x;
+}
+
+static inline CHERRY_UNUSED cherry_iarray cherry_iarr_Prims_list__tuple2_int_int_upd(cherry_iarray a, cherry_int i, Prims_list__tuple2_int_int v) {
+  CHERRY_ASSUME(cherry_iarray_in_bounds(a, i), "ImmutableArray.upd: index out of bounds");
+  struct cherry_iarr_Prims_list__tuple2_int_int_s *c = (struct cherry_iarr_Prims_list__tuple2_int_int_s *)a;
+  size_t n = c->h.size;
+  bool sh = false;
+  if (!cherry_is_unique(a)) {
+    if (cherry_is_sole_shared(a)) {
+      sh = true;
+    } else {
+      struct cherry_iarr_Prims_list__tuple2_int_int_s *d = (struct cherry_iarr_Prims_list__tuple2_int_int_s *)cherry_iarr_Prims_list__tuple2_int_int_alloc(n, n);
+      for (size_t j = 0; j < n; j++) { d->data[j] = c->data[j]; cherry_inc(d->data[j]); }
+      cherry_iarr_Prims_list__tuple2_int_int_dec(a);
+      c = d;
+    }
+  }
+  if (sh) cherry_mark_Prims_list__tuple2_int_int(v, CHERRY_SHARE);
+  size_t k = cherry_iarray_pos(i);
+  Prims_list__tuple2_int_int old = c->data[k];
+  c->data[k] = v;
+  cherry_dec_Prims_list__tuple2_int_int(old);
+  return (cherry_iarray)c;
+}
+
+static inline CHERRY_UNUSED cherry_iarray cherry_iarr_Prims_list__tuple2_int_int_make(cherry_int n, Prims_list__tuple2_int_int v) {
+  if (!cherry_is_scalar(n)) abort();
+  size_t k = cherry_iarray_pos(n);
+  if (k == 0) { cherry_dec_Prims_list__tuple2_int_int(v); return cherry_iarray_empty; }
+  struct cherry_iarr_Prims_list__tuple2_int_int_s *c = (struct cherry_iarr_Prims_list__tuple2_int_int_s *)cherry_iarr_Prims_list__tuple2_int_int_alloc(k, k);
+  for (size_t j = 0; j < k; j++) c->data[j] = v;
+  for (size_t j = 1; j < k; j++) cherry_inc(v);
+  return (cherry_iarray)c;
+}
+
+static inline CHERRY_UNUSED cherry_iarray cherry_iarr_Prims_list__tuple2_int_int_of_list(Prims_list__list_tuple2_int_int l) {
+  if (cherry_is_scalar(l)) return cherry_iarray_empty;
+  size_t n = 0;
+  for (Prims_list__list_tuple2_int_int q = l; !cherry_is_scalar(q); q = ((struct Prims_list__list_tuple2_int_int_Cons_s *)q)->tl) n++;
+  struct cherry_iarr_Prims_list__tuple2_int_int_s *d = (struct cherry_iarr_Prims_list__tuple2_int_int_s *)cherry_iarr_Prims_list__tuple2_int_int_alloc(n, n);
+  size_t j = 0;
+  for (Prims_list__list_tuple2_int_int q = l; !cherry_is_scalar(q); q = ((struct Prims_list__list_tuple2_int_int_Cons_s *)q)->tl) {
+    d->data[j] = ((struct Prims_list__list_tuple2_int_int_Cons_s *)q)->hd;
+    cherry_inc(d->data[j]);
+    j++;
+  }
+  return (cherry_iarray)d;
+}
+
+static inline CHERRY_UNUSED cherry_iarray cherry_iarr_Prims_list__tuple2_int_tbl_int_int_alloc(size_t n, size_t cap) {
+  if (cap > (SIZE_MAX - sizeof(struct cherry_iarr_Prims_list__tuple2_int_tbl_int_int_s)) / sizeof(((struct cherry_iarr_Prims_list__tuple2_int_tbl_int_int_s *)0)->data[0])) abort();
+  struct cherry_iarr_Prims_list__tuple2_int_tbl_int_int_s *c = (struct cherry_iarr_Prims_list__tuple2_int_tbl_int_int_s *)cherry_alloc(sizeof(struct cherry_iarr_Prims_list__tuple2_int_tbl_int_int_s) + cap * sizeof(c->data[0]), CHERRY_TAG_IARRAY);
+  c->h.size = n;
+  c->h.cap = cap;
+  return (cherry_iarray)c;
+}
+
+static inline CHERRY_UNUSED void cherry_iarr_Prims_list__tuple2_int_tbl_int_int_free(cherry_obj *a, int m) {
+  (void)m;
+  struct cherry_iarr_Prims_list__tuple2_int_tbl_int_int_s *c = (struct cherry_iarr_Prims_list__tuple2_int_tbl_int_int_s *)a;
+  for (size_t j = 0; j < c->h.size; j++) cherry_dec_Prims_list__tuple2_int_tbl_int_int(c->data[j]);
+  free(a);
+}
+
+static inline CHERRY_UNUSED void cherry_iarr_Prims_list__tuple2_int_tbl_int_int_markf(cherry_obj *a, int m) {
+  (void)a; (void)m;
+  struct cherry_iarr_Prims_list__tuple2_int_tbl_int_int_s *c = (struct cherry_iarr_Prims_list__tuple2_int_tbl_int_int_s *)a;
+  for (size_t j = 0; j < c->h.size; j++) cherry_mark_Prims_list__tuple2_int_tbl_int_int(c->data[j], m);
+}
+
+static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_iarr_Prims_list__tuple2_int_tbl_int_int_dec(cherry_iarray a) {
+  if (cherry_dec_ref(a)) cherry_defer(a, cherry_iarr_Prims_list__tuple2_int_tbl_int_int_free, 0);
+}
+
+static inline CHERRY_UNUSED void cherry_iarr_Prims_list__tuple2_int_tbl_int_int_mark(cherry_iarray a, int m) {
+  if (cherry_mark_ref(a, m)) cherry_defer(a, cherry_iarr_Prims_list__tuple2_int_tbl_int_int_markf, m);
+}
+
+static CHERRY_ALWAYS_INLINE CHERRY_UNUSED Prims_list__tuple2_int_tbl_int_int cherry_iarr_Prims_list__tuple2_int_tbl_int_int_index(cherry_iarray a, cherry_int i) {
+  CHERRY_ASSUME(cherry_iarray_in_bounds(a, i), "ImmutableArray.index: index out of bounds");
+  Prims_list__tuple2_int_tbl_int_int x = ((struct cherry_iarr_Prims_list__tuple2_int_tbl_int_int_s *)a)->data[cherry_iarray_pos(i)];
+  cherry_inc(x);
+  return x;
+}
+
+static inline CHERRY_UNUSED cherry_iarray cherry_iarr_Prims_list__tuple2_int_tbl_int_int_upd(cherry_iarray a, cherry_int i, Prims_list__tuple2_int_tbl_int_int v) {
+  CHERRY_ASSUME(cherry_iarray_in_bounds(a, i), "ImmutableArray.upd: index out of bounds");
+  struct cherry_iarr_Prims_list__tuple2_int_tbl_int_int_s *c = (struct cherry_iarr_Prims_list__tuple2_int_tbl_int_int_s *)a;
+  size_t n = c->h.size;
+  bool sh = false;
+  if (!cherry_is_unique(a)) {
+    if (cherry_is_sole_shared(a)) {
+      sh = true;
+    } else {
+      struct cherry_iarr_Prims_list__tuple2_int_tbl_int_int_s *d = (struct cherry_iarr_Prims_list__tuple2_int_tbl_int_int_s *)cherry_iarr_Prims_list__tuple2_int_tbl_int_int_alloc(n, n);
+      for (size_t j = 0; j < n; j++) { d->data[j] = c->data[j]; cherry_inc(d->data[j]); }
+      cherry_iarr_Prims_list__tuple2_int_tbl_int_int_dec(a);
+      c = d;
+    }
+  }
+  if (sh) cherry_mark_Prims_list__tuple2_int_tbl_int_int(v, CHERRY_SHARE);
+  size_t k = cherry_iarray_pos(i);
+  Prims_list__tuple2_int_tbl_int_int old = c->data[k];
+  c->data[k] = v;
+  cherry_dec_Prims_list__tuple2_int_tbl_int_int(old);
+  return (cherry_iarray)c;
+}
+
+static inline CHERRY_UNUSED cherry_iarray cherry_iarr_Prims_list__tuple2_int_tbl_int_int_make(cherry_int n, Prims_list__tuple2_int_tbl_int_int v) {
+  if (!cherry_is_scalar(n)) abort();
+  size_t k = cherry_iarray_pos(n);
+  if (k == 0) { cherry_dec_Prims_list__tuple2_int_tbl_int_int(v); return cherry_iarray_empty; }
+  struct cherry_iarr_Prims_list__tuple2_int_tbl_int_int_s *c = (struct cherry_iarr_Prims_list__tuple2_int_tbl_int_int_s *)cherry_iarr_Prims_list__tuple2_int_tbl_int_int_alloc(k, k);
+  for (size_t j = 0; j < k; j++) c->data[j] = v;
+  for (size_t j = 1; j < k; j++) cherry_inc(v);
+  return (cherry_iarray)c;
+}
+
+static inline CHERRY_UNUSED cherry_iarray cherry_iarr_Prims_list__tuple2_int_tbl_int_int_of_list(Prims_list__list_tuple2_int_tbl_int_int l) {
+  if (cherry_is_scalar(l)) return cherry_iarray_empty;
+  size_t n = 0;
+  for (Prims_list__list_tuple2_int_tbl_int_int q = l; !cherry_is_scalar(q); q = ((struct Prims_list__list_tuple2_int_tbl_int_int_Cons_s *)q)->tl) n++;
+  struct cherry_iarr_Prims_list__tuple2_int_tbl_int_int_s *d = (struct cherry_iarr_Prims_list__tuple2_int_tbl_int_int_s *)cherry_iarr_Prims_list__tuple2_int_tbl_int_int_alloc(n, n);
+  size_t j = 0;
+  for (Prims_list__list_tuple2_int_tbl_int_int q = l; !cherry_is_scalar(q); q = ((struct Prims_list__list_tuple2_int_tbl_int_int_Cons_s *)q)->tl) {
+    d->data[j] = ((struct Prims_list__list_tuple2_int_tbl_int_int_Cons_s *)q)->hd;
+    cherry_inc(d->data[j]);
+    j++;
+  }
+  return (cherry_iarray)d;
 }
 
 static CHERRY_UNUSED void FStarC_Effect_Failure_exn_free(cherry_obj *x, int m) {
@@ -725,17 +1049,88 @@ static inline CHERRY_UNUSED cherry_exn cherry_exn_new_FStarC_Effect_Failure(cher
   return (cherry_exn)c;
 }
 
+CHERRY_ABI cherry_ref FStarC_Array_make__list_tuple2_int_tbl(int64_t n, Prims_list__tuple2_int_tbl_int_int x) {
+  cherry_int n1 = (cherry_smallint_to_int(n));
+  bool cherry_tmp1 = (cherry_int_lt(n1, CHERRY_INT_SMALL(0)));
+  if (cherry_tmp1) {
+    cherry_dec(n1);
+    cherry_dec_Prims_list__tuple2_int_tbl_int_int(x);
+    cherry_exn cherry_tmp2 = cherry_exn_new_FStarC_Effect_Failure(((cherry_string)&cherry_lit_FStarC_Array_mak_061628a73a));
+    cherry_raise(cherry_tmp2);
+    { cherry_ref cherry_dummy; memset(&cherry_dummy, 0, sizeof cherry_dummy); return cherry_dummy; }
+  }
+  else {
+    cherry_iarray cherry_tmp3;
+    cherry_iarray cherry_tmp4 = cherry_iarr_Prims_list__tuple2_int_tbl_int_int_make(n1, x);
+    cherry_dec(n1);
+    cherry_tmp3 = cherry_tmp4;
+    return cherry_ref_40e4f39e4e_new(cherry_tmp3);
+  }
+}
+
+CHERRY_ABI FStar_Pervasives_Native_option__tbl_int_int FStarC_HashTable_find_in__int_tbl_int_int(cherry_int key, Prims_list__tuple2_int_tbl_int_int l) {
+  (void)key;
+custard_tail:;
+  if (cherry_tag(l) == PRIMS_NIL__TUPLE2_INT_TBL_INT_INT) {
+    return (FStar_Pervasives_Native_option__tbl_int_int){ .tag = FSTAR_PERVASIVES_NATIVE_NONE__TBL_INT_INT };
+  }
+  else {
+    CHERRY_ASSUME(cherry_tag(l) == PRIMS_CONS__TUPLE2_INT_TBL_INT_INT, "incomplete match in FStarC.HashTable.find_in@int_tbl_int_int");
+    cherry_int key_ = ((struct Prims_list__tuple2_int_tbl_int_int_Cons_s *)l)->hd._1;
+    FStarC_HashTable_tbl__int_int value = ((struct Prims_list__tuple2_int_tbl_int_int_Cons_s *)l)->hd._2;
+    Prims_list__tuple2_int_tbl_int_int l1 = ((struct Prims_list__tuple2_int_tbl_int_int_Cons_s *)l)->tl;
+    bool tmp = (cherry_int_eq(key, key_));
+    if (tmp) {
+      cherry_inc_ptr(value);
+      return (FStar_Pervasives_Native_option__tbl_int_int){ .tag = FSTAR_PERVASIVES_NATIVE_SOME__TBL_INT_INT, .val = { .Some = value } };
+    }
+    else {
+      {
+        Prims_list__tuple2_int_tbl_int_int _ctail2 = l1;
+        l = _ctail2;
+        goto custard_tail;
+      }
+    }
+  }
+}
+
+CHERRY_ABI FStar_Pervasives_Native_option__int FStarC_HashTable_find_in__int(cherry_int key, Prims_list__tuple2_int_int l) {
+  (void)key;
+custard_tail:;
+  if (cherry_tag(l) == PRIMS_NIL__TUPLE2_INT_INT) {
+    return (FStar_Pervasives_Native_option__int){ .tag = FSTAR_PERVASIVES_NATIVE_NONE__INT };
+  }
+  else {
+    CHERRY_ASSUME(cherry_tag(l) == PRIMS_CONS__TUPLE2_INT_INT, "incomplete match in FStarC.HashTable.find_in@int");
+    cherry_int key_ = ((struct Prims_list__tuple2_int_int_Cons_s *)l)->hd._1;
+    cherry_int value = ((struct Prims_list__tuple2_int_int_Cons_s *)l)->hd._2;
+    Prims_list__tuple2_int_int l1 = ((struct Prims_list__tuple2_int_int_Cons_s *)l)->tl;
+    bool tmp = (cherry_int_eq(key, key_));
+    if (tmp) {
+      cherry_inc(value);
+      return (FStar_Pervasives_Native_option__int){ .tag = FSTAR_PERVASIVES_NATIVE_SOME__INT, .val = { .Some = value } };
+    }
+    else {
+      {
+        Prims_list__tuple2_int_int _ctail2 = l1;
+        l = _ctail2;
+        goto custard_tail;
+      }
+    }
+  }
+}
+
 CHERRY_ABI FStar_Pervasives_Native_option__int FStarC_EditDist_edit_distance__lookup(FStarC_HashTable_tbl__int_tbl_int_int cache, cherry_int i, cherry_int j) {
   cherry_ref tmp;
   cherry_ref cherry_tmp1 = ((struct FStarC_HashTable_tbl__int_tbl_int_int_Mk_tbl_s *)cache)->data;
-  tmp = cherry_ref202_get(cherry_tmp1);
+  tmp = cherry_ref_1d563653f5_get(cherry_tmp1);
   cherry_ref cherry_tmp2 = ((struct FStarC_HashTable_tbl__int_tbl_int_int_Mk_tbl_s *)cache)->data;
-  cherry_ref tmp1 = cherry_ref202_peek(cherry_tmp2);
-  cherry_iarray tmp2 = cherry_ref201_peek(tmp1);
+  cherry_ref tmp1 = cherry_ref_1d563653f5_peek(cherry_tmp2);
+  cherry_iarray tmp2 = cherry_ref_40e4f39e4e_peek(tmp1);
   cherry_int tmp3;
   cherry_int cherry_tmp3 = cherry_iarray_length(tmp2);
-  cherry_ref201_unpeek(tmp1, tmp2);
-  cherry_ref202_unpeek(cherry_tmp2, tmp1);
+  cherry_ref_40e4f39e4e_unpeek(tmp1, tmp2);
+  cherry_ref_1d563653f5_unpeek(cherry_tmp2, tmp1);
   tmp3 = cherry_tmp3;
   int64_t tmp4;
   int64_t cherry_tmp4 = (cherry_smallint_of_int(tmp3));
@@ -744,7 +1139,7 @@ CHERRY_ABI FStar_Pervasives_Native_option__int FStarC_EditDist_edit_distance__lo
   int64_t tmp5;
   cherry_inc(i);
   tmp5 = FStarC_HashTable_index__int(tmp4, i);
-  cherry_iarray cur = cherry_ref201_peek(tmp);
+  cherry_iarray cur = cherry_ref_40e4f39e4e_peek(tmp);
   cherry_int tmp6;
   bool cherry_tmp5;
   if (tmp5 >= FStarC_SmallInt_zero) {
@@ -764,17 +1159,17 @@ CHERRY_ABI FStar_Pervasives_Native_option__int FStarC_EditDist_edit_distance__lo
   else {
     cherry_exn cherry_tmp9 = cherry_exn_new_FStarC_Effect_Failure(((cherry_string)&cherry_lit_FStarC_Array_ind_2de649a9a4));
     cherry_raise(cherry_tmp9);
-    cherry_ref201_unpeek(tmp, cur);
-    cherry_ref201_dec(tmp);
+    cherry_ref_40e4f39e4e_unpeek(tmp, cur);
+    cherry_ref_40e4f39e4e_dec(tmp);
     cherry_dec(i);
     cherry_dec(j);
     { FStar_Pervasives_Native_option__int cherry_dummy; memset(&cherry_dummy, 0, sizeof cherry_dummy); return cherry_dummy; }
   }
   Prims_list__tuple2_int_tbl_int_int tmp7;
-  Prims_list__tuple2_int_tbl_int_int cherry_tmp10 = cherry_iarr62_index(cur, tmp6);
+  Prims_list__tuple2_int_tbl_int_int cherry_tmp10 = cherry_iarr_Prims_list__tuple2_int_tbl_int_int_index(cur, tmp6);
   cherry_dec(tmp6);
-  cherry_ref201_unpeek(tmp, cur);
-  cherry_ref201_dec(tmp);
+  cherry_ref_40e4f39e4e_unpeek(tmp, cur);
+  cherry_ref_40e4f39e4e_dec(tmp);
   tmp7 = cherry_tmp10;
   FStar_Pervasives_Native_option__tbl_int_int tmp8;
   FStar_Pervasives_Native_option__tbl_int_int cherry_tmp11 = FStarC_HashTable_find_in__int_tbl_int_int(i, tmp7);
@@ -785,14 +1180,14 @@ CHERRY_ABI FStar_Pervasives_Native_option__int FStarC_EditDist_edit_distance__lo
     FStarC_HashTable_tbl__int_int m = tmp8.val.Some;
     cherry_ref tmp9;
     cherry_ref cherry_tmp12 = ((struct FStarC_HashTable_tbl__int_int_Mk_tbl_s *)m)->data;
-    tmp9 = cherry_ref203_get(cherry_tmp12);
+    tmp9 = cherry_ref_4ddba3d839_get(cherry_tmp12);
     cherry_ref cherry_tmp13 = ((struct FStarC_HashTable_tbl__int_int_Mk_tbl_s *)m)->data;
-    cherry_ref tmp10 = cherry_ref203_peek(cherry_tmp13);
-    cherry_iarray tmp11 = cherry_ref204_peek(tmp10);
+    cherry_ref tmp10 = cherry_ref_4ddba3d839_peek(cherry_tmp13);
+    cherry_iarray tmp11 = cherry_ref_b9d62e975e_peek(tmp10);
     cherry_int tmp12;
     cherry_int cherry_tmp14 = cherry_iarray_length(tmp11);
-    cherry_ref204_unpeek(tmp10, tmp11);
-    cherry_ref203_unpeek(cherry_tmp13, tmp10);
+    cherry_ref_b9d62e975e_unpeek(tmp10, tmp11);
+    cherry_ref_4ddba3d839_unpeek(cherry_tmp13, tmp10);
     cherry_dec_FStarC_HashTable_tbl__int_int(m);
     tmp12 = cherry_tmp14;
     int64_t tmp13;
@@ -802,7 +1197,7 @@ CHERRY_ABI FStar_Pervasives_Native_option__int FStarC_EditDist_edit_distance__lo
     int64_t tmp14;
     cherry_inc(j);
     tmp14 = FStarC_HashTable_index__int(tmp13, j);
-    cherry_iarray cur1 = cherry_ref204_peek(tmp9);
+    cherry_iarray cur1 = cherry_ref_b9d62e975e_peek(tmp9);
     cherry_int tmp15;
     bool cherry_tmp16;
     if (tmp14 >= FStarC_SmallInt_zero) {
@@ -822,16 +1217,16 @@ CHERRY_ABI FStar_Pervasives_Native_option__int FStarC_EditDist_edit_distance__lo
     else {
       cherry_exn cherry_tmp20 = cherry_exn_new_FStarC_Effect_Failure(((cherry_string)&cherry_lit_FStarC_Array_ind_2de649a9a4));
       cherry_raise(cherry_tmp20);
-      cherry_ref204_unpeek(tmp9, cur1);
-      cherry_ref204_dec(tmp9);
+      cherry_ref_b9d62e975e_unpeek(tmp9, cur1);
+      cherry_ref_b9d62e975e_dec(tmp9);
       cherry_dec(j);
       { FStar_Pervasives_Native_option__int cherry_dummy; memset(&cherry_dummy, 0, sizeof cherry_dummy); return cherry_dummy; }
     }
     Prims_list__tuple2_int_int tmp16;
-    Prims_list__tuple2_int_int cherry_tmp21 = cherry_iarr63_index(cur1, tmp15);
+    Prims_list__tuple2_int_int cherry_tmp21 = cherry_iarr_Prims_list__tuple2_int_int_index(cur1, tmp15);
     cherry_dec(tmp15);
-    cherry_ref204_unpeek(tmp9, cur1);
-    cherry_ref204_dec(tmp9);
+    cherry_ref_b9d62e975e_unpeek(tmp9, cur1);
+    cherry_ref_b9d62e975e_dec(tmp9);
     tmp16 = cherry_tmp21;
     FStar_Pervasives_Native_option__int cherry_tmp22 = FStarC_HashTable_find_in__int(j, tmp16);
     cherry_dec_Prims_list__tuple2_int_int(tmp16);
@@ -845,17 +1240,728 @@ CHERRY_ABI FStar_Pervasives_Native_option__int FStarC_EditDist_edit_distance__lo
   }
 }
 
+CHERRY_ABI cherry_ref FStarC_Array_make__list_tuple2_int_int(int64_t n, Prims_list__tuple2_int_int x) {
+  cherry_int n1 = (cherry_smallint_to_int(n));
+  bool cherry_tmp1 = (cherry_int_lt(n1, CHERRY_INT_SMALL(0)));
+  if (cherry_tmp1) {
+    cherry_dec(n1);
+    cherry_dec_Prims_list__tuple2_int_int(x);
+    cherry_exn cherry_tmp2 = cherry_exn_new_FStarC_Effect_Failure(((cherry_string)&cherry_lit_FStarC_Array_mak_061628a73a));
+    cherry_raise(cherry_tmp2);
+    { cherry_ref cherry_dummy; memset(&cherry_dummy, 0, sizeof cherry_dummy); return cherry_dummy; }
+  }
+  else {
+    cherry_iarray cherry_tmp3;
+    cherry_iarray cherry_tmp4 = cherry_iarr_Prims_list__tuple2_int_int_make(n1, x);
+    cherry_dec(n1);
+    cherry_tmp3 = cherry_tmp4;
+    return cherry_ref_b9d62e975e_new(cherry_tmp3);
+  }
+}
+
+CHERRY_ABI FStar_Pervasives_Native_option__list_tuple2_int_int FStarC_HashTable_replace_in__int(cherry_int key, cherry_int value, Prims_list__tuple2_int_int l) {
+  if (cherry_tag(l) == PRIMS_NIL__TUPLE2_INT_INT) {
+    cherry_dec(key);
+    cherry_dec(value);
+    return (FStar_Pervasives_Native_option__list_tuple2_int_int){ .tag = FSTAR_PERVASIVES_NATIVE_NONE__LIST_TUPLE2_INT_INT };
+  }
+  else {
+    CHERRY_ASSUME(cherry_tag(l) == PRIMS_CONS__TUPLE2_INT_INT, "incomplete match in FStarC.HashTable.replace_in@int");
+    cherry_int key_ = ((struct Prims_list__tuple2_int_int_Cons_s *)l)->hd._1;
+    cherry_int value_ = ((struct Prims_list__tuple2_int_int_Cons_s *)l)->hd._2;
+    Prims_list__tuple2_int_int l1 = ((struct Prims_list__tuple2_int_int_Cons_s *)l)->tl;
+    cherry_inc(key_);
+    cherry_inc(value_);
+    cherry_inc(l1);
+    cherry_dec_Prims_list__tuple2_int_int(l);
+    bool tmp = (cherry_int_eq(key, key_));
+    if (tmp) {
+      cherry_dec(key_);
+      cherry_dec(value_);
+      Prims_list__tuple2_int_int cherry_tmp1;
+      FStar_Pervasives_Native_tuple2__int_int cherry_tmp2 = (FStar_Pervasives_Native_tuple2__int_int){ ._1 = key, ._2 = value };
+      cherry_tmp1 = cherry_new_Prims_list__tuple2_int_int_Cons(cherry_tmp2, l1);
+      return (FStar_Pervasives_Native_option__list_tuple2_int_int){ .tag = FSTAR_PERVASIVES_NATIVE_SOME__LIST_TUPLE2_INT_INT, .val = { .Some = cherry_tmp1 } };
+    }
+    else {
+      FStar_Pervasives_Native_option__list_tuple2_int_int tmp1 = FStarC_HashTable_replace_in__int(key, value, l1);
+      if (tmp1.tag == FSTAR_PERVASIVES_NATIVE_SOME__LIST_TUPLE2_INT_INT) {
+        Prims_list__tuple2_int_int l2 = tmp1.val.Some;
+        Prims_list__tuple2_int_int cherry_tmp3;
+        FStar_Pervasives_Native_tuple2__int_int cherry_tmp4 = (FStar_Pervasives_Native_tuple2__int_int){ ._1 = key_, ._2 = value_ };
+        cherry_tmp3 = cherry_new_Prims_list__tuple2_int_int_Cons(cherry_tmp4, l2);
+        return (FStar_Pervasives_Native_option__list_tuple2_int_int){ .tag = FSTAR_PERVASIVES_NATIVE_SOME__LIST_TUPLE2_INT_INT, .val = { .Some = cherry_tmp3 } };
+      }
+      else {
+        CHERRY_ASSUME(tmp1.tag == FSTAR_PERVASIVES_NATIVE_NONE__LIST_TUPLE2_INT_INT, "incomplete match in FStarC.HashTable.replace_in@int");
+        cherry_dec(key_);
+        cherry_dec(value_);
+        return (FStar_Pervasives_Native_option__list_tuple2_int_int){ .tag = FSTAR_PERVASIVES_NATIVE_NONE__LIST_TUPLE2_INT_INT };
+      }
+    }
+  }
+}
+
+CHERRY_ABI void FStarC_Array_set__list_tuple2_int_int(cherry_ref arr, int64_t i, Prims_list__tuple2_int_int x) {
+  cherry_iarray cur = cherry_ref_b9d62e975e_get(arr);
+  cherry_int j;
+  bool cherry_tmp1;
+  if (i >= FStarC_SmallInt_zero) {
+    int64_t cherry_tmp2;
+    cherry_int cherry_tmp3 = cherry_iarray_length(cur);
+    int64_t cherry_tmp4 = (cherry_smallint_of_int(cherry_tmp3));
+    cherry_dec(cherry_tmp3);
+    cherry_tmp2 = cherry_tmp4;
+    cherry_tmp1 = (i < cherry_tmp2);
+  }
+  else {
+    cherry_tmp1 = false;
+  }
+  if (cherry_tmp1) {
+    j = (cherry_smallint_to_int(i));
+  }
+  else {
+    cherry_exn cherry_tmp5 = cherry_exn_new_FStarC_Effect_Failure(((cherry_string)&cherry_lit_FStarC_Array_ind_2de649a9a4));
+    cherry_raise(cherry_tmp5);
+    cherry_iarr_Prims_list__tuple2_int_int_dec(cur);
+    cherry_dec_Prims_list__tuple2_int_int(x);
+    return;
+  }
+  cherry_iarray cherry_tmp6;
+  Prims_list__list_tuple2_int_int cherry_tmp7 = CHERRY_SCALAR(PRIMS_NIL__LIST_TUPLE2_INT_INT);
+  cherry_iarray cherry_tmp8 = cherry_iarr_Prims_list__tuple2_int_int_of_list(cherry_tmp7);
+  cherry_dec_Prims_list__list_tuple2_int_int(cherry_tmp7);
+  cherry_tmp6 = cherry_tmp8;
+  cherry_ref_b9d62e975e_set(arr, cherry_tmp6);
+  cherry_iarray cherry_tmp9;
+  cherry_iarray cherry_tmp10 = cherry_iarr_Prims_list__tuple2_int_int_upd(cur, j, x);
+  cherry_dec(j);
+  cherry_tmp9 = cherry_tmp10;
+  cherry_ref_b9d62e975e_set(arr, cherry_tmp9);
+}
+
+CHERRY_ABI cherry_int FStarC_HashTable_nbuckets__int(FStarC_HashTable_tbl__int_int m) {
+  cherry_ref cherry_tmp1 = ((struct FStarC_HashTable_tbl__int_int_Mk_tbl_s *)m)->data;
+  cherry_ref tmp = cherry_ref_4ddba3d839_peek(cherry_tmp1);
+  cherry_iarray tmp1 = cherry_ref_b9d62e975e_peek(tmp);
+  cherry_int tmp2;
+  cherry_int cherry_tmp2 = cherry_iarray_length(tmp1);
+  cherry_ref_b9d62e975e_unpeek(tmp, tmp1);
+  cherry_ref_4ddba3d839_unpeek(cherry_tmp1, tmp);
+  tmp2 = cherry_tmp2;
+  int64_t tmp3;
+  int64_t cherry_tmp3 = (cherry_smallint_of_int(tmp2));
+  cherry_dec(tmp2);
+  tmp3 = cherry_tmp3;
+  return (cherry_smallint_to_int(tmp3));
+}
+
+CHERRY_ABI void FStarC_HashTable_note_used__int(FStarC_HashTable_tbl__int_int m, cherry_int n, int64_t i) {
+  cherry_int c;
+  cherry_ref cherry_tmp1 = ((struct FStarC_HashTable_tbl__int_int_Mk_tbl_s *)m)->nused;
+  c = cherry_ref_Prims_int_get(cherry_tmp1);
+  bool cherry_tmp2 = (cherry_int_le(c, n));
+  if (cherry_tmp2) {
+    Prims_list__int64 tmp;
+    cherry_ref cherry_tmp3 = ((struct FStarC_HashTable_tbl__int_int_Mk_tbl_s *)m)->used;
+    tmp = cherry_ref_Prims_list__int64_get(cherry_tmp3);
+    Prims_list__int64 tmp1 = cherry_new_Prims_list__int64_Cons(i, tmp);
+    cherry_ref cherry_tmp4 = ((struct FStarC_HashTable_tbl__int_int_Mk_tbl_s *)m)->used;
+    cherry_ref_Prims_list__int64_set(cherry_tmp4, tmp1);
+    cherry_ref cherry_tmp5 = ((struct FStarC_HashTable_tbl__int_int_Mk_tbl_s *)m)->nused;
+    cherry_int cherry_tmp6 = (cherry_int_add_ob(c, CHERRY_INT_SMALL(1)));
+    cherry_ref_Prims_int_set(cherry_tmp5, cherry_tmp6);
+  }
+  else {
+    cherry_dec(c);
+  }
+}
+
+CHERRY_ABI void FStarC_HashTable_iter_buckets__int(cherry_ref d, cherry_int i, cherry_int n, cherry_fn f) {
+  (void)d;
+  (void)n;
+  (void)f;
+custard_tail:;
+  bool cherry_tmp1 = (cherry_int_lt(i, n));
+  if (cherry_tmp1) {
+    int64_t i1 = (cherry_smallint_of_int(i));
+    cherry_iarray cur = cherry_ref_b9d62e975e_peek(d);
+    cherry_int tmp;
+    bool cherry_tmp2;
+    if (i1 >= FStarC_SmallInt_zero) {
+      int64_t cherry_tmp3;
+      cherry_int cherry_tmp4 = cherry_iarray_length(cur);
+      int64_t cherry_tmp5 = (cherry_smallint_of_int(cherry_tmp4));
+      cherry_dec(cherry_tmp4);
+      cherry_tmp3 = cherry_tmp5;
+      cherry_tmp2 = (i1 < cherry_tmp3);
+    }
+    else {
+      cherry_tmp2 = false;
+    }
+    if (cherry_tmp2) {
+      tmp = (cherry_smallint_to_int(i1));
+    }
+    else {
+      cherry_exn cherry_tmp6 = cherry_exn_new_FStarC_Effect_Failure(((cherry_string)&cherry_lit_FStarC_Array_ind_2de649a9a4));
+      cherry_raise(cherry_tmp6);
+      cherry_ref_b9d62e975e_unpeek(d, cur);
+      cherry_dec(i);
+      return;
+    }
+    Prims_list__tuple2_int_int tmp1;
+    Prims_list__tuple2_int_int cherry_tmp7 = cherry_iarr_Prims_list__tuple2_int_int_index(cur, tmp);
+    cherry_dec(tmp);
+    cherry_ref_b9d62e975e_unpeek(d, cur);
+    tmp1 = cherry_tmp7;
+    (void)(cherry_apply_0fcaebe638_1(f, tmp1));
+    if (CHERRY_EXN_PENDING()) {
+      cherry_dec(i);
+      return;
+    }
+    cherry_int cherry_tmp9 = (cherry_int_add_ob(i, CHERRY_INT_SMALL(1)));
+    {
+      cherry_int _ctail1 = cherry_tmp9;
+      i = _ctail1;
+      goto custard_tail;
+    }
+  }
+  else {
+    cherry_dec(i);
+  }
+}
+
+CHERRY_ABI Prims_list__tuple2_int_int FStarC_List_append__tuple2_int_int(Prims_list__tuple2_int_int l1, Prims_list__tuple2_int_int l2) {
+  (void)l2;
+  Prims_list__tuple2_int_int custard_result = NULL;
+  Prims_list__tuple2_int_int *custard_dst = &custard_result;
+custard_tail:;
+  if (cherry_tag(l1) == PRIMS_NIL__TUPLE2_INT_INT) {
+    cherry_inc(l2);
+    *custard_dst = l2;
+    return custard_result;
+  }
+  else {
+    CHERRY_ASSUME(cherry_tag(l1) == PRIMS_CONS__TUPLE2_INT_INT, "incomplete match in FStarC.List.append@tuple2_int_int");
+    FStar_Pervasives_Native_tuple2__int_int x = ((struct Prims_list__tuple2_int_int_Cons_s *)l1)->hd;
+    Prims_list__tuple2_int_int t = ((struct Prims_list__tuple2_int_int_Cons_s *)l1)->tl;
+    Prims_list__tuple2_int_int cherry_tmp2;
+    if (cherry_claim(l1)) {
+      cherry_tmp2 = l1;
+    } else {
+      cherry_inc_FStar_Pervasives_Native_tuple2__int_int(((struct Prims_list__tuple2_int_int_Cons_s *)l1)->hd);
+      cherry_inc(((struct Prims_list__tuple2_int_int_Cons_s *)l1)->tl);
+      cherry_dec_Prims_list__tuple2_int_int(l1);
+      cherry_tmp2 = NULL;
+    }
+    Prims_list__tuple2_int_int custard_trmc_v = cherry_reuse_Prims_list__tuple2_int_int_Cons(cherry_tmp2, sizeof(struct Prims_list__tuple2_int_int_Cons_s), x, NULL);
+    *custard_dst = custard_trmc_v;
+    custard_dst = &((struct Prims_list__tuple2_int_int_Cons_s *)custard_trmc_v)->tl;
+    {
+      Prims_list__tuple2_int_int _ctail2 = t;
+      l1 = _ctail2;
+      goto custard_tail;
+    }
+  }
+}
+
+CHERRY_ABI void FStarC_List_iter__a90f2c(FStarC_HashTable_tbl__int_int tmp, cherry_int tmp1, cherry_ref tmp2, Prims_list__tuple2_int_int l) {
+  (void)tmp;
+  (void)tmp1;
+  (void)tmp2;
+custard_tail:;
+  if (cherry_tag(l) == PRIMS_NIL__TUPLE2_INT_INT) { }
+  else {
+    CHERRY_ASSUME(cherry_tag(l) == PRIMS_CONS__TUPLE2_INT_INT, "incomplete match in FStarC.List.iter@a90f2c");
+    FStar_Pervasives_Native_tuple2__int_int x = ((struct Prims_list__tuple2_int_int_Cons_s *)l)->hd;
+    Prims_list__tuple2_int_int t = ((struct Prims_list__tuple2_int_int_Cons_s *)l)->tl;
+    Prims_list__tuple2_int_int cherry_tmp15;
+    if (cherry_claim(l)) {
+      cherry_tmp15 = l;
+    } else {
+      cherry_inc_FStar_Pervasives_Native_tuple2__int_int(((struct Prims_list__tuple2_int_int_Cons_s *)l)->hd);
+      cherry_inc(((struct Prims_list__tuple2_int_int_Cons_s *)l)->tl);
+      cherry_dec_Prims_list__tuple2_int_int(l);
+      cherry_tmp15 = NULL;
+    }
+    cherry_int key = x._1;
+    cherry_int value = x._2;
+    int64_t i;
+    int64_t cherry_tmp1 = (cherry_smallint_of_int(tmp1));
+    cherry_inc(key);
+    i = FStarC_HashTable_index__int(cherry_tmp1, key);
+    cherry_iarray cur = cherry_ref_b9d62e975e_peek(tmp2);
+    cherry_int tmp3;
+    bool cherry_tmp2;
+    if (i >= FStarC_SmallInt_zero) {
+      int64_t cherry_tmp3;
+      cherry_int cherry_tmp4 = cherry_iarray_length(cur);
+      int64_t cherry_tmp5 = (cherry_smallint_of_int(cherry_tmp4));
+      cherry_dec(cherry_tmp4);
+      cherry_tmp3 = cherry_tmp5;
+      cherry_tmp2 = (i < cherry_tmp3);
+    }
+    else {
+      cherry_tmp2 = false;
+    }
+    if (cherry_tmp2) {
+      tmp3 = (cherry_smallint_to_int(i));
+    }
+    else {
+      cherry_exn cherry_tmp6 = cherry_exn_new_FStarC_Effect_Failure(((cherry_string)&cherry_lit_FStarC_Array_ind_2de649a9a4));
+      cherry_raise(cherry_tmp6);
+      cherry_ref_b9d62e975e_unpeek(tmp2, cur);
+      cherry_dec(key);
+      cherry_dec(value);
+      cherry_dec_Prims_list__tuple2_int_int(t);
+      free(cherry_tmp15);
+      return;
+    }
+    Prims_list__tuple2_int_int b;
+    Prims_list__tuple2_int_int cherry_tmp7 = cherry_iarr_Prims_list__tuple2_int_int_index(cur, tmp3);
+    cherry_dec(tmp3);
+    cherry_ref_b9d62e975e_unpeek(tmp2, cur);
+    b = cherry_tmp7;
+    bool cherry_tmp8;
+    if (cherry_tag(b) == PRIMS_NIL__TUPLE2_INT_INT) {
+      cherry_tmp8 = true;
+    }
+    else {
+      cherry_tmp8 = false;
+    }
+    if (cherry_tmp8) {
+      FStarC_HashTable_note_used__int(tmp, tmp1, i);
+    }
+    Prims_list__tuple2_int_int cherry_tmp9;
+    Prims_list__tuple2_int_int cherry_tmp10;
+    FStar_Pervasives_Native_tuple2__int_int cherry_tmp11 = (FStar_Pervasives_Native_tuple2__int_int){ ._1 = key, ._2 = value };
+    Prims_list__tuple2_int_int cherry_tmp12 = CHERRY_SCALAR(PRIMS_NIL__TUPLE2_INT_INT);
+    cherry_tmp10 = cherry_reuse_Prims_list__tuple2_int_int_Cons(cherry_tmp15, sizeof(struct Prims_list__tuple2_int_int_Cons_s), cherry_tmp11, cherry_tmp12);
+    Prims_list__tuple2_int_int cherry_tmp13 = FStarC_List_append__tuple2_int_int(b, cherry_tmp10);
+    cherry_dec_Prims_list__tuple2_int_int(cherry_tmp10);
+    cherry_tmp9 = cherry_tmp13;
+    FStarC_Array_set__list_tuple2_int_int(tmp2, i, cherry_tmp9);
+    if (CHERRY_EXN_PENDING()) {
+      cherry_dec_Prims_list__tuple2_int_int(t);
+      return;
+    }
+    {
+      Prims_list__tuple2_int_int _ctail4 = t;
+      l = _ctail4;
+      goto custard_tail;
+    }
+  }
+}
+
+CHERRY_ABI void FStarC_HashTable_resize__clo1__int(FStarC_HashTable_tbl__int_int m, cherry_int n_, cherry_ref d, Prims_list__tuple2_int_int l) {
+  CHERRY_TAILCALL_VOID(FStarC_List_iter__a90f2c(m, n_, d, l));
+}
+
+CHERRY_ABI void FStarC_HashTable_resize__int(FStarC_HashTable_tbl__int_int m) {
+  cherry_ref old;
+  cherry_ref cherry_tmp1 = ((struct FStarC_HashTable_tbl__int_int_Mk_tbl_s *)m)->data;
+  old = cherry_ref_4ddba3d839_get(cherry_tmp1);
+  cherry_int n = FStarC_HashTable_nbuckets__int(m);
+  cherry_int n_ = (cherry_int_add(n, n));
+  cherry_ref d;
+  int64_t cherry_tmp2 = (cherry_smallint_of_int(n_));
+  Prims_list__tuple2_int_int cherry_tmp3 = CHERRY_SCALAR(PRIMS_NIL__TUPLE2_INT_INT);
+  cherry_ref cherry_tmp4 = FStarC_Array_make__list_tuple2_int_int(cherry_tmp2, cherry_tmp3);
+  if (CHERRY_EXN_PENDING()) {
+    cherry_dec(n_);
+    cherry_dec(n);
+    cherry_ref_b9d62e975e_dec(old);
+    cherry_dec_FStarC_HashTable_tbl__int_int(m);
+    return;
+  }
+  else {
+    d = cherry_tmp4;
+  }
+  cherry_ref cherry_tmp5 = ((struct FStarC_HashTable_tbl__int_int_Mk_tbl_s *)m)->used;
+  Prims_list__int64 cherry_tmp6 = CHERRY_SCALAR(PRIMS_NIL__INT64);
+  cherry_ref_Prims_list__int64_set(cherry_tmp5, cherry_tmp6);
+  cherry_ref cherry_tmp7 = ((struct FStarC_HashTable_tbl__int_int_Mk_tbl_s *)m)->nused;
+  cherry_ref_Prims_int_set(cherry_tmp7, CHERRY_INT_SMALL(0));
+  cherry_fn cherry_tmp8;
+  cherry_inc_ptr(m);
+  cherry_inc_ptr(d);
+  cherry_tmp8 = cherry_pap_FStarC_HashTable_resize__clo1__int_3(m, n_, d);
+  FStarC_HashTable_iter_buckets__int(old, CHERRY_INT_SMALL(0), n, cherry_tmp8);
+  if (CHERRY_EXN_PENDING()) {
+    cherry_dec_fn(cherry_tmp8);
+    cherry_dec(n);
+    cherry_ref_b9d62e975e_dec(old);
+    cherry_ref_b9d62e975e_dec(d);
+    cherry_dec_FStarC_HashTable_tbl__int_int(m);
+    return;
+  }
+  else {
+    cherry_dec_fn(cherry_tmp8);
+    cherry_dec(n);
+    cherry_ref_b9d62e975e_dec(old);
+  }
+  cherry_ref cherry_tmp10 = ((struct FStarC_HashTable_tbl__int_int_Mk_tbl_s *)m)->data;
+  cherry_ref_4ddba3d839_set(cherry_tmp10, d);
+  cherry_dec_FStarC_HashTable_tbl__int_int(m);
+}
+
+CHERRY_ABI FStar_Pervasives_Native_option__list_tuple2_int_tbl_int_int FStarC_HashTable_replace_in__int_tbl_int_int(cherry_int key, FStarC_HashTable_tbl__int_int value, Prims_list__tuple2_int_tbl_int_int l) {
+  if (cherry_tag(l) == PRIMS_NIL__TUPLE2_INT_TBL_INT_INT) {
+    cherry_dec(key);
+    cherry_dec_FStarC_HashTable_tbl__int_int(value);
+    return (FStar_Pervasives_Native_option__list_tuple2_int_tbl_int_int){ .tag = FSTAR_PERVASIVES_NATIVE_NONE__LIST_TUPLE2_INT_TBL_INT_INT };
+  }
+  else {
+    CHERRY_ASSUME(cherry_tag(l) == PRIMS_CONS__TUPLE2_INT_TBL_INT_INT, "incomplete match in FStarC.HashTable.replace_in@int_tbl_int_int");
+    cherry_int key_ = ((struct Prims_list__tuple2_int_tbl_int_int_Cons_s *)l)->hd._1;
+    FStarC_HashTable_tbl__int_int value_ = ((struct Prims_list__tuple2_int_tbl_int_int_Cons_s *)l)->hd._2;
+    Prims_list__tuple2_int_tbl_int_int l1 = ((struct Prims_list__tuple2_int_tbl_int_int_Cons_s *)l)->tl;
+    cherry_inc(key_);
+    cherry_inc_ptr(value_);
+    cherry_inc(l1);
+    cherry_dec_Prims_list__tuple2_int_tbl_int_int(l);
+    bool tmp = (cherry_int_eq(key, key_));
+    if (tmp) {
+      cherry_dec(key_);
+      cherry_dec_FStarC_HashTable_tbl__int_int(value_);
+      Prims_list__tuple2_int_tbl_int_int cherry_tmp1;
+      FStar_Pervasives_Native_tuple2__int_tbl_int_int cherry_tmp2 = (FStar_Pervasives_Native_tuple2__int_tbl_int_int){ ._1 = key, ._2 = value };
+      cherry_tmp1 = cherry_new_Prims_list__tuple2_int_tbl_int_int_Cons(cherry_tmp2, l1);
+      return (FStar_Pervasives_Native_option__list_tuple2_int_tbl_int_int){ .tag = FSTAR_PERVASIVES_NATIVE_SOME__LIST_TUPLE2_INT_TBL_INT_INT, .val = { .Some = cherry_tmp1 } };
+    }
+    else {
+      FStar_Pervasives_Native_option__list_tuple2_int_tbl_int_int tmp1 = FStarC_HashTable_replace_in__int_tbl_int_int(key, value, l1);
+      if (tmp1.tag == FSTAR_PERVASIVES_NATIVE_SOME__LIST_TUPLE2_INT_TBL_INT_INT) {
+        Prims_list__tuple2_int_tbl_int_int l2 = tmp1.val.Some;
+        Prims_list__tuple2_int_tbl_int_int cherry_tmp3;
+        FStar_Pervasives_Native_tuple2__int_tbl_int_int cherry_tmp4 = (FStar_Pervasives_Native_tuple2__int_tbl_int_int){ ._1 = key_, ._2 = value_ };
+        cherry_tmp3 = cherry_new_Prims_list__tuple2_int_tbl_int_int_Cons(cherry_tmp4, l2);
+        return (FStar_Pervasives_Native_option__list_tuple2_int_tbl_int_int){ .tag = FSTAR_PERVASIVES_NATIVE_SOME__LIST_TUPLE2_INT_TBL_INT_INT, .val = { .Some = cherry_tmp3 } };
+      }
+      else {
+        CHERRY_ASSUME(tmp1.tag == FSTAR_PERVASIVES_NATIVE_NONE__LIST_TUPLE2_INT_TBL_INT_INT, "incomplete match in FStarC.HashTable.replace_in@int_tbl_int_int");
+        cherry_dec(key_);
+        cherry_dec_FStarC_HashTable_tbl__int_int(value_);
+        return (FStar_Pervasives_Native_option__list_tuple2_int_tbl_int_int){ .tag = FSTAR_PERVASIVES_NATIVE_NONE__LIST_TUPLE2_INT_TBL_INT_INT };
+      }
+    }
+  }
+}
+
+CHERRY_ABI void FStarC_Array_set__list_tuple2_int_tbl(cherry_ref arr, int64_t i, Prims_list__tuple2_int_tbl_int_int x) {
+  cherry_iarray cur = cherry_ref_40e4f39e4e_get(arr);
+  cherry_int j;
+  bool cherry_tmp1;
+  if (i >= FStarC_SmallInt_zero) {
+    int64_t cherry_tmp2;
+    cherry_int cherry_tmp3 = cherry_iarray_length(cur);
+    int64_t cherry_tmp4 = (cherry_smallint_of_int(cherry_tmp3));
+    cherry_dec(cherry_tmp3);
+    cherry_tmp2 = cherry_tmp4;
+    cherry_tmp1 = (i < cherry_tmp2);
+  }
+  else {
+    cherry_tmp1 = false;
+  }
+  if (cherry_tmp1) {
+    j = (cherry_smallint_to_int(i));
+  }
+  else {
+    cherry_exn cherry_tmp5 = cherry_exn_new_FStarC_Effect_Failure(((cherry_string)&cherry_lit_FStarC_Array_ind_2de649a9a4));
+    cherry_raise(cherry_tmp5);
+    cherry_iarr_Prims_list__tuple2_int_tbl_int_int_dec(cur);
+    cherry_dec_Prims_list__tuple2_int_tbl_int_int(x);
+    return;
+  }
+  cherry_iarray cherry_tmp6;
+  Prims_list__list_tuple2_int_tbl_int_int cherry_tmp7 = CHERRY_SCALAR(PRIMS_NIL__LIST_TUPLE2_INT_TBL_INT_INT);
+  cherry_iarray cherry_tmp8 = cherry_iarr_Prims_list__tuple2_int_tbl_int_int_of_list(cherry_tmp7);
+  cherry_dec_Prims_list__list_tuple2_int_tbl_int_int(cherry_tmp7);
+  cherry_tmp6 = cherry_tmp8;
+  cherry_ref_40e4f39e4e_set(arr, cherry_tmp6);
+  cherry_iarray cherry_tmp9;
+  cherry_iarray cherry_tmp10 = cherry_iarr_Prims_list__tuple2_int_tbl_int_int_upd(cur, j, x);
+  cherry_dec(j);
+  cherry_tmp9 = cherry_tmp10;
+  cherry_ref_40e4f39e4e_set(arr, cherry_tmp9);
+}
+
+CHERRY_ABI cherry_int FStarC_HashTable_nbuckets__int_tbl_int_int(FStarC_HashTable_tbl__int_tbl_int_int m) {
+  cherry_ref cherry_tmp1 = ((struct FStarC_HashTable_tbl__int_tbl_int_int_Mk_tbl_s *)m)->data;
+  cherry_ref tmp = cherry_ref_1d563653f5_peek(cherry_tmp1);
+  cherry_iarray tmp1 = cherry_ref_40e4f39e4e_peek(tmp);
+  cherry_int tmp2;
+  cherry_int cherry_tmp2 = cherry_iarray_length(tmp1);
+  cherry_ref_40e4f39e4e_unpeek(tmp, tmp1);
+  cherry_ref_1d563653f5_unpeek(cherry_tmp1, tmp);
+  tmp2 = cherry_tmp2;
+  int64_t tmp3;
+  int64_t cherry_tmp3 = (cherry_smallint_of_int(tmp2));
+  cherry_dec(tmp2);
+  tmp3 = cherry_tmp3;
+  return (cherry_smallint_to_int(tmp3));
+}
+
+CHERRY_ABI void FStarC_HashTable_note_used__int_tbl_int_int(FStarC_HashTable_tbl__int_tbl_int_int m, cherry_int n, int64_t i) {
+  cherry_int c;
+  cherry_ref cherry_tmp1 = ((struct FStarC_HashTable_tbl__int_tbl_int_int_Mk_tbl_s *)m)->nused;
+  c = cherry_ref_Prims_int_get(cherry_tmp1);
+  bool cherry_tmp2 = (cherry_int_le(c, n));
+  if (cherry_tmp2) {
+    Prims_list__int64 tmp;
+    cherry_ref cherry_tmp3 = ((struct FStarC_HashTable_tbl__int_tbl_int_int_Mk_tbl_s *)m)->used;
+    tmp = cherry_ref_Prims_list__int64_get(cherry_tmp3);
+    Prims_list__int64 tmp1 = cherry_new_Prims_list__int64_Cons(i, tmp);
+    cherry_ref cherry_tmp4 = ((struct FStarC_HashTable_tbl__int_tbl_int_int_Mk_tbl_s *)m)->used;
+    cherry_ref_Prims_list__int64_set(cherry_tmp4, tmp1);
+    cherry_ref cherry_tmp5 = ((struct FStarC_HashTable_tbl__int_tbl_int_int_Mk_tbl_s *)m)->nused;
+    cherry_int cherry_tmp6 = (cherry_int_add_ob(c, CHERRY_INT_SMALL(1)));
+    cherry_ref_Prims_int_set(cherry_tmp5, cherry_tmp6);
+  }
+  else {
+    cherry_dec(c);
+  }
+}
+
+CHERRY_ABI void FStarC_HashTable_iter_buckets__int_tbl_int_int(cherry_ref d, cherry_int i, cherry_int n, cherry_fn f) {
+  (void)d;
+  (void)n;
+  (void)f;
+custard_tail:;
+  bool cherry_tmp1 = (cherry_int_lt(i, n));
+  if (cherry_tmp1) {
+    int64_t i1 = (cherry_smallint_of_int(i));
+    cherry_iarray cur = cherry_ref_40e4f39e4e_peek(d);
+    cherry_int tmp;
+    bool cherry_tmp2;
+    if (i1 >= FStarC_SmallInt_zero) {
+      int64_t cherry_tmp3;
+      cherry_int cherry_tmp4 = cherry_iarray_length(cur);
+      int64_t cherry_tmp5 = (cherry_smallint_of_int(cherry_tmp4));
+      cherry_dec(cherry_tmp4);
+      cherry_tmp3 = cherry_tmp5;
+      cherry_tmp2 = (i1 < cherry_tmp3);
+    }
+    else {
+      cherry_tmp2 = false;
+    }
+    if (cherry_tmp2) {
+      tmp = (cherry_smallint_to_int(i1));
+    }
+    else {
+      cherry_exn cherry_tmp6 = cherry_exn_new_FStarC_Effect_Failure(((cherry_string)&cherry_lit_FStarC_Array_ind_2de649a9a4));
+      cherry_raise(cherry_tmp6);
+      cherry_ref_40e4f39e4e_unpeek(d, cur);
+      cherry_dec(i);
+      return;
+    }
+    Prims_list__tuple2_int_tbl_int_int tmp1;
+    Prims_list__tuple2_int_tbl_int_int cherry_tmp7 = cherry_iarr_Prims_list__tuple2_int_tbl_int_int_index(cur, tmp);
+    cherry_dec(tmp);
+    cherry_ref_40e4f39e4e_unpeek(d, cur);
+    tmp1 = cherry_tmp7;
+    (void)(cherry_apply_29e8122ff4_1(f, tmp1));
+    if (CHERRY_EXN_PENDING()) {
+      cherry_dec(i);
+      return;
+    }
+    cherry_int cherry_tmp9 = (cherry_int_add_ob(i, CHERRY_INT_SMALL(1)));
+    {
+      cherry_int _ctail1 = cherry_tmp9;
+      i = _ctail1;
+      goto custard_tail;
+    }
+  }
+  else {
+    cherry_dec(i);
+  }
+}
+
+CHERRY_ABI Prims_list__tuple2_int_tbl_int_int FStarC_List_append__tuple2_int_tbl_int_int(Prims_list__tuple2_int_tbl_int_int l1, Prims_list__tuple2_int_tbl_int_int l2) {
+  (void)l2;
+  Prims_list__tuple2_int_tbl_int_int custard_result = NULL;
+  Prims_list__tuple2_int_tbl_int_int *custard_dst = &custard_result;
+custard_tail:;
+  if (cherry_tag(l1) == PRIMS_NIL__TUPLE2_INT_TBL_INT_INT) {
+    cherry_inc(l2);
+    *custard_dst = l2;
+    return custard_result;
+  }
+  else {
+    CHERRY_ASSUME(cherry_tag(l1) == PRIMS_CONS__TUPLE2_INT_TBL_INT_INT, "incomplete match in FStarC.List.append@tuple2_int_tbl_int_int");
+    FStar_Pervasives_Native_tuple2__int_tbl_int_int x = ((struct Prims_list__tuple2_int_tbl_int_int_Cons_s *)l1)->hd;
+    Prims_list__tuple2_int_tbl_int_int t = ((struct Prims_list__tuple2_int_tbl_int_int_Cons_s *)l1)->tl;
+    Prims_list__tuple2_int_tbl_int_int cherry_tmp2;
+    if (cherry_claim(l1)) {
+      cherry_tmp2 = l1;
+    } else {
+      cherry_inc_FStar_Pervasives_Native_tuple2__int_tbl_int_int(((struct Prims_list__tuple2_int_tbl_int_int_Cons_s *)l1)->hd);
+      cherry_inc(((struct Prims_list__tuple2_int_tbl_int_int_Cons_s *)l1)->tl);
+      cherry_dec_Prims_list__tuple2_int_tbl_int_int(l1);
+      cherry_tmp2 = NULL;
+    }
+    Prims_list__tuple2_int_tbl_int_int custard_trmc_v = cherry_reuse_Prims_list__tuple2_int_tbl_int_int_Cons(cherry_tmp2, sizeof(struct Prims_list__tuple2_int_tbl_int_int_Cons_s), x, NULL);
+    *custard_dst = custard_trmc_v;
+    custard_dst = &((struct Prims_list__tuple2_int_tbl_int_int_Cons_s *)custard_trmc_v)->tl;
+    {
+      Prims_list__tuple2_int_tbl_int_int _ctail2 = t;
+      l1 = _ctail2;
+      goto custard_tail;
+    }
+  }
+}
+
+CHERRY_ABI void FStarC_List_iter__ec5811(FStarC_HashTable_tbl__int_tbl_int_int tmp, cherry_int tmp1, cherry_ref tmp2, Prims_list__tuple2_int_tbl_int_int l) {
+  (void)tmp;
+  (void)tmp1;
+  (void)tmp2;
+custard_tail:;
+  if (cherry_tag(l) == PRIMS_NIL__TUPLE2_INT_TBL_INT_INT) { }
+  else {
+    CHERRY_ASSUME(cherry_tag(l) == PRIMS_CONS__TUPLE2_INT_TBL_INT_INT, "incomplete match in FStarC.List.iter@ec5811");
+    FStar_Pervasives_Native_tuple2__int_tbl_int_int x = ((struct Prims_list__tuple2_int_tbl_int_int_Cons_s *)l)->hd;
+    Prims_list__tuple2_int_tbl_int_int t = ((struct Prims_list__tuple2_int_tbl_int_int_Cons_s *)l)->tl;
+    Prims_list__tuple2_int_tbl_int_int cherry_tmp15;
+    if (cherry_claim(l)) {
+      cherry_tmp15 = l;
+    } else {
+      cherry_inc_FStar_Pervasives_Native_tuple2__int_tbl_int_int(((struct Prims_list__tuple2_int_tbl_int_int_Cons_s *)l)->hd);
+      cherry_inc(((struct Prims_list__tuple2_int_tbl_int_int_Cons_s *)l)->tl);
+      cherry_dec_Prims_list__tuple2_int_tbl_int_int(l);
+      cherry_tmp15 = NULL;
+    }
+    cherry_int key = x._1;
+    FStarC_HashTable_tbl__int_int value = x._2;
+    int64_t i;
+    int64_t cherry_tmp1 = (cherry_smallint_of_int(tmp1));
+    cherry_inc(key);
+    i = FStarC_HashTable_index__int(cherry_tmp1, key);
+    cherry_iarray cur = cherry_ref_40e4f39e4e_peek(tmp2);
+    cherry_int tmp3;
+    bool cherry_tmp2;
+    if (i >= FStarC_SmallInt_zero) {
+      int64_t cherry_tmp3;
+      cherry_int cherry_tmp4 = cherry_iarray_length(cur);
+      int64_t cherry_tmp5 = (cherry_smallint_of_int(cherry_tmp4));
+      cherry_dec(cherry_tmp4);
+      cherry_tmp3 = cherry_tmp5;
+      cherry_tmp2 = (i < cherry_tmp3);
+    }
+    else {
+      cherry_tmp2 = false;
+    }
+    if (cherry_tmp2) {
+      tmp3 = (cherry_smallint_to_int(i));
+    }
+    else {
+      cherry_exn cherry_tmp6 = cherry_exn_new_FStarC_Effect_Failure(((cherry_string)&cherry_lit_FStarC_Array_ind_2de649a9a4));
+      cherry_raise(cherry_tmp6);
+      cherry_ref_40e4f39e4e_unpeek(tmp2, cur);
+      cherry_dec(key);
+      cherry_dec_FStarC_HashTable_tbl__int_int(value);
+      cherry_dec_Prims_list__tuple2_int_tbl_int_int(t);
+      free(cherry_tmp15);
+      return;
+    }
+    Prims_list__tuple2_int_tbl_int_int b;
+    Prims_list__tuple2_int_tbl_int_int cherry_tmp7 = cherry_iarr_Prims_list__tuple2_int_tbl_int_int_index(cur, tmp3);
+    cherry_dec(tmp3);
+    cherry_ref_40e4f39e4e_unpeek(tmp2, cur);
+    b = cherry_tmp7;
+    bool cherry_tmp8;
+    if (cherry_tag(b) == PRIMS_NIL__TUPLE2_INT_TBL_INT_INT) {
+      cherry_tmp8 = true;
+    }
+    else {
+      cherry_tmp8 = false;
+    }
+    if (cherry_tmp8) {
+      FStarC_HashTable_note_used__int_tbl_int_int(tmp, tmp1, i);
+    }
+    Prims_list__tuple2_int_tbl_int_int cherry_tmp9;
+    Prims_list__tuple2_int_tbl_int_int cherry_tmp10;
+    FStar_Pervasives_Native_tuple2__int_tbl_int_int cherry_tmp11 = (FStar_Pervasives_Native_tuple2__int_tbl_int_int){ ._1 = key, ._2 = value };
+    Prims_list__tuple2_int_tbl_int_int cherry_tmp12 = CHERRY_SCALAR(PRIMS_NIL__TUPLE2_INT_TBL_INT_INT);
+    cherry_tmp10 = cherry_reuse_Prims_list__tuple2_int_tbl_int_int_Cons(cherry_tmp15, sizeof(struct Prims_list__tuple2_int_tbl_int_int_Cons_s), cherry_tmp11, cherry_tmp12);
+    Prims_list__tuple2_int_tbl_int_int cherry_tmp13 = FStarC_List_append__tuple2_int_tbl_int_int(b, cherry_tmp10);
+    cherry_dec_Prims_list__tuple2_int_tbl_int_int(cherry_tmp10);
+    cherry_tmp9 = cherry_tmp13;
+    FStarC_Array_set__list_tuple2_int_tbl(tmp2, i, cherry_tmp9);
+    if (CHERRY_EXN_PENDING()) {
+      cherry_dec_Prims_list__tuple2_int_tbl_int_int(t);
+      return;
+    }
+    {
+      Prims_list__tuple2_int_tbl_int_int _ctail4 = t;
+      l = _ctail4;
+      goto custard_tail;
+    }
+  }
+}
+
+CHERRY_ABI void FStarC_HashTable_resize__clo1__int_tbl_int_int(FStarC_HashTable_tbl__int_tbl_int_int m, cherry_int n_, cherry_ref d, Prims_list__tuple2_int_tbl_int_int l) {
+  CHERRY_TAILCALL_VOID(FStarC_List_iter__ec5811(m, n_, d, l));
+}
+
+CHERRY_ABI void FStarC_HashTable_resize__int_tbl_int_int(FStarC_HashTable_tbl__int_tbl_int_int m) {
+  cherry_ref old;
+  cherry_ref cherry_tmp1 = ((struct FStarC_HashTable_tbl__int_tbl_int_int_Mk_tbl_s *)m)->data;
+  old = cherry_ref_1d563653f5_get(cherry_tmp1);
+  cherry_int n = FStarC_HashTable_nbuckets__int_tbl_int_int(m);
+  cherry_int n_ = (cherry_int_add(n, n));
+  cherry_ref d;
+  int64_t cherry_tmp2 = (cherry_smallint_of_int(n_));
+  Prims_list__tuple2_int_tbl_int_int cherry_tmp3 = CHERRY_SCALAR(PRIMS_NIL__TUPLE2_INT_TBL_INT_INT);
+  cherry_ref cherry_tmp4 = FStarC_Array_make__list_tuple2_int_tbl(cherry_tmp2, cherry_tmp3);
+  if (CHERRY_EXN_PENDING()) {
+    cherry_dec(n_);
+    cherry_dec(n);
+    cherry_ref_40e4f39e4e_dec(old);
+    cherry_dec_FStarC_HashTable_tbl__int_tbl_int_int(m);
+    return;
+  }
+  else {
+    d = cherry_tmp4;
+  }
+  cherry_ref cherry_tmp5 = ((struct FStarC_HashTable_tbl__int_tbl_int_int_Mk_tbl_s *)m)->used;
+  Prims_list__int64 cherry_tmp6 = CHERRY_SCALAR(PRIMS_NIL__INT64);
+  cherry_ref_Prims_list__int64_set(cherry_tmp5, cherry_tmp6);
+  cherry_ref cherry_tmp7 = ((struct FStarC_HashTable_tbl__int_tbl_int_int_Mk_tbl_s *)m)->nused;
+  cherry_ref_Prims_int_set(cherry_tmp7, CHERRY_INT_SMALL(0));
+  cherry_fn cherry_tmp8;
+  cherry_inc_ptr(m);
+  cherry_inc_ptr(d);
+  cherry_tmp8 = cherry_pap_FStarC_HashTable_resize__clo1__int_tbl_int_int_3(m, n_, d);
+  FStarC_HashTable_iter_buckets__int_tbl_int_int(old, CHERRY_INT_SMALL(0), n, cherry_tmp8);
+  if (CHERRY_EXN_PENDING()) {
+    cherry_dec_fn(cherry_tmp8);
+    cherry_dec(n);
+    cherry_ref_40e4f39e4e_dec(old);
+    cherry_ref_40e4f39e4e_dec(d);
+    cherry_dec_FStarC_HashTable_tbl__int_tbl_int_int(m);
+    return;
+  }
+  else {
+    cherry_dec_fn(cherry_tmp8);
+    cherry_dec(n);
+    cherry_ref_40e4f39e4e_dec(old);
+  }
+  cherry_ref cherry_tmp10 = ((struct FStarC_HashTable_tbl__int_tbl_int_int_Mk_tbl_s *)m)->data;
+  cherry_ref_1d563653f5_set(cherry_tmp10, d);
+  cherry_dec_FStarC_HashTable_tbl__int_tbl_int_int(m);
+}
+
 CHERRY_ABI void FStarC_EditDist_edit_distance__set(FStarC_HashTable_tbl__int_tbl_int_int cache, cherry_int i, cherry_int j, cherry_int d) {
   cherry_ref tmp;
   cherry_ref cherry_tmp1 = ((struct FStarC_HashTable_tbl__int_tbl_int_int_Mk_tbl_s *)cache)->data;
-  tmp = cherry_ref202_get(cherry_tmp1);
+  tmp = cherry_ref_1d563653f5_get(cherry_tmp1);
   cherry_ref cherry_tmp2 = ((struct FStarC_HashTable_tbl__int_tbl_int_int_Mk_tbl_s *)cache)->data;
-  cherry_ref tmp1 = cherry_ref202_peek(cherry_tmp2);
-  cherry_iarray tmp2 = cherry_ref201_peek(tmp1);
+  cherry_ref tmp1 = cherry_ref_1d563653f5_peek(cherry_tmp2);
+  cherry_iarray tmp2 = cherry_ref_40e4f39e4e_peek(tmp1);
   cherry_int tmp3;
   cherry_int cherry_tmp3 = cherry_iarray_length(tmp2);
-  cherry_ref201_unpeek(tmp1, tmp2);
-  cherry_ref202_unpeek(cherry_tmp2, tmp1);
+  cherry_ref_40e4f39e4e_unpeek(tmp1, tmp2);
+  cherry_ref_1d563653f5_unpeek(cherry_tmp2, tmp1);
   tmp3 = cherry_tmp3;
   int64_t tmp4;
   int64_t cherry_tmp4 = (cherry_smallint_of_int(tmp3));
@@ -864,7 +1970,7 @@ CHERRY_ABI void FStarC_EditDist_edit_distance__set(FStarC_HashTable_tbl__int_tbl
   int64_t tmp5;
   cherry_inc(i);
   tmp5 = FStarC_HashTable_index__int(tmp4, i);
-  cherry_iarray cur = cherry_ref201_peek(tmp);
+  cherry_iarray cur = cherry_ref_40e4f39e4e_peek(tmp);
   cherry_int tmp6;
   bool cherry_tmp5;
   if (tmp5 >= FStarC_SmallInt_zero) {
@@ -884,8 +1990,8 @@ CHERRY_ABI void FStarC_EditDist_edit_distance__set(FStarC_HashTable_tbl__int_tbl
   else {
     cherry_exn cherry_tmp9 = cherry_exn_new_FStarC_Effect_Failure(((cherry_string)&cherry_lit_FStarC_Array_ind_2de649a9a4));
     cherry_raise(cherry_tmp9);
-    cherry_ref201_unpeek(tmp, cur);
-    cherry_ref201_dec(tmp);
+    cherry_ref_40e4f39e4e_unpeek(tmp, cur);
+    cherry_ref_40e4f39e4e_dec(tmp);
     cherry_dec_FStarC_HashTable_tbl__int_tbl_int_int(cache);
     cherry_dec(i);
     cherry_dec(j);
@@ -893,10 +1999,10 @@ CHERRY_ABI void FStarC_EditDist_edit_distance__set(FStarC_HashTable_tbl__int_tbl
     return;
   }
   Prims_list__tuple2_int_tbl_int_int tmp7;
-  Prims_list__tuple2_int_tbl_int_int cherry_tmp10 = cherry_iarr62_index(cur, tmp6);
+  Prims_list__tuple2_int_tbl_int_int cherry_tmp10 = cherry_iarr_Prims_list__tuple2_int_tbl_int_int_index(cur, tmp6);
   cherry_dec(tmp6);
-  cherry_ref201_unpeek(tmp, cur);
-  cherry_ref201_dec(tmp);
+  cherry_ref_40e4f39e4e_unpeek(tmp, cur);
+  cherry_ref_40e4f39e4e_dec(tmp);
   tmp7 = cherry_tmp10;
   FStar_Pervasives_Native_option__tbl_int_int tmp8;
   FStar_Pervasives_Native_option__tbl_int_int cherry_tmp11 = FStarC_HashTable_find_in__int_tbl_int_int(i, tmp7);
@@ -909,7 +2015,7 @@ CHERRY_ABI void FStarC_EditDist_edit_distance__set(FStarC_HashTable_tbl__int_tbl
   }
   else {
     CHERRY_ASSUME(tmp8.tag == FSTAR_PERVASIVES_NATIVE_NONE__TBL_INT_INT, "incomplete match in FStarC.EditDist.edit_distance__set");
-    cherry_ref tmp9 = cherry_ref7_new(CHERRY_INT_SMALL(0));
+    cherry_ref tmp9 = cherry_ref_Prims_int_new(CHERRY_INT_SMALL(0));
     cherry_ref tmp10;
     int64_t cherry_tmp12;
     cherry_int cherry_tmp13 = FStarC_HashTable_buckets_for(CHERRY_INT_SMALL(10), CHERRY_INT_SMALL(16));
@@ -919,7 +2025,7 @@ CHERRY_ABI void FStarC_EditDist_edit_distance__set(FStarC_HashTable_tbl__int_tbl
     Prims_list__tuple2_int_int cherry_tmp15 = CHERRY_SCALAR(PRIMS_NIL__TUPLE2_INT_INT);
     cherry_ref cherry_tmp16 = FStarC_Array_make__list_tuple2_int_int(cherry_tmp12, cherry_tmp15);
     if (CHERRY_EXN_PENDING()) {
-      cherry_ref7_dec(tmp9);
+      cherry_ref_Prims_int_dec(tmp9);
       cherry_dec_FStarC_HashTable_tbl__int_tbl_int_int(cache);
       cherry_dec(i);
       cherry_dec(j);
@@ -929,20 +2035,20 @@ CHERRY_ABI void FStarC_EditDist_edit_distance__set(FStarC_HashTable_tbl__int_tbl
     else {
       tmp10 = cherry_tmp16;
     }
-    cherry_ref tmp11 = cherry_ref203_new(tmp10);
+    cherry_ref tmp11 = cherry_ref_4ddba3d839_new(tmp10);
     cherry_ref tmp12;
     Prims_list__int64 cherry_tmp17 = CHERRY_SCALAR(PRIMS_NIL__INT64);
-    tmp12 = cherry_ref10_new(cherry_tmp17);
-    cherry_ref tmp13 = cherry_ref7_new(CHERRY_INT_SMALL(0));
+    tmp12 = cherry_ref_Prims_list__int64_new(cherry_tmp17);
+    cherry_ref tmp13 = cherry_ref_Prims_int_new(CHERRY_INT_SMALL(0));
     m = cherry_new_FStarC_HashTable_tbl__int_int_Mk_tbl(tmp9, tmp11, tmp12, tmp13);
   }
   cherry_ref cherry_tmp18 = ((struct FStarC_HashTable_tbl__int_int_Mk_tbl_s *)m)->data;
-  cherry_ref tmp9_1 = cherry_ref203_peek(cherry_tmp18);
-  cherry_iarray tmp10_1 = cherry_ref204_peek(tmp9_1);
+  cherry_ref tmp9_1 = cherry_ref_4ddba3d839_peek(cherry_tmp18);
+  cherry_iarray tmp10_1 = cherry_ref_b9d62e975e_peek(tmp9_1);
   cherry_int tmp11_1;
   cherry_int cherry_tmp19 = cherry_iarray_length(tmp10_1);
-  cherry_ref204_unpeek(tmp9_1, tmp10_1);
-  cherry_ref203_unpeek(cherry_tmp18, tmp9_1);
+  cherry_ref_b9d62e975e_unpeek(tmp9_1, tmp10_1);
+  cherry_ref_4ddba3d839_unpeek(cherry_tmp18, tmp9_1);
   tmp11_1 = cherry_tmp19;
   int64_t tmp12_1;
   int64_t cherry_tmp20 = (cherry_smallint_of_int(tmp11_1));
@@ -952,8 +2058,8 @@ CHERRY_ABI void FStarC_EditDist_edit_distance__set(FStarC_HashTable_tbl__int_tbl
   cherry_inc(j);
   i1 = FStarC_HashTable_index__int(tmp12_1, j);
   cherry_ref cherry_tmp21 = ((struct FStarC_HashTable_tbl__int_int_Mk_tbl_s *)m)->data;
-  cherry_ref tmp13_1 = cherry_ref203_peek(cherry_tmp21);
-  cherry_iarray cur1 = cherry_ref204_peek(tmp13_1);
+  cherry_ref tmp13_1 = cherry_ref_4ddba3d839_peek(cherry_tmp21);
+  cherry_iarray cur1 = cherry_ref_b9d62e975e_peek(tmp13_1);
   cherry_int tmp14;
   bool cherry_tmp22;
   if (i1 >= FStarC_SmallInt_zero) {
@@ -973,8 +2079,8 @@ CHERRY_ABI void FStarC_EditDist_edit_distance__set(FStarC_HashTable_tbl__int_tbl
   else {
     cherry_exn cherry_tmp26 = cherry_exn_new_FStarC_Effect_Failure(((cherry_string)&cherry_lit_FStarC_Array_ind_2de649a9a4));
     cherry_raise(cherry_tmp26);
-    cherry_ref204_unpeek(tmp13_1, cur1);
-    cherry_ref203_unpeek(cherry_tmp21, tmp13_1);
+    cherry_ref_b9d62e975e_unpeek(tmp13_1, cur1);
+    cherry_ref_4ddba3d839_unpeek(cherry_tmp21, tmp13_1);
     cherry_dec_FStarC_HashTable_tbl__int_int(m);
     cherry_dec_FStarC_HashTable_tbl__int_tbl_int_int(cache);
     cherry_dec(i);
@@ -983,10 +2089,10 @@ CHERRY_ABI void FStarC_EditDist_edit_distance__set(FStarC_HashTable_tbl__int_tbl
     return;
   }
   Prims_list__tuple2_int_int l;
-  Prims_list__tuple2_int_int cherry_tmp27 = cherry_iarr63_index(cur1, tmp14);
+  Prims_list__tuple2_int_int cherry_tmp27 = cherry_iarr_Prims_list__tuple2_int_int_index(cur1, tmp14);
   cherry_dec(tmp14);
-  cherry_ref204_unpeek(tmp13_1, cur1);
-  cherry_ref203_unpeek(cherry_tmp21, tmp13_1);
+  cherry_ref_b9d62e975e_unpeek(tmp13_1, cur1);
+  cherry_ref_4ddba3d839_unpeek(cherry_tmp21, tmp13_1);
   l = cherry_tmp27;
   FStar_Pervasives_Native_option__list_tuple2_int_int tmp15;
   cherry_inc(j);
@@ -998,19 +2104,19 @@ CHERRY_ABI void FStarC_EditDist_edit_distance__set(FStarC_HashTable_tbl__int_tbl
     cherry_dec_Prims_list__tuple2_int_int(l);
     cherry_dec(j);
     cherry_dec(d);
-    cherry_ref tmp16_2;
+    cherry_ref tmp16;
     cherry_ref cherry_tmp28 = ((struct FStarC_HashTable_tbl__int_int_Mk_tbl_s *)m)->data;
-    tmp16_2 = cherry_ref203_get(cherry_tmp28);
-    FStarC_Array_set__list_tuple2_int_int(tmp16_2, i1, l1);
+    tmp16 = cherry_ref_4ddba3d839_get(cherry_tmp28);
+    FStarC_Array_set__list_tuple2_int_int(tmp16, i1, l1);
     if (CHERRY_EXN_PENDING()) {
-      cherry_ref204_dec(tmp16_2);
+      cherry_ref_b9d62e975e_dec(tmp16);
       cherry_dec_FStarC_HashTable_tbl__int_int(m);
       cherry_dec_FStarC_HashTable_tbl__int_tbl_int_int(cache);
       cherry_dec(i);
       return;
     }
     else {
-      cherry_ref204_dec(tmp16_2);
+      cherry_ref_b9d62e975e_dec(tmp16);
     }
   }
   else {
@@ -1023,51 +2129,44 @@ CHERRY_ABI void FStarC_EditDist_edit_distance__set(FStarC_HashTable_tbl__int_tbl
       cherry_tmp30 = false;
     }
     if (cherry_tmp30) {
-      cherry_int tmp16 = FStarC_HashTable_nbuckets__int(m);
-      FStarC_HashTable_note_used__int(m, tmp16, i1);
-      cherry_dec(tmp16);
+      cherry_int tmp16_1 = FStarC_HashTable_nbuckets__int(m);
+      FStarC_HashTable_note_used__int(m, tmp16_1, i1);
+      cherry_dec(tmp16_1);
     }
-    cherry_ref tmp16_1;
+    cherry_ref tmp16_2;
     cherry_ref cherry_tmp32 = ((struct FStarC_HashTable_tbl__int_int_Mk_tbl_s *)m)->data;
-    tmp16_1 = cherry_ref203_get(cherry_tmp32);
+    tmp16_2 = cherry_ref_4ddba3d839_get(cherry_tmp32);
     Prims_list__tuple2_int_int cherry_tmp33;
     FStar_Pervasives_Native_tuple2__int_int cherry_tmp34 = (FStar_Pervasives_Native_tuple2__int_int){ ._1 = j, ._2 = d };
     cherry_tmp33 = cherry_new_Prims_list__tuple2_int_int_Cons(cherry_tmp34, l);
-    FStarC_Array_set__list_tuple2_int_int(tmp16_1, i1, cherry_tmp33);
+    FStarC_Array_set__list_tuple2_int_int(tmp16_2, i1, cherry_tmp33);
     if (CHERRY_EXN_PENDING()) {
-      cherry_ref204_dec(tmp16_1);
+      cherry_ref_b9d62e975e_dec(tmp16_2);
       cherry_dec_FStarC_HashTable_tbl__int_int(m);
       cherry_dec_FStarC_HashTable_tbl__int_tbl_int_int(cache);
       cherry_dec(i);
       return;
     }
     else {
-      cherry_ref204_dec(tmp16_1);
+      cherry_ref_b9d62e975e_dec(tmp16_2);
     }
     cherry_int tmp17;
     cherry_ref cherry_tmp36 = ((struct FStarC_HashTable_tbl__int_int_Mk_tbl_s *)m)->size;
-    tmp17 = cherry_ref7_get(cherry_tmp36);
-    cherry_int tmp18;
-    cherry_int cherry_tmp37 = (cherry_int_add(tmp17, CHERRY_INT_SMALL(1)));
-    cherry_dec(tmp17);
-    tmp18 = cherry_tmp37;
-    cherry_ref cherry_tmp38 = ((struct FStarC_HashTable_tbl__int_int_Mk_tbl_s *)m)->size;
-    cherry_ref7_set(cherry_tmp38, tmp18);
+    tmp17 = cherry_ref_Prims_int_get(cherry_tmp36);
+    cherry_int tmp18 = (cherry_int_add_ob(tmp17, CHERRY_INT_SMALL(1)));
+    cherry_ref cherry_tmp37 = ((struct FStarC_HashTable_tbl__int_int_Mk_tbl_s *)m)->size;
+    cherry_ref_Prims_int_set(cherry_tmp37, tmp18);
     cherry_int tmp19;
-    cherry_ref cherry_tmp39 = ((struct FStarC_HashTable_tbl__int_int_Mk_tbl_s *)m)->size;
-    tmp19 = cherry_ref7_get(cherry_tmp39);
+    cherry_ref cherry_tmp38 = ((struct FStarC_HashTable_tbl__int_int_Mk_tbl_s *)m)->size;
+    tmp19 = cherry_ref_Prims_int_get(cherry_tmp38);
     cherry_int tmp20 = FStarC_HashTable_nbuckets__int(m);
     cherry_int tmp21 = FStarC_HashTable_nbuckets__int(m);
-    cherry_int tmp22;
-    cherry_int cherry_tmp40 = (cherry_int_add(tmp20, tmp21));
-    cherry_dec(tmp21);
-    cherry_dec(tmp20);
-    tmp22 = cherry_tmp40;
+    cherry_int tmp22 = (cherry_int_add_oo(tmp20, tmp21));
     bool tmp23;
-    bool cherry_tmp41 = (cherry_int_gt(tmp19, tmp22));
+    bool cherry_tmp39 = (cherry_int_gt(tmp19, tmp22));
     cherry_dec(tmp22);
     cherry_dec(tmp19);
-    tmp23 = cherry_tmp41;
+    tmp23 = cherry_tmp39;
     if (tmp23) {
       cherry_inc_ptr(m);
       FStarC_HashTable_resize__int(m);
@@ -1079,56 +2178,56 @@ CHERRY_ABI void FStarC_EditDist_edit_distance__set(FStarC_HashTable_tbl__int_tbl
       }
     }
   }
-  cherry_ref cherry_tmp43 = ((struct FStarC_HashTable_tbl__int_tbl_int_int_Mk_tbl_s *)cache)->data;
-  cherry_ref tmp16_3 = cherry_ref202_peek(cherry_tmp43);
-  cherry_iarray tmp17_1 = cherry_ref201_peek(tmp16_3);
+  cherry_ref cherry_tmp41 = ((struct FStarC_HashTable_tbl__int_tbl_int_int_Mk_tbl_s *)cache)->data;
+  cherry_ref tmp16_3 = cherry_ref_1d563653f5_peek(cherry_tmp41);
+  cherry_iarray tmp17_1 = cherry_ref_40e4f39e4e_peek(tmp16_3);
   cherry_int tmp18_1;
-  cherry_int cherry_tmp44 = cherry_iarray_length(tmp17_1);
-  cherry_ref201_unpeek(tmp16_3, tmp17_1);
-  cherry_ref202_unpeek(cherry_tmp43, tmp16_3);
-  tmp18_1 = cherry_tmp44;
+  cherry_int cherry_tmp42 = cherry_iarray_length(tmp17_1);
+  cherry_ref_40e4f39e4e_unpeek(tmp16_3, tmp17_1);
+  cherry_ref_1d563653f5_unpeek(cherry_tmp41, tmp16_3);
+  tmp18_1 = cherry_tmp42;
   int64_t tmp19_1;
-  int64_t cherry_tmp45 = (cherry_smallint_of_int(tmp18_1));
+  int64_t cherry_tmp43 = (cherry_smallint_of_int(tmp18_1));
   cherry_dec(tmp18_1);
-  tmp19_1 = cherry_tmp45;
+  tmp19_1 = cherry_tmp43;
   int64_t i2;
   cherry_inc(i);
   i2 = FStarC_HashTable_index__int(tmp19_1, i);
-  cherry_ref cherry_tmp46 = ((struct FStarC_HashTable_tbl__int_tbl_int_int_Mk_tbl_s *)cache)->data;
-  cherry_ref tmp20_1 = cherry_ref202_peek(cherry_tmp46);
-  cherry_iarray cur2 = cherry_ref201_peek(tmp20_1);
+  cherry_ref cherry_tmp44 = ((struct FStarC_HashTable_tbl__int_tbl_int_int_Mk_tbl_s *)cache)->data;
+  cherry_ref tmp20_1 = cherry_ref_1d563653f5_peek(cherry_tmp44);
+  cherry_iarray cur2 = cherry_ref_40e4f39e4e_peek(tmp20_1);
   cherry_int tmp21_1;
-  bool cherry_tmp47;
+  bool cherry_tmp45;
   if (i2 >= FStarC_SmallInt_zero) {
-    int64_t cherry_tmp48;
-    cherry_int cherry_tmp49 = cherry_iarray_length(cur2);
-    int64_t cherry_tmp50 = (cherry_smallint_of_int(cherry_tmp49));
-    cherry_dec(cherry_tmp49);
-    cherry_tmp48 = cherry_tmp50;
-    cherry_tmp47 = (i2 < cherry_tmp48);
+    int64_t cherry_tmp46;
+    cherry_int cherry_tmp47 = cherry_iarray_length(cur2);
+    int64_t cherry_tmp48 = (cherry_smallint_of_int(cherry_tmp47));
+    cherry_dec(cherry_tmp47);
+    cherry_tmp46 = cherry_tmp48;
+    cherry_tmp45 = (i2 < cherry_tmp46);
   }
   else {
-    cherry_tmp47 = false;
+    cherry_tmp45 = false;
   }
-  if (cherry_tmp47) {
+  if (cherry_tmp45) {
     tmp21_1 = (cherry_smallint_to_int(i2));
   }
   else {
-    cherry_exn cherry_tmp51 = cherry_exn_new_FStarC_Effect_Failure(((cherry_string)&cherry_lit_FStarC_Array_ind_2de649a9a4));
-    cherry_raise(cherry_tmp51);
-    cherry_ref201_unpeek(tmp20_1, cur2);
-    cherry_ref202_unpeek(cherry_tmp46, tmp20_1);
+    cherry_exn cherry_tmp49 = cherry_exn_new_FStarC_Effect_Failure(((cherry_string)&cherry_lit_FStarC_Array_ind_2de649a9a4));
+    cherry_raise(cherry_tmp49);
+    cherry_ref_40e4f39e4e_unpeek(tmp20_1, cur2);
+    cherry_ref_1d563653f5_unpeek(cherry_tmp44, tmp20_1);
     cherry_dec_FStarC_HashTable_tbl__int_int(m);
     cherry_dec_FStarC_HashTable_tbl__int_tbl_int_int(cache);
     cherry_dec(i);
     return;
   }
   Prims_list__tuple2_int_tbl_int_int l1_1;
-  Prims_list__tuple2_int_tbl_int_int cherry_tmp52 = cherry_iarr62_index(cur2, tmp21_1);
+  Prims_list__tuple2_int_tbl_int_int cherry_tmp50 = cherry_iarr_Prims_list__tuple2_int_tbl_int_int_index(cur2, tmp21_1);
   cherry_dec(tmp21_1);
-  cherry_ref201_unpeek(tmp20_1, cur2);
-  cherry_ref202_unpeek(cherry_tmp46, tmp20_1);
-  l1_1 = cherry_tmp52;
+  cherry_ref_40e4f39e4e_unpeek(tmp20_1, cur2);
+  cherry_ref_1d563653f5_unpeek(cherry_tmp44, tmp20_1);
+  l1_1 = cherry_tmp50;
   FStar_Pervasives_Native_option__list_tuple2_int_tbl_int_int tmp22_1;
   cherry_inc(i);
   cherry_inc_ptr(m);
@@ -1139,67 +2238,60 @@ CHERRY_ABI void FStarC_EditDist_edit_distance__set(FStarC_HashTable_tbl__int_tbl
     cherry_dec_Prims_list__tuple2_int_tbl_int_int(l1_1);
     cherry_dec_FStarC_HashTable_tbl__int_int(m);
     cherry_dec(i);
-    cherry_ref tmp23_3;
-    cherry_ref cherry_tmp53 = ((struct FStarC_HashTable_tbl__int_tbl_int_int_Mk_tbl_s *)cache)->data;
-    cherry_ref cherry_tmp54 = cherry_ref202_get(cherry_tmp53);
+    cherry_ref tmp23_1;
+    cherry_ref cherry_tmp51 = ((struct FStarC_HashTable_tbl__int_tbl_int_int_Mk_tbl_s *)cache)->data;
+    cherry_ref cherry_tmp52 = cherry_ref_1d563653f5_get(cherry_tmp51);
     cherry_dec_FStarC_HashTable_tbl__int_tbl_int_int(cache);
-    tmp23_3 = cherry_tmp54;
-    FStarC_Array_set__list_tuple2_int_tbl(tmp23_3, i2, l2);
-    cherry_ref201_dec(tmp23_3);
+    tmp23_1 = cherry_tmp52;
+    FStarC_Array_set__list_tuple2_int_tbl(tmp23_1, i2, l2);
+    cherry_ref_40e4f39e4e_dec(tmp23_1);
   }
   else {
     CHERRY_ASSUME(tmp22_1.tag == FSTAR_PERVASIVES_NATIVE_NONE__LIST_TUPLE2_INT_TBL_INT_INT, "incomplete match in FStarC.EditDist.edit_distance__set");
-    bool cherry_tmp56;
+    bool cherry_tmp54;
     if (cherry_tag(l1_1) == PRIMS_NIL__TUPLE2_INT_TBL_INT_INT) {
-      cherry_tmp56 = true;
+      cherry_tmp54 = true;
     }
     else {
-      cherry_tmp56 = false;
+      cherry_tmp54 = false;
     }
-    if (cherry_tmp56) {
-      cherry_int tmp23_1 = FStarC_HashTable_nbuckets__int_tbl_int_int(cache);
-      FStarC_HashTable_note_used__int_tbl_int_int(cache, tmp23_1, i2);
-      cherry_dec(tmp23_1);
+    if (cherry_tmp54) {
+      cherry_int tmp23_2 = FStarC_HashTable_nbuckets__int_tbl_int_int(cache);
+      FStarC_HashTable_note_used__int_tbl_int_int(cache, tmp23_2, i2);
+      cherry_dec(tmp23_2);
     }
-    cherry_ref tmp23_2;
-    cherry_ref cherry_tmp58 = ((struct FStarC_HashTable_tbl__int_tbl_int_int_Mk_tbl_s *)cache)->data;
-    tmp23_2 = cherry_ref202_get(cherry_tmp58);
-    Prims_list__tuple2_int_tbl_int_int cherry_tmp59;
-    FStar_Pervasives_Native_tuple2__int_tbl_int_int cherry_tmp60 = (FStar_Pervasives_Native_tuple2__int_tbl_int_int){ ._1 = i, ._2 = m };
-    cherry_tmp59 = cherry_new_Prims_list__tuple2_int_tbl_int_int_Cons(cherry_tmp60, l1_1);
-    FStarC_Array_set__list_tuple2_int_tbl(tmp23_2, i2, cherry_tmp59);
+    cherry_ref tmp23_3;
+    cherry_ref cherry_tmp56 = ((struct FStarC_HashTable_tbl__int_tbl_int_int_Mk_tbl_s *)cache)->data;
+    tmp23_3 = cherry_ref_1d563653f5_get(cherry_tmp56);
+    Prims_list__tuple2_int_tbl_int_int cherry_tmp57;
+    FStar_Pervasives_Native_tuple2__int_tbl_int_int cherry_tmp58 = (FStar_Pervasives_Native_tuple2__int_tbl_int_int){ ._1 = i, ._2 = m };
+    cherry_tmp57 = cherry_new_Prims_list__tuple2_int_tbl_int_int_Cons(cherry_tmp58, l1_1);
+    FStarC_Array_set__list_tuple2_int_tbl(tmp23_3, i2, cherry_tmp57);
     if (CHERRY_EXN_PENDING()) {
-      cherry_ref201_dec(tmp23_2);
+      cherry_ref_40e4f39e4e_dec(tmp23_3);
       cherry_dec_FStarC_HashTable_tbl__int_tbl_int_int(cache);
       return;
     }
     else {
-      cherry_ref201_dec(tmp23_2);
+      cherry_ref_40e4f39e4e_dec(tmp23_3);
     }
     cherry_int tmp24;
-    cherry_ref cherry_tmp62 = ((struct FStarC_HashTable_tbl__int_tbl_int_int_Mk_tbl_s *)cache)->size;
-    tmp24 = cherry_ref7_get(cherry_tmp62);
-    cherry_int tmp25;
-    cherry_int cherry_tmp63 = (cherry_int_add(tmp24, CHERRY_INT_SMALL(1)));
-    cherry_dec(tmp24);
-    tmp25 = cherry_tmp63;
-    cherry_ref cherry_tmp64 = ((struct FStarC_HashTable_tbl__int_tbl_int_int_Mk_tbl_s *)cache)->size;
-    cherry_ref7_set(cherry_tmp64, tmp25);
+    cherry_ref cherry_tmp60 = ((struct FStarC_HashTable_tbl__int_tbl_int_int_Mk_tbl_s *)cache)->size;
+    tmp24 = cherry_ref_Prims_int_get(cherry_tmp60);
+    cherry_int tmp25 = (cherry_int_add_ob(tmp24, CHERRY_INT_SMALL(1)));
+    cherry_ref cherry_tmp61 = ((struct FStarC_HashTable_tbl__int_tbl_int_int_Mk_tbl_s *)cache)->size;
+    cherry_ref_Prims_int_set(cherry_tmp61, tmp25);
     cherry_int tmp26;
-    cherry_ref cherry_tmp65 = ((struct FStarC_HashTable_tbl__int_tbl_int_int_Mk_tbl_s *)cache)->size;
-    tmp26 = cherry_ref7_get(cherry_tmp65);
+    cherry_ref cherry_tmp62 = ((struct FStarC_HashTable_tbl__int_tbl_int_int_Mk_tbl_s *)cache)->size;
+    tmp26 = cherry_ref_Prims_int_get(cherry_tmp62);
     cherry_int tmp27 = FStarC_HashTable_nbuckets__int_tbl_int_int(cache);
     cherry_int tmp28 = FStarC_HashTable_nbuckets__int_tbl_int_int(cache);
-    cherry_int tmp29;
-    cherry_int cherry_tmp66 = (cherry_int_add(tmp27, tmp28));
-    cherry_dec(tmp28);
-    cherry_dec(tmp27);
-    tmp29 = cherry_tmp66;
+    cherry_int tmp29 = (cherry_int_add_oo(tmp27, tmp28));
     bool tmp30;
-    bool cherry_tmp67 = (cherry_int_gt(tmp26, tmp29));
+    bool cherry_tmp63 = (cherry_int_gt(tmp26, tmp29));
     cherry_dec(tmp29);
     cherry_dec(tmp26);
-    tmp30 = cherry_tmp67;
+    tmp30 = cherry_tmp63;
     if (tmp30) {
       CHERRY_TAILCALL_VOID_ANYSIG(FStarC_HashTable_resize__int_tbl_int_int(cache));
     }
@@ -1213,74 +2305,80 @@ CHERRY_ABI cherry_int FStarC_EditDist_edit_distance__go(cherry_string s1, cherry
   bool cherry_tmp1 = (cherry_int_eq(i1, l1));
   if (cherry_tmp1) {
     cherry_dec_FStarC_HashTable_tbl__int_tbl_int_int(cache);
+    cherry_dec(l1);
     cherry_dec(i1);
-    cherry_int cherry_tmp2 = (cherry_int_sub(l2, i2));
-    cherry_dec(i2);
-    return cherry_tmp2;
+    return (cherry_int_sub_oo(l2, i2));
   }
   else {
-    bool cherry_tmp3 = (cherry_int_eq(i2, l2));
-    if (cherry_tmp3) {
+    bool cherry_tmp2 = (cherry_int_eq(i2, l2));
+    if (cherry_tmp2) {
       cherry_dec_FStarC_HashTable_tbl__int_tbl_int_int(cache);
+      cherry_dec(l2);
       cherry_dec(i2);
-      cherry_int cherry_tmp4 = (cherry_int_sub(l1, i1));
-      cherry_dec(i1);
-      return cherry_tmp4;
+      return (cherry_int_sub_oo(l1, i1));
     }
     else {
       FStar_Pervasives_Native_option__int tmp;
-      FStar_Pervasives_Native_option__int cherry_tmp5;
+      FStar_Pervasives_Native_option__int cherry_tmp3;
       cherry_inc(i1);
       cherry_inc(i2);
-      cherry_tmp5 = FStarC_EditDist_edit_distance__lookup(cache, i1, i2);
+      cherry_tmp3 = FStarC_EditDist_edit_distance__lookup(cache, i1, i2);
       if (CHERRY_EXN_PENDING()) {
         cherry_dec_FStarC_HashTable_tbl__int_tbl_int_int(cache);
+        cherry_dec(l1);
+        cherry_dec(l2);
         cherry_dec(i1);
         cherry_dec(i2);
         { cherry_int cherry_dummy; memset(&cherry_dummy, 0, sizeof cherry_dummy); return cherry_dummy; }
       }
       else {
-        tmp = cherry_tmp5;
+        tmp = cherry_tmp3;
       }
       if (tmp.tag == FSTAR_PERVASIVES_NATIVE_SOME__INT) {
-        cherry_int d_1 = tmp.val.Some;
+        cherry_int d = tmp.val.Some;
         cherry_dec_FStarC_HashTable_tbl__int_tbl_int_int(cache);
+        cherry_dec(l1);
+        cherry_dec(l2);
         cherry_dec(i1);
         cherry_dec(i2);
-        return d_1;
+        return d;
       }
       else {
         CHERRY_ASSUME(tmp.tag == FSTAR_PERVASIVES_NATIVE_NONE__INT, "incomplete match in FStarC.EditDist.edit_distance__go");
         uint32_t tmp1;
-        uint32_t cherry_tmp6 = FStarC_String_get(s1, i1);
+        uint32_t cherry_tmp4 = FStarC_String_get(s1, i1);
         if (CHERRY_EXN_PENDING()) {
           cherry_dec_FStarC_HashTable_tbl__int_tbl_int_int(cache);
+          cherry_dec(l1);
+          cherry_dec(l2);
           cherry_dec(i1);
           cherry_dec(i2);
           { cherry_int cherry_dummy; memset(&cherry_dummy, 0, sizeof cherry_dummy); return cherry_dummy; }
         }
         else {
-          tmp1 = cherry_tmp6;
+          tmp1 = cherry_tmp4;
         }
         uint32_t tmp2;
-        uint32_t cherry_tmp7 = FStarC_String_get(s2, i2);
+        uint32_t cherry_tmp5 = FStarC_String_get(s2, i2);
         if (CHERRY_EXN_PENDING()) {
           cherry_dec_FStarC_HashTable_tbl__int_tbl_int_int(cache);
+          cherry_dec(l1);
+          cherry_dec(l2);
           cherry_dec(i1);
           cherry_dec(i2);
           { cherry_int cherry_dummy; memset(&cherry_dummy, 0, sizeof cherry_dummy); return cherry_dummy; }
         }
         else {
-          tmp2 = cherry_tmp7;
+          tmp2 = cherry_tmp5;
         }
         bool tmp3 = (tmp1 == tmp2);
-        cherry_int d;
+        cherry_int d_1;
         if (tmp3) {
-          cherry_int cherry_tmp8 = (cherry_int_add(i1, CHERRY_INT_SMALL(1)));
-          cherry_int cherry_tmp9 = (cherry_int_add(i2, CHERRY_INT_SMALL(1)));
-          cherry_int cherry_tmp10;
+          cherry_int cherry_tmp6 = (cherry_int_add(i1, CHERRY_INT_SMALL(1)));
+          cherry_int cherry_tmp7 = (cherry_int_add(i2, CHERRY_INT_SMALL(1)));
+          cherry_int cherry_tmp8;
           cherry_inc_ptr(cache);
-          cherry_tmp10 = FStarC_EditDist_edit_distance__go(s1, s2, cache, l1, l2, cherry_tmp8, cherry_tmp9);
+          cherry_tmp8 = FStarC_EditDist_edit_distance__go(s1, s2, cache, l1, l2, cherry_tmp6, cherry_tmp7);
           if (CHERRY_EXN_PENDING()) {
             cherry_dec_FStarC_HashTable_tbl__int_tbl_int_int(cache);
             cherry_dec(i1);
@@ -1288,47 +2386,55 @@ CHERRY_ABI cherry_int FStarC_EditDist_edit_distance__go(cherry_string s1, cherry
             { cherry_int cherry_dummy; memset(&cherry_dummy, 0, sizeof cherry_dummy); return cherry_dummy; }
           }
           else {
-            d = cherry_tmp10;
+            d_1 = cherry_tmp8;
           }
         }
         else {
           cherry_int d1;
-          cherry_int cherry_tmp11 = (cherry_int_add(i1, CHERRY_INT_SMALL(1)));
-          cherry_int cherry_tmp12;
+          cherry_int cherry_tmp9 = (cherry_int_add(i1, CHERRY_INT_SMALL(1)));
+          cherry_int cherry_tmp10;
           cherry_inc_ptr(cache);
+          cherry_inc(l1);
+          cherry_inc(l2);
           cherry_inc(i2);
-          cherry_tmp12 = FStarC_EditDist_edit_distance__go(s1, s2, cache, l1, l2, cherry_tmp11, i2);
+          cherry_tmp10 = FStarC_EditDist_edit_distance__go(s1, s2, cache, l1, l2, cherry_tmp9, i2);
           if (CHERRY_EXN_PENDING()) {
+            cherry_dec(l1);
+            cherry_dec(l2);
             cherry_dec_FStarC_HashTable_tbl__int_tbl_int_int(cache);
             cherry_dec(i1);
             cherry_dec(i2);
             { cherry_int cherry_dummy; memset(&cherry_dummy, 0, sizeof cherry_dummy); return cherry_dummy; }
           }
           else {
-            d1 = cherry_tmp12;
+            d1 = cherry_tmp10;
           }
           cherry_int d2;
-          cherry_int cherry_tmp13 = (cherry_int_add(i2, CHERRY_INT_SMALL(1)));
-          cherry_int cherry_tmp14;
+          cherry_int cherry_tmp11 = (cherry_int_add(i2, CHERRY_INT_SMALL(1)));
+          cherry_int cherry_tmp12;
           cherry_inc_ptr(cache);
+          cherry_inc(l1);
+          cherry_inc(l2);
           cherry_inc(i1);
-          cherry_tmp14 = FStarC_EditDist_edit_distance__go(s1, s2, cache, l1, l2, i1, cherry_tmp13);
+          cherry_tmp12 = FStarC_EditDist_edit_distance__go(s1, s2, cache, l1, l2, i1, cherry_tmp11);
           if (CHERRY_EXN_PENDING()) {
             cherry_dec(d1);
+            cherry_dec(l1);
+            cherry_dec(l2);
             cherry_dec_FStarC_HashTable_tbl__int_tbl_int_int(cache);
             cherry_dec(i1);
             cherry_dec(i2);
             { cherry_int cherry_dummy; memset(&cherry_dummy, 0, sizeof cherry_dummy); return cherry_dummy; }
           }
           else {
-            d2 = cherry_tmp14;
+            d2 = cherry_tmp12;
           }
           cherry_int d3;
-          cherry_int cherry_tmp15 = (cherry_int_add(i1, CHERRY_INT_SMALL(1)));
-          cherry_int cherry_tmp16 = (cherry_int_add(i2, CHERRY_INT_SMALL(1)));
-          cherry_int cherry_tmp17;
+          cherry_int cherry_tmp13 = (cherry_int_add(i1, CHERRY_INT_SMALL(1)));
+          cherry_int cherry_tmp14 = (cherry_int_add(i2, CHERRY_INT_SMALL(1)));
+          cherry_int cherry_tmp15;
           cherry_inc_ptr(cache);
-          cherry_tmp17 = FStarC_EditDist_edit_distance__go(s1, s2, cache, l1, l2, cherry_tmp15, cherry_tmp16);
+          cherry_tmp15 = FStarC_EditDist_edit_distance__go(s1, s2, cache, l1, l2, cherry_tmp13, cherry_tmp14);
           if (CHERRY_EXN_PENDING()) {
             cherry_dec(d2);
             cherry_dec(d1);
@@ -1338,36 +2444,34 @@ CHERRY_ABI cherry_int FStarC_EditDist_edit_distance__go(cherry_string s1, cherry
             { cherry_int cherry_dummy; memset(&cherry_dummy, 0, sizeof cherry_dummy); return cherry_dummy; }
           }
           else {
-            d3 = cherry_tmp17;
+            d3 = cherry_tmp15;
           }
-          cherry_int cherry_tmp18;
-          cherry_int cherry_tmp19;
-          cherry_int cherry_tmp20 = Prims_min(d1, d2);
+          cherry_int cherry_tmp16;
+          cherry_int cherry_tmp17;
+          cherry_int cherry_tmp18 = Prims_min(d1, d2);
           cherry_dec(d2);
           cherry_dec(d1);
-          cherry_tmp19 = cherry_tmp20;
-          cherry_int cherry_tmp21 = Prims_min(cherry_tmp19, d3);
-          cherry_dec(cherry_tmp19);
+          cherry_tmp17 = cherry_tmp18;
+          cherry_int cherry_tmp19 = Prims_min(cherry_tmp17, d3);
+          cherry_dec(cherry_tmp17);
           cherry_dec(d3);
-          cherry_tmp18 = cherry_tmp21;
-          cherry_int cherry_tmp22 = (cherry_int_add(cherry_tmp18, CHERRY_INT_SMALL(1)));
-          cherry_dec(cherry_tmp18);
-          d = cherry_tmp22;
+          cherry_tmp16 = cherry_tmp19;
+          d_1 = (cherry_int_add_ob(cherry_tmp16, CHERRY_INT_SMALL(1)));
         }
-        cherry_inc(d);
-        FStarC_EditDist_edit_distance__set(cache, i1, i2, d);
+        cherry_inc(d_1);
+        FStarC_EditDist_edit_distance__set(cache, i1, i2, d_1);
         if (CHERRY_EXN_PENDING()) {
-          cherry_dec(d);
+          cherry_dec(d_1);
           { cherry_int cherry_dummy; memset(&cherry_dummy, 0, sizeof cherry_dummy); return cherry_dummy; }
         }
-        return d;
+        return d_1;
       }
     }
   }
 }
 
 CHERRY_ABI cherry_int FStarC_EditDist_edit_distance(cherry_string s1, cherry_string s2) {
-  cherry_ref tmp = cherry_ref7_new(CHERRY_INT_SMALL(0));
+  cherry_ref tmp = cherry_ref_Prims_int_new(CHERRY_INT_SMALL(0));
   cherry_ref tmp1;
   int64_t cherry_tmp1;
   cherry_int cherry_tmp2 = FStarC_HashTable_buckets_for(CHERRY_INT_SMALL(10), CHERRY_INT_SMALL(16));
@@ -1377,23 +2481,20 @@ CHERRY_ABI cherry_int FStarC_EditDist_edit_distance(cherry_string s1, cherry_str
   Prims_list__tuple2_int_tbl_int_int cherry_tmp4 = CHERRY_SCALAR(PRIMS_NIL__TUPLE2_INT_TBL_INT_INT);
   cherry_ref cherry_tmp5 = FStarC_Array_make__list_tuple2_int_tbl(cherry_tmp1, cherry_tmp4);
   if (CHERRY_EXN_PENDING()) {
-    cherry_ref7_dec(tmp);
+    cherry_ref_Prims_int_dec(tmp);
     { cherry_int cherry_dummy; memset(&cherry_dummy, 0, sizeof cherry_dummy); return cherry_dummy; }
   }
   else {
     tmp1 = cherry_tmp5;
   }
-  cherry_ref tmp2 = cherry_ref202_new(tmp1);
+  cherry_ref tmp2 = cherry_ref_1d563653f5_new(tmp1);
   cherry_ref tmp3;
   Prims_list__int64 cherry_tmp6 = CHERRY_SCALAR(PRIMS_NIL__INT64);
-  tmp3 = cherry_ref10_new(cherry_tmp6);
-  cherry_ref tmp4 = cherry_ref7_new(CHERRY_INT_SMALL(0));
+  tmp3 = cherry_ref_Prims_list__int64_new(cherry_tmp6);
+  cherry_ref tmp4 = cherry_ref_Prims_int_new(CHERRY_INT_SMALL(0));
   FStarC_HashTable_tbl__int_tbl_int_int cache = cherry_new_FStarC_HashTable_tbl__int_tbl_int_int_Mk_tbl(tmp, tmp2, tmp3, tmp4);
   cherry_int l1 = (cherry_str_length(s1));
   cherry_int l2 = (cherry_str_length(s2));
-  cherry_int cherry_tmp7 = FStarC_EditDist_edit_distance__go(s1, s2, cache, l1, l2, CHERRY_INT_SMALL(0), CHERRY_INT_SMALL(0));
-  cherry_dec(l2);
-  cherry_dec(l1);
-  return cherry_tmp7;
+  return FStarC_EditDist_edit_distance__go(s1, s2, cache, l1, l2, CHERRY_INT_SMALL(0), CHERRY_INT_SMALL(0));
 }
 

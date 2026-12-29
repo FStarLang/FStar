@@ -16,442 +16,442 @@ typedef struct custard_closure { void (*code)(void); } custard_closure;
 extern cherry_string cherry_str_make(cherry_int, uint32_t);
 
 CHERRY_STRING_LIT(cherry_lit_0000001505, "");
-CHERRY_STRING_LIT(cherry_lit_make_b623f04ab0, "make");
-CHERRY_STRING_LIT(cherry_lit_option_e8f82d2f4d, "option");
-CHERRY_STRING_LIT(cherry_lit_tcnorm_442f958cb3, "tcnorm");
-CHERRY_STRING_LIT(cherry_lit_custard_no_unfol_0abb560b36, "custard_no_unfold");
-CHERRY_STRING_LIT(cherry_lit_true_b764796818, "true");
-CHERRY_STRING_LIT(cherry_lit_false_8c280f5ec5, "false");
-CHERRY_STRING_LIT(cherry_lit_range_6f4eea033f, "range");
-CHERRY_STRING_LIT(cherry_lit_exn_c058ab5ba8, "exn");
-CHERRY_STRING_LIT(cherry_lit_Prims_6ebee02d34, "Prims");
-CHERRY_STRING_LIT(cherry_lit_Native_e09baf23fc, "Native");
-CHERRY_STRING_LIT(cherry_lit_Pervasives_b8ab6d8cdb, "Pervasives");
-CHERRY_STRING_LIT(cherry_lit_FStar_2bec0e9003, "FStar");
-CHERRY_STRING_LIT(cherry_lit_Char_aea55ca7ba, "Char");
-CHERRY_STRING_LIT(cherry_lit_String_9a464df28b, "String");
-CHERRY_STRING_LIT(cherry_lit_Real_b1528bea46, "Real");
-CHERRY_STRING_LIT(cherry_lit_BV_00e4d93eff, "BV");
-CHERRY_STRING_LIT(cherry_lit_NormSteps_9d25ffb6c1, "NormSteps");
-CHERRY_STRING_LIT(cherry_lit_Attributes_76b5d5eacb, "Attributes");
-CHERRY_STRING_LIT(cherry_lit_Tactics_8fbf7c2cf3, "Tactics");
-CHERRY_STRING_LIT(cherry_lit_Calc_aea510843d, "Calc");
-CHERRY_STRING_LIT(cherry_lit_Sugar_e8118b8b23, "Sugar");
-CHERRY_STRING_LIT(cherry_lit_Classical_df895d95aa, "Classical");
-CHERRY_STRING_LIT(cherry_lit_FunctionalExtens_2e208dc4e0, "FunctionalExtensionality");
-CHERRY_STRING_LIT(cherry_lit_None_b09c38e542, "None");
-CHERRY_STRING_LIT(cherry_lit_s_reflect_0489b13d38, "[[%s.reflect]]");
-CHERRY_STRING_LIT(cherry_lit_s_ad62b35bb1, "<%s>");
-CHERRY_STRING_LIT(cherry_lit_reify_s_504bcfb4e4, "reify%s");
-CHERRY_STRING_LIT(cherry_lit_set_range_of_9501aa4404, "set_range_of");
-CHERRY_STRING_LIT(cherry_lit_range_of_dcec62fedf, "range_of");
 CHERRY_STRING_LIT(cherry_lit_000023b7a7, "'");
-CHERRY_STRING_LIT(cherry_lit_s_a8bed37e29, "\"%s\"");
-CHERRY_STRING_LIT(cherry_lit_R_000023b7d2, "R");
 CHERRY_STRING_LIT(cherry_lit_00e4d912a4, "()");
+CHERRY_STRING_LIT(cherry_lit_ALL_c057231efe, "ALL");
+CHERRY_STRING_LIT(cherry_lit_All_c05723557e, "All");
+CHERRY_STRING_LIT(cherry_lit_Array_12cecbe618, "Array");
+CHERRY_STRING_LIT(cherry_lit_Atomic_246b369f07, "Atomic");
+CHERRY_STRING_LIT(cherry_lit_Attributes_76b5d5eacb, "Attributes");
+CHERRY_STRING_LIT(cherry_lit_BV_00e4d93eff, "BV");
+CHERRY_STRING_LIT(cherry_lit_Base_ae77609179, "Base");
+CHERRY_STRING_LIT(cherry_lit_CInline_512e93dbb1, "CInline");
+CHERRY_STRING_LIT(cherry_lit_Calc_aea510843d, "Calc");
+CHERRY_STRING_LIT(cherry_lit_Char_aea55ca7ba, "Char");
+CHERRY_STRING_LIT(cherry_lit_Classical_df895d95aa, "Classical");
+CHERRY_STRING_LIT(cherry_lit_Comment_3d382c25af, "Comment");
+CHERRY_STRING_LIT(cherry_lit_Cons_aea5a8f3f1, "Cons");
+CHERRY_STRING_LIT(cherry_lit_DIV_c05743c36a, "DIV");
+CHERRY_STRING_LIT(cherry_lit_Data_aed2c0907f, "Data");
+CHERRY_STRING_LIT(cherry_lit_Div_c05743f9ea, "Div");
+CHERRY_STRING_LIT(cherry_lit_Dv_00e4d94285, "Dv");
 CHERRY_STRING_LIT(cherry_lit_Effect_421846d650, "Effect");
-CHERRY_STRING_LIT(cherry_lit_Seq_c057e74280, "Seq");
+CHERRY_STRING_LIT(cherry_lit_FStarC_Syntax_Sy_7410a08675, "FStarC.Syntax.Syntax.term");
+CHERRY_STRING_LIT(cherry_lit_FStar_2bec0e9003, "FStar");
+CHERRY_STRING_LIT(cherry_lit_Float_306207fef8, "Float");
+CHERRY_STRING_LIT(cherry_lit_FunctionalExtens_2e208dc4e0, "FunctionalExtensionality");
+CHERRY_STRING_LIT(cherry_lit_GHOST_fce1d170b0, "GHOST");
+CHERRY_STRING_LIT(cherry_lit_GTot_af5b42fb01, "GTot");
+CHERRY_STRING_LIT(cherry_lit_Ghost_02992de1c1, "Ghost");
+CHERRY_STRING_LIT(cherry_lit_Heap_af89abf797, "Heap");
+CHERRY_STRING_LIT(cherry_lit_HyperHeap_35bcd3ed31, "HyperHeap");
+CHERRY_STRING_LIT(cherry_lit_ImmutableArray_5d98883a7f, "ImmutableArray");
+CHERRY_STRING_LIT(cherry_lit_Inl_c0577a722c, "Inl");
+CHERRY_STRING_LIT(cherry_lit_Inr_c0577a7232, "Inr");
+CHERRY_STRING_LIT(cherry_lit_Int16_a9874f56f1, "Int16");
+CHERRY_STRING_LIT(cherry_lit_Int32_a9874f5a53, "Int32");
+CHERRY_STRING_LIT(cherry_lit_Int64_a9874f5f6e, "Int64");
+CHERRY_STRING_LIT(cherry_lit_Int8_afb7be12c5, "Int8");
+CHERRY_STRING_LIT(cherry_lit_Issue_aa6bb4e0dd, "Issue");
+CHERRY_STRING_LIT(cherry_lit_Lemma_20b584cf8c, "Lemma");
 CHERRY_STRING_LIT(cherry_lit_Let_c0579b0c64, "Let");
-CHERRY_STRING_LIT(cherry_lit_sbv_to_int_46ef414be7, "sbv_to_int");
-CHERRY_STRING_LIT(cherry_lit_bvsdivo_606248fe4f, "bvsdivo");
-CHERRY_STRING_LIT(cherry_lit_bvssubo_63101b6e4c, "bvssubo");
-CHERRY_STRING_LIT(cherry_lit_bvusubo_08ebe6ec0e, "bvusubo");
-CHERRY_STRING_LIT(cherry_lit_bvsmulo_61fdfb8745, "bvsmulo");
-CHERRY_STRING_LIT(cherry_lit_bvumulo_07d9c70507, "bvumulo");
-CHERRY_STRING_LIT(cherry_lit_bvsaddo_5fd90273ea, "bvsaddo");
-CHERRY_STRING_LIT(cherry_lit_bvuaddo_05b4cdf1ac, "bvuaddo");
-CHERRY_STRING_LIT(cherry_lit_bvnego_768502e97a, "bvnego");
+CHERRY_STRING_LIT(cherry_lit_LexCons_60c42082c7, "LexCons");
+CHERRY_STRING_LIT(cherry_lit_LexTop_58e38d8c73, "LexTop");
+CHERRY_STRING_LIT(cherry_lit_List_b040979d83, "List");
+CHERRY_STRING_LIT(cherry_lit_ML_00e4d951a6, "ML");
+CHERRY_STRING_LIT(cherry_lit_M_000023b7cd, "M");
+CHERRY_STRING_LIT(cherry_lit_Memory_c100ed854b, "Memory");
+CHERRY_STRING_LIT(cherry_lit_Mkreal_literal_r_ce2ba6dce9, "Mkreal_literal_repr");
+CHERRY_STRING_LIT(cherry_lit_Mkvconfig_766e9dd0ea, "Mkvconfig");
+CHERRY_STRING_LIT(cherry_lit_NDET_b09a6477a3, "NDET");
+CHERRY_STRING_LIT(cherry_lit_Native_e09baf23fc, "Native");
+CHERRY_STRING_LIT(cherry_lit_Nd_00e4d95371, "Nd");
+CHERRY_STRING_LIT(cherry_lit_Ndet_b09bc11343, "Ndet");
+CHERRY_STRING_LIT(cherry_lit_Nil_c057b0d97a, "Nil");
+CHERRY_STRING_LIT(cherry_lit_None_b09c38e542, "None");
+CHERRY_STRING_LIT(cherry_lit_NormSteps_9d25ffb6c1, "NormSteps");
+CHERRY_STRING_LIT(cherry_lit_Order_9bd0c3f0ed, "Order");
+CHERRY_STRING_LIT(cherry_lit_PURE_b0f67da0bb, "PURE");
+CHERRY_STRING_LIT(cherry_lit_Parse_6bb6924a65, "Parse");
+CHERRY_STRING_LIT(cherry_lit_Pervasives_b8ab6d8cdb, "Pervasives");
+CHERRY_STRING_LIT(cherry_lit_Pprint_10565927ce, "Pprint");
+CHERRY_STRING_LIT(cherry_lit_Prims_6ebee02d34, "Prims");
+CHERRY_STRING_LIT(cherry_lit_Pure_b0f7da3c5b, "Pure");
+CHERRY_STRING_LIT(cherry_lit_R_000023b7d2, "R");
+CHERRY_STRING_LIT(cherry_lit_Range_119232271f, "Range");
+CHERRY_STRING_LIT(cherry_lit_RealLiteral_712b4c4e09, "RealLiteral");
+CHERRY_STRING_LIT(cherry_lit_Real_b1528bea46, "Real");
+CHERRY_STRING_LIT(cherry_lit_Reflection_0a0e646827, "Reflection");
+CHERRY_STRING_LIT(cherry_lit_ST_00e4d95be0, "ST");
+CHERRY_STRING_LIT(cherry_lit_Sealed_3b4d487425, "Sealed");
+CHERRY_STRING_LIT(cherry_lit_Seq_c057e74280, "Seq");
+CHERRY_STRING_LIT(cherry_lit_Set_c057e74283, "Set");
+CHERRY_STRING_LIT(cherry_lit_SizeT_e5ee1a7dd1, "SizeT");
+CHERRY_STRING_LIT(cherry_lit_Some_b180a8dce9, "Some");
+CHERRY_STRING_LIT(cherry_lit_Steel_e7e3c5cceb, "Steel");
+CHERRY_STRING_LIT(cherry_lit_String_9a464df28b, "String");
+CHERRY_STRING_LIT(cherry_lit_Stubs_e7e473fa69, "Stubs");
+CHERRY_STRING_LIT(cherry_lit_Substitute_eedc0d4571, "Substitute");
+CHERRY_STRING_LIT(cherry_lit_Sugar_e8118b8b23, "Sugar");
+CHERRY_STRING_LIT(cherry_lit_TAC_c057f1e84f, "TAC");
+CHERRY_STRING_LIT(cherry_lit_Tac_c057f21ecf, "Tac");
+CHERRY_STRING_LIT(cherry_lit_Tactics_8fbf7c2cf3, "Tactics");
+CHERRY_STRING_LIT(cherry_lit_Tot_c057f236aa, "Tot");
+CHERRY_STRING_LIT(cherry_lit_Typeclasses_907143f68b, "Typeclasses");
+CHERRY_STRING_LIT(cherry_lit_Types_bbb69347f0, "Types");
+CHERRY_STRING_LIT(cherry_lit_Typing_22a3349f5b, "Typing");
+CHERRY_STRING_LIT(cherry_lit_UInt16_ffc0022281, "UInt16");
+CHERRY_STRING_LIT(cherry_lit_UInt32_ffc00225e3, "UInt32");
+CHERRY_STRING_LIT(cherry_lit_UInt64_ffc0022afe, "UInt64");
+CHERRY_STRING_LIT(cherry_lit_UInt8_8613639998, "UInt8");
+CHERRY_STRING_LIT(cherry_lit_Util_b1dc3f4348, "Util");
+CHERRY_STRING_LIT(cherry_lit_V1_00e4d960d6, "V1");
+CHERRY_STRING_LIT(cherry_lit_VConfig_4aa351dd8b, "VConfig");
+CHERRY_STRING_LIT(cherry_lit_WellFounded_eaf1da3ec0, "WellFounded");
+CHERRY_STRING_LIT(cherry_lit_addr_of_6e1d553e48, "addr_of");
+CHERRY_STRING_LIT(cherry_lit_admit_6e0bad729d, "admit");
+CHERRY_STRING_LIT(cherry_lit_admit_terminatio_dcc33263ba, "admit_termination");
+CHERRY_STRING_LIT(cherry_lit_admitted_cc6cc85058, "admitted");
+CHERRY_STRING_LIT(cherry_lit_alloc_6f79228ef1, "alloc");
+CHERRY_STRING_LIT(cherry_lit_and_elim_34d9f795d8, "and_elim");
+CHERRY_STRING_LIT(cherry_lit_and_intro_4e163409bc, "and_intro");
+CHERRY_STRING_LIT(cherry_lit_append_1b3a3689a4, "append");
+CHERRY_STRING_LIT(cherry_lit_array_708b83c238, "array");
+CHERRY_STRING_LIT(cherry_lit_as_ensures_aa2f421a39, "as_ensures");
+CHERRY_STRING_LIT(cherry_lit_as_requires_bc598342af, "as_requires");
+CHERRY_STRING_LIT(cherry_lit_assert_45006386db, "_assert");
+CHERRY_STRING_LIT(cherry_lit_assert_by_tactic_9e440a836c, "assert_by_tactic");
+CHERRY_STRING_LIT(cherry_lit_assert_norm_9f5ac07d1a, "assert_norm");
+CHERRY_STRING_LIT(cherry_lit_assume_450111b0dd, "_assume");
+CHERRY_STRING_LIT(cherry_lit_b2t_c0588a3b41, "b2t");
+CHERRY_STRING_LIT(cherry_lit_bind_has_range_a_fe9f81f5a2, "bind_has_range_args");
+CHERRY_STRING_LIT(cherry_lit_bind_seal_6b83d29685, "bind_seal");
+CHERRY_STRING_LIT(cherry_lit_binder_c0704d5181, "binder");
+CHERRY_STRING_LIT(cherry_lit_binders_dec85f83a5, "binders");
+CHERRY_STRING_LIT(cherry_lit_bool_b42df8cc63, "bool");
+CHERRY_STRING_LIT(cherry_lit_bool_of_string_e4e73f3dff, "bool_of_string");
+CHERRY_STRING_LIT(cherry_lit_bv2int_6bcfeed1d5, "bv2int");
+CHERRY_STRING_LIT(cherry_lit_bv_00e4d9757f, "bv");
+CHERRY_STRING_LIT(cherry_lit_bv_concat_d5d86e4d6e, "bv_concat");
+CHERRY_STRING_LIT(cherry_lit_bv_extract_23014366e0, "bv_extract");
+CHERRY_STRING_LIT(cherry_lit_bv_repeat_d002bfa8aa, "bv_repeat");
+CHERRY_STRING_LIT(cherry_lit_bv_sext_e8797a778f, "bv_sext");
+CHERRY_STRING_LIT(cherry_lit_bv_t_b42e44e75a, "bv_t");
+CHERRY_STRING_LIT(cherry_lit_bv_uext_e8d4da74e6, "bv_uext");
+CHERRY_STRING_LIT(cherry_lit_bvadd_442f706b12, "bvadd");
+CHERRY_STRING_LIT(cherry_lit_bvand_442f707c10, "bvand");
 CHERRY_STRING_LIT(cherry_lit_bvashr_7433ab68b9, "bvashr");
-CHERRY_STRING_LIT(cherry_lit_bvsmod_7769ca09a9, "bvsmod");
-CHERRY_STRING_LIT(cherry_lit_bvsrem_776a006881, "bvsrem");
+CHERRY_STRING_LIT(cherry_lit_bvcomp_748edfe1e9, "bvcomp");
+CHERRY_STRING_LIT(cherry_lit_bvdiv_442f911d1e, "bvdiv");
+CHERRY_STRING_LIT(cherry_lit_bvdiv_unsafe_4d06c4e8ae, "bvdiv_unsafe");
+CHERRY_STRING_LIT(cherry_lit_bvmod_442ff323af, "bvmod");
+CHERRY_STRING_LIT(cherry_lit_bvmod_unsafe_0eebb183fe, "bvmod_unsafe");
+CHERRY_STRING_LIT(cherry_lit_bvmul_442ff32de9, "bvmul");
+CHERRY_STRING_LIT(cherry_lit_bvmul_7658012596, "bvmul'");
+CHERRY_STRING_LIT(cherry_lit_bvnand_7684d768b0, "bvnand");
+CHERRY_STRING_LIT(cherry_lit_bvneg_442ffdf5dd, "bvneg");
+CHERRY_STRING_LIT(cherry_lit_bvnego_768502e97a, "bvnego");
+CHERRY_STRING_LIT(cherry_lit_bvnor_442ffe06e6, "bvnor");
+CHERRY_STRING_LIT(cherry_lit_bvnot_442ffe06e8, "bvnot");
+CHERRY_STRING_LIT(cherry_lit_bvor_b42e450288, "bvor");
+CHERRY_STRING_LIT(cherry_lit_bvrol_4430299384, "bvrol");
+CHERRY_STRING_LIT(cherry_lit_bvrol_773c2fcbf9, "bvrol'");
+CHERRY_STRING_LIT(cherry_lit_bvror_443029938a, "bvror");
+CHERRY_STRING_LIT(cherry_lit_bvror_773c2fd62b, "bvror'");
+CHERRY_STRING_LIT(cherry_lit_bvsaddo_5fd90273ea, "bvsaddo");
 CHERRY_STRING_LIT(cherry_lit_bvsdiv_7769680318, "bvsdiv");
+CHERRY_STRING_LIT(cherry_lit_bvsdivo_606248fe4f, "bvsdivo");
 CHERRY_STRING_LIT(cherry_lit_bvsge_443034690e, "bvsge");
 CHERRY_STRING_LIT(cherry_lit_bvsgt_443034691d, "bvsgt");
+CHERRY_STRING_LIT(cherry_lit_bvshl_4430346ac8, "bvshl");
+CHERRY_STRING_LIT(cherry_lit_bvshl_7769939486, "bvshl'");
+CHERRY_STRING_LIT(cherry_lit_bvshr_4430346ace, "bvshr");
+CHERRY_STRING_LIT(cherry_lit_bvshr_7769939eb8, "bvshr'");
 CHERRY_STRING_LIT(cherry_lit_bvsle_443034718d, "bvsle");
 CHERRY_STRING_LIT(cherry_lit_bvslt_443034719c, "bvslt");
+CHERRY_STRING_LIT(cherry_lit_bvsmod_7769ca09a9, "bvsmod");
+CHERRY_STRING_LIT(cherry_lit_bvsmulo_61fdfb8745, "bvsmulo");
+CHERRY_STRING_LIT(cherry_lit_bvsrem_776a006881, "bvsrem");
+CHERRY_STRING_LIT(cherry_lit_bvssubo_63101b6e4c, "bvssubo");
+CHERRY_STRING_LIT(cherry_lit_bvsub_44303480d5, "bvsub");
+CHERRY_STRING_LIT(cherry_lit_bvuaddo_05b4cdf1ac, "bvuaddo");
 CHERRY_STRING_LIT(cherry_lit_bvuge_44304a2f60, "bvuge");
 CHERRY_STRING_LIT(cherry_lit_bvugt_44304a2f6f, "bvugt");
 CHERRY_STRING_LIT(cherry_lit_bvule_44304a37df, "bvule");
-CHERRY_STRING_LIT(cherry_lit_bvcomp_748edfe1e9, "bvcomp");
-CHERRY_STRING_LIT(cherry_lit_bvxnor_784e44e63a, "bvxnor");
-CHERRY_STRING_LIT(cherry_lit_bvnor_442ffe06e6, "bvnor");
-CHERRY_STRING_LIT(cherry_lit_bvnand_7684d768b0, "bvnand");
-CHERRY_STRING_LIT(cherry_lit_bvneg_442ffdf5dd, "bvneg");
-CHERRY_STRING_LIT(cherry_lit_bvnot_442ffe06e8, "bvnot");
-CHERRY_STRING_LIT(cherry_lit_bv2int_6bcfeed1d5, "bv2int");
-CHERRY_STRING_LIT(cherry_lit_concat_1c166ed096, "concat");
 CHERRY_STRING_LIT(cherry_lit_bvult_44304a37ee, "bvult");
-CHERRY_STRING_LIT(cherry_lit_bvmul_442ff32de9, "bvmul");
-CHERRY_STRING_LIT(cherry_lit_bvshl_4430346ac8, "bvshl");
-CHERRY_STRING_LIT(cherry_lit_bvsub_44303480d5, "bvsub");
-CHERRY_STRING_LIT(cherry_lit_bvadd_442f706b12, "bvadd");
-CHERRY_STRING_LIT(cherry_lit_bvor_b42e450288, "bvor");
+CHERRY_STRING_LIT(cherry_lit_bvumulo_07d9c70507, "bvumulo");
+CHERRY_STRING_LIT(cherry_lit_bvusubo_08ebe6ec0e, "bvusubo");
+CHERRY_STRING_LIT(cherry_lit_bvxnor_784e44e63a, "bvxnor");
 CHERRY_STRING_LIT(cherry_lit_bvxor_44306ae680, "bvxor");
-CHERRY_STRING_LIT(cherry_lit_bvand_442f707c10, "bvand");
-CHERRY_STRING_LIT(cherry_lit_not_c0590d48d4, "not");
-CHERRY_STRING_LIT(cherry_lit_Array_12cecbe618, "Array");
-CHERRY_STRING_LIT(cherry_lit_term_b763ebd9f2, "term");
-CHERRY_STRING_LIT(cherry_lit_either_ffbaf6a570, "either");
-CHERRY_STRING_LIT(cherry_lit_pattern_73b5526c67, "pattern");
-CHERRY_STRING_LIT(cherry_lit_decreases_e6dafe1b76, "decreases");
-CHERRY_STRING_LIT(cherry_lit_t_000023b7f4, "t");
-CHERRY_STRING_LIT(cherry_lit_All_c05723557e, "All");
-CHERRY_STRING_LIT(cherry_lit_ML_00e4d951a6, "ML");
-CHERRY_STRING_LIT(cherry_lit_max_c059024de5, "max");
-CHERRY_STRING_LIT(cherry_lit_alloc_6f79228ef1, "alloc");
+CHERRY_STRING_LIT(cherry_lit_bytes_44b94f44e2, "bytes");
 CHERRY_STRING_LIT(cherry_lit_calc_finish_a537e819ad, "calc_finish");
-CHERRY_STRING_LIT(cherry_lit_Pprint_10565927ce, "Pprint");
-CHERRY_STRING_LIT(cherry_lit_SizeT_e5ee1a7dd1, "SizeT");
-CHERRY_STRING_LIT(cherry_lit_UInt64_ffc0022afe, "UInt64");
-CHERRY_STRING_LIT(cherry_lit_UInt32_ffc00225e3, "UInt32");
-CHERRY_STRING_LIT(cherry_lit_UInt16_ffc0022281, "UInt16");
-CHERRY_STRING_LIT(cherry_lit_UInt8_8613639998, "UInt8");
-CHERRY_STRING_LIT(cherry_lit_Int64_a9874f5f6e, "Int64");
-CHERRY_STRING_LIT(cherry_lit_Int32_a9874f5a53, "Int32");
-CHERRY_STRING_LIT(cherry_lit_Int16_a9874f56f1, "Int16");
-CHERRY_STRING_LIT(cherry_lit_Int8_afb7be12c5, "Int8");
-CHERRY_STRING_LIT(cherry_lit_sub_c05943c2c1, "sub");
-CHERRY_STRING_LIT(cherry_lit_Issue_aa6bb4e0dd, "Issue");
-CHERRY_STRING_LIT(cherry_lit_norm_step_cfc446d265, "norm_step");
-CHERRY_STRING_LIT(cherry_lit_Reflection_0a0e646827, "Reflection");
-CHERRY_STRING_LIT(cherry_lit_Stubs_e7e473fa69, "Stubs");
-CHERRY_STRING_LIT(cherry_lit_Types_bbb69347f0, "Types");
-CHERRY_STRING_LIT(cherry_lit_Data_aed2c0907f, "Data");
-CHERRY_STRING_LIT(cherry_lit_LexCons_60c42082c7, "LexCons");
-CHERRY_STRING_LIT(cherry_lit_trivial_fd1d5e6df0, "trivial");
-CHERRY_STRING_LIT(cherry_lit_ALL_c057231efe, "ALL");
-CHERRY_STRING_LIT(cherry_lit_index_074359591f, "index");
-CHERRY_STRING_LIT(cherry_lit_Tot_c057f236aa, "Tot");
-CHERRY_STRING_LIT(cherry_lit_GTot_af5b42fb01, "GTot");
-CHERRY_STRING_LIT(cherry_lit_Substitute_eedc0d4571, "Substitute");
-CHERRY_STRING_LIT(cherry_lit_Comment_3d382c25af, "Comment");
-CHERRY_STRING_LIT(cherry_lit_Heap_af89abf797, "Heap");
-CHERRY_STRING_LIT(cherry_lit_Div_c05743f9ea, "Div");
-CHERRY_STRING_LIT(cherry_lit_CInline_512e93dbb1, "CInline");
-CHERRY_STRING_LIT(cherry_lit_Some_b180a8dce9, "Some");
-CHERRY_STRING_LIT(cherry_lit_Inr_c0577a7232, "Inr");
-CHERRY_STRING_LIT(cherry_lit_Inl_c0577a722c, "Inl");
-CHERRY_STRING_LIT(cherry_lit_string_dc9f8beac8, "string");
-CHERRY_STRING_LIT(cherry_lit_int_c058d6d754, "int");
-CHERRY_STRING_LIT(cherry_lit_list_b5f69772f4, "list");
-CHERRY_STRING_LIT(cherry_lit_delta_e70303dd60, "delta");
-CHERRY_STRING_LIT(cherry_lit_iota_b56dc8cb87, "iota");
-CHERRY_STRING_LIT(cherry_lit_zeta_b8760bd551, "zeta");
-CHERRY_STRING_LIT(cherry_lit_bool_b42df8cc63, "bool");
-CHERRY_STRING_LIT(cherry_lit_decls_e702a1d369, "decls");
-CHERRY_STRING_LIT(cherry_lit_vconfig_fd2c46b7b5, "vconfig");
-CHERRY_STRING_LIT(cherry_lit_strictly_positiv_a33d56fe2f, "strictly_positive");
-CHERRY_STRING_LIT(cherry_lit_unused_bfbb3a1d54, "unused");
-CHERRY_STRING_LIT(cherry_lit_expect_failure_1baba2e8c2, "expect_failure");
-CHERRY_STRING_LIT(cherry_lit_id_00e4d98152, "id");
-CHERRY_STRING_LIT(cherry_lit_Lemma_20b584cf8c, "Lemma");
-CHERRY_STRING_LIT(cherry_lit_smt_pat_d35c4a9081, "smt_pat");
-CHERRY_STRING_LIT(cherry_lit_smt_pat_or_95856eed0c, "smt_pat_or");
-CHERRY_STRING_LIT(cherry_lit_indefinite_descr_85cd85832d, "indefinite_description");
-CHERRY_STRING_LIT(cherry_lit_of_int_a7edc3d4c4, "of_int");
-CHERRY_STRING_LIT(cherry_lit_op_Amp_Amp_4cea8cafaa, "op_Amp_Amp");
-CHERRY_STRING_LIT(cherry_lit_op_Bar_Bar_1d6669762b, "op_Bar_Bar");
-CHERRY_STRING_LIT(cherry_lit_op_Equals_d168190190, "op_Equals");
-CHERRY_STRING_LIT(cherry_lit_op_Less_Greater_6a463ffb4f, "op_Less_Greater");
-CHERRY_STRING_LIT(cherry_lit_magic_50a921161f, "magic");
-CHERRY_STRING_LIT(cherry_lit_admit_6e0bad729d, "admit");
-CHERRY_STRING_LIT(cherry_lit_ref_c05938c46c, "ref");
-CHERRY_STRING_LIT(cherry_lit_op_Bang_30dd45c848, "op_Bang");
-CHERRY_STRING_LIT(cherry_lit_op_Colon_Equals_08ccbb3585, "op_Colon_Equals");
-CHERRY_STRING_LIT(cherry_lit_Nil_c057b0d97a, "Nil");
-CHERRY_STRING_LIT(cherry_lit_Cons_aea5a8f3f1, "Cons");
-CHERRY_STRING_LIT(cherry_lit_array_708b83c238, "array");
-CHERRY_STRING_LIT(cherry_lit_split_44ea09eb50, "split");
-CHERRY_STRING_LIT(cherry_lit_Dv_00e4d94285, "Dv");
-CHERRY_STRING_LIT(cherry_lit_of_list_13a09954ad, "of_list");
-CHERRY_STRING_LIT(cherry_lit_length_9974ba767e, "length");
-CHERRY_STRING_LIT(cherry_lit_sealed_7da6866c62, "sealed");
-CHERRY_STRING_LIT(cherry_lit_seal_b7363bbe62, "seal");
-CHERRY_STRING_LIT(cherry_lit_unseal_bf5f41acfb, "unseal");
-CHERRY_STRING_LIT(cherry_lit_map_seal_5e0d7637b8, "map_seal");
-CHERRY_STRING_LIT(cherry_lit_bind_seal_6b83d29685, "bind_seal");
-CHERRY_STRING_LIT(cherry_lit_Base_ae77609179, "Base");
-CHERRY_STRING_LIT(cherry_lit_List_b040979d83, "List");
-CHERRY_STRING_LIT(cherry_lit_ImmutableArray_5d98883a7f, "ImmutableArray");
-CHERRY_STRING_LIT(cherry_lit_Sealed_3b4d487425, "Sealed");
-CHERRY_STRING_LIT(cherry_lit_norm_b65238c187, "norm");
-CHERRY_STRING_LIT(cherry_lit_custard_extern_24c0284e53, "custard_extern");
-CHERRY_STRING_LIT(cherry_lit_custard_c_header_27a5f9c2bd, "custard_c_header");
-CHERRY_STRING_LIT(cherry_lit_custard_declare_e51c7167e1, "custard_declare_in_c_header");
-CHERRY_STRING_LIT(cherry_lit_custard_opaque_aea950791f, "custard_opaque");
-CHERRY_STRING_LIT(cherry_lit_custard_no_monom_8f43e07a96, "custard_no_monomorphize");
-CHERRY_STRING_LIT(cherry_lit_custard_compile_dcb7ac1c91, "custard_compile_time");
-CHERRY_STRING_LIT(cherry_lit_custard_float_e7f8b59407, "custard_float");
-CHERRY_STRING_LIT(cherry_lit_custard_inline_f_d4a5072d45, "custard_inline_field");
-CHERRY_STRING_LIT(cherry_lit_custard_boxed_fi_1c2691c2d2, "custard_boxed_fields");
-CHERRY_STRING_LIT(cherry_lit_custard_inline_8e53022903, "custard_inline");
+CHERRY_STRING_LIT(cherry_lit_calc_init_5e33fa6d6a, "calc_init");
+CHERRY_STRING_LIT(cherry_lit_calc_push_impl_199734410e, "calc_push_impl");
+CHERRY_STRING_LIT(cherry_lit_calc_step_5ffd1bac43, "calc_step");
+CHERRY_STRING_LIT(cherry_lit_char_b45b5c7d2b, "char");
+CHERRY_STRING_LIT(cherry_lit_check_with_618095aed4, "check_with");
+CHERRY_STRING_LIT(cherry_lit_cherry_borrowed_ab8cbbaeea, "cherry_borrowed");
 CHERRY_STRING_LIT(cherry_lit_cherry_boxed_b0b6d43532, "cherry_boxed");
 CHERRY_STRING_LIT(cherry_lit_cherry_owned_683891fc62, "cherry_owned");
-CHERRY_STRING_LIT(cherry_lit_unit_b791fdc5ca, "unit");
-CHERRY_STRING_LIT(cherry_lit_erased_66b4723753, "erased");
+CHERRY_STRING_LIT(cherry_lit_coercion_e8f67a2139, "coercion");
+CHERRY_STRING_LIT(cherry_lit_commute_nested_m_198b35db4b, "commute_nested_matches");
+CHERRY_STRING_LIT(cherry_lit_compare_adf0c77db8, "compare");
+CHERRY_STRING_LIT(cherry_lit_concat_1c166ed096, "concat");
+CHERRY_STRING_LIT(cherry_lit_cons_b45ba8c962, "cons");
+CHERRY_STRING_LIT(cherry_lit_ctx_uvar_and_sub_66eedc5804, "ctx_uvar_and_subst");
+CHERRY_STRING_LIT(cherry_lit_custard_bfloat16_462961a6b5, "custard_bfloat16");
+CHERRY_STRING_LIT(cherry_lit_custard_boxed_fi_1c2691c2d2, "custard_boxed_fields");
+CHERRY_STRING_LIT(cherry_lit_custard_c_header_27a5f9c2bd, "custard_c_header");
+CHERRY_STRING_LIT(cherry_lit_custard_c_refere_f96c5d67e8, "custard_c_reference");
+CHERRY_STRING_LIT(cherry_lit_custard_compile_dcb7ac1c91, "custard_compile_time");
+CHERRY_STRING_LIT(cherry_lit_custard_declare_e51c7167e1, "custard_declare_in_c_header");
+CHERRY_STRING_LIT(cherry_lit_custard_extern_24c0284e53, "custard_extern");
+CHERRY_STRING_LIT(cherry_lit_custard_float_e7f8b59407, "custard_float");
+CHERRY_STRING_LIT(cherry_lit_custard_functor_dbf0d97777, "custard_functor");
+CHERRY_STRING_LIT(cherry_lit_custard_inline_8e53022903, "custard_inline");
+CHERRY_STRING_LIT(cherry_lit_custard_inline_f_d4a5072d45, "custard_inline_field");
+CHERRY_STRING_LIT(cherry_lit_custard_no_monom_8f43e07a96, "custard_no_monomorphize");
+CHERRY_STRING_LIT(cherry_lit_custard_no_unfol_0abb560b36, "custard_no_unfold");
+CHERRY_STRING_LIT(cherry_lit_custard_opaque_aea950791f, "custard_opaque");
+CHERRY_STRING_LIT(cherry_lit_decls_e702a1d369, "decls");
+CHERRY_STRING_LIT(cherry_lit_decreases_e6dafe1b76, "decreases");
+CHERRY_STRING_LIT(cherry_lit_default_effect_c403cb73e8, "default_effect");
+CHERRY_STRING_LIT(cherry_lit_defer_to_fc306a7925, "defer_to");
+CHERRY_STRING_LIT(cherry_lit_delta_attr_84856c0149, "delta_attr");
+CHERRY_STRING_LIT(cherry_lit_delta_e70303dd60, "delta");
+CHERRY_STRING_LIT(cherry_lit_delta_fully_b11127e9f0, "delta_fully");
+CHERRY_STRING_LIT(cherry_lit_delta_namespace_de8f5c35f5, "delta_namespace");
+CHERRY_STRING_LIT(cherry_lit_delta_once_8704ca7ec4, "delta_once");
+CHERRY_STRING_LIT(cherry_lit_delta_only_8704ca8e23, "delta_only");
+CHERRY_STRING_LIT(cherry_lit_delta_qualifier_bbb9b7aba9, "delta_qualifier");
+CHERRY_STRING_LIT(cherry_lit_deprecated_2ffc8be123, "deprecated");
+CHERRY_STRING_LIT(cherry_lit_desugar_of_varia_eb0de19c36, "desugar_of_variant_record");
+CHERRY_STRING_LIT(cherry_lit_discriminator_5cfd027eaa, "discriminator");
+CHERRY_STRING_LIT(cherry_lit_do_not_unrefine_e921053311, "do_not_unrefine");
+CHERRY_STRING_LIT(cherry_lit_document_4f01230df8, "document");
+CHERRY_STRING_LIT(cherry_lit_dsl_tac_t_1d94f90f6f, "dsl_tac_t");
+CHERRY_STRING_LIT(cherry_lit_effect_param_a1d00e1911, "effect_param");
+CHERRY_STRING_LIT(cherry_lit_either_ffbaf6a570, "either");
+CHERRY_STRING_LIT(cherry_lit_empty_bb5e951e59, "empty");
+CHERRY_STRING_LIT(cherry_lit_eq2_c058ab4f87, "eq2");
+CHERRY_STRING_LIT(cherry_lit_eqtype_972addc4d5, "eqtype");
 CHERRY_STRING_LIT(cherry_lit_equals_97578870eb, "equals");
 CHERRY_STRING_LIT(cherry_lit_erasable_fcfdb36425, "erasable");
-CHERRY_STRING_LIT(cherry_lit_FStarC_Syntax_Sy_7410a08675, "FStarC.Syntax.Syntax.term");
-CHERRY_STRING_LIT(cherry_lit_char_b45b5c7d2b, "char");
-CHERRY_STRING_LIT(cherry_lit_float_8e1ebfdb18, "float");
-CHERRY_STRING_LIT(cherry_lit_Pure_b0f7da3c5b, "Pure");
-CHERRY_STRING_LIT(cherry_lit_Ghost_02992de1c1, "Ghost");
-CHERRY_STRING_LIT(cherry_lit_op_Plus_335d5d845e, "op_Plus");
-CHERRY_STRING_LIT(cherry_lit_op_Minus_101d741c2a, "op_Minus");
-CHERRY_STRING_LIT(cherry_lit_op_Tilde_Minus_d9f1708fd9, "op_Tilde_Minus");
-CHERRY_STRING_LIT(cherry_lit_op_Star_33e6c477ab, "op_Star");
-CHERRY_STRING_LIT(cherry_lit_op_Slash_02395904ec, "op_Slash");
-CHERRY_STRING_LIT(cherry_lit_op_Percent_b77eae576d, "op_Percent");
-CHERRY_STRING_LIT(cherry_lit_op_Less_32a651502b, "op_Less");
-CHERRY_STRING_LIT(cherry_lit_op_Less_Equals_2969be8652, "op_Less_Equals");
-CHERRY_STRING_LIT(cherry_lit_op_Greater_24761ca611, "op_Greater");
-CHERRY_STRING_LIT(cherry_lit_op_Greater_Equal_76485e563b, "op_Greater_Equals");
-CHERRY_STRING_LIT(cherry_lit_monomorphize_722400e919, "monomorphize");
-CHERRY_STRING_LIT(cherry_lit_simplify_ba20ae6fd2, "simplify");
-CHERRY_STRING_LIT(cherry_lit_tref_b764794ce9, "tref");
-CHERRY_STRING_LIT(cherry_lit_synth_by_tactic_d17de771be, "synth_by_tactic");
-CHERRY_STRING_LIT(cherry_lit_squash_645e93995f, "squash");
-CHERRY_STRING_LIT(cherry_lit_no_method_1ee8821f37, "no_method");
-CHERRY_STRING_LIT(cherry_lit_Typeclasses_907143f68b, "Typeclasses");
-CHERRY_STRING_LIT(cherry_lit_smt_arity_9ca3e2f801, "smt_arity");
-CHERRY_STRING_LIT(cherry_lit_tcmethod_95ea293e72, "tcmethod");
-CHERRY_STRING_LIT(cherry_lit_l_True_a33defe440, "l_True");
-CHERRY_STRING_LIT(cherry_lit_nonempty_2b1c53eaa4, "nonempty");
-CHERRY_STRING_LIT(cherry_lit_bytes_44b94f44e2, "bytes");
-CHERRY_STRING_LIT(cherry_lit_eqtype_972addc4d5, "eqtype");
-CHERRY_STRING_LIT(cherry_lit_lex_t_7e72b456b8, "lex_t");
-CHERRY_STRING_LIT(cherry_lit_LexTop_58e38d8c73, "LexTop");
-CHERRY_STRING_LIT(cherry_lit_precedes_b2e993c5f0, "precedes");
-CHERRY_STRING_LIT(cherry_lit_M_000023b7cd, "M");
-CHERRY_STRING_LIT(cherry_lit_spinoff_04090e3d70, "spinoff");
-CHERRY_STRING_LIT(cherry_lit_salloc_33e57f733a, "salloc");
-CHERRY_STRING_LIT(cherry_lit_ST_00e4d95be0, "ST");
-CHERRY_STRING_LIT(cherry_lit_real_b7088bbfb7, "real");
-CHERRY_STRING_LIT(cherry_lit_Float_306207fef8, "Float");
-CHERRY_STRING_LIT(cherry_lit_heap_b53fabcd08, "heap");
-CHERRY_STRING_LIT(cherry_lit_prop_b6adb96343, "prop");
-CHERRY_STRING_LIT(cherry_lit_smt_theory_symbo_e09cd209a5, "smt_theory_symbol");
-CHERRY_STRING_LIT(cherry_lit_l_False_2766bbb546, "l_False");
-CHERRY_STRING_LIT(cherry_lit_l_and_7d5f9a0f71, "l_and");
-CHERRY_STRING_LIT(cherry_lit_l_or_b5f62a8c8c, "l_or");
-CHERRY_STRING_LIT(cherry_lit_l_not_7d60279a49, "l_not");
-CHERRY_STRING_LIT(cherry_lit_l_imp_7d5ff12712, "l_imp");
-CHERRY_STRING_LIT(cherry_lit_l_iff_7d5ff11b23, "l_iff");
-CHERRY_STRING_LIT(cherry_lit_l_ITE_7d5e94974c, "l_ITE");
-CHERRY_STRING_LIT(cherry_lit_l_Exists_1db7e0969d, "l_Exists");
-CHERRY_STRING_LIT(cherry_lit_l_Forall_1f0802bdfd, "l_Forall");
-CHERRY_STRING_LIT(cherry_lit_hasEq_320426c488, "hasEq");
-CHERRY_STRING_LIT(cherry_lit_b2t_c0588a3b41, "b2t");
-CHERRY_STRING_LIT(cherry_lit_t2b_c0594e3411, "t2b");
-CHERRY_STRING_LIT(cherry_lit_has_type_de5f2a061d, "has_type");
-CHERRY_STRING_LIT(cherry_lit_empty_bb5e951e59, "empty");
-CHERRY_STRING_LIT(cherry_lit_pair_b6ad00435a, "pair");
-CHERRY_STRING_LIT(cherry_lit_sum_c05943c2cc, "sum");
-CHERRY_STRING_LIT(cherry_lit_eq2_c058ab4f87, "eq2");
-CHERRY_STRING_LIT(cherry_lit_op_Equals_Equals_1cadd77fa2, "op_Equals_Equals_Equals");
-CHERRY_STRING_LIT(cherry_lit_assume_450111b0dd, "_assume");
-CHERRY_STRING_LIT(cherry_lit_assert_45006386db, "_assert");
-CHERRY_STRING_LIT(cherry_lit_pure_wp_14a3bc734a, "pure_wp");
-CHERRY_STRING_LIT(cherry_lit_pure_wp_monotoni_6df80425b7, "pure_wp_monotonic");
-CHERRY_STRING_LIT(cherry_lit_pure_wp_monotoni_38cfb78683, "pure_wp_monotonic0");
-CHERRY_STRING_LIT(cherry_lit_trivial_pure_pos_cd80aa4fbd, "trivial_pure_post");
-CHERRY_STRING_LIT(cherry_lit_pure_assert_wp0_96d746a659, "pure_assert_wp0");
-CHERRY_STRING_LIT(cherry_lit_pure_assume_wp0_60a0ba3957, "pure_assume_wp0");
-CHERRY_STRING_LIT(cherry_lit_assert_norm_9f5ac07d1a, "assert_norm");
-CHERRY_STRING_LIT(cherry_lit_append_1b3a3689a4, "append");
-CHERRY_STRING_LIT(cherry_lit_cons_b45ba8c962, "cons");
-CHERRY_STRING_LIT(cherry_lit_u32_of_char_2190f38cbe, "u32_of_char");
-CHERRY_STRING_LIT(cherry_lit_list_of_string_101d91ca70, "list_of_string");
-CHERRY_STRING_LIT(cherry_lit_string_of_list_e3d1052536, "string_of_list");
-CHERRY_STRING_LIT(cherry_lit_compare_adf0c77db8, "compare");
-CHERRY_STRING_LIT(cherry_lit_lowercase_90876174a0, "lowercase");
-CHERRY_STRING_LIT(cherry_lit_uppercase_0e0110d08f, "uppercase");
-CHERRY_STRING_LIT(cherry_lit_index_of_26bf95d0df, "index_of");
-CHERRY_STRING_LIT(cherry_lit_strcat_dc9f4a81c8, "strcat");
-CHERRY_STRING_LIT(cherry_lit_op_Hat_e53755eb2e, "op_Hat");
-CHERRY_STRING_LIT(cherry_lit_string_of_int_7dfa6c1e67, "string_of_int");
-CHERRY_STRING_LIT(cherry_lit_string_of_bool_e208667ea4, "string_of_bool");
-CHERRY_STRING_LIT(cherry_lit_int_of_string_7d6740f4bc, "int_of_string");
-CHERRY_STRING_LIT(cherry_lit_Parse_6bb6924a65, "Parse");
-CHERRY_STRING_LIT(cherry_lit_bool_of_string_e4e73f3dff, "bool_of_string");
-CHERRY_STRING_LIT(cherry_lit_order_f98d7bcd0d, "order");
-CHERRY_STRING_LIT(cherry_lit_Order_9bd0c3f0ed, "Order");
-CHERRY_STRING_LIT(cherry_lit_real_literal_d5d79f7022, "real_literal");
-CHERRY_STRING_LIT(cherry_lit_RealLiteral_712b4c4e09, "RealLiteral");
-CHERRY_STRING_LIT(cherry_lit_Mkreal_literal_r_ce2ba6dce9, "Mkreal_literal_repr");
-CHERRY_STRING_LIT(cherry_lit_VConfig_4aa351dd8b, "VConfig");
-CHERRY_STRING_LIT(cherry_lit_Mkvconfig_766e9dd0ea, "Mkvconfig");
-CHERRY_STRING_LIT(cherry_lit_op_Less_Dot_af9dfc36ba, "op_Less_Dot");
-CHERRY_STRING_LIT(cherry_lit_op_Less_Equals_D_7d8cbea6ab, "op_Less_Equals_Dot");
-CHERRY_STRING_LIT(cherry_lit_op_Greater_Dot_9af4833fac, "op_Greater_Dot");
-CHERRY_STRING_LIT(cherry_lit_op_Greater_Equal_1ef1767dad, "op_Greater_Equals_Dot");
-CHERRY_STRING_LIT(cherry_lit_op_Minus_Dot_657aa5827d, "op_Minus_Dot");
-CHERRY_STRING_LIT(cherry_lit_op_Plus_Dot_7ac55cc4a2, "op_Plus_Dot");
-CHERRY_STRING_LIT(cherry_lit_op_Star_Dot_b9452384d1, "op_Star_Dot");
-CHERRY_STRING_LIT(cherry_lit_op_Slash_Dot_c151307153, "op_Slash_Dot");
-CHERRY_STRING_LIT(cherry_lit_bv_t_b42e44e75a, "bv_t");
-CHERRY_STRING_LIT(cherry_lit_int2bv_c6a94f2f22, "int2bv");
-CHERRY_STRING_LIT(cherry_lit_bvshr_4430346ace, "bvshr");
-CHERRY_STRING_LIT(cherry_lit_bvdiv_442f911d1e, "bvdiv");
-CHERRY_STRING_LIT(cherry_lit_bvmod_442ff323af, "bvmod");
-CHERRY_STRING_LIT(cherry_lit_bvshl_7769939486, "bvshl'");
-CHERRY_STRING_LIT(cherry_lit_bvshr_7769939eb8, "bvshr'");
-CHERRY_STRING_LIT(cherry_lit_bvdiv_unsafe_4d06c4e8ae, "bvdiv_unsafe");
-CHERRY_STRING_LIT(cherry_lit_bvmod_unsafe_0eebb183fe, "bvmod_unsafe");
-CHERRY_STRING_LIT(cherry_lit_bvmul_7658012596, "bvmul'");
-CHERRY_STRING_LIT(cherry_lit_bvrol_4430299384, "bvrol");
-CHERRY_STRING_LIT(cherry_lit_bvror_443029938a, "bvror");
-CHERRY_STRING_LIT(cherry_lit_bvrol_773c2fcbf9, "bvrol'");
-CHERRY_STRING_LIT(cherry_lit_bvror_773c2fd62b, "bvror'");
-CHERRY_STRING_LIT(cherry_lit_bv_uext_e8d4da74e6, "bv_uext");
-CHERRY_STRING_LIT(cherry_lit_bv_sext_e8797a778f, "bv_sext");
-CHERRY_STRING_LIT(cherry_lit_bv_extract_23014366e0, "bv_extract");
-CHERRY_STRING_LIT(cherry_lit_bv_concat_d5d86e4d6e, "bv_concat");
-CHERRY_STRING_LIT(cherry_lit_bv_repeat_d002bfa8aa, "bv_repeat");
-CHERRY_STRING_LIT(cherry_lit_addr_of_6e1d553e48, "addr_of");
-CHERRY_STRING_LIT(cherry_lit_Set_c057e74283, "Set");
-CHERRY_STRING_LIT(cherry_lit_singleton_27a14a7de9, "singleton");
-CHERRY_STRING_LIT(cherry_lit_union_ea6a54cc6c, "union");
-CHERRY_STRING_LIT(cherry_lit_HyperHeap_35bcd3ed31, "HyperHeap");
-CHERRY_STRING_LIT(cherry_lit_rref_b709194f92, "rref");
-CHERRY_STRING_LIT(cherry_lit_PURE_b0f67da0bb, "PURE");
-CHERRY_STRING_LIT(cherry_lit_GHOST_fce1d170b0, "GHOST");
-CHERRY_STRING_LIT(cherry_lit_DIV_c05743c36a, "DIV");
-CHERRY_STRING_LIT(cherry_lit_NDET_b09a6477a3, "NDET");
-CHERRY_STRING_LIT(cherry_lit_Ndet_b09bc11343, "Ndet");
-CHERRY_STRING_LIT(cherry_lit_Nd_00e4d95371, "Nd");
-CHERRY_STRING_LIT(cherry_lit_as_requires_bc598342af, "as_requires");
-CHERRY_STRING_LIT(cherry_lit_as_ensures_aa2f421a39, "as_ensures");
-CHERRY_STRING_LIT(cherry_lit_reveal_1752e023cf, "reveal");
-CHERRY_STRING_LIT(cherry_lit_hide_b53fd75eba, "hide");
-CHERRY_STRING_LIT(cherry_lit_labeled_0e48305849, "labeled");
-CHERRY_STRING_LIT(cherry_lit_Range_119232271f, "Range");
-CHERRY_STRING_LIT(cherry_lit_range_0_c6d2fb5204, "range_0");
-CHERRY_STRING_LIT(cherry_lit_mk_range_5a4f05bbb1, "mk_range");
+CHERRY_STRING_LIT(cherry_lit_erased_66b4723753, "erased");
+CHERRY_STRING_LIT(cherry_lit_exists_elim_a18aa150e1, "exists_elim");
+CHERRY_STRING_LIT(cherry_lit_exists_intro_2ffd483fe1, "exists_intro");
+CHERRY_STRING_LIT(cherry_lit_exn_c058ab5ba8, "exn");
+CHERRY_STRING_LIT(cherry_lit_expect_failure_1baba2e8c2, "expect_failure");
+CHERRY_STRING_LIT(cherry_lit_expect_lax_failu_7e63f40e7a, "expect_lax_failure");
 CHERRY_STRING_LIT(cherry_lit_explode_27b065f010, "explode");
-CHERRY_STRING_LIT(cherry_lit_join_range_3a680ffc78, "join_range");
+CHERRY_STRING_LIT(cherry_lit_extract_as_impur_e7846649f5, "extract_as_impure_effect");
+CHERRY_STRING_LIT(cherry_lit_false_8c280f5ec5, "false");
+CHERRY_STRING_LIT(cherry_lit_float_8e1ebfdb18, "float");
+CHERRY_STRING_LIT(cherry_lit_forall_elim_70b71394b4, "forall_elim");
+CHERRY_STRING_LIT(cherry_lit_forall_intro_b41627f99f, "forall_intro");
+CHERRY_STRING_LIT(cherry_lit_fundeps_65afcd9994, "fundeps");
+CHERRY_STRING_LIT(cherry_lit_fv_00e4d97c4b, "fv");
 CHERRY_STRING_LIT(cherry_lit_guard_free_3758ecb3a9, "guard_free");
-CHERRY_STRING_LIT(cherry_lit_inversion_c8cbf62986, "inversion");
-CHERRY_STRING_LIT(cherry_lit_normalize_745fcaba57, "normalize");
-CHERRY_STRING_LIT(cherry_lit_normalize_term_5f3f0e6ec9, "normalize_term");
-CHERRY_STRING_LIT(cherry_lit_weak_b7ecfbb910, "weak");
+CHERRY_STRING_LIT(cherry_lit_handle_smt_goals_3993527f19, "handle_smt_goals");
+CHERRY_STRING_LIT(cherry_lit_hasEq_320426c488, "hasEq");
+CHERRY_STRING_LIT(cherry_lit_has_type_de5f2a061d, "has_type");
+CHERRY_STRING_LIT(cherry_lit_heap_b53fabcd08, "heap");
+CHERRY_STRING_LIT(cherry_lit_hide_b53fd75eba, "hide");
 CHERRY_STRING_LIT(cherry_lit_hnf_c058cbf41d, "hnf");
-CHERRY_STRING_LIT(cherry_lit_primops_6d7c790a25, "primops");
-CHERRY_STRING_LIT(cherry_lit_zeta_full_3d4733eb7a, "zeta_full");
-CHERRY_STRING_LIT(cherry_lit_reify_1500fb40fd, "reify_");
-CHERRY_STRING_LIT(cherry_lit_norm_debug_b4111f43ff, "norm_debug");
-CHERRY_STRING_LIT(cherry_lit_delta_only_8704ca8e23, "delta_only");
-CHERRY_STRING_LIT(cherry_lit_delta_once_8704ca7ec4, "delta_once");
-CHERRY_STRING_LIT(cherry_lit_delta_fully_b11127e9f0, "delta_fully");
-CHERRY_STRING_LIT(cherry_lit_delta_attr_84856c0149, "delta_attr");
-CHERRY_STRING_LIT(cherry_lit_delta_qualifier_bbb9b7aba9, "delta_qualifier");
-CHERRY_STRING_LIT(cherry_lit_delta_namespace_de8f5c35f5, "delta_namespace");
-CHERRY_STRING_LIT(cherry_lit_unascribe_edf3409609, "unascribe");
-CHERRY_STRING_LIT(cherry_lit_nbe_c0590d32ae, "nbe");
-CHERRY_STRING_LIT(cherry_lit_unmeta_be4d21d534, "unmeta");
-CHERRY_STRING_LIT(cherry_lit_reduce_projectio_6ce5646290, "reduce_projections");
-CHERRY_STRING_LIT(cherry_lit_deprecated_2ffc8be123, "deprecated");
-CHERRY_STRING_LIT(cherry_lit_warn_on_use_9067a35cae, "warn_on_use");
+CHERRY_STRING_LIT(cherry_lit_id_00e4d98152, "id");
+CHERRY_STRING_LIT(cherry_lit_implies_elim_c969a4c91f, "implies_elim");
+CHERRY_STRING_LIT(cherry_lit_implies_intro_aed64ecfc4, "implies_intro");
+CHERRY_STRING_LIT(cherry_lit_indefinite_descr_85cd85832d, "indefinite_description");
+CHERRY_STRING_LIT(cherry_lit_index_074359591f, "index");
+CHERRY_STRING_LIT(cherry_lit_index_of_26bf95d0df, "index_of");
 CHERRY_STRING_LIT(cherry_lit_inline_let_0bac1d2832, "inline_let");
 CHERRY_STRING_LIT(cherry_lit_inline_let_vc_db8d799530, "inline_let_vc");
-CHERRY_STRING_LIT(cherry_lit_no_inline_let_d1e020e666, "no_inline_let");
-CHERRY_STRING_LIT(cherry_lit_rename_let_ba71fe7dee, "rename_let");
-CHERRY_STRING_LIT(cherry_lit_plugin_0780fa51b3, "plugin");
-CHERRY_STRING_LIT(cherry_lit_custard_functor_dbf0d97777, "custard_functor");
-CHERRY_STRING_LIT(cherry_lit_custard_bfloat16_462961a6b5, "custard_bfloat16");
-CHERRY_STRING_LIT(cherry_lit_custard_c_refere_f96c5d67e8, "custard_c_reference");
-CHERRY_STRING_LIT(cherry_lit_cherry_borrowed_ab8cbbaeea, "cherry_borrowed");
+CHERRY_STRING_LIT(cherry_lit_int2bv_c6a94f2f22, "int2bv");
+CHERRY_STRING_LIT(cherry_lit_int_c058d6d754, "int");
+CHERRY_STRING_LIT(cherry_lit_int_of_string_7d6740f4bc, "int_of_string");
+CHERRY_STRING_LIT(cherry_lit_inv_c058d6d756, "inv");
+CHERRY_STRING_LIT(cherry_lit_inversion_c8cbf62986, "inversion");
+CHERRY_STRING_LIT(cherry_lit_iota_b56dc8cb87, "iota");
+CHERRY_STRING_LIT(cherry_lit_issue_08286cbcfd, "issue");
+CHERRY_STRING_LIT(cherry_lit_ite_soundness_by_d497404200, "ite_soundness_by");
+CHERRY_STRING_LIT(cherry_lit_join_range_3a680ffc78, "join_range");
+CHERRY_STRING_LIT(cherry_lit_l_Exists_1db7e0969d, "l_Exists");
+CHERRY_STRING_LIT(cherry_lit_l_False_2766bbb546, "l_False");
+CHERRY_STRING_LIT(cherry_lit_l_Forall_1f0802bdfd, "l_Forall");
+CHERRY_STRING_LIT(cherry_lit_l_ITE_7d5e94974c, "l_ITE");
+CHERRY_STRING_LIT(cherry_lit_l_True_a33defe440, "l_True");
+CHERRY_STRING_LIT(cherry_lit_l_and_7d5f9a0f71, "l_and");
+CHERRY_STRING_LIT(cherry_lit_l_iff_7d5ff11b23, "l_iff");
+CHERRY_STRING_LIT(cherry_lit_l_imp_7d5ff12712, "l_imp");
+CHERRY_STRING_LIT(cherry_lit_l_not_7d60279a49, "l_not");
+CHERRY_STRING_LIT(cherry_lit_l_or_b5f62a8c8c, "l_or");
+CHERRY_STRING_LIT(cherry_lit_labeled_0e48305849, "labeled");
+CHERRY_STRING_LIT(cherry_lit_length_9974ba767e, "length");
+CHERRY_STRING_LIT(cherry_lit_lex_t_7e72b456b8, "lex_t");
+CHERRY_STRING_LIT(cherry_lit_lift_div_tac_7f2df48d8a, "lift_div_tac");
+CHERRY_STRING_LIT(cherry_lit_list_b5f69772f4, "list");
+CHERRY_STRING_LIT(cherry_lit_list_of_string_101d91ca70, "list_of_string");
+CHERRY_STRING_LIT(cherry_lit_lowercase_90876174a0, "lowercase");
+CHERRY_STRING_LIT(cherry_lit_magic_50a921161f, "magic");
+CHERRY_STRING_LIT(cherry_lit_make_b623f04ab0, "make");
+CHERRY_STRING_LIT(cherry_lit_map_seal_5e0d7637b8, "map_seal");
+CHERRY_STRING_LIT(cherry_lit_max_c059024de5, "max");
+CHERRY_STRING_LIT(cherry_lit_mk_class_005492093e, "mk_class");
+CHERRY_STRING_LIT(cherry_lit_mk_range_5a4f05bbb1, "mk_range");
+CHERRY_STRING_LIT(cherry_lit_monomorphize_722400e919, "monomorphize");
 CHERRY_STRING_LIT(cherry_lit_must_erase_for_e_b11a32b6c5, "must_erase_for_extraction");
-CHERRY_STRING_LIT(cherry_lit_strict_on_argume_b73814bee7, "strict_on_arguments");
-CHERRY_STRING_LIT(cherry_lit_resolve_implicit_0519395709, "resolve_implicits");
-CHERRY_STRING_LIT(cherry_lit_override_resolve_b86a91dacf, "override_resolve_implicits_handler");
-CHERRY_STRING_LIT(cherry_lit_handle_smt_goals_3993527f19, "handle_smt_goals");
-CHERRY_STRING_LIT(cherry_lit_expect_lax_failu_7e63f40e7a, "expect_lax_failure");
-CHERRY_STRING_LIT(cherry_lit_defer_to_fc306a7925, "defer_to");
+CHERRY_STRING_LIT(cherry_lit_nbe_c0590d32ae, "nbe");
+CHERRY_STRING_LIT(cherry_lit_new_invariant_594a526b3f, "new_invariant");
+CHERRY_STRING_LIT(cherry_lit_no_inline_let_d1e020e666, "no_inline_let");
+CHERRY_STRING_LIT(cherry_lit_no_method_1ee8821f37, "no_method");
+CHERRY_STRING_LIT(cherry_lit_no_subtyping_e0b248f592, "no_subtyping");
+CHERRY_STRING_LIT(cherry_lit_noextract_to_23dd12be54, "noextract_to");
+CHERRY_STRING_LIT(cherry_lit_nonempty_2b1c53eaa4, "nonempty");
+CHERRY_STRING_LIT(cherry_lit_norm_b65238c187, "norm");
+CHERRY_STRING_LIT(cherry_lit_norm_debug_b4111f43ff, "norm_debug");
+CHERRY_STRING_LIT(cherry_lit_norm_step_cfc446d265, "norm_step");
+CHERRY_STRING_LIT(cherry_lit_normalize_745fcaba57, "normalize");
 CHERRY_STRING_LIT(cherry_lit_normalize_for_ex_99aceab6dc, "normalize_for_extraction");
 CHERRY_STRING_LIT(cherry_lit_normalize_for_ex_d6c4dd40d1, "normalize_for_extraction_type");
-CHERRY_STRING_LIT(cherry_lit_tcdecltime_5f4d209c56, "tcdecltime");
-CHERRY_STRING_LIT(cherry_lit_noextract_to_23dd12be54, "noextract_to");
-CHERRY_STRING_LIT(cherry_lit_unifier_hint_inj_68bd6f3f2f, "unifier_hint_injective");
-CHERRY_STRING_LIT(cherry_lit_commute_nested_m_198b35db4b, "commute_nested_matches");
-CHERRY_STRING_LIT(cherry_lit_ite_soundness_by_d497404200, "ite_soundness_by");
-CHERRY_STRING_LIT(cherry_lit_default_effect_c403cb73e8, "default_effect");
-CHERRY_STRING_LIT(cherry_lit_top_level_effect_7081d65f56, "top_level_effect");
-CHERRY_STRING_LIT(cherry_lit_effect_param_a1d00e1911, "effect_param");
-CHERRY_STRING_LIT(cherry_lit_bind_has_range_a_fe9f81f5a2, "bind_has_range_args");
-CHERRY_STRING_LIT(cherry_lit_primitive_extrac_c0462e2ccd, "primitive_extraction");
-CHERRY_STRING_LIT(cherry_lit_no_subtyping_e0b248f592, "no_subtyping");
-CHERRY_STRING_LIT(cherry_lit_admit_terminatio_dcc33263ba, "admit_termination");
-CHERRY_STRING_LIT(cherry_lit_admitted_cc6cc85058, "admitted");
-CHERRY_STRING_LIT(cherry_lit_unrefine_ebf6c3ea38, "unrefine");
-CHERRY_STRING_LIT(cherry_lit_do_not_unrefine_e921053311, "do_not_unrefine");
-CHERRY_STRING_LIT(cherry_lit_desugar_of_varia_eb0de19c36, "desugar_of_variant_record");
-CHERRY_STRING_LIT(cherry_lit_coercion_e8f67a2139, "coercion");
-CHERRY_STRING_LIT(cherry_lit_projector_9993a0ede9, "projector");
-CHERRY_STRING_LIT(cherry_lit_discriminator_5cfd027eaa, "discriminator");
-CHERRY_STRING_LIT(cherry_lit_remove_unused_ty_18213a7589, "remove_unused_type_parameters");
-CHERRY_STRING_LIT(cherry_lit_well_founded_rel_19495c5adb, "well_founded_relation");
-CHERRY_STRING_LIT(cherry_lit_WellFounded_eaf1da3ec0, "WellFounded");
-CHERRY_STRING_LIT(cherry_lit_term_view_2311522752, "term_view");
-CHERRY_STRING_LIT(cherry_lit_V1_00e4d960d6, "V1");
-CHERRY_STRING_LIT(cherry_lit_tac_c0594e83ef, "tac");
-CHERRY_STRING_LIT(cherry_lit_tac_bind_356192f2e1, "tac_bind");
-CHERRY_STRING_LIT(cherry_lit_lift_div_tac_7f2df48d8a, "lift_div_tac");
-CHERRY_STRING_LIT(cherry_lit_tactic_9c5d707e0a, "tactic");
-CHERRY_STRING_LIT(cherry_lit_tac_opaque_c6e163b0ca, "tac_opaque");
-CHERRY_STRING_LIT(cherry_lit_mk_class_005492093e, "mk_class");
-CHERRY_STRING_LIT(cherry_lit_tcresolve_cc95980bf6, "tcresolve");
-CHERRY_STRING_LIT(cherry_lit_tcclass_d2a6effaf0, "tcclass");
-CHERRY_STRING_LIT(cherry_lit_fundeps_65afcd9994, "fundeps");
-CHERRY_STRING_LIT(cherry_lit_tcinstance_9227b34f51, "tcinstance");
-CHERRY_STRING_LIT(cherry_lit_TAC_c057f1e84f, "TAC");
-CHERRY_STRING_LIT(cherry_lit_Tac_c057f21ecf, "Tac");
-CHERRY_STRING_LIT(cherry_lit_with_tactic_86837c461c, "with_tactic");
-CHERRY_STRING_LIT(cherry_lit_rewrite_with_tac_b2e67ee2aa, "rewrite_with_tactic");
-CHERRY_STRING_LIT(cherry_lit_assert_by_tactic_9e440a836c, "assert_by_tactic");
-CHERRY_STRING_LIT(cherry_lit_binder_c0704d5181, "binder");
-CHERRY_STRING_LIT(cherry_lit_binders_dec85f83a5, "binders");
-CHERRY_STRING_LIT(cherry_lit_bv_00e4d9757f, "bv");
-CHERRY_STRING_LIT(cherry_lit_fv_00e4d97c4b, "fv");
-CHERRY_STRING_LIT(cherry_lit_postprocess_with_bb2a93a873, "postprocess_with");
-CHERRY_STRING_LIT(cherry_lit_postprocess_type_baa231d832, "postprocess_type");
-CHERRY_STRING_LIT(cherry_lit_preprocess_with_8e829a5622, "preprocess_with");
-CHERRY_STRING_LIT(cherry_lit_ctx_uvar_and_sub_66eedc5804, "ctx_uvar_and_subst");
-CHERRY_STRING_LIT(cherry_lit_universe_uvar_f4c4dd8252, "universe_uvar");
-CHERRY_STRING_LIT(cherry_lit_check_with_618095aed4, "check_with");
-CHERRY_STRING_LIT(cherry_lit_dsl_tac_t_1d94f90f6f, "dsl_tac_t");
-CHERRY_STRING_LIT(cherry_lit_Typing_22a3349f5b, "Typing");
-CHERRY_STRING_LIT(cherry_lit_calc_init_5e33fa6d6a, "calc_init");
-CHERRY_STRING_LIT(cherry_lit_calc_step_5ffd1bac43, "calc_step");
-CHERRY_STRING_LIT(cherry_lit_calc_push_impl_199734410e, "calc_push_impl");
-CHERRY_STRING_LIT(cherry_lit_forall_intro_b41627f99f, "forall_intro");
-CHERRY_STRING_LIT(cherry_lit_exists_intro_2ffd483fe1, "exists_intro");
-CHERRY_STRING_LIT(cherry_lit_implies_intro_aed64ecfc4, "implies_intro");
+CHERRY_STRING_LIT(cherry_lit_normalize_term_5f3f0e6ec9, "normalize_term");
+CHERRY_STRING_LIT(cherry_lit_not_c0590d48d4, "not");
+CHERRY_STRING_LIT(cherry_lit_of_int_a7edc3d4c4, "of_int");
+CHERRY_STRING_LIT(cherry_lit_of_list_13a09954ad, "of_list");
+CHERRY_STRING_LIT(cherry_lit_on_dom_3f5cbb5dab, "on_dom");
+CHERRY_STRING_LIT(cherry_lit_on_dom_g_bd8c31c3b0, "on_dom_g");
+CHERRY_STRING_LIT(cherry_lit_on_domain_8329933b53, "on_domain");
+CHERRY_STRING_LIT(cherry_lit_on_domain_g_85a3afbe64, "on_domain_g");
+CHERRY_STRING_LIT(cherry_lit_op_Amp_Amp_4cea8cafaa, "op_Amp_Amp");
+CHERRY_STRING_LIT(cherry_lit_op_Bang_30dd45c848, "op_Bang");
+CHERRY_STRING_LIT(cherry_lit_op_Bar_Bar_1d6669762b, "op_Bar_Bar");
+CHERRY_STRING_LIT(cherry_lit_op_Colon_Equals_08ccbb3585, "op_Colon_Equals");
+CHERRY_STRING_LIT(cherry_lit_op_Equals_Equals_1cadd77fa2, "op_Equals_Equals_Equals");
+CHERRY_STRING_LIT(cherry_lit_op_Equals_d168190190, "op_Equals");
+CHERRY_STRING_LIT(cherry_lit_op_Greater_24761ca611, "op_Greater");
+CHERRY_STRING_LIT(cherry_lit_op_Greater_Dot_9af4833fac, "op_Greater_Dot");
+CHERRY_STRING_LIT(cherry_lit_op_Greater_Equal_1ef1767dad, "op_Greater_Equals_Dot");
+CHERRY_STRING_LIT(cherry_lit_op_Greater_Equal_76485e563b, "op_Greater_Equals");
+CHERRY_STRING_LIT(cherry_lit_op_Hat_e53755eb2e, "op_Hat");
+CHERRY_STRING_LIT(cherry_lit_op_Less_32a651502b, "op_Less");
+CHERRY_STRING_LIT(cherry_lit_op_Less_Dot_af9dfc36ba, "op_Less_Dot");
+CHERRY_STRING_LIT(cherry_lit_op_Less_Equals_2969be8652, "op_Less_Equals");
+CHERRY_STRING_LIT(cherry_lit_op_Less_Equals_D_7d8cbea6ab, "op_Less_Equals_Dot");
+CHERRY_STRING_LIT(cherry_lit_op_Less_Greater_6a463ffb4f, "op_Less_Greater");
+CHERRY_STRING_LIT(cherry_lit_op_Minus_101d741c2a, "op_Minus");
+CHERRY_STRING_LIT(cherry_lit_op_Minus_Dot_657aa5827d, "op_Minus_Dot");
+CHERRY_STRING_LIT(cherry_lit_op_Percent_b77eae576d, "op_Percent");
+CHERRY_STRING_LIT(cherry_lit_op_Plus_335d5d845e, "op_Plus");
+CHERRY_STRING_LIT(cherry_lit_op_Plus_Dot_7ac55cc4a2, "op_Plus_Dot");
+CHERRY_STRING_LIT(cherry_lit_op_Slash_02395904ec, "op_Slash");
+CHERRY_STRING_LIT(cherry_lit_op_Slash_Dot_c151307153, "op_Slash_Dot");
+CHERRY_STRING_LIT(cherry_lit_op_Star_33e6c477ab, "op_Star");
+CHERRY_STRING_LIT(cherry_lit_op_Star_Dot_b9452384d1, "op_Star_Dot");
+CHERRY_STRING_LIT(cherry_lit_op_Tilde_Minus_d9f1708fd9, "op_Tilde_Minus");
+CHERRY_STRING_LIT(cherry_lit_option_e8f82d2f4d, "option");
+CHERRY_STRING_LIT(cherry_lit_or_decide_428d6d918e, "or_decide");
+CHERRY_STRING_LIT(cherry_lit_or_elim_0b42613389, "or_elim");
 CHERRY_STRING_LIT(cherry_lit_or_intro_left_a1a1ab1b1b, "or_intro_left");
 CHERRY_STRING_LIT(cherry_lit_or_intro_right_8de24160be, "or_intro_right");
-CHERRY_STRING_LIT(cherry_lit_and_intro_4e163409bc, "and_intro");
-CHERRY_STRING_LIT(cherry_lit_forall_elim_70b71394b4, "forall_elim");
-CHERRY_STRING_LIT(cherry_lit_exists_elim_a18aa150e1, "exists_elim");
-CHERRY_STRING_LIT(cherry_lit_implies_elim_c969a4c91f, "implies_elim");
-CHERRY_STRING_LIT(cherry_lit_or_elim_0b42613389, "or_elim");
-CHERRY_STRING_LIT(cherry_lit_and_elim_34d9f795d8, "and_elim");
-CHERRY_STRING_LIT(cherry_lit_or_decide_428d6d918e, "or_decide");
-CHERRY_STRING_LIT(cherry_lit_inv_c058d6d756, "inv");
-CHERRY_STRING_LIT(cherry_lit_Memory_c100ed854b, "Memory");
-CHERRY_STRING_LIT(cherry_lit_Steel_e7e3c5cceb, "Steel");
-CHERRY_STRING_LIT(cherry_lit_new_invariant_594a526b3f, "new_invariant");
-CHERRY_STRING_LIT(cherry_lit_Atomic_246b369f07, "Atomic");
-CHERRY_STRING_LIT(cherry_lit_Util_b1dc3f4348, "Util");
-CHERRY_STRING_LIT(cherry_lit_with_invariant_g_c0de685348, "with_invariant_g");
-CHERRY_STRING_LIT(cherry_lit_with_invariant_1c583c0051, "with_invariant");
-CHERRY_STRING_LIT(cherry_lit_on_domain_8329933b53, "on_domain");
-CHERRY_STRING_LIT(cherry_lit_on_dom_3f5cbb5dab, "on_dom");
-CHERRY_STRING_LIT(cherry_lit_on_domain_g_85a3afbe64, "on_domain_g");
-CHERRY_STRING_LIT(cherry_lit_on_dom_g_bd8c31c3b0, "on_dom_g");
-CHERRY_STRING_LIT(cherry_lit_document_4f01230df8, "document");
-CHERRY_STRING_LIT(cherry_lit_issue_08286cbcfd, "issue");
-CHERRY_STRING_LIT(cherry_lit_extract_as_impur_e7846649f5, "extract_as_impure_effect");
+CHERRY_STRING_LIT(cherry_lit_order_f98d7bcd0d, "order");
+CHERRY_STRING_LIT(cherry_lit_override_resolve_b86a91dacf, "override_resolve_implicits_handler");
+CHERRY_STRING_LIT(cherry_lit_pair_b6ad00435a, "pair");
+CHERRY_STRING_LIT(cherry_lit_pattern_73b5526c67, "pattern");
+CHERRY_STRING_LIT(cherry_lit_plugin_0780fa51b3, "plugin");
+CHERRY_STRING_LIT(cherry_lit_postprocess_type_baa231d832, "postprocess_type");
+CHERRY_STRING_LIT(cherry_lit_postprocess_with_bb2a93a873, "postprocess_with");
+CHERRY_STRING_LIT(cherry_lit_precedes_b2e993c5f0, "precedes");
+CHERRY_STRING_LIT(cherry_lit_preprocess_with_8e829a5622, "preprocess_with");
+CHERRY_STRING_LIT(cherry_lit_primitive_extrac_c0462e2ccd, "primitive_extraction");
+CHERRY_STRING_LIT(cherry_lit_primops_6d7c790a25, "primops");
+CHERRY_STRING_LIT(cherry_lit_projector_9993a0ede9, "projector");
+CHERRY_STRING_LIT(cherry_lit_prop_b6adb96343, "prop");
+CHERRY_STRING_LIT(cherry_lit_pure_assert_wp0_96d746a659, "pure_assert_wp0");
+CHERRY_STRING_LIT(cherry_lit_pure_assume_wp0_60a0ba3957, "pure_assume_wp0");
+CHERRY_STRING_LIT(cherry_lit_pure_wp_14a3bc734a, "pure_wp");
+CHERRY_STRING_LIT(cherry_lit_pure_wp_monotoni_38cfb78683, "pure_wp_monotonic0");
+CHERRY_STRING_LIT(cherry_lit_pure_wp_monotoni_6df80425b7, "pure_wp_monotonic");
+CHERRY_STRING_LIT(cherry_lit_range_0_c6d2fb5204, "range_0");
+CHERRY_STRING_LIT(cherry_lit_range_6f4eea033f, "range");
+CHERRY_STRING_LIT(cherry_lit_range_of_dcec62fedf, "range_of");
+CHERRY_STRING_LIT(cherry_lit_real_b7088bbfb7, "real");
+CHERRY_STRING_LIT(cherry_lit_real_literal_d5d79f7022, "real_literal");
+CHERRY_STRING_LIT(cherry_lit_reduce_projectio_6ce5646290, "reduce_projections");
+CHERRY_STRING_LIT(cherry_lit_ref_c05938c46c, "ref");
+CHERRY_STRING_LIT(cherry_lit_reify_1500fb40fd, "reify_");
+CHERRY_STRING_LIT(cherry_lit_reify_s_504bcfb4e4, "reify%s");
+CHERRY_STRING_LIT(cherry_lit_remove_unused_ty_18213a7589, "remove_unused_type_parameters");
+CHERRY_STRING_LIT(cherry_lit_rename_let_ba71fe7dee, "rename_let");
+CHERRY_STRING_LIT(cherry_lit_resolve_implicit_0519395709, "resolve_implicits");
 CHERRY_STRING_LIT(cherry_lit_ret_caaf2adb90, "_ret_");
+CHERRY_STRING_LIT(cherry_lit_reveal_1752e023cf, "reveal");
+CHERRY_STRING_LIT(cherry_lit_rewrite_with_tac_b2e67ee2aa, "rewrite_with_tactic");
+CHERRY_STRING_LIT(cherry_lit_rref_b709194f92, "rref");
+CHERRY_STRING_LIT(cherry_lit_s_a8bed37e29, "\"%s\"");
+CHERRY_STRING_LIT(cherry_lit_s_ad62b35bb1, "<%s>");
+CHERRY_STRING_LIT(cherry_lit_s_reflect_0489b13d38, "[[%s.reflect]]");
+CHERRY_STRING_LIT(cherry_lit_salloc_33e57f733a, "salloc");
+CHERRY_STRING_LIT(cherry_lit_sbv_to_int_46ef414be7, "sbv_to_int");
+CHERRY_STRING_LIT(cherry_lit_seal_b7363bbe62, "seal");
+CHERRY_STRING_LIT(cherry_lit_sealed_7da6866c62, "sealed");
+CHERRY_STRING_LIT(cherry_lit_set_range_of_9501aa4404, "set_range_of");
+CHERRY_STRING_LIT(cherry_lit_simplify_ba20ae6fd2, "simplify");
+CHERRY_STRING_LIT(cherry_lit_singleton_27a14a7de9, "singleton");
+CHERRY_STRING_LIT(cherry_lit_smt_arity_9ca3e2f801, "smt_arity");
+CHERRY_STRING_LIT(cherry_lit_smt_pat_d35c4a9081, "smt_pat");
+CHERRY_STRING_LIT(cherry_lit_smt_pat_or_95856eed0c, "smt_pat_or");
+CHERRY_STRING_LIT(cherry_lit_smt_theory_symbo_e09cd209a5, "smt_theory_symbol");
+CHERRY_STRING_LIT(cherry_lit_spinoff_04090e3d70, "spinoff");
+CHERRY_STRING_LIT(cherry_lit_split_44ea09eb50, "split");
+CHERRY_STRING_LIT(cherry_lit_squash_645e93995f, "squash");
+CHERRY_STRING_LIT(cherry_lit_strcat_dc9f4a81c8, "strcat");
+CHERRY_STRING_LIT(cherry_lit_strict_on_argume_b73814bee7, "strict_on_arguments");
+CHERRY_STRING_LIT(cherry_lit_strictly_positiv_a33d56fe2f, "strictly_positive");
+CHERRY_STRING_LIT(cherry_lit_string_dc9f8beac8, "string");
+CHERRY_STRING_LIT(cherry_lit_string_of_bool_e208667ea4, "string_of_bool");
+CHERRY_STRING_LIT(cherry_lit_string_of_int_7dfa6c1e67, "string_of_int");
+CHERRY_STRING_LIT(cherry_lit_string_of_list_e3d1052536, "string_of_list");
+CHERRY_STRING_LIT(cherry_lit_sub_c05943c2c1, "sub");
+CHERRY_STRING_LIT(cherry_lit_sum_c05943c2cc, "sum");
+CHERRY_STRING_LIT(cherry_lit_synth_by_tactic_d17de771be, "synth_by_tactic");
+CHERRY_STRING_LIT(cherry_lit_t2b_c0594e3411, "t2b");
+CHERRY_STRING_LIT(cherry_lit_t_000023b7f4, "t");
+CHERRY_STRING_LIT(cherry_lit_tac_bind_356192f2e1, "tac_bind");
+CHERRY_STRING_LIT(cherry_lit_tac_c0594e83ef, "tac");
+CHERRY_STRING_LIT(cherry_lit_tac_opaque_c6e163b0ca, "tac_opaque");
+CHERRY_STRING_LIT(cherry_lit_tactic_9c5d707e0a, "tactic");
+CHERRY_STRING_LIT(cherry_lit_tcclass_d2a6effaf0, "tcclass");
+CHERRY_STRING_LIT(cherry_lit_tcdecltime_5f4d209c56, "tcdecltime");
+CHERRY_STRING_LIT(cherry_lit_tcinstance_9227b34f51, "tcinstance");
+CHERRY_STRING_LIT(cherry_lit_tcmethod_95ea293e72, "tcmethod");
+CHERRY_STRING_LIT(cherry_lit_tcnorm_442f958cb3, "tcnorm");
+CHERRY_STRING_LIT(cherry_lit_tcresolve_cc95980bf6, "tcresolve");
+CHERRY_STRING_LIT(cherry_lit_term_b763ebd9f2, "term");
+CHERRY_STRING_LIT(cherry_lit_term_view_2311522752, "term_view");
+CHERRY_STRING_LIT(cherry_lit_top_level_effect_7081d65f56, "top_level_effect");
+CHERRY_STRING_LIT(cherry_lit_tref_b764794ce9, "tref");
+CHERRY_STRING_LIT(cherry_lit_trivial_fd1d5e6df0, "trivial");
+CHERRY_STRING_LIT(cherry_lit_trivial_pure_pos_cd80aa4fbd, "trivial_pure_post");
+CHERRY_STRING_LIT(cherry_lit_true_b764796818, "true");
+CHERRY_STRING_LIT(cherry_lit_u32_of_char_2190f38cbe, "u32_of_char");
+CHERRY_STRING_LIT(cherry_lit_unascribe_edf3409609, "unascribe");
+CHERRY_STRING_LIT(cherry_lit_unifier_hint_inj_68bd6f3f2f, "unifier_hint_injective");
+CHERRY_STRING_LIT(cherry_lit_union_ea6a54cc6c, "union");
+CHERRY_STRING_LIT(cherry_lit_unit_b791fdc5ca, "unit");
+CHERRY_STRING_LIT(cherry_lit_universe_uvar_f4c4dd8252, "universe_uvar");
+CHERRY_STRING_LIT(cherry_lit_unmeta_be4d21d534, "unmeta");
+CHERRY_STRING_LIT(cherry_lit_unrefine_ebf6c3ea38, "unrefine");
+CHERRY_STRING_LIT(cherry_lit_unseal_bf5f41acfb, "unseal");
+CHERRY_STRING_LIT(cherry_lit_unused_bfbb3a1d54, "unused");
+CHERRY_STRING_LIT(cherry_lit_uppercase_0e0110d08f, "uppercase");
+CHERRY_STRING_LIT(cherry_lit_vconfig_fd2c46b7b5, "vconfig");
+CHERRY_STRING_LIT(cherry_lit_warn_on_use_9067a35cae, "warn_on_use");
+CHERRY_STRING_LIT(cherry_lit_weak_b7ecfbb910, "weak");
+CHERRY_STRING_LIT(cherry_lit_well_founded_rel_19495c5adb, "well_founded_relation");
+CHERRY_STRING_LIT(cherry_lit_with_invariant_1c583c0051, "with_invariant");
+CHERRY_STRING_LIT(cherry_lit_with_invariant_g_c0de685348, "with_invariant_g");
+CHERRY_STRING_LIT(cherry_lit_with_tactic_86837c461c, "with_tactic");
+CHERRY_STRING_LIT(cherry_lit_zeta_b8760bd551, "zeta");
+CHERRY_STRING_LIT(cherry_lit_zeta_full_3d4733eb7a, "zeta_full");
 
 static inline CHERRY_UNUSED Prims_list__string cherry_new_Prims_list__string_Cons(cherry_string a0, Prims_list__string a1);
 void cherry_free_Prims_list__string(cherry_obj *x, int m);
@@ -462,18 +462,18 @@ void cherry_free_FStarC_Ident_lident(cherry_obj *x, int m);
 static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_FStarC_Ident_lident(FStarC_Ident_lident x);
 void cherry_mark_FStarC_Ident_lident(FStarC_Ident_lident x, int m);
 static inline CHERRY_UNUSED void cherry_dec_FStar_RealLiteral_real_literal_repr(FStar_RealLiteral_real_literal_repr x);
-void cherry_mark_FStar_Pervasives_Native_tuple2__fn_fn_4(FStar_Pervasives_Native_tuple2__fn_fn_4 x, int m);
+void cherry_mark_FStar_Pervasives_Native_tuple2__fn_fn_17d117(FStar_Pervasives_Native_tuple2__fn_fn_17d117 x, int m);
 
-struct cherry_ref7_s { cherry_ref_hdr h; cherry_int v; };
-static inline CHERRY_UNUSED cherry_ref cherry_ref7_new(cherry_int v);
-static inline CHERRY_UNUSED cherry_int cherry_ref7_get(cherry_ref r);
-static inline CHERRY_UNUSED void cherry_ref7_set(cherry_ref r, cherry_int v);
-static inline CHERRY_UNUSED void cherry_ref7_dec(cherry_ref r);
-static inline CHERRY_UNUSED void cherry_ref7_mark(cherry_ref r, int m);
-static inline CHERRY_UNUSED void cherry_ref7_free(cherry_obj *r, int m);
-static inline CHERRY_UNUSED void cherry_ref7_markf(cherry_obj *r, int m);
-static CHERRY_ALWAYS_INLINE CHERRY_UNUSED cherry_int cherry_ref7_peek(cherry_ref r);
-static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_ref7_unpeek(cherry_ref r, cherry_int x);
+struct cherry_ref_Prims_int_s { cherry_ref_hdr h; cherry_int v; };
+static inline CHERRY_UNUSED cherry_ref cherry_ref_Prims_int_new(cherry_int v);
+static inline CHERRY_UNUSED cherry_int cherry_ref_Prims_int_get(cherry_ref r);
+static inline CHERRY_UNUSED void cherry_ref_Prims_int_set(cherry_ref r, cherry_int v);
+static inline CHERRY_UNUSED void cherry_ref_Prims_int_dec(cherry_ref r);
+static inline CHERRY_UNUSED void cherry_ref_Prims_int_mark(cherry_ref r, int m);
+static inline CHERRY_UNUSED void cherry_ref_Prims_int_free(cherry_obj *r, int m);
+static inline CHERRY_UNUSED void cherry_ref_Prims_int_markf(cherry_obj *r, int m);
+static CHERRY_ALWAYS_INLINE CHERRY_UNUSED cherry_int cherry_ref_Prims_int_peek(cherry_ref r);
+static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_ref_Prims_int_unpeek(cherry_ref r, cherry_int x);
 
 static inline CHERRY_UNUSED Prims_list__string cherry_new_Prims_list__string_Cons(cherry_string a0, Prims_list__string a1) {
   struct Prims_list__string_Cons_s *c = (struct Prims_list__string_Cons_s *)cherry_alloc(sizeof(struct Prims_list__string_Cons_s), PRIMS_CONS__STRING);
@@ -549,60 +549,60 @@ CHERRY_ABI FStarC_Ident_lident FStarC_Parser_Const_fstar_stubs_tactics_lid_(Prim
 extern cherry_int FStarC_Parser_Const_max_indefinite_description_arity;
 CHERRY_ABI FStarC_Ident_lident FStarC_Parser_Const_indefinite_description_lid(cherry_int n);
 
-struct cherry_envl_c7b5b8e3ae {
+struct cherry_envl_fb48810179 {
   cherry_closure clo;
   cherry_ref e0;
 };
-static inline CHERRY_UNUSED void cherry_envl_c7b5b8e3ae_dec(cherry_obj *o);
-static inline CHERRY_UNUSED void cherry_envl_c7b5b8e3ae_mark(cherry_obj *o, int m);
-static inline CHERRY_UNUSED cherry_fn cherry_envl_c7b5b8e3ae_new(cherry_code cherry_entry, uint32_t cherry_arity, cherry_ref e0);
+static inline CHERRY_UNUSED void cherry_envl_fb48810179_dec(cherry_obj *o);
+static inline CHERRY_UNUSED void cherry_envl_fb48810179_mark(cherry_obj *o, int m);
+static inline CHERRY_UNUSED cherry_fn cherry_envl_fb48810179_new(cherry_code cherry_entry, uint32_t cherry_arity, cherry_ref e0);
 static inline CHERRY_UNUSED CHERRY_ABI cherry_int cherry_entry_FStarC_Parser_Const_gen_reset__gen_1(cherry_fn self);
-#define cherry_pap_FStarC_Parser_Const_gen_reset__gen_1(...) cherry_envl_c7b5b8e3ae_new((cherry_code)cherry_entry_FStarC_Parser_Const_gen_reset__gen_1, CHERRY_ARITY_UNITS, __VA_ARGS__)
+#define cherry_pap_FStarC_Parser_Const_gen_reset__gen_1(...) cherry_envl_fb48810179_new((cherry_code)cherry_entry_FStarC_Parser_Const_gen_reset__gen_1, CHERRY_ARITY_UNITS, __VA_ARGS__)
 static inline CHERRY_UNUSED CHERRY_ABI custard_unit cherry_entry_FStarC_Parser_Const_gen_reset__reset_1(cherry_fn self);
-#define cherry_pap_FStarC_Parser_Const_gen_reset__reset_1(...) cherry_envl_c7b5b8e3ae_new((cherry_code)cherry_entry_FStarC_Parser_Const_gen_reset__reset_1, CHERRY_ARITY_UNITS, __VA_ARGS__)
+#define cherry_pap_FStarC_Parser_Const_gen_reset__reset_1(...) cherry_envl_fb48810179_new((cherry_code)cherry_entry_FStarC_Parser_Const_gen_reset__reset_1, CHERRY_ARITY_UNITS, __VA_ARGS__)
 
-static inline CHERRY_UNUSED void cherry_envl_c7b5b8e3ae_dec(cherry_obj *o) {
-  struct cherry_envl_c7b5b8e3ae *env = (struct cherry_envl_c7b5b8e3ae *)o;
-  cherry_ref7_dec(env->e0);
+static inline CHERRY_UNUSED void cherry_envl_fb48810179_dec(cherry_obj *o) {
+  struct cherry_envl_fb48810179 *env = (struct cherry_envl_fb48810179 *)o;
+  cherry_ref_Prims_int_dec(env->e0);
 }
 
-static inline CHERRY_UNUSED void cherry_envl_c7b5b8e3ae_mark(cherry_obj *o, int m) {
-  struct cherry_envl_c7b5b8e3ae *env = (struct cherry_envl_c7b5b8e3ae *)o;
-  cherry_ref7_mark(env->e0, m);
+static inline CHERRY_UNUSED void cherry_envl_fb48810179_mark(cherry_obj *o, int m) {
+  struct cherry_envl_fb48810179 *env = (struct cherry_envl_fb48810179 *)o;
+  cherry_ref_Prims_int_mark(env->e0, m);
 }
 
-static inline CHERRY_UNUSED cherry_fn cherry_envl_c7b5b8e3ae_new(cherry_code cherry_entry, uint32_t cherry_arity, cherry_ref e0) {
-  struct cherry_envl_c7b5b8e3ae *env = (struct cherry_envl_c7b5b8e3ae *)cherry_alloc(sizeof(struct cherry_envl_c7b5b8e3ae), CHERRY_TAG_CLOSURE);
+static inline CHERRY_UNUSED cherry_fn cherry_envl_fb48810179_new(cherry_code cherry_entry, uint32_t cherry_arity, cherry_ref e0) {
+  struct cherry_envl_fb48810179 *env = (struct cherry_envl_fb48810179 *)cherry_alloc(sizeof(struct cherry_envl_fb48810179), CHERRY_TAG_CLOSURE);
   env->clo.fn = cherry_entry;
-  env->clo.drop = cherry_envl_c7b5b8e3ae_dec;
-  env->clo.mark = cherry_envl_c7b5b8e3ae_mark;
+  env->clo.drop = cherry_envl_fb48810179_dec;
+  env->clo.mark = cherry_envl_fb48810179_mark;
   env->clo.arity = cherry_arity;
   env->e0 = e0;
   return (cherry_fn)env;
 }
 
 static inline CHERRY_UNUSED CHERRY_ABI cherry_int cherry_entry_FStarC_Parser_Const_gen_reset__gen_1(cherry_fn self) {
-  struct cherry_envl_c7b5b8e3ae *env = (struct cherry_envl_c7b5b8e3ae *)self;
+  struct cherry_envl_fb48810179 *env = (struct cherry_envl_fb48810179 *)self;
   (void)env;
   CHERRY_MUSTTAIL_ANYSIG return FStarC_Parser_Const_gen_reset__gen(env->e0);
 }
 
 static inline CHERRY_UNUSED CHERRY_ABI custard_unit cherry_entry_FStarC_Parser_Const_gen_reset__reset_1(cherry_fn self) {
-  struct cherry_envl_c7b5b8e3ae *env = (struct cherry_envl_c7b5b8e3ae *)self;
+  struct cherry_envl_fb48810179 *env = (struct cherry_envl_fb48810179 *)self;
   (void)env;
   FStarC_Parser_Const_gen_reset__reset(env->e0);
   return ((custard_unit)0);
 }
 
-static inline CHERRY_UNUSED cherry_ref cherry_ref7_new(cherry_int v) {
-  struct cherry_ref7_s *c = (struct cherry_ref7_s *)cherry_alloc(sizeof(struct cherry_ref7_s), 0);
+static inline CHERRY_UNUSED cherry_ref cherry_ref_Prims_int_new(cherry_int v) {
+  struct cherry_ref_Prims_int_s *c = (struct cherry_ref_Prims_int_s *)cherry_alloc(sizeof(struct cherry_ref_Prims_int_s), 0);
   c->h.lock = 0;
   c->v = v;
   return (cherry_ref)c;
 }
 
-static inline CHERRY_UNUSED cherry_int cherry_ref7_get(cherry_ref r) {
-  struct cherry_ref7_s *c = (struct cherry_ref7_s *)r;
+static inline CHERRY_UNUSED cherry_int cherry_ref_Prims_int_get(cherry_ref r) {
+  struct cherry_ref_Prims_int_s *c = (struct cherry_ref_Prims_int_s *)r;
   if (cherry_ref_is_local(r)) {
   cherry_inc(c->v);
   return c->v;
@@ -614,8 +614,8 @@ static inline CHERRY_UNUSED cherry_int cherry_ref7_get(cherry_ref r) {
   return x;
 }
 
-static inline CHERRY_UNUSED void cherry_ref7_set(cherry_ref r, cherry_int v) {
-  struct cherry_ref7_s *c = (struct cherry_ref7_s *)r;
+static inline CHERRY_UNUSED void cherry_ref_Prims_int_set(cherry_ref r, cherry_int v) {
+  struct cherry_ref_Prims_int_s *c = (struct cherry_ref_Prims_int_s *)r;
   cherry_int old;
   if (cherry_ref_is_local(r)) {
   old = c->v;
@@ -631,32 +631,32 @@ static inline CHERRY_UNUSED void cherry_ref7_set(cherry_ref r, cherry_int v) {
   cherry_dec(old);
 }
 
-static inline CHERRY_UNUSED void cherry_ref7_dec(cherry_ref r) {
-  cherry_dec_with_ptr(r, cherry_ref7_free);
+static inline CHERRY_UNUSED void cherry_ref_Prims_int_dec(cherry_ref r) {
+  cherry_dec_with_ptr(r, cherry_ref_Prims_int_free);
 }
 
-static inline CHERRY_UNUSED void cherry_ref7_mark(cherry_ref r, int m) {
+static inline CHERRY_UNUSED void cherry_ref_Prims_int_mark(cherry_ref r, int m) {
   if (cherry_mark_ref(r, m)) {
-    if (m == CHERRY_PERSIST) cherry_note_global_ref(r, cherry_ref7_markf);
-    else cherry_defer(r, cherry_ref7_markf, m);
+    if (m == CHERRY_PERSIST) cherry_note_global_ref(r, cherry_ref_Prims_int_markf);
+    else cherry_defer(r, cherry_ref_Prims_int_markf, m);
   }
 }
 
-static inline CHERRY_UNUSED void cherry_ref7_free(cherry_obj *r, int m) {
+static inline CHERRY_UNUSED void cherry_ref_Prims_int_free(cherry_obj *r, int m) {
   (void)m;
-  struct cherry_ref7_s *c = (struct cherry_ref7_s *)r;
+  struct cherry_ref_Prims_int_s *c = (struct cherry_ref_Prims_int_s *)r;
   cherry_dec(c->v);
   free(r);
 }
 
-static inline CHERRY_UNUSED void cherry_ref7_markf(cherry_obj *r, int m) {
+static inline CHERRY_UNUSED void cherry_ref_Prims_int_markf(cherry_obj *r, int m) {
   (void)r; (void)m;
-  struct cherry_ref7_s *c = (struct cherry_ref7_s *)r;
+  struct cherry_ref_Prims_int_s *c = (struct cherry_ref_Prims_int_s *)r;
   cherry_mark(c->v, m);
 }
 
-static CHERRY_ALWAYS_INLINE CHERRY_UNUSED cherry_int cherry_ref7_peek(cherry_ref r) {
-  struct cherry_ref7_s *c = (struct cherry_ref7_s *)r;
+static CHERRY_ALWAYS_INLINE CHERRY_UNUSED cherry_int cherry_ref_Prims_int_peek(cherry_ref r) {
+  struct cherry_ref_Prims_int_s *c = (struct cherry_ref_Prims_int_s *)r;
   if (cherry_ref_is_local(r)) return c->v;
   cherry_ref_lock(r);
   cherry_int x = c->v;
@@ -665,7 +665,7 @@ static CHERRY_ALWAYS_INLINE CHERRY_UNUSED cherry_int cherry_ref7_peek(cherry_ref
   return x;
 }
 
-static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_ref7_unpeek(cherry_ref r, cherry_int x) {
+static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_ref_Prims_int_unpeek(cherry_ref r, cherry_int x) {
   (void)x;
   if (!cherry_ref_is_local(r)) cherry_dec(x);
 }
@@ -800,11 +800,11 @@ CHERRY_ABI FStarC_Ident_lident FStarC_Parser_Const_attr(cherry_string s) {
 
 CHERRY_ABI cherry_int FStarC_Parser_Const_gen_reset__gen(cherry_ref x) {
   FStarC_Util_incr(x);
-  return cherry_ref7_get(x);
+  return cherry_ref_Prims_int_get(x);
 }
 
 CHERRY_ABI void FStarC_Parser_Const_gen_reset__reset(cherry_ref x) {
-  cherry_ref7_set(x, CHERRY_INT_SMALL(0));
+  cherry_ref_Prims_int_set(x, CHERRY_INT_SMALL(0));
 }
 
 CHERRY_ABI FStarC_Ident_lident FStarC_Parser_Const_fstar_tactics_lid_(Prims_list__string s) {
@@ -905,8 +905,8 @@ CHERRY_ABI cherry_string FStarC_Parser_Const_const_to_string(FStarC_Const_sconst
     return ((cherry_string)&cherry_lit_00e4d912a4);
   }
   else if (x.tag == FSTARC_CONST_CONST_BOOL) {
-    bool b_2 = x.val.Const_bool;
-    if (b_2) {
+    bool b = x.val.Const_bool;
+    if (b) {
       return ((cherry_string)&cherry_lit_true_b764796818);
     }
     else {
@@ -914,28 +914,28 @@ CHERRY_ABI cherry_string FStarC_Parser_Const_const_to_string(FStarC_Const_sconst
     }
   }
   else if (x.tag == FSTARC_CONST_CONST_REAL) {
-    FStar_RealLiteral_real_literal_repr r_1 = x.val.Const_real;
+    FStar_RealLiteral_real_literal_repr r = x.val.Const_real;
     cherry_string cherry_tmp1;
-    cherry_string cherry_tmp2 = FStar_RealLiteral_to_string(r_1);
-    cherry_dec_FStar_RealLiteral_real_literal_repr(r_1);
+    cherry_string cherry_tmp2 = FStar_RealLiteral_to_string(r);
+    cherry_dec_FStar_RealLiteral_real_literal_repr(r);
     cherry_tmp1 = cherry_tmp2;
     return (cherry_str_append(cherry_tmp1, ((cherry_string)&cherry_lit_R_000023b7d2)));
   }
   else if (x.tag == FSTARC_CONST_CONST_STRING) {
     cherry_string s = x.val.Const_string._0;
-    FStarC_Range_Type_range tmp_1 = x.val.Const_string._1;
-    cherry_dec_FStarC_Range_Type_range(tmp_1);
+    FStarC_Range_Type_range tmp = x.val.Const_string._1;
+    cherry_dec_FStarC_Range_Type_range(tmp);
     CHERRY_MUSTTAIL_ANYSIG return FStarC_Format_fmt1(((cherry_string)&cherry_lit_s_a8bed37e29), s);
   }
   else if (x.tag == FSTARC_CONST_CONST_INT) {
-    cherry_int v_1 = x.val.Const_int._0;
+    cherry_int v = x.val.Const_int._0;
     FStar_IntegerLiteral_int_base b_1 = x.val.Const_int._1;
-    CHERRY_MUSTTAIL_ANYSIG return FStarC_Const_string_of_int_literal(v_1, b_1);
+    CHERRY_MUSTTAIL_ANYSIG return FStarC_Const_string_of_int_literal(v, b_1);
   }
   else if (x.tag == FSTARC_CONST_CONST_MACHINE_INT) {
-    cherry_int v = x.val.Const_machine_int._0;
-    FStar_IntegerLiteral_int_base b = x.val.Const_machine_int._1;
-    CHERRY_MUSTTAIL_ANYSIG return FStarC_Const_string_of_int_literal(v, b);
+    cherry_int v_1 = x.val.Const_machine_int._0;
+    FStar_IntegerLiteral_int_base b_2 = x.val.Const_machine_int._1;
+    CHERRY_MUSTTAIL_ANYSIG return FStarC_Const_string_of_int_literal(v_1, b_2);
   }
   else if (x.tag == FSTARC_CONST_CONST_CHAR) {
     uint32_t c = x.val.Const_char;
@@ -947,9 +947,9 @@ CHERRY_ABI cherry_string FStarC_Parser_Const_const_to_string(FStarC_Const_sconst
     return cherry_tmp5;
   }
   else if (x.tag == FSTARC_CONST_CONST_RANGE) {
-    FStarC_Range_Type_range r = x.val.Const_range;
-    cherry_string cherry_tmp6 = FStarC_Range_Ops_string_of_def_range(r);
-    cherry_dec_FStarC_Range_Type_range(r);
+    FStarC_Range_Type_range r_1 = x.val.Const_range;
+    cherry_string cherry_tmp6 = FStarC_Range_Ops_string_of_def_range(r_1);
+    cherry_dec_FStarC_Range_Type_range(r_1);
     return cherry_tmp6;
   }
   else if (x.tag == FSTARC_CONST_CONST_RANGE_OF) {
@@ -966,28 +966,28 @@ CHERRY_ABI cherry_string FStarC_Parser_Const_const_to_string(FStarC_Const_sconst
     }
     else {
       CHERRY_ASSUME(lopt.tag == FSTAR_PERVASIVES_NATIVE_SOME__LIDENT, "incomplete match in FStarC.Parser.Const.const_to_string");
-      FStarC_Ident_lident l_1 = lopt.val.Some;
-      cherry_string cherry_tmp8 = ((struct FStarC_Ident_lident_Mk_lident_s *)l_1)->str;
+      FStarC_Ident_lident l = lopt.val.Some;
+      cherry_string cherry_tmp8 = ((struct FStarC_Ident_lident_Mk_lident_s *)l)->str;
       cherry_inc(cherry_tmp8);
-      cherry_dec_FStarC_Ident_lident(l_1);
+      cherry_dec_FStarC_Ident_lident(l);
       cherry_tmp7 = FStarC_Format_fmt1(((cherry_string)&cherry_lit_s_ad62b35bb1), cherry_tmp8);
     }
     CHERRY_MUSTTAIL_ANYSIG return FStarC_Format_fmt1(((cherry_string)&cherry_lit_reify_s_504bcfb4e4), cherry_tmp7);
   }
   else {
     CHERRY_ASSUME(x.tag == FSTARC_CONST_CONST_REFLECT, "incomplete match in FStarC.Parser.Const.const_to_string");
-    FStarC_Ident_lident l = x.val.Const_reflect;
-    cherry_string tmp;
-    cherry_string cherry_tmp9 = FStarC_Parser_Const_sli(l);
+    FStarC_Ident_lident l_1 = x.val.Const_reflect;
+    cherry_string tmp_1;
+    cherry_string cherry_tmp9 = FStarC_Parser_Const_sli(l_1);
     if (CHERRY_EXN_PENDING()) {
-      cherry_dec_FStarC_Ident_lident(l);
+      cherry_dec_FStarC_Ident_lident(l_1);
       { cherry_string cherry_dummy; memset(&cherry_dummy, 0, sizeof cherry_dummy); return cherry_dummy; }
     }
     else {
-      cherry_dec_FStarC_Ident_lident(l);
-      tmp = cherry_tmp9;
+      cherry_dec_FStarC_Ident_lident(l_1);
+      tmp_1 = cherry_tmp9;
     }
-    CHERRY_MUSTTAIL_ANYSIG return FStarC_Format_fmt1(((cherry_string)&cherry_lit_s_reflect_0489b13d38), tmp);
+    CHERRY_MUSTTAIL_ANYSIG return FStarC_Format_fmt1(((cherry_string)&cherry_lit_s_reflect_0489b13d38), tmp_1);
   }
 }
 
@@ -1782,7 +1782,7 @@ FStarC_Ident_lident FStarC_Parser_Const_remove_unused_type_parameters_lid;
 
 FStarC_Ident_lident FStarC_Parser_Const_well_founded_relation_lid;
 
-FStar_Pervasives_Native_tuple2__fn_fn_4 FStarC_Parser_Const_gen_reset;
+FStar_Pervasives_Native_tuple2__fn_fn_17d117 FStarC_Parser_Const_gen_reset;
 
 FStarC_Ident_lident FStarC_Parser_Const_term_view_lid;
 
@@ -3158,13 +3158,13 @@ void fstarc_init_globals__FStarC_Parser_Const(void) {
   cherry_dec_Prims_list__string(cherry_tmp1_114);
   FStarC_Parser_Const_well_founded_relation_lid = cherry_tmp5_67;
   cherry_mark_FStarC_Ident_lident(FStarC_Parser_Const_well_founded_relation_lid, CHERRY_PERSIST);
-  cherry_ref x = cherry_ref7_new(CHERRY_INT_SMALL(0));
+  cherry_ref x = cherry_ref_Prims_int_new(CHERRY_INT_SMALL(0));
   cherry_fn cherry_tmp1_115;
   cherry_inc_ptr(x);
   cherry_tmp1_115 = cherry_pap_FStarC_Parser_Const_gen_reset__gen_1(x);
   cherry_fn cherry_tmp2_83 = cherry_pap_FStarC_Parser_Const_gen_reset__reset_1(x);
-  FStarC_Parser_Const_gen_reset = (FStar_Pervasives_Native_tuple2__fn_fn_4){ ._1 = cherry_tmp1_115, ._2 = cherry_tmp2_83 };
-  cherry_mark_FStar_Pervasives_Native_tuple2__fn_fn_4(FStarC_Parser_Const_gen_reset, CHERRY_PERSIST);
+  FStarC_Parser_Const_gen_reset = (FStar_Pervasives_Native_tuple2__fn_fn_17d117){ ._1 = cherry_tmp1_115, ._2 = cherry_tmp2_83 };
+  cherry_mark_FStar_Pervasives_Native_tuple2__fn_fn_17d117(FStarC_Parser_Const_gen_reset, CHERRY_PERSIST);
   Prims_list__string cherry_tmp1_116;
   Prims_list__string cherry_tmp2_84;
   Prims_list__string cherry_tmp3_81;

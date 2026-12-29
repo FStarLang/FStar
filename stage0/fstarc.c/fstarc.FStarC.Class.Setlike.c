@@ -14,10 +14,7 @@ typedef struct custard_closure { void (*code)(void); } custard_closure;
 #endif
 
 extern FStarC_RBSet_rbset__string FStarC_RBSet_empty__string;
-CHERRY_ABI FStarC_RBSet_rbset__string FStarC_Class_Setlike_empty__string_rbset_string(void);
-CHERRY_ABI FStarC_RBSet_rbset__string FStarC_Class_Setlike_empty__string_rbset_string_1(void);
-CHERRY_ABI FStarC_RBSet_rbset__string FStarC_Class_Setlike_empty__string_rbset_string_2(void);
-CHERRY_ABI bool FStarC_Class_Setlike_is_empty__string_rbset_string(FStarC_RBSet_rbset__string tmp);
+CHERRY_ABI FStarC_RBSet_rbset__string FStarC_Class_Setlike_empty__string_rbset_string_98e3ee(void);
 extern Prims_list__bv FStarC_FlatSet_empty__bv;
 CHERRY_ABI Prims_list__bv FStarC_Class_Setlike_empty__bv_list_bv(void);
 extern Prims_list__ctx_uvar FStarC_FlatSet_empty__ctx_uvar;
@@ -28,38 +25,11 @@ extern Prims_list__ident FStarC_FlatSet_empty__ident;
 CHERRY_ABI Prims_list__ident FStarC_Class_Setlike_empty__ident_list_ident(void);
 extern FStarC_RBSet_rbset__lident FStarC_RBSet_empty__lident;
 CHERRY_ABI FStarC_RBSet_rbset__lident FStarC_Class_Setlike_empty__lident_rbset_lident(void);
-CHERRY_ABI Prims_list__ident FStarC_Class_Setlike_empty__ident_list_ident_8(void);
-extern FStarC_RBSet_rbset__int64 FStarC_RBSet_empty__t;
-CHERRY_ABI FStarC_RBSet_rbset__int64 FStarC_Class_Setlike_empty__t_rbset_t(void);
-extern FStarC_RBSet_rbset__ctx_uvar FStarC_RBSet_empty__ctx_uvar;
-CHERRY_ABI FStarC_RBSet_rbset__ctx_uvar FStarC_Class_Setlike_empty__ctx_uvar_rbset_ctx_uvar(void);
 extern FStarC_RBSet_rbset__bv FStarC_RBSet_empty__bv;
 CHERRY_ABI FStarC_RBSet_rbset__bv FStarC_Class_Setlike_empty__bv_rbset_bv(void);
-extern FStarC_RBSet_rbset__ident FStarC_RBSet_empty__ident;
-CHERRY_ABI FStarC_RBSet_rbset__ident FStarC_Class_Setlike_empty__ident_rbset_ident(void);
-CHERRY_ABI FStarC_RBSet_rbset__ident FStarC_RBSet_union__ident(FStarC_RBSet_rbset__ident s1, FStarC_RBSet_rbset__ident s2);
-CHERRY_ABI FStarC_RBSet_rbset__ident FStarC_Class_Setlike_union__ident_rbset_ident(FStarC_RBSet_rbset__ident tmp, FStarC_RBSet_rbset__ident s2);
-CHERRY_ABI FStarC_RBSet_rbset__ident FStarC_Class_Setlike_empty__ident_rbset_ident_13(void);
 
-CHERRY_ABI FStarC_RBSet_rbset__string FStarC_Class_Setlike_empty__string_rbset_string(void) {
+CHERRY_ABI FStarC_RBSet_rbset__string FStarC_Class_Setlike_empty__string_rbset_string_98e3ee(void) {
   return FStarC_RBSet_empty__string;
-}
-
-CHERRY_ABI FStarC_RBSet_rbset__string FStarC_Class_Setlike_empty__string_rbset_string_1(void) {
-  return FStarC_RBSet_empty__string;
-}
-
-CHERRY_ABI FStarC_RBSet_rbset__string FStarC_Class_Setlike_empty__string_rbset_string_2(void) {
-  return FStarC_RBSet_empty__string;
-}
-
-CHERRY_ABI bool FStarC_Class_Setlike_is_empty__string_rbset_string(FStarC_RBSet_rbset__string tmp) {
-  if (cherry_tag(tmp) == FSTARC_RBSET_L__STRING) {
-    return true;
-  }
-  else {
-    return false;
-  }
 }
 
 CHERRY_ABI Prims_list__bv FStarC_Class_Setlike_empty__bv_list_bv(void) {
@@ -82,31 +52,7 @@ CHERRY_ABI FStarC_RBSet_rbset__lident FStarC_Class_Setlike_empty__lident_rbset_l
   return FStarC_RBSet_empty__lident;
 }
 
-CHERRY_ABI Prims_list__ident FStarC_Class_Setlike_empty__ident_list_ident_8(void) {
-  return FStarC_FlatSet_empty__ident;
-}
-
-CHERRY_ABI FStarC_RBSet_rbset__int64 FStarC_Class_Setlike_empty__t_rbset_t(void) {
-  return FStarC_RBSet_empty__t;
-}
-
-CHERRY_ABI FStarC_RBSet_rbset__ctx_uvar FStarC_Class_Setlike_empty__ctx_uvar_rbset_ctx_uvar(void) {
-  return FStarC_RBSet_empty__ctx_uvar;
-}
-
 CHERRY_ABI FStarC_RBSet_rbset__bv FStarC_Class_Setlike_empty__bv_rbset_bv(void) {
   return FStarC_RBSet_empty__bv;
-}
-
-CHERRY_ABI FStarC_RBSet_rbset__ident FStarC_Class_Setlike_empty__ident_rbset_ident(void) {
-  return FStarC_RBSet_empty__ident;
-}
-
-CHERRY_ABI FStarC_RBSet_rbset__ident FStarC_Class_Setlike_union__ident_rbset_ident(FStarC_RBSet_rbset__ident tmp, FStarC_RBSet_rbset__ident s2) {
-  CHERRY_MUSTTAIL return FStarC_RBSet_union__ident(tmp, s2);
-}
-
-CHERRY_ABI FStarC_RBSet_rbset__ident FStarC_Class_Setlike_empty__ident_rbset_ident_13(void) {
-  return FStarC_RBSet_empty__ident;
 }
 

@@ -110,29 +110,33 @@ CHERRY_ABI bool FStarC_TypeChecker_CommonBase_delta_depth_greater_than(FStarC_Sy
   (void)m;
 custard_tail:;
   FStar_Pervasives_Native_tuple2__delta_depth_delta_depth cherry_tmp1 = (FStar_Pervasives_Native_tuple2__delta_depth_delta_depth){ ._1 = l, ._2 = m };
-  if (cherry_tag_ptr(cherry_tmp1._1) == FSTARC_SYNTAX_SYNTAX_DELTA_EQUATIONAL_AT_LEVEL && cherry_tag_ptr(cherry_tmp1._2) == FSTARC_SYNTAX_SYNTAX_DELTA_EQUATIONAL_AT_LEVEL) {
-    cherry_int i_1 = ((struct FStarC_Syntax_Syntax_delta_depth_Delta_equational_at_level_s *)cherry_tmp1._1)->_0;
-    cherry_int j_1 = ((struct FStarC_Syntax_Syntax_delta_depth_Delta_equational_at_level_s *)cherry_tmp1._2)->_0;
-    return (cherry_int_gt(i_1, j_1));
+  if (cherry_tag_ptr(cherry_tmp1._1) == FSTARC_SYNTAX_SYNTAX_DELTA_EQUATIONAL_AT_LEVEL) {
+    if (cherry_tag_ptr(cherry_tmp1._2) == FSTARC_SYNTAX_SYNTAX_DELTA_EQUATIONAL_AT_LEVEL) {
+      cherry_int i = ((struct FStarC_Syntax_Syntax_delta_depth_Delta_equational_at_level_s *)cherry_tmp1._1)->_0;
+      cherry_int j = ((struct FStarC_Syntax_Syntax_delta_depth_Delta_equational_at_level_s *)cherry_tmp1._2)->_0;
+      return (cherry_int_gt(i, j));
+    }
   }
-  else if (cherry_tag_ptr(cherry_tmp1._1) == FSTARC_SYNTAX_SYNTAX_DELTA_CONSTANT_AT_LEVEL && cherry_tag_ptr(cherry_tmp1._2) == FSTARC_SYNTAX_SYNTAX_DELTA_CONSTANT_AT_LEVEL) {
-    cherry_int i = ((struct FStarC_Syntax_Syntax_delta_depth_Delta_constant_at_level_s *)cherry_tmp1._1)->_0;
-    cherry_int j = ((struct FStarC_Syntax_Syntax_delta_depth_Delta_constant_at_level_s *)cherry_tmp1._2)->_0;
-    return (cherry_int_gt(i, j));
+  else if (cherry_tag_ptr(cherry_tmp1._1) == FSTARC_SYNTAX_SYNTAX_DELTA_CONSTANT_AT_LEVEL) {
+    if (cherry_tag_ptr(cherry_tmp1._2) == FSTARC_SYNTAX_SYNTAX_DELTA_CONSTANT_AT_LEVEL) {
+      cherry_int i_1 = ((struct FStarC_Syntax_Syntax_delta_depth_Delta_constant_at_level_s *)cherry_tmp1._1)->_0;
+      cherry_int j_1 = ((struct FStarC_Syntax_Syntax_delta_depth_Delta_constant_at_level_s *)cherry_tmp1._2)->_0;
+      return (cherry_int_gt(i_1, j_1));
+    }
   }
   else if (cherry_tag_ptr(cherry_tmp1._1) == FSTARC_SYNTAX_SYNTAX_DELTA_ABSTRACT) {
-    FStarC_Syntax_Syntax_delta_depth d_1 = ((struct FStarC_Syntax_Syntax_delta_depth_Delta_abstract_s *)cherry_tmp1._1)->_0;
+    FStarC_Syntax_Syntax_delta_depth d = ((struct FStarC_Syntax_Syntax_delta_depth_Delta_abstract_s *)cherry_tmp1._1)->_0;
     {
-      FStarC_Syntax_Syntax_delta_depth _ctail2 = d_1;
+      FStarC_Syntax_Syntax_delta_depth _ctail2 = d;
       l = _ctail2;
       goto custard_tail;
     }
   }
-  else if (cherry_tag_ptr(cherry_tmp1._2) == FSTARC_SYNTAX_SYNTAX_DELTA_ABSTRACT) {
-    FStarC_Syntax_Syntax_delta_depth d = ((struct FStarC_Syntax_Syntax_delta_depth_Delta_abstract_s *)cherry_tmp1._2)->_0;
+  if (cherry_tag_ptr(cherry_tmp1._2) == FSTARC_SYNTAX_SYNTAX_DELTA_ABSTRACT) {
+    FStarC_Syntax_Syntax_delta_depth d_1 = ((struct FStarC_Syntax_Syntax_delta_depth_Delta_abstract_s *)cherry_tmp1._2)->_0;
     {
-      FStarC_Syntax_Syntax_delta_depth _ctail1 = d;
-      m = _ctail1;
+      FStarC_Syntax_Syntax_delta_depth _ctail3 = d_1;
+      m = _ctail3;
       goto custard_tail;
     }
   }
@@ -147,49 +151,47 @@ custard_tail:;
 
 CHERRY_ABI FStar_Pervasives_Native_option__delta_depth FStarC_TypeChecker_CommonBase_decr_delta_depth(FStarC_Syntax_Syntax_delta_depth tmp) {
 custard_tail:;
-  if (cherry_tag_ptr(tmp) == FSTARC_SYNTAX_SYNTAX_DELTA_CONSTANT_AT_LEVEL && cherry_int_eq(((struct FStarC_Syntax_Syntax_delta_depth_Delta_constant_at_level_s *)tmp)->_0, CHERRY_INT_SMALL(0))) {
-    cherry_dec_FStarC_Syntax_Syntax_delta_depth(tmp);
-    return (FStar_Pervasives_Native_option__delta_depth){ .tag = FSTAR_PERVASIVES_NATIVE_NONE__DELTA_DEPTH };
-  }
-  else if (cherry_tag_ptr(tmp) == FSTARC_SYNTAX_SYNTAX_DELTA_EQUATIONAL_AT_LEVEL && cherry_int_eq(((struct FStarC_Syntax_Syntax_delta_depth_Delta_equational_at_level_s *)tmp)->_0, CHERRY_INT_SMALL(0))) {
-    cherry_dec_FStarC_Syntax_Syntax_delta_depth(tmp);
-    return (FStar_Pervasives_Native_option__delta_depth){ .tag = FSTAR_PERVASIVES_NATIVE_NONE__DELTA_DEPTH };
-  }
-  else if (cherry_tag_ptr(tmp) == FSTARC_SYNTAX_SYNTAX_DELTA_CONSTANT_AT_LEVEL) {
-    cherry_int i_1 = ((struct FStarC_Syntax_Syntax_delta_depth_Delta_constant_at_level_s *)tmp)->_0;
-    FStarC_Syntax_Syntax_delta_depth cherry_tmp6;
-    if (cherry_claim(tmp)) {
-      cherry_tmp6 = tmp;
-    } else {
-      cherry_inc(((struct FStarC_Syntax_Syntax_delta_depth_Delta_constant_at_level_s *)tmp)->_0);
+  if (cherry_tag_ptr(tmp) == FSTARC_SYNTAX_SYNTAX_DELTA_CONSTANT_AT_LEVEL) {
+    if (cherry_int_eq(((struct FStarC_Syntax_Syntax_delta_depth_Delta_constant_at_level_s *)tmp)->_0, CHERRY_INT_SMALL(0))) {
       cherry_dec_FStarC_Syntax_Syntax_delta_depth(tmp);
-      cherry_tmp6 = NULL;
+      return (FStar_Pervasives_Native_option__delta_depth){ .tag = FSTAR_PERVASIVES_NATIVE_NONE__DELTA_DEPTH };
     }
-    FStarC_Syntax_Syntax_delta_depth cherry_tmp3;
-    cherry_int cherry_tmp4;
-    cherry_int cherry_tmp5 = (cherry_int_sub(i_1, CHERRY_INT_SMALL(1)));
-    cherry_dec(i_1);
-    cherry_tmp4 = cherry_tmp5;
-    cherry_tmp3 = cherry_reuse_FStarC_Syntax_Syntax_delta_depth_Delta_constant_at_level(cherry_tmp6, sizeof(struct FStarC_Syntax_Syntax_delta_depth_Delta_constant_at_level_s), cherry_tmp4);
-    return (FStar_Pervasives_Native_option__delta_depth){ .tag = FSTAR_PERVASIVES_NATIVE_SOME__DELTA_DEPTH, .val = { .Some = cherry_tmp3 } };
+    else {
+      cherry_int i = ((struct FStarC_Syntax_Syntax_delta_depth_Delta_constant_at_level_s *)tmp)->_0;
+      FStarC_Syntax_Syntax_delta_depth cherry_tmp5;
+      if (cherry_claim(tmp)) {
+        cherry_tmp5 = tmp;
+      } else {
+        cherry_inc(((struct FStarC_Syntax_Syntax_delta_depth_Delta_constant_at_level_s *)tmp)->_0);
+        cherry_dec_FStarC_Syntax_Syntax_delta_depth(tmp);
+        cherry_tmp5 = NULL;
+      }
+      FStarC_Syntax_Syntax_delta_depth cherry_tmp3;
+      cherry_int cherry_tmp4 = (cherry_int_sub_ob(i, CHERRY_INT_SMALL(1)));
+      cherry_tmp3 = cherry_reuse_FStarC_Syntax_Syntax_delta_depth_Delta_constant_at_level(cherry_tmp5, sizeof(struct FStarC_Syntax_Syntax_delta_depth_Delta_constant_at_level_s), cherry_tmp4);
+      return (FStar_Pervasives_Native_option__delta_depth){ .tag = FSTAR_PERVASIVES_NATIVE_SOME__DELTA_DEPTH, .val = { .Some = cherry_tmp3 } };
+    }
   }
   else if (cherry_tag_ptr(tmp) == FSTARC_SYNTAX_SYNTAX_DELTA_EQUATIONAL_AT_LEVEL) {
-    cherry_int i = ((struct FStarC_Syntax_Syntax_delta_depth_Delta_equational_at_level_s *)tmp)->_0;
-    FStarC_Syntax_Syntax_delta_depth cherry_tmp10;
-    if (cherry_claim(tmp)) {
-      cherry_tmp10 = tmp;
-    } else {
-      cherry_inc(((struct FStarC_Syntax_Syntax_delta_depth_Delta_equational_at_level_s *)tmp)->_0);
+    if (cherry_int_eq(((struct FStarC_Syntax_Syntax_delta_depth_Delta_equational_at_level_s *)tmp)->_0, CHERRY_INT_SMALL(0))) {
       cherry_dec_FStarC_Syntax_Syntax_delta_depth(tmp);
-      cherry_tmp10 = NULL;
+      return (FStar_Pervasives_Native_option__delta_depth){ .tag = FSTAR_PERVASIVES_NATIVE_NONE__DELTA_DEPTH };
     }
-    FStarC_Syntax_Syntax_delta_depth cherry_tmp7;
-    cherry_int cherry_tmp8;
-    cherry_int cherry_tmp9 = (cherry_int_sub(i, CHERRY_INT_SMALL(1)));
-    cherry_dec(i);
-    cherry_tmp8 = cherry_tmp9;
-    cherry_tmp7 = cherry_reuse_FStarC_Syntax_Syntax_delta_depth_Delta_equational_at_level(cherry_tmp10, sizeof(struct FStarC_Syntax_Syntax_delta_depth_Delta_equational_at_level_s), cherry_tmp8);
-    return (FStar_Pervasives_Native_option__delta_depth){ .tag = FSTAR_PERVASIVES_NATIVE_SOME__DELTA_DEPTH, .val = { .Some = cherry_tmp7 } };
+    else {
+      cherry_int i_1 = ((struct FStarC_Syntax_Syntax_delta_depth_Delta_equational_at_level_s *)tmp)->_0;
+      FStarC_Syntax_Syntax_delta_depth cherry_tmp8;
+      if (cherry_claim(tmp)) {
+        cherry_tmp8 = tmp;
+      } else {
+        cherry_inc(((struct FStarC_Syntax_Syntax_delta_depth_Delta_equational_at_level_s *)tmp)->_0);
+        cherry_dec_FStarC_Syntax_Syntax_delta_depth(tmp);
+        cherry_tmp8 = NULL;
+      }
+      FStarC_Syntax_Syntax_delta_depth cherry_tmp6;
+      cherry_int cherry_tmp7 = (cherry_int_sub_ob(i_1, CHERRY_INT_SMALL(1)));
+      cherry_tmp6 = cherry_reuse_FStarC_Syntax_Syntax_delta_depth_Delta_equational_at_level(cherry_tmp8, sizeof(struct FStarC_Syntax_Syntax_delta_depth_Delta_equational_at_level_s), cherry_tmp7);
+      return (FStar_Pervasives_Native_option__delta_depth){ .tag = FSTAR_PERVASIVES_NATIVE_SOME__DELTA_DEPTH, .val = { .Some = cherry_tmp6 } };
+    }
   }
   else {
     CHERRY_ASSUME(cherry_tag_ptr(tmp) == FSTARC_SYNTAX_SYNTAX_DELTA_ABSTRACT, "incomplete match in FStarC.TypeChecker.CommonBase.decr_delta_depth");
@@ -197,8 +199,8 @@ custard_tail:;
     cherry_inc_ptr(d);
     cherry_dec_FStarC_Syntax_Syntax_delta_depth(tmp);
     {
-      FStarC_Syntax_Syntax_delta_depth _ctail1 = d;
-      tmp = _ctail1;
+      FStarC_Syntax_Syntax_delta_depth _ctail2 = d;
+      tmp = _ctail2;
       goto custard_tail;
     }
   }
@@ -211,11 +213,21 @@ CHERRY_ABI bool FStarC_TypeChecker_CommonBase_check_positivity_qual(bool subtypi
   else {
     if (subtyping) {
       FStar_Pervasives_Native_tuple2__option_positivity_qualifier_option_positivity_qu _cs1 = (FStar_Pervasives_Native_tuple2__option_positivity_qualifier_option_positivity_qu){ ._1 = p0, ._2 = p1 };
-      if (_cs1._1.tag == FSTAR_PERVASIVES_NATIVE_SOME__POSITIVITY_QUALIFIER && _cs1._2.tag == FSTAR_PERVASIVES_NATIVE_NONE__POSITIVITY_QUALIFIER) {
-        return true;
-      }
-      else if (_cs1._1.tag == FSTAR_PERVASIVES_NATIVE_SOME__POSITIVITY_QUALIFIER && _cs1._1.val.Some == FSTARC_SYNTAX_SYNTAX_BINDERUNUSED && _cs1._2.tag == FSTAR_PERVASIVES_NATIVE_SOME__POSITIVITY_QUALIFIER && _cs1._2.val.Some == FSTARC_SYNTAX_SYNTAX_BINDERSTRICTLYPOSITIVE) {
-        return true;
+      if (_cs1._1.tag == FSTAR_PERVASIVES_NATIVE_SOME__POSITIVITY_QUALIFIER) {
+        if (_cs1._2.tag == FSTAR_PERVASIVES_NATIVE_NONE__POSITIVITY_QUALIFIER) {
+          return true;
+        }
+        else if (_cs1._2.tag == FSTAR_PERVASIVES_NATIVE_SOME__POSITIVITY_QUALIFIER) {
+          if (_cs1._1.val.Some == FSTARC_SYNTAX_SYNTAX_BINDERUNUSED && _cs1._2.val.Some == FSTARC_SYNTAX_SYNTAX_BINDERSTRICTLYPOSITIVE) {
+            return true;
+          }
+          else {
+            return false;
+          }
+        }
+        else {
+          return false;
+        }
       }
       else {
         return false;

@@ -28,14 +28,12 @@ CHERRY_ABI bool FStar_Int_fits(cherry_int x, cherry_int n);
 CHERRY_ABI cherry_int FStar_Int_to_uint(cherry_int n, cherry_int x) {
   bool cherry_tmp1 = (cherry_int_le(CHERRY_INT_SMALL(0), x));
   if (cherry_tmp1) {
-    cherry_inc(x);
+    cherry_dec(n);
     return x;
   }
   else {
     cherry_int cherry_tmp2 = Prims_pow2(n);
-    cherry_int cherry_tmp3 = (cherry_int_add(x, cherry_tmp2));
-    cherry_dec(cherry_tmp2);
-    return cherry_tmp3;
+    return (cherry_int_add_oo(x, cherry_tmp2));
   }
 }
 
@@ -47,48 +45,43 @@ CHERRY_ABI cherry_int FStar_Int_op_At_Percent(cherry_int v, cherry_int p) {
   cherry_dec(cherry_tmp2);
   cherry_tmp1 = cherry_tmp3;
   if (cherry_tmp1) {
-    cherry_int cherry_tmp4 = (cherry_int_sub(m, p));
-    cherry_dec(m);
-    return cherry_tmp4;
+    return (cherry_int_sub_oo(m, p));
   }
   else {
+    cherry_dec(p);
     return m;
   }
 }
 
 CHERRY_ABI cherry_int FStar_Int_to_int_t(cherry_int m, cherry_int a) {
   cherry_int cherry_tmp1 = Prims_pow2(m);
-  cherry_int cherry_tmp2 = FStar_Int_op_At_Percent(a, cherry_tmp1);
-  cherry_dec(cherry_tmp1);
-  return cherry_tmp2;
+  CHERRY_MUSTTAIL return FStar_Int_op_At_Percent(a, cherry_tmp1);
 }
 
 CHERRY_ABI cherry_int FStar_Int_max_int(cherry_int n) {
   cherry_int cherry_tmp1;
-  cherry_int cherry_tmp2 = (cherry_int_sub(n, CHERRY_INT_SMALL(1)));
-  cherry_int cherry_tmp3 = Prims_pow2(cherry_tmp2);
-  cherry_dec(cherry_tmp2);
-  cherry_tmp1 = cherry_tmp3;
-  cherry_int cherry_tmp4 = (cherry_int_sub(cherry_tmp1, CHERRY_INT_SMALL(1)));
-  cherry_dec(cherry_tmp1);
-  return cherry_tmp4;
+  cherry_int cherry_tmp2 = (cherry_int_sub_ob(n, CHERRY_INT_SMALL(1)));
+  cherry_tmp1 = Prims_pow2(cherry_tmp2);
+  return (cherry_int_sub_ob(cherry_tmp1, CHERRY_INT_SMALL(1)));
 }
 
 CHERRY_ABI cherry_int FStar_Int_from_vec(cherry_int n, Prims_list__bool vec) {
-  cherry_int x = FStar_UInt_from_vec(n, vec);
+  cherry_int x;
+  cherry_inc(n);
+  x = FStar_UInt_from_vec(n, vec);
   bool cherry_tmp1;
-  cherry_int cherry_tmp2 = FStar_Int_max_int(n);
+  cherry_int cherry_tmp2;
+  cherry_inc(n);
+  cherry_tmp2 = FStar_Int_max_int(n);
   bool cherry_tmp3 = (cherry_int_lt(cherry_tmp2, x));
   cherry_dec(cherry_tmp2);
   cherry_tmp1 = cherry_tmp3;
   if (cherry_tmp1) {
     cherry_int cherry_tmp4 = Prims_pow2(n);
-    cherry_int cherry_tmp5 = (cherry_int_sub(x, cherry_tmp4));
-    cherry_dec(cherry_tmp4);
-    cherry_dec(x);
-    return cherry_tmp5;
+    return (cherry_int_sub_oo(x, cherry_tmp4));
   }
   else {
+    cherry_dec(n);
     return x;
   }
 }
@@ -139,18 +132,18 @@ CHERRY_ABI cherry_int FStar_Int_op_Slash_Minus(cherry_int a, cherry_int b) {
 
 CHERRY_ABI cherry_int FStar_Int_min_int(cherry_int n) {
   cherry_int cherry_tmp1;
-  cherry_int cherry_tmp2 = (cherry_int_sub(n, CHERRY_INT_SMALL(1)));
-  cherry_int cherry_tmp3 = Prims_pow2(cherry_tmp2);
-  cherry_dec(cherry_tmp2);
-  cherry_tmp1 = cherry_tmp3;
-  cherry_int cherry_tmp4 = (cherry_int_neg(cherry_tmp1));
+  cherry_int cherry_tmp2 = (cherry_int_sub_ob(n, CHERRY_INT_SMALL(1)));
+  cherry_tmp1 = Prims_pow2(cherry_tmp2);
+  cherry_int cherry_tmp3 = (cherry_int_neg(cherry_tmp1));
   cherry_dec(cherry_tmp1);
-  return cherry_tmp4;
+  return cherry_tmp3;
 }
 
 CHERRY_ABI bool FStar_Int_fits(cherry_int x, cherry_int n) {
   bool cherry_tmp1;
-  cherry_int cherry_tmp2 = FStar_Int_min_int(n);
+  cherry_int cherry_tmp2;
+  cherry_inc(n);
+  cherry_tmp2 = FStar_Int_min_int(n);
   bool cherry_tmp3 = (cherry_int_le(cherry_tmp2, x));
   cherry_dec(cherry_tmp2);
   cherry_tmp1 = cherry_tmp3;
@@ -161,6 +154,7 @@ CHERRY_ABI bool FStar_Int_fits(cherry_int x, cherry_int n) {
     return cherry_tmp5;
   }
   else {
+    cherry_dec(n);
     return false;
   }
 }

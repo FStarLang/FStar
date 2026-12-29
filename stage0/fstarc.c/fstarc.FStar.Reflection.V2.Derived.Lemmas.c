@@ -70,8 +70,8 @@ custard_tail:;
     *custard_dst = custard_trmc_v;
     custard_dst = &((struct Prims_list__tuple2_syntax_term__aqualv_Cons_s *)custard_trmc_v)->tl;
     {
-      Prims_list__tuple2_syntax_term__aqualv _ctail1 = xs;
-      l = _ctail1;
+      Prims_list__tuple2_syntax_term__aqualv _ctail2 = xs;
+      l = _ctail2;
       goto custard_tail;
     }
   }

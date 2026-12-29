@@ -13,8 +13,8 @@ typedef struct custard_closure { void (*code)(void); } custard_closure;
 #define CUSTARD_INF INFINITY
 #endif
 
-CHERRY_STRING_LIT(cherry_lit_FStar_Reflection_c2c9d55a9b, "FStar.Reflection.TermEq.Simple.term_eq");
 CHERRY_STRING_LIT(cherry_lit_FStar_Reflection_383288bd9a, "FStar.Reflection.TermEq.Simple.univ_eq");
+CHERRY_STRING_LIT(cherry_lit_FStar_Reflection_c2c9d55a9b, "FStar.Reflection.TermEq.Simple.term_eq");
 
 void cherry_free_FStarC_Range_Type_range(cherry_obj *x, int m);
 static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_FStarC_Range_Type_range(FStarC_Range_Type_range x);
@@ -72,11 +72,8 @@ CHERRY_ABI FStar_Pervasives_Native_option__t FStarC_TypeChecker_NBETerm_arrow_as
 CHERRY_ABI FStar_Pervasives_Native_option__syntax_term_ FStar_Reflection_TermEq_Simple___plugin_univ_eq__lam(FStarC_TypeChecker_Primops_Base_psc tmp, cherry_fn tmp1, Prims_list__universe tmp2, Prims_list__tuple2_syntax_term__aqual tmp3);
 CHERRY_ABI FStar_Pervasives_Native_option__t FStar_Reflection_TermEq_Simple___plugin_univ_eq__lam_1(FStarC_TypeChecker_NBETerm_nbe_cbs tmp, Prims_list__universe tmp1, Prims_list__tuple2_t_aqual tmp2);
 
+static inline CHERRY_UNUSED CHERRY_ABI FStar_Pervasives_Native_option__syntax_term_ cherry_apply_0de7088692_1(cherry_fn f, Prims_list__tuple2_syntax_term__aqual a0);
 static inline CHERRY_UNUSED CHERRY_ABI FStar_Pervasives_Native_option__syntax_term_ cherry_apply_d3f755ddf2_2(cherry_fn f, Prims_list__universe a0, Prims_list__tuple2_syntax_term__aqual a1);
-static inline CHERRY_UNUSED CHERRY_ABI bool cherry_entry_FStar_Reflection_TermEq_Simple_term_eq_0(cherry_fn self, FStarC_Syntax_Syntax_syntax__term_ p0, FStarC_Syntax_Syntax_syntax__term_ p1);
-CHERRY_STATIC_CLOSURE(cherry_clo_FStar_Reflection_TermEq_Simple_term_eq, cherry_entry_FStar_Reflection_TermEq_Simple_term_eq_0, 2);
-static inline CHERRY_UNUSED CHERRY_ABI bool cherry_entry_FStar_Reflection_TermEq_Simple_univ_eq_0(cherry_fn self, FStarC_Syntax_Syntax_universe p0, FStarC_Syntax_Syntax_universe p1);
-CHERRY_STATIC_CLOSURE(cherry_clo_FStar_Reflection_TermEq_Simple_univ_eq, cherry_entry_FStar_Reflection_TermEq_Simple_univ_eq_0, 2);
 static inline CHERRY_UNUSED CHERRY_ABI FStar_Pervasives_Native_option__syntax_term_ cherry_entry_FStar_Reflection_TermEq_Simple___plugin_term_eq__lam_0(cherry_fn self, FStarC_TypeChecker_Primops_Base_psc p0, cherry_fn p1, Prims_list__universe p2, Prims_list__tuple2_syntax_term__aqual p3);
 CHERRY_STATIC_CLOSURE(cherry_clo_FStar_Reflection_TermEq_Simple___plugin_term_eq__lam, cherry_entry_FStar_Reflection_TermEq_Simple___plugin_term_eq__lam_0, 4);
 static inline CHERRY_UNUSED CHERRY_ABI FStar_Pervasives_Native_option__t cherry_entry_FStar_Reflection_TermEq_Simple___plugin_term_eq__lam_1_0(cherry_fn self, FStarC_TypeChecker_NBETerm_nbe_cbs p0, Prims_list__universe p1, Prims_list__tuple2_t_aqual p2);
@@ -85,7 +82,30 @@ static inline CHERRY_UNUSED CHERRY_ABI FStar_Pervasives_Native_option__syntax_te
 CHERRY_STATIC_CLOSURE(cherry_clo_FStar_Reflection_TermEq_Simple___plugin_univ_eq__lam, cherry_entry_FStar_Reflection_TermEq_Simple___plugin_univ_eq__lam_0, 4);
 static inline CHERRY_UNUSED CHERRY_ABI FStar_Pervasives_Native_option__t cherry_entry_FStar_Reflection_TermEq_Simple___plugin_univ_eq__lam_1_0(cherry_fn self, FStarC_TypeChecker_NBETerm_nbe_cbs p0, Prims_list__universe p1, Prims_list__tuple2_t_aqual p2);
 CHERRY_STATIC_CLOSURE(cherry_clo_FStar_Reflection_TermEq_Simple___plugin_univ_eq__lam_1, cherry_entry_FStar_Reflection_TermEq_Simple___plugin_univ_eq__lam_1_0, 3);
-static inline CHERRY_UNUSED CHERRY_ABI FStar_Pervasives_Native_option__syntax_term_ cherry_apply_0de7088692_1(cherry_fn f, Prims_list__tuple2_syntax_term__aqual a0);
+static inline CHERRY_UNUSED CHERRY_ABI bool cherry_entry_FStar_Reflection_TermEq_Simple_term_eq_0(cherry_fn self, FStarC_Syntax_Syntax_syntax__term_ p0, FStarC_Syntax_Syntax_syntax__term_ p1);
+CHERRY_STATIC_CLOSURE(cherry_clo_FStar_Reflection_TermEq_Simple_term_eq, cherry_entry_FStar_Reflection_TermEq_Simple_term_eq_0, 2);
+static inline CHERRY_UNUSED CHERRY_ABI bool cherry_entry_FStar_Reflection_TermEq_Simple_univ_eq_0(cherry_fn self, FStarC_Syntax_Syntax_universe p0, FStarC_Syntax_Syntax_universe p1);
+CHERRY_STATIC_CLOSURE(cherry_clo_FStar_Reflection_TermEq_Simple_univ_eq, cherry_entry_FStar_Reflection_TermEq_Simple_univ_eq_0, 2);
+
+static inline CHERRY_UNUSED CHERRY_ABI FStar_Pervasives_Native_option__syntax_term_ cherry_apply_0de7088692_1(cherry_fn f, Prims_list__tuple2_syntax_term__aqual a0) {
+  switch (CHERRY_CLOSURE(f)->arity) {
+    case CHERRY_ARITY_UNITS:
+    case 0: {
+      cherry_fn g = ((cherry_fn (CHERRY_ABI *)(cherry_fn))CHERRY_CLOSURE(f)->fn)(f);
+      if (CHERRY_EXN_PENDING()) {
+        cherry_dec_Prims_list__tuple2_syntax_term__aqual(a0);
+        FStar_Pervasives_Native_option__syntax_term_ r;
+        memset(&r, 0, sizeof r);
+        return r;
+      }
+      FStar_Pervasives_Native_option__syntax_term_ r = cherry_apply_0de7088692_1(g, a0);
+      cherry_dec_fn(g);
+      return r;
+    }
+    case 1: CHERRY_MUSTTAIL return ((FStar_Pervasives_Native_option__syntax_term_ (CHERRY_ABI *)(cherry_fn, Prims_list__tuple2_syntax_term__aqual))CHERRY_CLOSURE(f)->fn)(f, a0);
+    default: abort();
+  }
+}
 
 static inline CHERRY_UNUSED CHERRY_ABI FStar_Pervasives_Native_option__syntax_term_ cherry_apply_d3f755ddf2_2(cherry_fn f, Prims_list__universe a0, Prims_list__tuple2_syntax_term__aqual a1) {
   switch (CHERRY_CLOSURE(f)->arity) {
@@ -120,16 +140,6 @@ static inline CHERRY_UNUSED CHERRY_ABI FStar_Pervasives_Native_option__syntax_te
   }
 }
 
-static inline CHERRY_UNUSED CHERRY_ABI bool cherry_entry_FStar_Reflection_TermEq_Simple_term_eq_0(cherry_fn self, FStarC_Syntax_Syntax_syntax__term_ p0, FStarC_Syntax_Syntax_syntax__term_ p1) {
-  (void)self;
-  CHERRY_MUSTTAIL_ANYSIG return FStar_Reflection_TermEq_Simple_term_eq(p0, p1);
-}
-
-static inline CHERRY_UNUSED CHERRY_ABI bool cherry_entry_FStar_Reflection_TermEq_Simple_univ_eq_0(cherry_fn self, FStarC_Syntax_Syntax_universe p0, FStarC_Syntax_Syntax_universe p1) {
-  (void)self;
-  CHERRY_MUSTTAIL_ANYSIG return FStar_Reflection_TermEq_Simple_univ_eq(p0, p1);
-}
-
 static inline CHERRY_UNUSED CHERRY_ABI FStar_Pervasives_Native_option__syntax_term_ cherry_entry_FStar_Reflection_TermEq_Simple___plugin_term_eq__lam_0(cherry_fn self, FStarC_TypeChecker_Primops_Base_psc p0, cherry_fn p1, Prims_list__universe p2, Prims_list__tuple2_syntax_term__aqual p3) {
   (void)self;
   FStar_Pervasives_Native_option__syntax_term_ r = FStar_Reflection_TermEq_Simple___plugin_term_eq__lam(p0, p1, p2, p3);
@@ -160,24 +170,14 @@ static inline CHERRY_UNUSED CHERRY_ABI FStar_Pervasives_Native_option__t cherry_
   return r;
 }
 
-static inline CHERRY_UNUSED CHERRY_ABI FStar_Pervasives_Native_option__syntax_term_ cherry_apply_0de7088692_1(cherry_fn f, Prims_list__tuple2_syntax_term__aqual a0) {
-  switch (CHERRY_CLOSURE(f)->arity) {
-    case CHERRY_ARITY_UNITS:
-    case 0: {
-      cherry_fn g = ((cherry_fn (CHERRY_ABI *)(cherry_fn))CHERRY_CLOSURE(f)->fn)(f);
-      if (CHERRY_EXN_PENDING()) {
-        cherry_dec_Prims_list__tuple2_syntax_term__aqual(a0);
-        FStar_Pervasives_Native_option__syntax_term_ r;
-        memset(&r, 0, sizeof r);
-        return r;
-      }
-      FStar_Pervasives_Native_option__syntax_term_ r = cherry_apply_0de7088692_1(g, a0);
-      cherry_dec_fn(g);
-      return r;
-    }
-    case 1: CHERRY_MUSTTAIL return ((FStar_Pervasives_Native_option__syntax_term_ (CHERRY_ABI *)(cherry_fn, Prims_list__tuple2_syntax_term__aqual))CHERRY_CLOSURE(f)->fn)(f, a0);
-    default: abort();
-  }
+static inline CHERRY_UNUSED CHERRY_ABI bool cherry_entry_FStar_Reflection_TermEq_Simple_term_eq_0(cherry_fn self, FStarC_Syntax_Syntax_syntax__term_ p0, FStarC_Syntax_Syntax_syntax__term_ p1) {
+  (void)self;
+  CHERRY_MUSTTAIL_ANYSIG return FStar_Reflection_TermEq_Simple_term_eq(p0, p1);
+}
+
+static inline CHERRY_UNUSED CHERRY_ABI bool cherry_entry_FStar_Reflection_TermEq_Simple_univ_eq_0(cherry_fn self, FStarC_Syntax_Syntax_universe p0, FStarC_Syntax_Syntax_universe p1) {
+  (void)self;
+  CHERRY_MUSTTAIL_ANYSIG return FStar_Reflection_TermEq_Simple_univ_eq(p0, p1);
 }
 
 void fstarc_init_globals__FStar_Reflection_TermEq_Simple(void);

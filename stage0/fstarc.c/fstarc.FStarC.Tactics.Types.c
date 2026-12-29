@@ -14,8 +14,8 @@ typedef struct custard_closure { void (*code)(void); } custard_closure;
 #endif
 
 CHERRY_STRING_LIT(cherry_lit_0000001505, "");
-CHERRY_STRING_LIT(cherry_lit_proofstate_of_go_06f29515d0, "proofstate_of_goal_ty");
 CHERRY_STRING_LIT(cherry_lit_TRACE_b4bec38d53, "TRACE");
+CHERRY_STRING_LIT(cherry_lit_proofstate_of_go_06f29515d0, "proofstate_of_goal_ty");
 
 void cherry_free_FStarC_AVLMap_tree__string_option_val(cherry_obj *x, int m);
 static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_FStarC_AVLMap_tree__string_option_val(FStarC_AVLMap_tree__string_option_val x);
@@ -44,9 +44,9 @@ static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_Prims_list__syntax_ter
 void cherry_mark_Prims_list__syntax_term_(Prims_list__syntax_term_ x, int m);
 void cherry_free_FStarC_Syntax_Syntax_syntax__term_(cherry_obj *x, int m);
 static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_FStarC_Syntax_Syntax_syntax__term_(FStarC_Syntax_Syntax_syntax__term_ x);
-void cherry_free_Prims_list__qualifier_1(cherry_obj *x, int m);
-static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_Prims_list__qualifier_1(Prims_list__qualifier_1 x);
-void cherry_mark_Prims_list__qualifier_1(Prims_list__qualifier_1 x, int m);
+void cherry_free_Prims_list__qualifier_fb11ee(cherry_obj *x, int m);
+static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_Prims_list__qualifier_fb11ee(Prims_list__qualifier_fb11ee x);
+void cherry_mark_Prims_list__qualifier_fb11ee(Prims_list__qualifier_fb11ee x, int m);
 static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_inc_FStar_Pervasives_Native_tuple2__syntax_term__bool(FStar_Pervasives_Native_tuple2__syntax_term__bool x);
 static inline CHERRY_UNUSED void cherry_inc_FStar_Pervasives_Native_option__tuple2_syntax_term__bool(FStar_Pervasives_Native_option__tuple2_syntax_term__bool x);
 static inline CHERRY_UNUSED void cherry_inc_FStarC_TypeChecker_CommonBase_guard_formula(FStarC_TypeChecker_CommonBase_guard_formula x);
@@ -78,9 +78,9 @@ void cherry_mark_FStarC_TypeChecker_Primops_Base_psc(FStarC_TypeChecker_Primops_
 static inline CHERRY_UNUSED void cherry_dec_FStar_Pervasives_Native_tuple2__ctx_uvar_range(FStar_Pervasives_Native_tuple2__ctx_uvar_range x);
 static inline CHERRY_UNUSED void cherry_dec_FStar_Pervasives_Native_tuple3__syntax_term__tuple2_ctx_uvar_range_guard_t(FStar_Pervasives_Native_tuple3__syntax_term__tuple2_ctx_uvar_range_guard_t x);
 void cherry_mark_FStarC_Tactics_Types_goal(FStarC_Tactics_Types_goal x, int m);
-void cherry_free_Prims_list__goal_1(cherry_obj *x, int m);
-static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_Prims_list__goal_1(Prims_list__goal_1 x);
-void cherry_mark_Prims_list__goal_1(Prims_list__goal_1 x, int m);
+void cherry_free_Prims_list__goal_bed8d7(cherry_obj *x, int m);
+static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_Prims_list__goal_bed8d7(Prims_list__goal_bed8d7 x);
+void cherry_mark_Prims_list__goal_bed8d7(Prims_list__goal_bed8d7 x, int m);
 void cherry_free_FStarC_AVLMap_tree__string_syntax_term_(cherry_obj *x, int m);
 static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_FStarC_AVLMap_tree__string_syntax_term_(FStarC_AVLMap_tree__string_syntax_term_ x);
 void cherry_mark_FStarC_AVLMap_tree__string_syntax_term_(FStarC_AVLMap_tree__string_syntax_term_ x, int m);
@@ -92,16 +92,16 @@ static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_FStarC_Tactics_Types_p
 void cherry_mark_FStarC_Tactics_Types_proofstate(FStarC_Tactics_Types_proofstate x, int m);
 void cherry_mark_FStarC_Tactics_Types_ref_proofstate(FStarC_Tactics_Types_ref_proofstate x, int m);
 
-struct cherry_ref184_s { cherry_ref_hdr h; FStarC_Tactics_Types_proofstate v; };
-static inline CHERRY_UNUSED cherry_ref cherry_ref184_new(FStarC_Tactics_Types_proofstate v);
-static inline CHERRY_UNUSED FStarC_Tactics_Types_proofstate cherry_ref184_get(cherry_ref r);
-static inline CHERRY_UNUSED void cherry_ref184_set(cherry_ref r, FStarC_Tactics_Types_proofstate v);
-static inline CHERRY_UNUSED void cherry_ref184_dec(cherry_ref r);
-static inline CHERRY_UNUSED void cherry_ref184_mark(cherry_ref r, int m);
-static inline CHERRY_UNUSED void cherry_ref184_free(cherry_obj *r, int m);
-static inline CHERRY_UNUSED void cherry_ref184_markf(cherry_obj *r, int m);
-static CHERRY_ALWAYS_INLINE CHERRY_UNUSED FStarC_Tactics_Types_proofstate cherry_ref184_peek(cherry_ref r);
-static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_ref184_unpeek(cherry_ref r, FStarC_Tactics_Types_proofstate x);
+struct cherry_ref_FStarC_Tactics_Types_proofstate_s { cherry_ref_hdr h; FStarC_Tactics_Types_proofstate v; };
+static inline CHERRY_UNUSED cherry_ref cherry_ref_FStarC_Tactics_Types_proofstate_new(FStarC_Tactics_Types_proofstate v);
+static inline CHERRY_UNUSED FStarC_Tactics_Types_proofstate cherry_ref_FStarC_Tactics_Types_proofstate_get(cherry_ref r);
+static inline CHERRY_UNUSED void cherry_ref_FStarC_Tactics_Types_proofstate_set(cherry_ref r, FStarC_Tactics_Types_proofstate v);
+static inline CHERRY_UNUSED void cherry_ref_FStarC_Tactics_Types_proofstate_dec(cherry_ref r);
+static inline CHERRY_UNUSED void cherry_ref_FStarC_Tactics_Types_proofstate_mark(cherry_ref r, int m);
+static inline CHERRY_UNUSED void cherry_ref_FStarC_Tactics_Types_proofstate_free(cherry_obj *r, int m);
+static inline CHERRY_UNUSED void cherry_ref_FStarC_Tactics_Types_proofstate_markf(cherry_obj *r, int m);
+static CHERRY_ALWAYS_INLINE CHERRY_UNUSED FStarC_Tactics_Types_proofstate cherry_ref_FStarC_Tactics_Types_proofstate_peek(cherry_ref r);
+static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_ref_FStarC_Tactics_Types_proofstate_unpeek(cherry_ref r, FStarC_Tactics_Types_proofstate x);
 
 static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_FStarC_AVLMap_tree__string_option_val(FStarC_AVLMap_tree__string_option_val x) {
   cherry_dec_with(x, cherry_free_FStarC_AVLMap_tree__string_option_val);
@@ -195,8 +195,8 @@ static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_FStarC_Syntax_Syntax_s
   cherry_dec_with_ptr(x, cherry_free_FStarC_Syntax_Syntax_syntax__term_);
 }
 
-static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_Prims_list__qualifier_1(Prims_list__qualifier_1 x) {
-  cherry_dec_with(x, cherry_free_Prims_list__qualifier_1);
+static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_Prims_list__qualifier_fb11ee(Prims_list__qualifier_fb11ee x) {
+  cherry_dec_with(x, cherry_free_Prims_list__qualifier_fb11ee);
 }
 
 static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_inc_FStar_Pervasives_Native_tuple2__syntax_term__bool(FStar_Pervasives_Native_tuple2__syntax_term__bool x) {
@@ -454,8 +454,8 @@ static inline CHERRY_UNUSED void cherry_dec_FStar_Pervasives_Native_tuple3__synt
   cherry_dec_FStarC_TypeChecker_Common_guard_t(x._3);
 }
 
-static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_Prims_list__goal_1(Prims_list__goal_1 x) {
-  cherry_dec_with(x, cherry_free_Prims_list__goal_1);
+static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_Prims_list__goal_bed8d7(Prims_list__goal_bed8d7 x) {
+  cherry_dec_with(x, cherry_free_Prims_list__goal_bed8d7);
 }
 
 static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_FStarC_AVLMap_tree__string_syntax_term_(FStarC_AVLMap_tree__string_syntax_term_ x) {
@@ -533,8 +533,8 @@ CHERRY_ABI bool FStarC_Tactics_Types_tracepoint_with_psc(FStarC_TypeChecker_Prim
 CHERRY_ABI FStarC_Tactics_Types_proofstate FStarC_Tactics_Types_set_proofstate_range(FStarC_Tactics_Types_proofstate ps, FStarC_Range_Type_range r);
 CHERRY_ABI FStarC_Tactics_Types_proofstate FStarC_Tactics_Types_incr_depth(FStarC_Tactics_Types_proofstate ps);
 CHERRY_ABI FStarC_Tactics_Types_proofstate FStarC_Tactics_Types_decr_depth(FStarC_Tactics_Types_proofstate ps);
-CHERRY_ABI Prims_list__goal_1 FStarC_Tactics_Types_goals_of(FStarC_Tactics_Types_proofstate ps);
-CHERRY_ABI Prims_list__goal_1 FStarC_Tactics_Types_smt_goals_of(FStarC_Tactics_Types_proofstate ps);
+CHERRY_ABI Prims_list__goal_bed8d7 FStarC_Tactics_Types_goals_of(FStarC_Tactics_Types_proofstate ps);
+CHERRY_ABI Prims_list__goal_bed8d7 FStarC_Tactics_Types_smt_goals_of(FStarC_Tactics_Types_proofstate ps);
 CHERRY_ABI bool FStarC_Tactics_Types_is_guard(FStarC_Tactics_Types_goal g);
 
 static inline CHERRY_UNUSED CHERRY_ABI custard_unit cherry_apply_7c9e8d4cb4_1(cherry_fn f, cherry_string a0);
@@ -593,15 +593,15 @@ static inline CHERRY_UNUSED CHERRY_ABI custard_unit cherry_apply_9a2a08b53a_2(ch
   }
 }
 
-static inline CHERRY_UNUSED cherry_ref cherry_ref184_new(FStarC_Tactics_Types_proofstate v) {
-  struct cherry_ref184_s *c = (struct cherry_ref184_s *)cherry_alloc(sizeof(struct cherry_ref184_s), 0);
+static inline CHERRY_UNUSED cherry_ref cherry_ref_FStarC_Tactics_Types_proofstate_new(FStarC_Tactics_Types_proofstate v) {
+  struct cherry_ref_FStarC_Tactics_Types_proofstate_s *c = (struct cherry_ref_FStarC_Tactics_Types_proofstate_s *)cherry_alloc(sizeof(struct cherry_ref_FStarC_Tactics_Types_proofstate_s), 0);
   c->h.lock = 0;
   c->v = v;
   return (cherry_ref)c;
 }
 
-static inline CHERRY_UNUSED FStarC_Tactics_Types_proofstate cherry_ref184_get(cherry_ref r) {
-  struct cherry_ref184_s *c = (struct cherry_ref184_s *)r;
+static inline CHERRY_UNUSED FStarC_Tactics_Types_proofstate cherry_ref_FStarC_Tactics_Types_proofstate_get(cherry_ref r) {
+  struct cherry_ref_FStarC_Tactics_Types_proofstate_s *c = (struct cherry_ref_FStarC_Tactics_Types_proofstate_s *)r;
   if (cherry_ref_is_local(r)) {
   cherry_inc_ptr(c->v);
   return c->v;
@@ -613,8 +613,8 @@ static inline CHERRY_UNUSED FStarC_Tactics_Types_proofstate cherry_ref184_get(ch
   return x;
 }
 
-static inline CHERRY_UNUSED void cherry_ref184_set(cherry_ref r, FStarC_Tactics_Types_proofstate v) {
-  struct cherry_ref184_s *c = (struct cherry_ref184_s *)r;
+static inline CHERRY_UNUSED void cherry_ref_FStarC_Tactics_Types_proofstate_set(cherry_ref r, FStarC_Tactics_Types_proofstate v) {
+  struct cherry_ref_FStarC_Tactics_Types_proofstate_s *c = (struct cherry_ref_FStarC_Tactics_Types_proofstate_s *)r;
   FStarC_Tactics_Types_proofstate old;
   if (cherry_ref_is_local(r)) {
   old = c->v;
@@ -630,32 +630,32 @@ static inline CHERRY_UNUSED void cherry_ref184_set(cherry_ref r, FStarC_Tactics_
   cherry_dec_FStarC_Tactics_Types_proofstate(old);
 }
 
-static inline CHERRY_UNUSED void cherry_ref184_dec(cherry_ref r) {
-  cherry_dec_with_ptr(r, cherry_ref184_free);
+static inline CHERRY_UNUSED void cherry_ref_FStarC_Tactics_Types_proofstate_dec(cherry_ref r) {
+  cherry_dec_with_ptr(r, cherry_ref_FStarC_Tactics_Types_proofstate_free);
 }
 
-static inline CHERRY_UNUSED void cherry_ref184_mark(cherry_ref r, int m) {
+static inline CHERRY_UNUSED void cherry_ref_FStarC_Tactics_Types_proofstate_mark(cherry_ref r, int m) {
   if (cherry_mark_ref(r, m)) {
-    if (m == CHERRY_PERSIST) cherry_note_global_ref(r, cherry_ref184_markf);
-    else cherry_defer(r, cherry_ref184_markf, m);
+    if (m == CHERRY_PERSIST) cherry_note_global_ref(r, cherry_ref_FStarC_Tactics_Types_proofstate_markf);
+    else cherry_defer(r, cherry_ref_FStarC_Tactics_Types_proofstate_markf, m);
   }
 }
 
-static inline CHERRY_UNUSED void cherry_ref184_free(cherry_obj *r, int m) {
+static inline CHERRY_UNUSED void cherry_ref_FStarC_Tactics_Types_proofstate_free(cherry_obj *r, int m) {
   (void)m;
-  struct cherry_ref184_s *c = (struct cherry_ref184_s *)r;
+  struct cherry_ref_FStarC_Tactics_Types_proofstate_s *c = (struct cherry_ref_FStarC_Tactics_Types_proofstate_s *)r;
   cherry_dec_FStarC_Tactics_Types_proofstate(c->v);
   free(r);
 }
 
-static inline CHERRY_UNUSED void cherry_ref184_markf(cherry_obj *r, int m) {
+static inline CHERRY_UNUSED void cherry_ref_FStarC_Tactics_Types_proofstate_markf(cherry_obj *r, int m) {
   (void)r; (void)m;
-  struct cherry_ref184_s *c = (struct cherry_ref184_s *)r;
+  struct cherry_ref_FStarC_Tactics_Types_proofstate_s *c = (struct cherry_ref_FStarC_Tactics_Types_proofstate_s *)r;
   cherry_mark_FStarC_Tactics_Types_proofstate(c->v, m);
 }
 
-static CHERRY_ALWAYS_INLINE CHERRY_UNUSED FStarC_Tactics_Types_proofstate cherry_ref184_peek(cherry_ref r) {
-  struct cherry_ref184_s *c = (struct cherry_ref184_s *)r;
+static CHERRY_ALWAYS_INLINE CHERRY_UNUSED FStarC_Tactics_Types_proofstate cherry_ref_FStarC_Tactics_Types_proofstate_peek(cherry_ref r) {
+  struct cherry_ref_FStarC_Tactics_Types_proofstate_s *c = (struct cherry_ref_FStarC_Tactics_Types_proofstate_s *)r;
   if (cherry_ref_is_local(r)) return c->v;
   cherry_ref_lock(r);
   FStarC_Tactics_Types_proofstate x = c->v;
@@ -664,7 +664,7 @@ static CHERRY_ALWAYS_INLINE CHERRY_UNUSED FStarC_Tactics_Types_proofstate cherry
   return x;
 }
 
-static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_ref184_unpeek(cherry_ref r, FStarC_Tactics_Types_proofstate x) {
+static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_ref_FStarC_Tactics_Types_proofstate_unpeek(cherry_ref r, FStarC_Tactics_Types_proofstate x) {
   (void)x;
   if (!cherry_ref_is_local(r)) cherry_dec_FStarC_Tactics_Types_proofstate(x);
 }
@@ -919,14 +919,14 @@ CHERRY_ABI FStarC_Tactics_Types_proofstate FStarC_Tactics_Types_decr_depth(FStar
   return _cu1;
 }
 
-CHERRY_ABI Prims_list__goal_1 FStarC_Tactics_Types_goals_of(FStarC_Tactics_Types_proofstate ps) {
-  Prims_list__goal_1 cherry_tmp1 = ((struct FStarC_Tactics_Types_proofstate_Mk_proofstate_s *)ps)->goals;
+CHERRY_ABI Prims_list__goal_bed8d7 FStarC_Tactics_Types_goals_of(FStarC_Tactics_Types_proofstate ps) {
+  Prims_list__goal_bed8d7 cherry_tmp1 = ((struct FStarC_Tactics_Types_proofstate_Mk_proofstate_s *)ps)->goals;
   cherry_inc(cherry_tmp1);
   return cherry_tmp1;
 }
 
-CHERRY_ABI Prims_list__goal_1 FStarC_Tactics_Types_smt_goals_of(FStarC_Tactics_Types_proofstate ps) {
-  Prims_list__goal_1 cherry_tmp1 = ((struct FStarC_Tactics_Types_proofstate_Mk_proofstate_s *)ps)->smt_goals;
+CHERRY_ABI Prims_list__goal_bed8d7 FStarC_Tactics_Types_smt_goals_of(FStarC_Tactics_Types_proofstate ps) {
+  Prims_list__goal_bed8d7 cherry_tmp1 = ((struct FStarC_Tactics_Types_proofstate_Mk_proofstate_s *)ps)->smt_goals;
   cherry_inc(cherry_tmp1);
   return cherry_tmp1;
 }
@@ -953,9 +953,9 @@ void cherry_free_FStarC_Tactics_Types_proofstate(cherry_obj *x, int m) {
         struct FStarC_Tactics_Types_proofstate_Mk_proofstate_s *c = (struct FStarC_Tactics_Types_proofstate_Mk_proofstate_s *)x;
         cherry_dec_FStarC_TypeChecker_Env_env(c->main_context);
         cherry_dec_Prims_list__implicit(c->all_implicits);
-        cherry_dec_Prims_list__goal_1(c->goals);
-        cherry_dec_Prims_list__goal_1(c->smt_goals);
-        cherry_dec_Prims_list__qualifier_1(c->splice_quals);
+        cherry_dec_Prims_list__goal_bed8d7(c->goals);
+        cherry_dec_Prims_list__goal_bed8d7(c->smt_goals);
+        cherry_dec_Prims_list__qualifier_fb11ee(c->splice_quals);
         cherry_dec_Prims_list__syntax_term_(c->splice_attrs);
         cherry_dec(c->depth);
         cherry_dec_fn(c->__dump);
@@ -982,9 +982,9 @@ void cherry_markf_FStarC_Tactics_Types_proofstate(cherry_obj *x, int m) {
         struct FStarC_Tactics_Types_proofstate_Mk_proofstate_s *c = (struct FStarC_Tactics_Types_proofstate_Mk_proofstate_s *)x;
         cherry_mark_FStarC_TypeChecker_Env_env(c->main_context, m);
         cherry_mark_Prims_list__implicit(c->all_implicits, m);
-        cherry_mark_Prims_list__goal_1(c->goals, m);
-        cherry_mark_Prims_list__goal_1(c->smt_goals, m);
-        cherry_mark_Prims_list__qualifier_1(c->splice_quals, m);
+        cherry_mark_Prims_list__goal_bed8d7(c->goals, m);
+        cherry_mark_Prims_list__goal_bed8d7(c->smt_goals, m);
+        cherry_mark_Prims_list__qualifier_fb11ee(c->splice_quals, m);
         cherry_mark_Prims_list__syntax_term_(c->splice_attrs, m);
         cherry_mark(c->depth, m);
         cherry_mark_fn(c->__dump, m);
@@ -1009,6 +1009,6 @@ void cherry_mark_FStarC_Tactics_Types_proofstate(FStarC_Tactics_Types_proofstate
 void cherry_mark_FStarC_Tactics_Types_ref_proofstate(FStarC_Tactics_Types_ref_proofstate x, int m) {
   (void)m;
   (void)x;
-  cherry_ref184_mark(x, m);
+  cherry_ref_FStarC_Tactics_Types_proofstate_mark(x, m);
 }
 

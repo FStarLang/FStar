@@ -30,14 +30,33 @@ CHERRY_ABI cherry_int FStarC_Int_Extra_pow2_int(cherry_int n);
 CHERRY_ABI cherry_int FStarC_Int_Extra_shift_left(cherry_int x, cherry_int n);
 CHERRY_ABI cherry_int FStarC_Int_Extra_shift_right(cherry_int x, cherry_int n);
 
+static inline CHERRY_UNUSED CHERRY_ABI uint32_t cherry_apply_2da2d72551_1(cherry_fn f, uint32_t a0);
 static inline CHERRY_UNUSED CHERRY_ABI uint32_t cherry_apply_42433047f3_2(cherry_fn f, uint32_t a0, uint32_t a1);
-static inline CHERRY_UNUSED CHERRY_ABI uint32_t cherry_entry_FStarC_Int_Extra_logor__lam_0(cherry_fn self, uint32_t p0, uint32_t p1);
-CHERRY_STATIC_CLOSURE(cherry_clo_FStarC_Int_Extra_logor__lam, cherry_entry_FStarC_Int_Extra_logor__lam_0, 2);
 static inline CHERRY_UNUSED CHERRY_ABI uint32_t cherry_entry_FStarC_Int_Extra_logand__lam_0(cherry_fn self, uint32_t p0, uint32_t p1);
 CHERRY_STATIC_CLOSURE(cherry_clo_FStarC_Int_Extra_logand__lam, cherry_entry_FStarC_Int_Extra_logand__lam_0, 2);
+static inline CHERRY_UNUSED CHERRY_ABI uint32_t cherry_entry_FStarC_Int_Extra_logor__lam_0(cherry_fn self, uint32_t p0, uint32_t p1);
+CHERRY_STATIC_CLOSURE(cherry_clo_FStarC_Int_Extra_logor__lam, cherry_entry_FStarC_Int_Extra_logor__lam_0, 2);
 static inline CHERRY_UNUSED CHERRY_ABI uint32_t cherry_entry_FStarC_Int_Extra_logxor__lam_0(cherry_fn self, uint32_t p0, uint32_t p1);
 CHERRY_STATIC_CLOSURE(cherry_clo_FStarC_Int_Extra_logxor__lam, cherry_entry_FStarC_Int_Extra_logxor__lam_0, 2);
-static inline CHERRY_UNUSED CHERRY_ABI uint32_t cherry_apply_2da2d72551_1(cherry_fn f, uint32_t a0);
+
+static inline CHERRY_UNUSED CHERRY_ABI uint32_t cherry_apply_2da2d72551_1(cherry_fn f, uint32_t a0) {
+  switch (CHERRY_CLOSURE(f)->arity) {
+    case CHERRY_ARITY_UNITS:
+    case 0: {
+      cherry_fn g = ((cherry_fn (CHERRY_ABI *)(cherry_fn))CHERRY_CLOSURE(f)->fn)(f);
+      if (CHERRY_EXN_PENDING()) {
+        uint32_t r;
+        memset(&r, 0, sizeof r);
+        return r;
+      }
+      uint32_t r = cherry_apply_2da2d72551_1(g, a0);
+      cherry_dec_fn(g);
+      return r;
+    }
+    case 1: CHERRY_MUSTTAIL return ((uint32_t (CHERRY_ABI *)(cherry_fn, uint32_t))CHERRY_CLOSURE(f)->fn)(f, a0);
+    default: abort();
+  }
+}
 
 static inline CHERRY_UNUSED CHERRY_ABI uint32_t cherry_apply_42433047f3_2(cherry_fn f, uint32_t a0, uint32_t a1) {
   switch (CHERRY_CLOSURE(f)->arity) {
@@ -69,38 +88,19 @@ static inline CHERRY_UNUSED CHERRY_ABI uint32_t cherry_apply_42433047f3_2(cherry
   }
 }
 
-static inline CHERRY_UNUSED CHERRY_ABI uint32_t cherry_entry_FStarC_Int_Extra_logor__lam_0(cherry_fn self, uint32_t p0, uint32_t p1) {
-  (void)self;
-  CHERRY_MUSTTAIL_ANYSIG return FStarC_Int_Extra_logor__lam(p0, p1);
-}
-
 static inline CHERRY_UNUSED CHERRY_ABI uint32_t cherry_entry_FStarC_Int_Extra_logand__lam_0(cherry_fn self, uint32_t p0, uint32_t p1) {
   (void)self;
   CHERRY_MUSTTAIL_ANYSIG return FStarC_Int_Extra_logand__lam(p0, p1);
 }
 
+static inline CHERRY_UNUSED CHERRY_ABI uint32_t cherry_entry_FStarC_Int_Extra_logor__lam_0(cherry_fn self, uint32_t p0, uint32_t p1) {
+  (void)self;
+  CHERRY_MUSTTAIL_ANYSIG return FStarC_Int_Extra_logor__lam(p0, p1);
+}
+
 static inline CHERRY_UNUSED CHERRY_ABI uint32_t cherry_entry_FStarC_Int_Extra_logxor__lam_0(cherry_fn self, uint32_t p0, uint32_t p1) {
   (void)self;
   CHERRY_MUSTTAIL_ANYSIG return FStarC_Int_Extra_logxor__lam(p0, p1);
-}
-
-static inline CHERRY_UNUSED CHERRY_ABI uint32_t cherry_apply_2da2d72551_1(cherry_fn f, uint32_t a0) {
-  switch (CHERRY_CLOSURE(f)->arity) {
-    case CHERRY_ARITY_UNITS:
-    case 0: {
-      cherry_fn g = ((cherry_fn (CHERRY_ABI *)(cherry_fn))CHERRY_CLOSURE(f)->fn)(f);
-      if (CHERRY_EXN_PENDING()) {
-        uint32_t r;
-        memset(&r, 0, sizeof r);
-        return r;
-      }
-      uint32_t r = cherry_apply_2da2d72551_1(g, a0);
-      cherry_dec_fn(g);
-      return r;
-    }
-    case 1: CHERRY_MUSTTAIL return ((uint32_t (CHERRY_ABI *)(cherry_fn, uint32_t))CHERRY_CLOSURE(f)->fn)(f, a0);
-    default: abort();
-  }
 }
 
 void fstarc_init_globals__FStarC_Int_Extra(void);
@@ -179,10 +179,7 @@ CHERRY_ABI cherry_int FStarC_Int_Extra_bitwise(cherry_fn f, cherry_int x, cherry
     cherry_int cherry_tmp27 = (cherry_int_mul(cherry_tmp23, FStarC_Int_Extra_base));
     cherry_dec(cherry_tmp23);
     cherry_tmp22 = cherry_tmp27;
-    cherry_int cherry_tmp28 = (cherry_int_add(cherry_tmp22, lo));
-    cherry_dec(cherry_tmp22);
-    cherry_dec(lo);
-    return cherry_tmp28;
+    return (cherry_int_add_oo(cherry_tmp22, lo));
   }
 }
 
@@ -212,25 +209,22 @@ CHERRY_ABI cherry_int FStarC_Int_Extra_logxor(cherry_int x, cherry_int y) {
 
 CHERRY_ABI cherry_int FStarC_Int_Extra_lognot(cherry_int x) {
   cherry_int cherry_tmp1 = (cherry_int_neg(x));
-  cherry_int cherry_tmp2 = (cherry_int_sub(cherry_tmp1, CHERRY_INT_SMALL(1)));
-  cherry_dec(cherry_tmp1);
-  return cherry_tmp2;
+  return (cherry_int_sub_ob(cherry_tmp1, CHERRY_INT_SMALL(1)));
 }
 
 CHERRY_ABI cherry_int FStarC_Int_Extra_pow2_int(cherry_int n) {
   bool cherry_tmp1 = (cherry_int_le(n, CHERRY_INT_SMALL(0)));
   if (cherry_tmp1) {
+    cherry_dec(n);
     return CHERRY_INT_SMALL(1);
   }
   else {
     cherry_int cherry_tmp2;
-    cherry_int cherry_tmp3 = (cherry_int_sub(n, CHERRY_INT_SMALL(1)));
-    cherry_int cherry_tmp4 = FStarC_Int_Extra_pow2_int(cherry_tmp3);
-    cherry_dec(cherry_tmp3);
-    cherry_tmp2 = cherry_tmp4;
-    cherry_int cherry_tmp5 = (cherry_int_mul(CHERRY_INT_SMALL(2), cherry_tmp2));
+    cherry_int cherry_tmp3 = (cherry_int_sub_ob(n, CHERRY_INT_SMALL(1)));
+    cherry_tmp2 = FStarC_Int_Extra_pow2_int(cherry_tmp3);
+    cherry_int cherry_tmp4 = (cherry_int_mul(CHERRY_INT_SMALL(2), cherry_tmp2));
     cherry_dec(cherry_tmp2);
-    return cherry_tmp5;
+    return cherry_tmp4;
   }
 }
 
@@ -244,10 +238,11 @@ CHERRY_ABI cherry_int FStarC_Int_Extra_shift_left(cherry_int x, cherry_int n) {
   }
   else {
     cherry_int cherry_tmp4;
-    cherry_int cherry_tmp5 = (cherry_int_neg(n));
-    cherry_int cherry_tmp6 = FStarC_Int_Extra_pow2_int(cherry_tmp5);
-    cherry_dec(cherry_tmp5);
-    cherry_tmp4 = cherry_tmp6;
+    cherry_int cherry_tmp5;
+    cherry_int cherry_tmp6 = (cherry_int_neg(n));
+    cherry_dec(n);
+    cherry_tmp5 = cherry_tmp6;
+    cherry_tmp4 = FStarC_Int_Extra_pow2_int(cherry_tmp5);
     cherry_int cherry_tmp7 = (cherry_int_div(x, cherry_tmp4));
     cherry_dec(cherry_tmp4);
     return cherry_tmp7;
@@ -264,10 +259,11 @@ CHERRY_ABI cherry_int FStarC_Int_Extra_shift_right(cherry_int x, cherry_int n) {
   }
   else {
     cherry_int cherry_tmp4;
-    cherry_int cherry_tmp5 = (cherry_int_neg(n));
-    cherry_int cherry_tmp6 = FStarC_Int_Extra_pow2_int(cherry_tmp5);
-    cherry_dec(cherry_tmp5);
-    cherry_tmp4 = cherry_tmp6;
+    cherry_int cherry_tmp5;
+    cherry_int cherry_tmp6 = (cherry_int_neg(n));
+    cherry_dec(n);
+    cherry_tmp5 = cherry_tmp6;
+    cherry_tmp4 = FStarC_Int_Extra_pow2_int(cherry_tmp5);
     cherry_int cherry_tmp7 = (cherry_int_mul(x, cherry_tmp4));
     cherry_dec(cherry_tmp4);
     return cherry_tmp7;

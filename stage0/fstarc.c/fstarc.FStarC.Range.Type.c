@@ -13,14 +13,14 @@ typedef struct custard_closure { void (*code)(void); } custard_closure;
 #define CUSTARD_INF INFINITY
 #endif
 
-CHERRY_STRING_LIT(cherry_lit_line_b5f6976a66, "line");
 CHERRY_STRING_LIT(cherry_lit_col_c058958609, "col");
-CHERRY_STRING_LIT(cherry_lit_file_name_17a39783e9, "file_name");
-CHERRY_STRING_LIT(cherry_lit_start_pos_bb01b6cd84, "start_pos");
-CHERRY_STRING_LIT(cherry_lit_end_pos_1d7bd8a724, "end_pos");
 CHERRY_STRING_LIT(cherry_lit_def_c058a0582e, "def");
-CHERRY_STRING_LIT(cherry_lit_use_c0595985b0, "use");
 CHERRY_STRING_LIT(cherry_lit_dummy_e9de0e9f75, "dummy");
+CHERRY_STRING_LIT(cherry_lit_end_pos_1d7bd8a724, "end_pos");
+CHERRY_STRING_LIT(cherry_lit_file_name_17a39783e9, "file_name");
+CHERRY_STRING_LIT(cherry_lit_line_b5f6976a66, "line");
+CHERRY_STRING_LIT(cherry_lit_start_pos_bb01b6cd84, "start_pos");
+CHERRY_STRING_LIT(cherry_lit_use_c0595985b0, "use");
 
 static inline CHERRY_UNUSED FStarC_Json_json cherry_new_FStarC_Json_json_JsonInt(cherry_int a0);
 static inline CHERRY_UNUSED FStarC_Json_json cherry_new_FStarC_Json_json_JsonStr(cherry_string a0);
@@ -261,10 +261,7 @@ CHERRY_ABI cherry_int FStarC_Range_Type_mk_pos(cherry_int l, cherry_int c) {
   else {
     cherry_tmp3 = c1;
   }
-  cherry_int cherry_tmp5 = (cherry_int_add(cherry_tmp1, cherry_tmp3));
-  cherry_dec(cherry_tmp3);
-  cherry_dec(cherry_tmp1);
-  return cherry_tmp5;
+  return (cherry_int_add_oo(cherry_tmp1, cherry_tmp3));
 }
 
 CHERRY_ABI FStarC_Range_Type_range FStarC_Range_Type_range_of_rng(FStarC_Range_Type_rng def_rng, FStarC_Range_Type_rng use_rng) {
