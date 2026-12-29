@@ -399,10 +399,10 @@ void cherry_free_Prims_list__tuple2_term_imp(cherry_obj *x, int m);
 static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_Prims_list__tuple2_term_imp(Prims_list__tuple2_term_imp x);
 void cherry_free_Prims_list__term(cherry_obj *x, int m);
 static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_Prims_list__term(Prims_list__term x);
-void cherry_free_FStar_Pervasives_Native_option__arg_qualifier_1(cherry_obj *x, int m);
-static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_FStar_Pervasives_Native_option__arg_qualifier_1(FStar_Pervasives_Native_option__arg_qualifier_1 x);
-void cherry_free_Prims_list__tuple4_ident_option_arg_qualifier_1_list_term_te(cherry_obj *x, int m);
-static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_Prims_list__tuple4_ident_option_arg_qualifier_1_list_term_te(Prims_list__tuple4_ident_option_arg_qualifier_1_list_term_te x);
+void cherry_free_FStar_Pervasives_Native_option__arg_qualifier(cherry_obj *x, int m);
+static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_FStar_Pervasives_Native_option__arg_qualifier(FStar_Pervasives_Native_option__arg_qualifier x);
+void cherry_free_Prims_list__tuple4_ident_option_arg_qualifier_list_term_term(cherry_obj *x, int m);
+static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_Prims_list__tuple4_ident_option_arg_qualifier_list_term_term(Prims_list__tuple4_ident_option_arg_qualifier_list_term_term x);
 void cherry_free_Prims_list__tuple3_ident_option_constructor_payload_list_ter(cherry_obj *x, int m);
 static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_Prims_list__tuple3_ident_option_constructor_payload_list_ter(Prims_list__tuple3_ident_option_constructor_payload_list_ter x);
 void cherry_free_Prims_list__tuple2_pattern_term(cherry_obj *x, int m);
@@ -787,16 +787,16 @@ static inline CHERRY_UNUSED void cherry_ref106_free(cherry_obj *r, int m);
 static inline CHERRY_UNUSED void cherry_ref106_markf(cherry_obj *r, int m);
 static CHERRY_ALWAYS_INLINE CHERRY_UNUSED cherry_ref cherry_ref106_peek(cherry_ref r);
 static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_ref106_unpeek(cherry_ref r, cherry_ref x);
-struct cherry_ref202_s { cherry_ref_hdr h; Prims_list__lident v; };
-static inline CHERRY_UNUSED cherry_ref cherry_ref202_new(Prims_list__lident v);
-static inline CHERRY_UNUSED Prims_list__lident cherry_ref202_get(cherry_ref r);
-static inline CHERRY_UNUSED void cherry_ref202_set(cherry_ref r, Prims_list__lident v);
-static inline CHERRY_UNUSED void cherry_ref202_dec(cherry_ref r);
-static inline CHERRY_UNUSED void cherry_ref202_mark(cherry_ref r, int m);
-static inline CHERRY_UNUSED void cherry_ref202_free(cherry_obj *r, int m);
-static inline CHERRY_UNUSED void cherry_ref202_markf(cherry_obj *r, int m);
-static CHERRY_ALWAYS_INLINE CHERRY_UNUSED Prims_list__lident cherry_ref202_peek(cherry_ref r);
-static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_ref202_unpeek(cherry_ref r, Prims_list__lident x);
+struct cherry_ref206_s { cherry_ref_hdr h; Prims_list__lident v; };
+static inline CHERRY_UNUSED cherry_ref cherry_ref206_new(Prims_list__lident v);
+static inline CHERRY_UNUSED Prims_list__lident cherry_ref206_get(cherry_ref r);
+static inline CHERRY_UNUSED void cherry_ref206_set(cherry_ref r, Prims_list__lident v);
+static inline CHERRY_UNUSED void cherry_ref206_dec(cherry_ref r);
+static inline CHERRY_UNUSED void cherry_ref206_mark(cherry_ref r, int m);
+static inline CHERRY_UNUSED void cherry_ref206_free(cherry_obj *r, int m);
+static inline CHERRY_UNUSED void cherry_ref206_markf(cherry_obj *r, int m);
+static CHERRY_ALWAYS_INLINE CHERRY_UNUSED Prims_list__lident cherry_ref206_peek(cherry_ref r);
+static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_ref206_unpeek(cherry_ref r, Prims_list__lident x);
 
 struct cherry_iarr0_s { cherry_iarray_hdr h; Prims_list__tuple2_string_option_string data[]; };
 static inline CHERRY_UNUSED void cherry_iarr0_free(cherry_obj *a, int m);
@@ -1645,12 +1645,12 @@ static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_Prims_list__term(Prims
   cherry_dec_with(x, cherry_free_Prims_list__term);
 }
 
-static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_FStar_Pervasives_Native_option__arg_qualifier_1(FStar_Pervasives_Native_option__arg_qualifier_1 x) {
-  cherry_dec_with(x, cherry_free_FStar_Pervasives_Native_option__arg_qualifier_1);
+static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_FStar_Pervasives_Native_option__arg_qualifier(FStar_Pervasives_Native_option__arg_qualifier x) {
+  cherry_dec_with(x, cherry_free_FStar_Pervasives_Native_option__arg_qualifier);
 }
 
-static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_Prims_list__tuple4_ident_option_arg_qualifier_1_list_term_te(Prims_list__tuple4_ident_option_arg_qualifier_1_list_term_te x) {
-  cherry_dec_with(x, cherry_free_Prims_list__tuple4_ident_option_arg_qualifier_1_list_term_te);
+static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_Prims_list__tuple4_ident_option_arg_qualifier_list_term_term(Prims_list__tuple4_ident_option_arg_qualifier_list_term_term x) {
+  cherry_dec_with(x, cherry_free_Prims_list__tuple4_ident_option_arg_qualifier_list_term_term);
 }
 
 static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_Prims_list__tuple3_ident_option_constructor_payload_list_ter(Prims_list__tuple3_ident_option_constructor_payload_list_ter x) {
@@ -2010,7 +2010,7 @@ CHERRY_ABI void FStarC_List_iter__list_term_iter_term(cherry_fn tmp, Prims_list_
 CHERRY_ABI void FStarC_List_iter__calc_step(cherry_fn tmp, Prims_list__calc_step l);
 CHERRY_ABI void FStarC_Parser_Dep_collect_module_or_decls__collect_binders(cherry_string filename, cherry_ref num_of_toplevelmods, cherry_ref pd, Prims_list__binder_1 binders);
 CHERRY_ABI void FStarC_Parser_Dep_collect_module_or_decls__collect_binder(cherry_string filename, cherry_ref num_of_toplevelmods, cherry_ref pd, FStarC_Parser_AST_binder b);
-CHERRY_ABI void FStarC_Parser_Dep_collect_module_or_decls__collect_aqual(cherry_string filename, cherry_ref num_of_toplevelmods, cherry_ref pd, FStar_Pervasives_Native_option__arg_qualifier_1 aq);
+CHERRY_ABI void FStarC_Parser_Dep_collect_module_or_decls__collect_aqual(cherry_string filename, cherry_ref num_of_toplevelmods, cherry_ref pd, FStar_Pervasives_Native_option__arg_qualifier aq);
 CHERRY_ABI void FStarC_Parser_Dep_collect_module_or_decls__collect_term(cherry_string filename, cherry_ref num_of_toplevelmods, cherry_ref pd, FStarC_Parser_AST_term t);
 CHERRY_ABI void FStarC_Parser_Dep_collect_module_or_decls__collect_term_(cherry_string filename, cherry_ref num_of_toplevelmods, cherry_ref pd, FStarC_Parser_AST_term_ t);
 CHERRY_ABI void FStarC_Parser_Dep_collect_module_or_decls__collect_patterns(cherry_string filename, cherry_ref num_of_toplevelmods, cherry_ref pd, Prims_list__pattern ps);
@@ -2023,8 +2023,8 @@ CHERRY_ABI cherry_string FStarC_Parser_Dep_string_of_lid(FStarC_Ident_lident l, 
 CHERRY_ABI cherry_string FStarC_Parser_Dep_lowercase_join_longident(FStarC_Ident_lident l, bool last);
 CHERRY_ABI void FStarC_List_iter__tuple2(cherry_fn tmp, cherry_fn tmp1, Prims_list__tuple2_pattern_term l);
 CHERRY_ABI void FStarC_List_iter__tycon(cherry_fn tmp, Prims_list__tycon l);
-CHERRY_ABI void FStarC_List_iter__tuple4(cherry_fn tmp, cherry_fn tmp1, Prims_list__tuple4_ident_option_arg_qualifier_1_list_term_te l);
-CHERRY_ABI void FStarC_Parser_Dep_collect_module_or_decls__collect_tycon_record(cherry_string filename, cherry_ref num_of_toplevelmods, cherry_ref pd, Prims_list__tuple4_ident_option_arg_qualifier_1_list_term_te r);
+CHERRY_ABI void FStarC_List_iter__tuple4(cherry_fn tmp, cherry_fn tmp1, Prims_list__tuple4_ident_option_arg_qualifier_list_term_term l);
+CHERRY_ABI void FStarC_Parser_Dep_collect_module_or_decls__collect_tycon_record(cherry_string filename, cherry_ref num_of_toplevelmods, cherry_ref pd, Prims_list__tuple4_ident_option_arg_qualifier_list_term_term r);
 CHERRY_ABI Prims_list__constructor_payload FStarC_List_choose__tuple3_ident_option_constructor_payload_list_ter_constructor_payload(Prims_list__tuple3_ident_option_constructor_payload_list_ter l);
 CHERRY_ABI void FStarC_List_iter__constructor_payload(cherry_fn tmp, cherry_fn tmp1, Prims_list__constructor_payload l);
 CHERRY_ABI void FStarC_Parser_Dep_collect_module_or_decls__collect_tycon(cherry_string filename, cherry_ref num_of_toplevelmods, cherry_ref pd, FStarC_Parser_AST_tycon tc);
@@ -2346,8 +2346,8 @@ CHERRY_ABI FStarC_HashTable_tbl__string_dep_node FStarC_Parser_Dep_copy_dep_grap
 CHERRY_ABI FStarC_Parser_Dep_deps FStarC_Parser_Dep_copy_deps(FStarC_Parser_Dep_deps d);
 CHERRY_ABI Prims_list__parsing_data_elt FStarC_List_collect_acc__decl_parsing_data_elt(Prims_list__decl l, Prims_list__parsing_data_elt acc);
 CHERRY_ABI Prims_list__parsing_data_elt FStarC_List_map__lident_parsing_data_elt(Prims_list__lident l);
-CHERRY_ABI cherry_string FStarC_Class_Show_show__list_decl_171(Prims_list__decl tmp);
-CHERRY_ABI Prims_list__string FStarC_List_map__dependence_string_739(FStarC_Parser_Dep_deps tmp, Prims_list__dependence l);
+CHERRY_ABI cherry_string FStarC_Class_Show_show__list_decl_170(Prims_list__decl tmp);
+CHERRY_ABI Prims_list__string FStarC_List_map__dependence_string_737(FStarC_Parser_Dep_deps tmp, Prims_list__dependence l);
 CHERRY_ABI void FStarC_Parser_Dep_collect_deps_of_decl__clo1(FStarC_Parser_Dep_parsing_data pd, Prims_list__parsing_data_elt scope_parsing_data);
 CHERRY_ABI void FStarC_Parser_Dep_collect_deps_of_decl__clo2(Prims_list__decl ds, Prims_list__dependence direct_deps, Prims_list__dependence _additional_roots);
 CHERRY_ABI Prims_list__string FStarC_Parser_Dep_collect_deps_of_decl(FStarC_Parser_Dep_deps deps, cherry_string filename, Prims_list__decl ds, Prims_list__parsing_data_elt scope_parsing_data, cherry_fn get_parsing_data_from_cache);
@@ -2408,9 +2408,9 @@ static inline CHERRY_UNUSED CHERRY_ABI custard_unit cherry_entry_FStarC_Parser_D
 #define cherry_pap_FStarC_Parser_Dep_collect_module_or_decls__collect_pattern_3(...) cherry_envl_ce4d334637_new((cherry_code)cherry_entry_FStarC_Parser_Dep_collect_module_or_decls__collect_pattern_3, 1, __VA_ARGS__)
 static inline CHERRY_UNUSED CHERRY_ABI custard_unit cherry_entry_FStarC_Parser_Dep_collect_module_or_decls__collect_branch_3(cherry_fn self, FStar_Pervasives_Native_tuple3__pattern_option_term_term p3);
 #define cherry_pap_FStarC_Parser_Dep_collect_module_or_decls__collect_branch_3(...) cherry_envl_ce4d334637_new((cherry_code)cherry_entry_FStarC_Parser_Dep_collect_module_or_decls__collect_branch_3, 1, __VA_ARGS__)
-static inline CHERRY_UNUSED CHERRY_ABI custard_unit cherry_entry_FStarC_Parser_Dep_collect_module_or_decls__collect_aqual_3(cherry_fn self, FStar_Pervasives_Native_option__arg_qualifier_1 p3);
+static inline CHERRY_UNUSED CHERRY_ABI custard_unit cherry_entry_FStarC_Parser_Dep_collect_module_or_decls__collect_aqual_3(cherry_fn self, FStar_Pervasives_Native_option__arg_qualifier p3);
 #define cherry_pap_FStarC_Parser_Dep_collect_module_or_decls__collect_aqual_3(...) cherry_envl_ce4d334637_new((cherry_code)cherry_entry_FStarC_Parser_Dep_collect_module_or_decls__collect_aqual_3, 1, __VA_ARGS__)
-static inline CHERRY_UNUSED CHERRY_ABI custard_unit cherry_entry_FStarC_Parser_Dep_collect_module_or_decls__collect_tycon_record_3(cherry_fn self, Prims_list__tuple4_ident_option_arg_qualifier_1_list_term_te p3);
+static inline CHERRY_UNUSED CHERRY_ABI custard_unit cherry_entry_FStarC_Parser_Dep_collect_module_or_decls__collect_tycon_record_3(cherry_fn self, Prims_list__tuple4_ident_option_arg_qualifier_list_term_term p3);
 #define cherry_pap_FStarC_Parser_Dep_collect_module_or_decls__collect_tycon_record_3(...) cherry_envl_ce4d334637_new((cherry_code)cherry_entry_FStarC_Parser_Dep_collect_module_or_decls__collect_tycon_record_3, 1, __VA_ARGS__)
 struct cherry_envl_b9326aed73 {
   cherry_closure clo;
@@ -2994,25 +2994,25 @@ static inline CHERRY_UNUSED CHERRY_ABI custard_unit cherry_entry_FStarC_Parser_D
   return ((custard_unit)0);
 }
 
-static inline CHERRY_UNUSED CHERRY_ABI custard_unit cherry_entry_FStarC_Parser_Dep_collect_module_or_decls__collect_aqual_3(cherry_fn self, FStar_Pervasives_Native_option__arg_qualifier_1 p3) {
+static inline CHERRY_UNUSED CHERRY_ABI custard_unit cherry_entry_FStarC_Parser_Dep_collect_module_or_decls__collect_aqual_3(cherry_fn self, FStar_Pervasives_Native_option__arg_qualifier p3) {
   struct cherry_envl_ce4d334637 *env = (struct cherry_envl_ce4d334637 *)self;
   (void)env;
   cherry_inc(env->e0);
   cherry_inc_ptr(env->e1);
   cherry_inc_ptr(env->e2);
   FStarC_Parser_Dep_collect_module_or_decls__collect_aqual(env->e0, env->e1, env->e2, p3);
-  cherry_dec_FStar_Pervasives_Native_option__arg_qualifier_1(p3);
+  cherry_dec_FStar_Pervasives_Native_option__arg_qualifier(p3);
   return ((custard_unit)0);
 }
 
-static inline CHERRY_UNUSED CHERRY_ABI custard_unit cherry_entry_FStarC_Parser_Dep_collect_module_or_decls__collect_tycon_record_3(cherry_fn self, Prims_list__tuple4_ident_option_arg_qualifier_1_list_term_te p3) {
+static inline CHERRY_UNUSED CHERRY_ABI custard_unit cherry_entry_FStarC_Parser_Dep_collect_module_or_decls__collect_tycon_record_3(cherry_fn self, Prims_list__tuple4_ident_option_arg_qualifier_list_term_term p3) {
   struct cherry_envl_ce4d334637 *env = (struct cherry_envl_ce4d334637 *)self;
   (void)env;
   cherry_inc(env->e0);
   cherry_inc_ptr(env->e1);
   cherry_inc_ptr(env->e2);
   FStarC_Parser_Dep_collect_module_or_decls__collect_tycon_record(env->e0, env->e1, env->e2, p3);
-  cherry_dec_Prims_list__tuple4_ident_option_arg_qualifier_1_list_term_te(p3);
+  cherry_dec_Prims_list__tuple4_ident_option_arg_qualifier_list_term_term(p3);
   return ((custard_unit)0);
 }
 
@@ -6998,15 +6998,15 @@ static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_ref106_unpeek(cherry_ref r
   if (!cherry_ref_is_local(r)) cherry_ref38_dec(x);
 }
 
-static inline CHERRY_UNUSED cherry_ref cherry_ref202_new(Prims_list__lident v) {
-  struct cherry_ref202_s *c = (struct cherry_ref202_s *)cherry_alloc(sizeof(struct cherry_ref202_s), 0);
+static inline CHERRY_UNUSED cherry_ref cherry_ref206_new(Prims_list__lident v) {
+  struct cherry_ref206_s *c = (struct cherry_ref206_s *)cherry_alloc(sizeof(struct cherry_ref206_s), 0);
   c->h.lock = 0;
   c->v = v;
   return (cherry_ref)c;
 }
 
-static inline CHERRY_UNUSED Prims_list__lident cherry_ref202_get(cherry_ref r) {
-  struct cherry_ref202_s *c = (struct cherry_ref202_s *)r;
+static inline CHERRY_UNUSED Prims_list__lident cherry_ref206_get(cherry_ref r) {
+  struct cherry_ref206_s *c = (struct cherry_ref206_s *)r;
   if (cherry_ref_is_local(r)) {
   cherry_inc(c->v);
   return c->v;
@@ -7018,8 +7018,8 @@ static inline CHERRY_UNUSED Prims_list__lident cherry_ref202_get(cherry_ref r) {
   return x;
 }
 
-static inline CHERRY_UNUSED void cherry_ref202_set(cherry_ref r, Prims_list__lident v) {
-  struct cherry_ref202_s *c = (struct cherry_ref202_s *)r;
+static inline CHERRY_UNUSED void cherry_ref206_set(cherry_ref r, Prims_list__lident v) {
+  struct cherry_ref206_s *c = (struct cherry_ref206_s *)r;
   Prims_list__lident old;
   if (cherry_ref_is_local(r)) {
   old = c->v;
@@ -7035,32 +7035,32 @@ static inline CHERRY_UNUSED void cherry_ref202_set(cherry_ref r, Prims_list__lid
   cherry_dec_Prims_list__lident(old);
 }
 
-static inline CHERRY_UNUSED void cherry_ref202_dec(cherry_ref r) {
-  cherry_dec_with_ptr(r, cherry_ref202_free);
+static inline CHERRY_UNUSED void cherry_ref206_dec(cherry_ref r) {
+  cherry_dec_with_ptr(r, cherry_ref206_free);
 }
 
-static inline CHERRY_UNUSED void cherry_ref202_mark(cherry_ref r, int m) {
+static inline CHERRY_UNUSED void cherry_ref206_mark(cherry_ref r, int m) {
   if (cherry_mark_ref(r, m)) {
-    if (m == CHERRY_PERSIST) cherry_note_global_ref(r, cherry_ref202_markf);
-    else cherry_defer(r, cherry_ref202_markf, m);
+    if (m == CHERRY_PERSIST) cherry_note_global_ref(r, cherry_ref206_markf);
+    else cherry_defer(r, cherry_ref206_markf, m);
   }
 }
 
-static inline CHERRY_UNUSED void cherry_ref202_free(cherry_obj *r, int m) {
+static inline CHERRY_UNUSED void cherry_ref206_free(cherry_obj *r, int m) {
   (void)m;
-  struct cherry_ref202_s *c = (struct cherry_ref202_s *)r;
+  struct cherry_ref206_s *c = (struct cherry_ref206_s *)r;
   cherry_dec_Prims_list__lident(c->v);
   free(r);
 }
 
-static inline CHERRY_UNUSED void cherry_ref202_markf(cherry_obj *r, int m) {
+static inline CHERRY_UNUSED void cherry_ref206_markf(cherry_obj *r, int m) {
   (void)r; (void)m;
-  struct cherry_ref202_s *c = (struct cherry_ref202_s *)r;
+  struct cherry_ref206_s *c = (struct cherry_ref206_s *)r;
   cherry_mark_Prims_list__lident(c->v, m);
 }
 
-static CHERRY_ALWAYS_INLINE CHERRY_UNUSED Prims_list__lident cherry_ref202_peek(cherry_ref r) {
-  struct cherry_ref202_s *c = (struct cherry_ref202_s *)r;
+static CHERRY_ALWAYS_INLINE CHERRY_UNUSED Prims_list__lident cherry_ref206_peek(cherry_ref r) {
+  struct cherry_ref206_s *c = (struct cherry_ref206_s *)r;
   if (cherry_ref_is_local(r)) return c->v;
   cherry_ref_lock(r);
   Prims_list__lident x = c->v;
@@ -7069,7 +7069,7 @@ static CHERRY_ALWAYS_INLINE CHERRY_UNUSED Prims_list__lident cherry_ref202_peek(
   return x;
 }
 
-static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_ref202_unpeek(cherry_ref r, Prims_list__lident x) {
+static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_ref206_unpeek(cherry_ref r, Prims_list__lident x) {
   (void)x;
   if (!cherry_ref_is_local(r)) cherry_dec_Prims_list__lident(x);
 }
@@ -9010,7 +9010,7 @@ CHERRY_ABI void FStarC_Parser_Dep_collect_module_or_decls__collect_binders(cherr
 }
 
 CHERRY_ABI void FStarC_Parser_Dep_collect_module_or_decls__collect_binder(cherry_string filename, cherry_ref num_of_toplevelmods, cherry_ref pd, FStarC_Parser_AST_binder b) {
-  FStar_Pervasives_Native_option__arg_qualifier_1 cherry_tmp1 = ((struct FStarC_Parser_AST_binder_Mk_binder_s *)b)->aqual;
+  FStar_Pervasives_Native_option__arg_qualifier cherry_tmp1 = ((struct FStarC_Parser_AST_binder_Mk_binder_s *)b)->aqual;
   cherry_inc(filename);
   cherry_inc_ptr(num_of_toplevelmods);
   cherry_inc_ptr(pd);
@@ -9055,13 +9055,13 @@ CHERRY_ABI void FStarC_Parser_Dep_collect_module_or_decls__collect_binder(cherry
   }
 }
 
-CHERRY_ABI void FStarC_Parser_Dep_collect_module_or_decls__collect_aqual(cherry_string filename, cherry_ref num_of_toplevelmods, cherry_ref pd, FStar_Pervasives_Native_option__arg_qualifier_1 aq) {
-  if (cherry_tag(aq) == FSTAR_PERVASIVES_NATIVE_SOME__ARG_QUALIFIER_1 && cherry_tag(((struct FStar_Pervasives_Native_option__arg_qualifier_1_Some_s *)aq)->v) == FSTARC_PARSER_AST_META) {
-    FStarC_Parser_AST_term t = ((struct FStarC_Parser_AST_arg_qualifier_Meta_s *)((struct FStar_Pervasives_Native_option__arg_qualifier_1_Some_s *)aq)->v)->_0;
+CHERRY_ABI void FStarC_Parser_Dep_collect_module_or_decls__collect_aqual(cherry_string filename, cherry_ref num_of_toplevelmods, cherry_ref pd, FStar_Pervasives_Native_option__arg_qualifier aq) {
+  if (cherry_tag(aq) == FSTAR_PERVASIVES_NATIVE_SOME__ARG_QUALIFIER && cherry_tag(((struct FStar_Pervasives_Native_option__arg_qualifier_Some_s *)aq)->v) == FSTARC_PARSER_AST_META) {
+    FStarC_Parser_AST_term t = ((struct FStarC_Parser_AST_arg_qualifier_Meta_s *)((struct FStar_Pervasives_Native_option__arg_qualifier_Some_s *)aq)->v)->_0;
     cherry_inc_ptr(t);
     CHERRY_TAILCALL_VOID_ANYSIG(FStarC_Parser_Dep_collect_module_or_decls__collect_term(filename, num_of_toplevelmods, pd, t));
   }
-  else if (cherry_tag(aq) == FSTAR_PERVASIVES_NATIVE_SOME__ARG_QUALIFIER_1 && cherry_tag(((struct FStar_Pervasives_Native_option__arg_qualifier_1_Some_s *)aq)->v) == FSTARC_PARSER_AST_TYPECLASSARG) {
+  else if (cherry_tag(aq) == FSTAR_PERVASIVES_NATIVE_SOME__ARG_QUALIFIER && cherry_tag(((struct FStar_Pervasives_Native_option__arg_qualifier_Some_s *)aq)->v) == FSTARC_PARSER_AST_TYPECLASSARG) {
     cherry_dec(filename);
     cherry_ref7_dec(num_of_toplevelmods);
     FStarC_Parser_Dep_parsing_data_elt cherry_tmp1 = (FStarC_Parser_Dep_parsing_data_elt){ .tag = FSTARC_PARSER_DEP_P_LID, .val = { .P_lid = FStarC_Parser_Const_tcresolve_lid } };
@@ -10883,7 +10883,7 @@ CHERRY_ABI void FStarC_Parser_Dep_collect_module_or_decls__collect_pattern(cherr
 
 CHERRY_ABI void FStarC_Parser_Dep_collect_module_or_decls__collect_pattern_(cherry_string filename, cherry_ref num_of_toplevelmods, cherry_ref pd, FStarC_Parser_AST_pattern_ p) {
   if (cherry_tag(p) == FSTARC_PARSER_AST_PATVAR) {
-    FStar_Pervasives_Native_option__arg_qualifier_1 aqual_1 = ((struct FStarC_Parser_AST_pattern__PatVar_s *)p)->_1;
+    FStar_Pervasives_Native_option__arg_qualifier aqual_1 = ((struct FStarC_Parser_AST_pattern__PatVar_s *)p)->_1;
     Prims_list__term attrs_1 = ((struct FStarC_Parser_AST_pattern__PatVar_s *)p)->_2;
     cherry_inc(filename);
     cherry_inc_ptr(num_of_toplevelmods);
@@ -10900,7 +10900,7 @@ CHERRY_ABI void FStarC_Parser_Dep_collect_module_or_decls__collect_pattern_(cher
     cherry_dec_fn(cherry_tmp2);
   }
   else if (cherry_tag(p) == FSTARC_PARSER_AST_PATWILD) {
-    FStar_Pervasives_Native_option__arg_qualifier_1 aqual = ((struct FStarC_Parser_AST_pattern__PatWild_s *)p)->_0;
+    FStar_Pervasives_Native_option__arg_qualifier aqual = ((struct FStarC_Parser_AST_pattern__PatWild_s *)p)->_0;
     Prims_list__term attrs = ((struct FStarC_Parser_AST_pattern__PatWild_s *)p)->_1;
     cherry_inc(filename);
     cherry_inc_ptr(num_of_toplevelmods);
@@ -11094,7 +11094,7 @@ CHERRY_ABI cherry_string FStarC_Parser_Dep_lowercase_join_longident(FStarC_Ident
   return cherry_tmp1;
 }
 
-CHERRY_ABI void FStarC_Parser_Dep_collect_module_or_decls__collect_tycon_record(cherry_string filename, cherry_ref num_of_toplevelmods, cherry_ref pd, Prims_list__tuple4_ident_option_arg_qualifier_1_list_term_te r) {
+CHERRY_ABI void FStarC_Parser_Dep_collect_module_or_decls__collect_tycon_record(cherry_string filename, cherry_ref num_of_toplevelmods, cherry_ref pd, Prims_list__tuple4_ident_option_arg_qualifier_list_term_term r) {
   cherry_fn cherry_tmp1;
   cherry_inc(filename);
   cherry_inc_ptr(num_of_toplevelmods);
@@ -11172,7 +11172,7 @@ CHERRY_ABI void FStarC_Parser_Dep_collect_module_or_decls__collect_tycon(cherry_
     Prims_list__binder_1 binders_1 = tc.val.TyconRecord._1;
     FStar_Pervasives_Native_option__term k_1 = tc.val.TyconRecord._2;
     Prims_list__term tmp1_1 = tc.val.TyconRecord._3;
-    Prims_list__tuple4_ident_option_arg_qualifier_1_list_term_te identterms_1 = tc.val.TyconRecord._4;
+    Prims_list__tuple4_ident_option_arg_qualifier_list_term_term identterms_1 = tc.val.TyconRecord._4;
     cherry_dec_FStarC_Ident_ident(tmp_1);
     cherry_dec_Prims_list__term(tmp1_1);
     cherry_inc(filename);
@@ -11185,7 +11185,7 @@ CHERRY_ABI void FStarC_Parser_Dep_collect_module_or_decls__collect_tycon(cherry_
       cherry_ref7_dec(num_of_toplevelmods);
       cherry_ref50_dec(pd);
       cherry_dec_FStar_Pervasives_Native_option__term(k_1);
-      cherry_dec_Prims_list__tuple4_ident_option_arg_qualifier_1_list_term_te(identterms_1);
+      cherry_dec_Prims_list__tuple4_ident_option_arg_qualifier_list_term_term(identterms_1);
       return;
     }
     else {
@@ -11201,11 +11201,11 @@ CHERRY_ABI void FStarC_Parser_Dep_collect_module_or_decls__collect_tycon(cherry_
       cherry_dec(filename);
       cherry_ref7_dec(num_of_toplevelmods);
       cherry_ref50_dec(pd);
-      cherry_dec_Prims_list__tuple4_ident_option_arg_qualifier_1_list_term_te(identterms_1);
+      cherry_dec_Prims_list__tuple4_ident_option_arg_qualifier_list_term_term(identterms_1);
       return;
     }
     FStarC_Parser_Dep_collect_module_or_decls__collect_tycon_record(filename, num_of_toplevelmods, pd, identterms_1);
-    cherry_dec_Prims_list__tuple4_ident_option_arg_qualifier_1_list_term_te(identterms_1);
+    cherry_dec_Prims_list__tuple4_ident_option_arg_qualifier_list_term_term(identterms_1);
   }
   else {
     CHERRY_ASSUME(tc.tag == FSTARC_PARSER_AST_TYCONVARIANT, "incomplete match in FStarC.Parser.Dep.collect_module_or_decls__collect_tycon");
@@ -20481,7 +20481,7 @@ CHERRY_ABI void FStarC_Parser_Dep_collect_deps_of_decl__clo1(FStarC_Parser_Dep_p
 
 CHERRY_ABI void FStarC_Parser_Dep_collect_deps_of_decl__clo2(Prims_list__decl ds, Prims_list__dependence direct_deps, Prims_list__dependence _additional_roots) {
   cherry_string tmp8;
-  cherry_string cherry_tmp1 = FStarC_Class_Show_show__list_decl_171(ds);
+  cherry_string cherry_tmp1 = FStarC_Class_Show_show__list_decl_170(ds);
   if (CHERRY_EXN_PENDING()) {
     return;
   }
@@ -20723,7 +20723,7 @@ CHERRY_ABI Prims_list__string FStarC_Parser_Dep_collect_deps_of_decl(FStarC_Pars
   }
   FStar_Pervasives_Native_option__string own_interface = tmp2._1;
   Prims_list__parsing_data_elt own_friends = tmp2._2;
-  Prims_list__lident tmp3_1 = cherry_ref202_get(FStarC_Parser_Dep_root_friends);
+  Prims_list__lident tmp3_1 = cherry_ref206_get(FStarC_Parser_Dep_root_friends);
   Prims_list__parsing_data_elt tmp4_2;
   Prims_list__parsing_data_elt cherry_tmp35 = FStarC_List_map__lident_parsing_data_elt(tmp3_1);
   cherry_dec_Prims_list__lident(tmp3_1);
@@ -20784,7 +20784,7 @@ CHERRY_ABI Prims_list__string FStarC_Parser_Dep_collect_deps_of_decl(FStarC_Pars
     cherry_dec_fn(cherry_tmp46);
   }
   Prims_list__string files;
-  Prims_list__string cherry_tmp48 = FStarC_List_map__dependence_string_739(deps, direct_deps);
+  Prims_list__string cherry_tmp48 = FStarC_List_map__dependence_string_737(deps, direct_deps);
   if (CHERRY_EXN_PENDING()) {
     cherry_dec_Prims_list__dependence(direct_deps);
     cherry_dec_fn(get_parsing_data_from_cache);
@@ -20969,7 +20969,7 @@ CHERRY_ABI FStar_Pervasives_Native_tuple3__list_string_deps_bool FStarC_Parser_D
 }
 
 CHERRY_ABI void FStarC_Parser_Dep_set_root_friends(Prims_list__lident ls) {
-  cherry_ref202_set(FStarC_Parser_Dep_root_friends, ls);
+  cherry_ref206_set(FStarC_Parser_Dep_root_friends, ls);
 }
 
 CHERRY_ABI void FStarC_Parser_Dep_with_fly_deps_disabled__clo1__option_tuple2_list_deps(FStar_Pervasives_Native_option__bool v) {
@@ -22009,8 +22009,8 @@ void fstarc_init_globals__FStarC_Parser_Dep_2(void) {
   FStarC_Parser_Dep_collect_one_cache = cherry_ref105_new(tmp5_2);
   cherry_ref105_mark(FStarC_Parser_Dep_collect_one_cache, CHERRY_PERSIST);
   Prims_list__lident cherry_tmp1_46 = CHERRY_SCALAR(PRIMS_NIL__LIDENT);
-  FStarC_Parser_Dep_root_friends = cherry_ref202_new(cherry_tmp1_46);
-  cherry_ref202_mark(FStarC_Parser_Dep_root_friends, CHERRY_PERSIST);
+  FStarC_Parser_Dep_root_friends = cherry_ref206_new(cherry_tmp1_46);
+  cherry_ref206_mark(FStarC_Parser_Dep_root_friends, CHERRY_PERSIST);
 }
 
 void fstarc_init_globals__FStarC_Parser_Dep_3(void) {

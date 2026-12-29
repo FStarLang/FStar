@@ -1110,12 +1110,12 @@ CHERRY_ABI void FStarC_HashTable_resize__string(FStarC_HashTable_tbl__string_str
 CHERRY_ABI bool FStarC_List_existsb__string_48(cherry_string tmp, Prims_list__string l);
 CHERRY_ABI cherry_string FStarC_Options_codegen_name(void);
 CHERRY_ABI cherry_string FStarC_Custard_Syntax_string_of_name(FStarC_Custard_Syntax_name n);
-CHERRY_ABI Prims_list__expr_1 FStarC_List_map__expr_893(cherry_fn tmp, Prims_list__expr_1 l);
+CHERRY_ABI Prims_list__expr_1 FStarC_List_map__expr_891(cherry_fn tmp, Prims_list__expr_1 l);
 CHERRY_ABI cherry_string FStarC_Custard_Syntax_base_name(cherry_string s);
 CHERRY_ABI void FStarC_Custard_Syntax_iter_children(cherry_fn f, FStarC_Custard_Syntax_expr x);
-CHERRY_ABI FStar_Pervasives_Native_option__tuple2_string_string FStarC_List_find__tuple2_string_string_74(cherry_string tmp, Prims_list__tuple2_string_string l);
+CHERRY_ABI FStar_Pervasives_Native_option__tuple2_string_string FStarC_List_find__tuple2_string_string_76(cherry_string tmp, Prims_list__tuple2_string_string l);
 CHERRY_ABI bool FStarC_Custard_Rename_keeps_uu_prefix(void);
-CHERRY_ABI bool FStarC_List_for_all__char_98(Prims_list__char tmp, Prims_list__char l);
+CHERRY_ABI bool FStarC_List_for_all__char_100(Prims_list__char tmp, Prims_list__char l);
 CHERRY_ABI cherry_string FStarC_Custard_Rename_preferred(cherry_string x);
 CHERRY_ABI bool FStarC_Custard_Rename_taken(FStarC_Custard_Rename_scope s, cherry_string x);
 CHERRY_ABI cherry_string FStarC_Custard_Rename_pick(FStarC_Custard_Rename_scope s, cherry_string b, cherry_int i);
@@ -1128,7 +1128,7 @@ CHERRY_ABI FStarC_Custard_Syntax_cty FStarC_Custard_Rename_rn_cty(FStarC_Custard
 CHERRY_ABI cherry_string FStarC_Custard_Rename_field_key(FStarC_Custard_Syntax_name n, cherry_string f);
 CHERRY_ABI Prims_list__tuple2_string_cty FStarC_Custard_Rename_rn_fields__go(FStarC_HashTable_tbl__string_string fields, FStarC_Custard_Syntax_name n, FStarC_Custard_Rename_scope ts, FStarC_Custard_Rename_scope s, Prims_list__tuple2_string_cty fs);
 CHERRY_ABI Prims_list__tuple2_string_cty FStarC_Custard_Rename_rn_fields(FStarC_HashTable_tbl__string_string fields, FStarC_Custard_Syntax_name n, FStarC_Custard_Rename_scope ts, Prims_list__tuple2_string_cty fs);
-CHERRY_ABI Prims_list__tuple2_name_list_tuple2_string_cty FStarC_List_map__tuple2_1027(FStarC_HashTable_tbl__string_string tmp, FStarC_Custard_Rename_scope tmp1, Prims_list__tuple2_name_list_tuple2_string_cty l);
+CHERRY_ABI Prims_list__tuple2_name_list_tuple2_string_cty FStarC_List_map__tuple2_1025(FStarC_HashTable_tbl__string_string tmp, FStarC_Custard_Rename_scope tmp1, Prims_list__tuple2_name_list_tuple2_string_cty l);
 CHERRY_ABI FStarC_Custard_Syntax_tydef FStarC_Custard_Rename_rn_tydef(FStarC_HashTable_tbl__string_string fields, FStarC_Custard_Syntax_name self, FStarC_Custard_Rename_scope ts, FStarC_Custard_Syntax_tydef b);
 CHERRY_ABI FStarC_Custard_Syntax_decl FStarC_Custard_Rename_rn_types(FStarC_HashTable_tbl__string_string fields, FStarC_Custard_Syntax_decl d);
 CHERRY_ABI Prims_list__decl_3 FStarC_List_map__decl_rn_types(FStarC_HashTable_tbl__string_string tmp, Prims_list__decl_3 l);
@@ -1138,18 +1138,18 @@ CHERRY_ABI void FStarC_Custard_Rename_free_tvars_decl__ty(cherry_ref acc, FStarC
 CHERRY_ABI void FStarC_List_iter__binder_371(cherry_fn tmp, Prims_list__binder_3 l);
 CHERRY_ABI void FStarC_Custard_Rename_free_tvars_decl__ex(cherry_ref acc, FStarC_Custard_Syntax_expr x);
 CHERRY_ABI Prims_list__string FStarC_Custard_Rename_free_tvars_decl(Prims_list__binder_3 bs, FStarC_Custard_Syntax_cty ret, FStarC_Custard_Syntax_expr body);
-CHERRY_ABI Prims_list__string FStarC_List_filter__string_168(FStarC_Custard_Syntax_dlet tmp, Prims_list__string l);
+CHERRY_ABI Prims_list__string FStarC_List_filter__string_167(FStarC_Custard_Syntax_dlet tmp, Prims_list__string l);
 CHERRY_ABI FStar_Pervasives_Native_tuple2__list_binder_3_scope FStarC_Custard_Rename_rn_binders(FStarC_Custard_Rename_scope ts, FStarC_Custard_Rename_scope s, Prims_list__binder_3 bs);
 CHERRY_ABI cherry_string FStarC_Custard_Rename_rn_field(FStarC_HashTable_tbl__string_string fields, FStarC_Custard_Syntax_name n, cherry_string f);
 CHERRY_ABI FStar_Pervasives_Native_tuple2__list_pat_scope FStarC_Custard_Rename_rn_pats(FStarC_HashTable_tbl__string_string fields, FStarC_Custard_Rename_scope s, Prims_list__pat ps);
-CHERRY_ABI FStar_Pervasives_Native_tuple2__list_tuple2_string_pat_scope FStarC_List_fold_left__tuple2_386(FStarC_HashTable_tbl__string_string tmp, FStarC_Custard_Syntax_name tmp1, FStar_Pervasives_Native_tuple2__list_tuple2_string_pat_scope a, Prims_list__tuple2_string_pat l);
+CHERRY_ABI FStar_Pervasives_Native_tuple2__list_tuple2_string_pat_scope FStarC_List_fold_left__tuple2_388(FStarC_HashTable_tbl__string_string tmp, FStarC_Custard_Syntax_name tmp1, FStar_Pervasives_Native_tuple2__list_tuple2_string_pat_scope a, Prims_list__tuple2_string_pat l);
 CHERRY_ABI FStar_Pervasives_Native_tuple2__pat_scope FStarC_Custard_Rename_rn_pat(FStarC_HashTable_tbl__string_string fields, FStarC_Custard_Rename_scope s, FStarC_Custard_Syntax_pat p);
-CHERRY_ABI Prims_list__tuple2_string_expr_1 FStarC_List_map__1030(FStarC_HashTable_tbl__string_string tmp, cherry_fn tmp1, FStarC_Custard_Syntax_name tmp2, Prims_list__tuple2_string_expr_1 l);
+CHERRY_ABI Prims_list__tuple2_string_expr_1 FStarC_List_map__1028(FStarC_HashTable_tbl__string_string tmp, cherry_fn tmp1, FStarC_Custard_Syntax_name tmp2, Prims_list__tuple2_string_expr_1 l);
 CHERRY_ABI FStar_Pervasives_Native_tuple3__pat_option_expr_expr FStarC_Custard_Rename_rn_branch(FStarC_HashTable_tbl__string_string fields, FStarC_Custard_Rename_scope ts, FStarC_Custard_Rename_scope s, FStar_Pervasives_Native_tuple3__pat_option_expr_expr br);
-CHERRY_ABI Prims_list__tuple3_pat_option_expr_expr FStarC_List_map__1029(FStarC_HashTable_tbl__string_string tmp, FStarC_Custard_Rename_scope tmp1, FStarC_Custard_Rename_scope tmp2, Prims_list__tuple3_pat_option_expr_expr l);
+CHERRY_ABI Prims_list__tuple3_pat_option_expr_expr FStarC_List_map__1027(FStarC_HashTable_tbl__string_string tmp, FStarC_Custard_Rename_scope tmp1, FStarC_Custard_Rename_scope tmp2, Prims_list__tuple3_pat_option_expr_expr l);
 CHERRY_ABI FStarC_Custard_Syntax_expr FStarC_Custard_Rename_rn_expr(FStarC_HashTable_tbl__string_string fields, FStarC_Custard_Rename_scope ts, FStarC_Custard_Rename_scope s, FStarC_Custard_Syntax_expr x);
 CHERRY_ABI Prims_list__cty FStarC_List_map__cty_rn_cty_empty_scope(Prims_list__cty l);
-CHERRY_ABI Prims_list__tuple2_string_cty FStarC_List_map__tuple2_string_cty_1032(Prims_list__tuple2_string_cty l);
+CHERRY_ABI Prims_list__tuple2_string_cty FStarC_List_map__tuple2_string_cty_1030(Prims_list__tuple2_string_cty l);
 CHERRY_ABI FStarC_Custard_Syntax_decl FStarC_Custard_Rename_rn_terms(FStarC_HashTable_tbl__string_string fields, FStarC_Custard_Syntax_decl d);
 CHERRY_ABI Prims_list__decl_3 FStarC_List_map__decl_rn_terms(FStarC_HashTable_tbl__string_string tmp, Prims_list__decl_3 l);
 CHERRY_ABI Prims_list__ctor_layout FStarC_List_map__ctor_layout(FStarC_HashTable_tbl__string_string tmp, Prims_list__ctor_layout l);
@@ -1789,7 +1789,7 @@ CHERRY_ABI cherry_string FStarC_Custard_Rename_preferred(cherry_string x) {
       Prims_list__char digits = FStarC_String_list_of_string(((cherry_string)&cherry_lit_0123456789_49bbe71a3a));
       bool anonymous;
       Prims_list__char cherry_tmp11 = FStarC_String_list_of_string(rest);
-      bool cherry_tmp12 = FStarC_List_for_all__char_98(digits, cherry_tmp11);
+      bool cherry_tmp12 = FStarC_List_for_all__char_100(digits, cherry_tmp11);
       cherry_dec_Prims_list__char(cherry_tmp11);
       cherry_dec_Prims_list__char(digits);
       anonymous = cherry_tmp12;
@@ -1940,7 +1940,7 @@ CHERRY_ABI FStar_Pervasives_Native_tuple2__list_string_scope FStarC_Custard_Rena
 CHERRY_ABI cherry_string FStarC_Custard_Rename_lookup(FStarC_Custard_Rename_scope s, cherry_string x) {
   FStar_Pervasives_Native_option__tuple2_string_string tmp;
   Prims_list__tuple2_string_string cherry_tmp1 = s.sub;
-  tmp = FStarC_List_find__tuple2_string_string_74(x, cherry_tmp1);
+  tmp = FStarC_List_find__tuple2_string_string_76(x, cherry_tmp1);
   if (tmp.tag == FSTAR_PERVASIVES_NATIVE_SOME__TUPLE2_STRING_STRING) {
     cherry_string n = tmp.val.Some._2;
     cherry_dec(x);
@@ -2424,7 +2424,7 @@ CHERRY_ABI FStarC_Custard_Syntax_tydef FStarC_Custard_Rename_rn_tydef(FStarC_Has
   else if (b.tag == FSTARC_CUSTARD_SYNTAX_TVARIANT) {
     Prims_list__tuple2_name_list_tuple2_string_cty cs = b.val.TVariant;
     Prims_list__tuple2_name_list_tuple2_string_cty tmp;
-    Prims_list__tuple2_name_list_tuple2_string_cty cherry_tmp3 = FStarC_List_map__tuple2_1027(fields, ts, cs);
+    Prims_list__tuple2_name_list_tuple2_string_cty cherry_tmp3 = FStarC_List_map__tuple2_1025(fields, ts, cs);
     if (CHERRY_EXN_PENDING()) {
       { FStarC_Custard_Syntax_tydef cherry_dummy; memset(&cherry_dummy, 0, sizeof cherry_dummy); return cherry_dummy; }
     }
@@ -2947,7 +2947,7 @@ CHERRY_ABI FStar_Pervasives_Native_tuple2__pat_scope FStarC_Custard_Rename_rn_pa
     FStar_Pervasives_Native_tuple2__list_tuple2_string_pat_scope cherry_tmp7;
     Prims_list__tuple2_string_pat cherry_tmp8 = CHERRY_SCALAR(PRIMS_NIL__TUPLE2_STRING_PAT);
     cherry_tmp7 = (FStar_Pervasives_Native_tuple2__list_tuple2_string_pat_scope){ ._1 = cherry_tmp8, ._2 = s };
-    FStar_Pervasives_Native_tuple2__list_tuple2_string_pat_scope cherry_tmp9 = FStarC_List_fold_left__tuple2_386(fields, n, cherry_tmp7, fs);
+    FStar_Pervasives_Native_tuple2__list_tuple2_string_pat_scope cherry_tmp9 = FStarC_List_fold_left__tuple2_388(fields, n, cherry_tmp7, fs);
     if (CHERRY_EXN_PENDING()) {
       cherry_dec_FStarC_Custard_Syntax_name(n);
       free(cherry_tmp11);
@@ -3361,7 +3361,7 @@ CHERRY_ABI FStarC_Custard_Syntax_expr FStarC_Custard_Rename_rn_expr(FStarC_HashT
     Prims_list__expr_1 tmp1_12;
     Prims_list__expr_1 cherry_tmp38;
     cherry_inc(args);
-    cherry_tmp38 = FStarC_List_map__expr_893(go, args);
+    cherry_tmp38 = FStarC_List_map__expr_891(go, args);
     if (CHERRY_EXN_PENDING()) {
       cherry_dec_fn(go);
       cherry_dec_FStarC_Custard_Syntax_expr(tmp_14);
@@ -3406,7 +3406,7 @@ CHERRY_ABI FStarC_Custard_Syntax_expr FStarC_Custard_Rename_rn_expr(FStarC_HashT
     Prims_list__tuple3_pat_option_expr_expr tmp1_11;
     Prims_list__tuple3_pat_option_expr_expr cherry_tmp45;
     cherry_inc(brs_1);
-    cherry_tmp45 = FStarC_List_map__1029(fields, ts, s, brs_1);
+    cherry_tmp45 = FStarC_List_map__1027(fields, ts, s, brs_1);
     if (CHERRY_EXN_PENDING()) {
       cherry_dec_FStarC_Custard_Syntax_expr(tmp_13);
       cherry_dec_FStarC_Custard_Syntax_cty(ty);
@@ -3545,7 +3545,7 @@ CHERRY_ABI FStarC_Custard_Syntax_expr FStarC_Custard_Rename_rn_expr(FStarC_HashT
     Prims_list__expr_1 tmp_10;
     Prims_list__expr_1 cherry_tmp69;
     cherry_inc(es_2);
-    cherry_tmp69 = FStarC_List_map__expr_893(go, es_2);
+    cherry_tmp69 = FStarC_List_map__expr_891(go, es_2);
     if (CHERRY_EXN_PENDING()) {
       cherry_dec_fn(go);
       cherry_dec_FStarC_Custard_Syntax_cty(ty);
@@ -3577,7 +3577,7 @@ CHERRY_ABI FStarC_Custard_Syntax_expr FStarC_Custard_Rename_rn_expr(FStarC_HashT
     Prims_list__expr_1 tmp_9;
     Prims_list__expr_1 cherry_tmp75;
     cherry_inc(es_1);
-    cherry_tmp75 = FStarC_List_map__expr_893(go, es_1);
+    cherry_tmp75 = FStarC_List_map__expr_891(go, es_1);
     if (CHERRY_EXN_PENDING()) {
       cherry_dec_fn(go);
       cherry_dec_FStarC_Custard_Syntax_cty(ty);
@@ -3597,7 +3597,7 @@ CHERRY_ABI FStarC_Custard_Syntax_expr FStarC_Custard_Rename_rn_expr(FStarC_HashT
     Prims_list__tuple2_string_expr_1 tmp_8;
     Prims_list__tuple2_string_expr_1 cherry_tmp76;
     cherry_inc(fs);
-    cherry_tmp76 = FStarC_List_map__1030(fields, go, n_2, fs);
+    cherry_tmp76 = FStarC_List_map__1028(fields, go, n_2, fs);
     if (CHERRY_EXN_PENDING()) {
       cherry_dec_fn(go);
       cherry_dec_FStarC_HashTable_tbl__string_string(fields);
@@ -3809,7 +3809,7 @@ CHERRY_ABI FStarC_Custard_Syntax_expr FStarC_Custard_Rename_rn_expr(FStarC_HashT
     Prims_list__expr_1 tmp_3;
     Prims_list__expr_1 cherry_tmp112;
     cherry_inc(es);
-    cherry_tmp112 = FStarC_List_map__expr_893(go, es);
+    cherry_tmp112 = FStarC_List_map__expr_891(go, es);
     if (CHERRY_EXN_PENDING()) {
       cherry_dec_fn(go);
       cherry_dec_FStarC_Custard_Syntax_cty(ty);
@@ -3920,7 +3920,7 @@ CHERRY_ABI FStarC_Custard_Syntax_expr FStarC_Custard_Rename_rn_expr(FStarC_HashT
     Prims_list__tuple3_pat_option_expr_expr tmp1;
     Prims_list__tuple3_pat_option_expr_expr cherry_tmp127;
     cherry_inc(brs);
-    cherry_tmp127 = FStarC_List_map__1029(fields, ts, s, brs);
+    cherry_tmp127 = FStarC_List_map__1027(fields, ts, s, brs);
     if (CHERRY_EXN_PENDING()) {
       cherry_dec_FStarC_Custard_Syntax_expr(tmp);
       cherry_dec_FStarC_Custard_Syntax_cty(ty);
@@ -3982,7 +3982,7 @@ CHERRY_ABI FStarC_Custard_Syntax_decl FStarC_Custard_Rename_rn_terms(FStarC_Hash
     else {
       tmp1_3 = cherry_tmp6;
     }
-    Prims_list__string free = FStarC_List_filter__string_168(l, tmp1_3);
+    Prims_list__string free = FStarC_List_filter__string_167(l, tmp1_3);
     FStar_Pervasives_Native_tuple2__list_string_scope tmp2_1;
     FStar_Pervasives_Native_tuple2__list_string_scope cherry_tmp7 = FStarC_Custard_Rename_bind_all(ts_1, free);
     if (CHERRY_EXN_PENDING()) {
@@ -4140,7 +4140,7 @@ CHERRY_ABI FStarC_Custard_Syntax_decl FStarC_Custard_Rename_rn_terms(FStarC_Hash
     Prims_list__tuple2_string_cty cherry_tmp29 = m.dm_types;
     Prims_list__tuple2_string_cty cherry_tmp30;
     cherry_inc(cherry_tmp29);
-    cherry_tmp30 = FStarC_List_map__tuple2_string_cty_1032(cherry_tmp29);
+    cherry_tmp30 = FStarC_List_map__tuple2_string_cty_1030(cherry_tmp29);
     if (CHERRY_EXN_PENDING()) {
       cherry_dec_FStarC_Custard_Syntax_dmodule(m);
       { FStarC_Custard_Syntax_decl cherry_dummy; memset(&cherry_dummy, 0, sizeof cherry_dummy); return cherry_dummy; }
@@ -4300,9 +4300,9 @@ void cherry_mark_FStarC_Custard_Rename_scope(FStarC_Custard_Rename_scope x, int 
 }
 
 void fstarc_init_globals__FStarC_Custard_Rename(void) {
-  Prims_list__tuple2_string_string cherry_tmp1_744 = CHERRY_SCALAR(PRIMS_NIL__TUPLE2_STRING_STRING);
-  Prims_list__string cherry_tmp2_405 = CHERRY_SCALAR(PRIMS_NIL__STRING);
-  FStarC_Custard_Rename_empty_scope = (FStarC_Custard_Rename_scope){ .sub = cherry_tmp1_744, .used = cherry_tmp2_405 };
+  Prims_list__tuple2_string_string cherry_tmp1_743 = CHERRY_SCALAR(PRIMS_NIL__TUPLE2_STRING_STRING);
+  Prims_list__string cherry_tmp2_400 = CHERRY_SCALAR(PRIMS_NIL__STRING);
+  FStarC_Custard_Rename_empty_scope = (FStarC_Custard_Rename_scope){ .sub = cherry_tmp1_743, .used = cherry_tmp2_400 };
   cherry_mark_FStarC_Custard_Rename_scope(FStarC_Custard_Rename_empty_scope, CHERRY_PERSIST);
 }
 

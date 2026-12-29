@@ -4849,7 +4849,7 @@ void cherry_mark_FStarC_CheckedFiles_checked_file_entry_stage2(FStarC_CheckedFil
 }
 
 void fstarc_init_globals__FStarC_CheckedFiles(void) {
-  FStarC_CheckedFiles_cache_version_number = CHERRY_INT_SMALL(104);
+  FStarC_CheckedFiles_cache_version_number = CHERRY_INT_SMALL(107);
   cherry_mark(FStarC_CheckedFiles_cache_version_number, CHERRY_PERSIST);
   FStarC_CheckedFiles_dbg = FStarC_Debug_get_toggle(((cherry_string)&cherry_lit_CheckedFiles_4f9cf2efc0));
   cherry_ref4_mark(FStarC_CheckedFiles_dbg, CHERRY_PERSIST);

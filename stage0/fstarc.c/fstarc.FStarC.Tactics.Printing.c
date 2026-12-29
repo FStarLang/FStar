@@ -308,7 +308,7 @@ CHERRY_ABI FStarC_Ident_ident FStarC_Ident_mk_ident(FStar_Pervasives_Native_tupl
 CHERRY_ABI void FStarC_Format_flush_stdout(void);
 CHERRY_ABI FStarC_Syntax_Syntax_syntax__term_ FStarC_Syntax_Syntax_bv_to_name(FStarC_Syntax_Syntax_bv bv);
 CHERRY_ABI Prims_list__subst_elt FStarC_List_append__subst_elt(Prims_list__subst_elt l1, Prims_list__subst_elt l2);
-CHERRY_ABI FStarC_Syntax_Syntax_binder FStarC_Syntax_Syntax_mk_binder_with_attrs(FStarC_Syntax_Syntax_bv bv, FStar_Pervasives_Native_option__binder_qualifier aqual, FStar_Pervasives_Native_option__positivity_qualifier pqual, Prims_list__syntax_term_ attrs);
+CHERRY_ABI FStarC_Syntax_Syntax_binder FStarC_Syntax_Syntax_mk_binder_with_attrs(FStarC_Syntax_Syntax_bv bv, FStarC_Syntax_Syntax_bqual aqual, FStar_Pervasives_Native_option__positivity_qualifier pqual, Prims_list__syntax_term_ attrs);
 CHERRY_ABI Prims_list__binder FStarC_List_rev__binder(Prims_list__binder l);
 CHERRY_ABI FStar_Pprint_document FStar_Pprint_parens(FStar_Pprint_document d);
 CHERRY_ABI bool FStarC_Options_silent(void);
@@ -325,7 +325,7 @@ CHERRY_ABI void FStarC_Options_with_saved_options__unit(cherry_fn f);
 CHERRY_ABI void FStarC_Format_print_generic__tuple2_string_proofstate(cherry_string label, cherry_fn to_string, cherry_fn to_json, FStar_Pervasives_Native_tuple2__string_proofstate a);
 CHERRY_ABI FStar_Pprint_document FStarC_Class_PP_pp__tuple3_p_uvar_rec_tuple2_version_range(FStar_Pervasives_Native_tuple3__p_uvar_rec_tuple2_option_syntax_term__uvar_decor tmp);
 CHERRY_ABI FStar_Pprint_document FStarC_Tactics_Printing_ps_to_doc__p_imp(FStarC_TypeChecker_Common_implicit imp);
-CHERRY_ABI cherry_int FStarC_List_length_acc__goal_49(Prims_list__goal_1 l, cherry_int n);
+CHERRY_ABI cherry_int FStarC_List_length_acc__goal_48(Prims_list__goal_1 l, cherry_int n);
 CHERRY_ABI FStar_Pprint_document FStarC_Class_PP_pp__range(FStarC_Range_Type_range tmp);
 CHERRY_ABI FStar_Pprint_document FStarC_Pprint_separate_map__implicit(FStar_Pprint_document sep, cherry_fn f, Prims_list__implicit xs);
 CHERRY_ABI FStarC_Syntax_Syntax_syntax__term_ FStarC_Tactics_Types_goal_witness(FStarC_Tactics_Types_goal g);
@@ -334,7 +334,7 @@ CHERRY_ABI FStar_Pprint_document FStarC_Tactics_Printing_term_to_doc(FStarC_Type
 CHERRY_ABI FStar_Pervasives_Native_option__syntax_term_ FStarC_Tactics_Types_check_goal_solved_(FStarC_Tactics_Types_goal goal);
 extern FStar_Pprint_document FStar_Pprint_slash;
 CHERRY_ABI FStarC_Syntax_Syntax_syntax__term_ FStarC_Tactics_Types_goal_type(FStarC_Tactics_Types_goal g);
-CHERRY_ABI Prims_list__binder FStarC_List_map__binder_322(Prims_list__subst_elt tmp, Prims_list__binder l);
+CHERRY_ABI Prims_list__binder FStarC_List_map__binder_320(Prims_list__subst_elt tmp, Prims_list__binder l);
 CHERRY_ABI Prims_list__binder FStarC_Tactics_Printing_maybe_rename_binders__rename_binders(Prims_list__subst_elt subst, Prims_list__binder l);
 CHERRY_ABI bool FStarC_Options_tactic_raw_binders(void);
 CHERRY_ABI FStar_Pervasives_Native_tuple2__list_binder_syntax_term_ FStarC_Tactics_Printing_maybe_rename_binders(FStarC_Tactics_Types_proofstate ps, Prims_list__binder bs, FStarC_Syntax_Syntax_syntax__term_ t);
@@ -640,7 +640,7 @@ CHERRY_ABI FStar_Pprint_document FStarC_Tactics_Printing_term_to_doc(FStarC_Type
 }
 
 CHERRY_ABI Prims_list__binder FStarC_Tactics_Printing_maybe_rename_binders__rename_binders(Prims_list__subst_elt subst, Prims_list__binder l) {
-  CHERRY_MUSTTAIL return FStarC_List_map__binder_322(subst, l);
+  CHERRY_MUSTTAIL return FStarC_List_map__binder_320(subst, l);
 }
 
 CHERRY_ABI FStar_Pervasives_Native_tuple2__list_binder_syntax_term_ FStarC_Tactics_Printing_maybe_rename_binders(FStarC_Tactics_Types_proofstate ps, Prims_list__binder bs, FStarC_Syntax_Syntax_syntax__term_ t) {
@@ -828,14 +828,14 @@ custard_tail:;
       cherry_dec_Prims_list__binder(bs1);
       { FStar_Pervasives_Native_tuple2__list_binder_syntax_term_ cherry_dummy; memset(&cherry_dummy, 0, sizeof cherry_dummy); return cherry_dummy; }
     }
-    FStar_Pervasives_Native_tuple2__bv_option_binder_qualifier tmp1;
+    FStar_Pervasives_Native_tuple2__bv_bqual tmp1;
     FStarC_Syntax_Syntax_bv cherry_tmp8 = ((struct FStarC_Syntax_Syntax_binder_Mk_binder_s *)b1)->binder_bv;
-    FStar_Pervasives_Native_option__binder_qualifier cherry_tmp9 = ((struct FStarC_Syntax_Syntax_binder_Mk_binder_s *)b1)->binder_qual;
+    FStarC_Syntax_Syntax_bqual cherry_tmp9 = ((struct FStarC_Syntax_Syntax_binder_Mk_binder_s *)b1)->binder_qual;
     cherry_inc_ptr(cherry_tmp8);
     cherry_inc(cherry_tmp9);
-    tmp1 = (FStar_Pervasives_Native_tuple2__bv_option_binder_qualifier){ ._1 = cherry_tmp8, ._2 = cherry_tmp9 };
+    tmp1 = (FStar_Pervasives_Native_tuple2__bv_bqual){ ._1 = cherry_tmp8, ._2 = cherry_tmp9 };
     FStarC_Syntax_Syntax_bv bv0 = tmp1._1;
-    FStar_Pervasives_Native_option__binder_qualifier q = tmp1._2;
+    FStarC_Syntax_Syntax_bqual q = tmp1._2;
     FStarC_Ident_ident cherry_tmp10 = ((struct FStarC_Syntax_Syntax_bv_Mk_bv_s *)bv0)->ppname;
     cherry_string tmp2 = cherry_tmp10.idText;
     cherry_string nbs;
@@ -1146,10 +1146,10 @@ CHERRY_ABI FStar_Pprint_document FStarC_Tactics_Printing_ps_to_doc(FStar_Pervasi
   FStarC_Tactics_Types_proofstate ps = p._2;
   cherry_int n_active;
   Prims_list__goal_1 cherry_tmp1 = ((struct FStarC_Tactics_Types_proofstate_Mk_proofstate_s *)ps)->goals;
-  n_active = FStarC_List_length_acc__goal_49(cherry_tmp1, CHERRY_INT_SMALL(0));
+  n_active = FStarC_List_length_acc__goal_48(cherry_tmp1, CHERRY_INT_SMALL(0));
   cherry_int n_smt;
   Prims_list__goal_1 cherry_tmp2 = ((struct FStarC_Tactics_Types_proofstate_Mk_proofstate_s *)ps)->smt_goals;
-  n_smt = FStarC_List_length_acc__goal_49(cherry_tmp2, CHERRY_INT_SMALL(0));
+  n_smt = FStarC_List_length_acc__goal_48(cherry_tmp2, CHERRY_INT_SMALL(0));
   cherry_int n;
   cherry_int cherry_tmp3 = (cherry_int_add(n_active, n_smt));
   cherry_dec(n_smt);

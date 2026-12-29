@@ -2142,7 +2142,7 @@ CHERRY_ABI bool FStarC_Options_get_no_tactics(void);
 CHERRY_ABI bool FStarC_Options_use_tactics(void);
 CHERRY_ABI FStar_Pervasives_either__exn_list_tuple3_env_syntax_term__tree_string_opt FStarC_Options_with_saved_options__clo1__list_tuple3_env_syntax_tree(cherry_fn f);
 CHERRY_ABI Prims_list__tuple3_env_syntax_term__tree_string_option_val FStarC_Options_with_saved_options__list_tuple3_env_syntax_tree(cherry_fn f);
-CHERRY_ABI Prims_list__tuple3_char_string_opt_variant_unit FStarC_List_map__tuple2_tuple3_char_string_opt_variant_document_331(Prims_list__tuple2_tuple3_char_string_opt_variant_unit_docum l);
+CHERRY_ABI Prims_list__tuple3_char_string_opt_variant_unit FStarC_List_map__tuple2_tuple3_char_string_opt_variant_document_329(Prims_list__tuple2_tuple3_char_string_opt_variant_unit_docum l);
 CHERRY_ABI FStarC_Getopt_parse_cmdline_res FStarC_Getopt_parse_string(Prims_list__tuple3_char_string_opt_variant_unit specs, cherry_fn others, cherry_string str);
 CHERRY_ABI FStarC_Getopt_parse_cmdline_res FStarC_Options_set_options__lam(cherry_string s);
 CHERRY_ABI FStarC_Getopt_parse_cmdline_res FStarC_Options_set_options__clo1(cherry_string s);
@@ -2234,7 +2234,7 @@ CHERRY_ABI FStar_Pervasives_either__exn_tuple2_list_sigelt_env_1 FStarC_Options_
 CHERRY_ABI FStar_Pervasives_Native_tuple2__list_sigelt_env_1 FStarC_Options_with_saved_options__tuple2_list_sigelt_env_8(cherry_fn f);
 CHERRY_ABI cherry_int FStarC_List_length_acc__tuple4_saved_state_ext_state_bool_tree_string_op(Prims_list__tuple4_saved_state_ext_state_bool_tree_string_op l, cherry_int n);
 CHERRY_ABI cherry_int FStarC_Options_depth(void);
-CHERRY_ABI bool FStarC_List_existsb__string_107(cherry_string tmp, cherry_fn tmp1, Prims_list__string l);
+CHERRY_ABI bool FStarC_List_existsb__string_114(cherry_string tmp, cherry_fn tmp1, Prims_list__string l);
 CHERRY_ABI cherry_string FStarC_Options_should_write_checked_file__base(cherry_string f);
 CHERRY_ABI bool FStarC_Options_should_write_checked_file(cherry_string fn);
 CHERRY_ABI bool FStarC_Options_get_cache_checked_modules(void);
@@ -11317,7 +11317,7 @@ CHERRY_ABI FStarC_Getopt_parse_cmdline_res FStarC_Options_set_options__clo1(cher
     return (FStarC_Getopt_parse_cmdline_res){ .tag = FSTARC_GETOPT_SUCCESS };
   }
   else {
-    Prims_list__tuple3_char_string_opt_variant_unit settable_specs = FStarC_List_map__tuple2_tuple3_char_string_opt_variant_document_331(FStarC_Options_settable_specs);
+    Prims_list__tuple3_char_string_opt_variant_unit settable_specs = FStarC_List_map__tuple2_tuple3_char_string_opt_variant_document_329(FStarC_Options_settable_specs);
     FStarC_Getopt_parse_cmdline_res res;
     FStarC_Getopt_parse_cmdline_res cherry_tmp2 = FStarC_Getopt_parse_string(settable_specs, ((cherry_fn)&cherry_clo_FStarC_Options_set_options__lam), s);
     if (CHERRY_EXN_PENDING()) {
@@ -13004,7 +13004,7 @@ CHERRY_ABI cherry_string FStarC_Options_should_write_checked_file__base(cherry_s
 
 CHERRY_ABI bool FStarC_Options_should_write_checked_file(cherry_string fn) {
   Prims_list__string tmp = FStarC_Options_file_list();
-  bool cherry_tmp1 = FStarC_List_existsb__string_107(fn, ((cherry_fn)&cherry_clo_FStarC_Options_should_write_checked_file__base), tmp);
+  bool cherry_tmp1 = FStarC_List_existsb__string_114(fn, ((cherry_fn)&cherry_clo_FStarC_Options_should_write_checked_file__base), tmp);
   cherry_dec_Prims_list__string(tmp);
   return cherry_tmp1;
 }

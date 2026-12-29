@@ -85,7 +85,7 @@ static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_FStarC_MachineInts_mac
 CHERRY_ABI cherry_int FStarC_Util_int_of_char(uint32_t c);
 CHERRY_ABI FStarC_Syntax_Syntax_fv FStarC_Syntax_Syntax_lid_as_fv(FStarC_Ident_lident l, FStar_Pervasives_Native_option__fv_qual dq);
 CHERRY_ABI FStarC_Ident_lident FStarC_Parser_Const_p2l(Prims_list__string l);
-CHERRY_ABI FStarC_TypeChecker_NBETerm_t FStarC_TypeChecker_NBETerm_mkFV(FStarC_Syntax_Syntax_fv i, Prims_list__universe us, Prims_list__tuple2_t_option_arg_qualifier ts);
+CHERRY_ABI FStarC_TypeChecker_NBETerm_t FStarC_TypeChecker_NBETerm_mkFV(FStarC_Syntax_Syntax_fv i, Prims_list__universe us, Prims_list__tuple2_t_aqual ts);
 CHERRY_ABI Prims_list__primitive_step FStarC_List_append__primitive_step(Prims_list__primitive_step l1, Prims_list__primitive_step l2);
 CHERRY_ABI FStar_Pervasives_Native_tuple2__list_primitive_step_unit FStarC_Writer_writer_return__list_primitive_step_unit(void);
 CHERRY_ABI FStar_Pervasives_Native_tuple2__list_primitive_step_unit FStarC_Class_Monad_iterM__writer_list_primitive_step_machint_kind(cherry_fn f, Prims_list__machint_kind l);
@@ -1227,7 +1227,7 @@ CHERRY_ABI FStarC_TypeChecker_NBETerm_t FStarC_TypeChecker_Primops_MachineInts_s
   FStar_Pervasives_Native_option__fv_qual cherry_tmp3 = CHERRY_SCALAR(FSTAR_PERVASIVES_NATIVE_NONE__FV_QUAL);
   cherry_tmp1 = FStarC_Syntax_Syntax_lid_as_fv(cherry_tmp2, cherry_tmp3);
   Prims_list__universe cherry_tmp4 = CHERRY_SCALAR(PRIMS_NIL__UNIVERSE);
-  Prims_list__tuple2_t_option_arg_qualifier cherry_tmp5 = CHERRY_SCALAR(PRIMS_NIL__TUPLE2_T_OPTION_ARG_QUALIFIER);
+  Prims_list__tuple2_t_aqual cherry_tmp5 = CHERRY_SCALAR(PRIMS_NIL__TUPLE2_T_AQUAL);
   return FStarC_TypeChecker_NBETerm_mkFV(cherry_tmp1, cherry_tmp4, cherry_tmp5);
 }
 

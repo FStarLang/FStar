@@ -1279,7 +1279,7 @@ void fstarc_init_globals__FStarC_Interactive_Ide_Types(void) {
 void fstarc_init_globals__FStarC_Interactive_Ide_Types_2(void) {
   FStarC_Interactive_Ide_Types_interactive_protocol_vernum = CHERRY_INT_SMALL(3);
   cherry_mark(FStarC_Interactive_Ide_Types_interactive_protocol_vernum, CHERRY_PERSIST);
-  Prims_list__string cherry_tmp1_616;
+  Prims_list__string cherry_tmp1_619;
   Prims_list__string cherry_tmp2_316;
   Prims_list__string cherry_tmp3_278;
   Prims_list__string cherry_tmp4_237;
@@ -1331,8 +1331,8 @@ void fstarc_init_globals__FStarC_Interactive_Ide_Types_2(void) {
   cherry_tmp4_237 = cherry_new_Prims_list__string_Cons(((cherry_string)&cherry_lit_compute_pure_sub_47b0ed6519), cherry_tmp5_180);
   cherry_tmp3_278 = cherry_new_Prims_list__string_Cons(((cherry_string)&cherry_lit_compute_reify_d692504a72), cherry_tmp4_237);
   cherry_tmp2_316 = cherry_new_Prims_list__string_Cons(((cherry_string)&cherry_lit_compute_adf1a14052), cherry_tmp3_278);
-  cherry_tmp1_616 = cherry_new_Prims_list__string_Cons(((cherry_string)&cherry_lit_autocomplete_con_d869f38677), cherry_tmp2_316);
-  FStarC_Interactive_Ide_Types_interactive_protocol_features = cherry_new_Prims_list__string_Cons(((cherry_string)&cherry_lit_autocomplete_93cac595d9), cherry_tmp1_616);
+  cherry_tmp1_619 = cherry_new_Prims_list__string_Cons(((cherry_string)&cherry_lit_autocomplete_con_d869f38677), cherry_tmp2_316);
+  FStarC_Interactive_Ide_Types_interactive_protocol_features = cherry_new_Prims_list__string_Cons(((cherry_string)&cherry_lit_autocomplete_93cac595d9), cherry_tmp1_619);
   cherry_mark_Prims_list__string(FStarC_Interactive_Ide_Types_interactive_protocol_features, CHERRY_PERSIST);
 }
 

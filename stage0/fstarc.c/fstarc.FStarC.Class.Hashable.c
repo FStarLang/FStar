@@ -65,7 +65,7 @@ CHERRY_ABI int64_t FStarC_Class_Hashable_hash__ident_31(FStarC_Ident_ident tmp);
 CHERRY_ABI int64_t FStarC_Class_Hashable_hash__bv_34(FStarC_Syntax_Syntax_bv tmp);
 CHERRY_ABI int64_t FStarC_Syntax_Serialize_pos_hash(FStarC_Range_Type_range r);
 CHERRY_ABI int64_t FStarC_Class_Hashable_hash__syntax_term__35(FStarC_Syntax_Syntax_syntax__term_ tmp);
-CHERRY_ABI int64_t FStarC_List_fold_left__t_string_415(int64_t a, Prims_list__string l);
+CHERRY_ABI int64_t FStarC_List_fold_left__t_string_416(int64_t a, Prims_list__string l);
 CHERRY_ABI int64_t FStarC_Class_Hashable_hash__name(FStarC_Custard_Syntax_name tmp);
 
 CHERRY_ABI int64_t FStarC_Class_Hashable_hash__ident(FStarC_Ident_ident tmp) {
@@ -353,7 +353,7 @@ CHERRY_ABI int64_t FStarC_Class_Hashable_hash__name(FStarC_Custard_Syntax_name t
   h = FStarC_Hash_of_string(cherry_tmp1);
   int64_t h1;
   Prims_list__string cherry_tmp2 = tmp.ns;
-  h1 = FStarC_List_fold_left__t_string_415(h, cherry_tmp2);
+  h1 = FStarC_List_fold_left__t_string_416(h, cherry_tmp2);
   FStar_Pervasives_Native_option__string cherry_tmp3 = tmp.spec;
   if (cherry_tmp3.tag == FSTAR_PERVASIVES_NATIVE_SOME__STRING) {
     cherry_string s = cherry_tmp3.val.Some;

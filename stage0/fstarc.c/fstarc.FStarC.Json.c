@@ -1676,10 +1676,10 @@ custard_tail:;
     int64_t i1 = key.val.Some._2;
     cherry_inc(k);
     cherry_dec_FStar_Pervasives_Native_option__tuple2_string_int64(key);
-    FStar_Pervasives_Native_option__int64 cherry_co147 = FStarC_Json_skip(s, i1);
+    FStar_Pervasives_Native_option__int64 cherry_co148 = FStarC_Json_skip(s, i1);
     bool cherry_tmp6;
-    if (cherry_co147.tag == FSTAR_PERVASIVES_NATIVE_SOME__INT64) {
-      cherry_int cherry_tmp7 = FStarC_Json_byte(s, cherry_co147.val.Some);
+    if (cherry_co148.tag == FSTAR_PERVASIVES_NATIVE_SOME__INT64) {
+      cherry_int cherry_tmp7 = FStarC_Json_byte(s, cherry_co148.val.Some);
       bool cherry_tmp8 = (cherry_int_eq(cherry_tmp7, CHERRY_INT_SMALL(58)));
       cherry_dec(cherry_tmp7);
       cherry_tmp6 = cherry_tmp8;
@@ -1688,8 +1688,8 @@ custard_tail:;
       cherry_tmp6 = false;
     }
     if (cherry_tmp6) {
-      if (cherry_co147.tag == FSTAR_PERVASIVES_NATIVE_SOME__INT64) {
-        FStar_Pervasives_Native_option__int64 cherry_tmp9 = FStarC_Json_skip(s, FStarC_Json_incr(cherry_co147.val.Some));
+      if (cherry_co148.tag == FSTAR_PERVASIVES_NATIVE_SOME__INT64) {
+        FStar_Pervasives_Native_option__int64 cherry_tmp9 = FStarC_Json_skip(s, FStarC_Json_incr(cherry_co148.val.Some));
         if (cherry_tmp9.tag == FSTAR_PERVASIVES_NATIVE_NONE__INT64) {
           cherry_dec_Prims_list__tuple2_string_json(acc);
           cherry_dec(k);
@@ -1870,10 +1870,10 @@ CHERRY_ABI FStar_Pervasives_Native_option__tuple2_json_int64 FStarC_Json_value(c
               bool cherry_tmp22 = (cherry_int_eq(c, CHERRY_INT_SMALL(91)));
               if (cherry_tmp22) {
                 cherry_dec(c);
-                FStar_Pervasives_Native_option__int64 cherry_co148 = FStarC_Json_skip(s, FStarC_Json_incr(i));
+                FStar_Pervasives_Native_option__int64 cherry_co149 = FStarC_Json_skip(s, FStarC_Json_incr(i));
                 bool cherry_tmp23;
-                if (cherry_co148.tag == FSTAR_PERVASIVES_NATIVE_SOME__INT64) {
-                  cherry_int cherry_tmp24 = FStarC_Json_byte(s, cherry_co148.val.Some);
+                if (cherry_co149.tag == FSTAR_PERVASIVES_NATIVE_SOME__INT64) {
+                  cherry_int cherry_tmp24 = FStarC_Json_byte(s, cherry_co149.val.Some);
                   bool cherry_tmp25 = (cherry_int_eq(cherry_tmp24, CHERRY_INT_SMALL(93)));
                   cherry_dec(cherry_tmp24);
                   cherry_tmp23 = cherry_tmp25;
@@ -1882,12 +1882,12 @@ CHERRY_ABI FStar_Pervasives_Native_option__tuple2_json_int64 FStarC_Json_value(c
                   cherry_tmp23 = false;
                 }
                 if (cherry_tmp23) {
-                  if (cherry_co148.tag == FSTAR_PERVASIVES_NATIVE_SOME__INT64) {
+                  if (cherry_co149.tag == FSTAR_PERVASIVES_NATIVE_SOME__INT64) {
                     FStar_Pervasives_Native_tuple2__json_int64 cherry_tmp26;
                     FStarC_Json_json cherry_tmp27;
                     Prims_list__json cherry_tmp28 = CHERRY_SCALAR(PRIMS_NIL__JSON);
                     cherry_tmp27 = cherry_new_FStarC_Json_json_JsonList(cherry_tmp28);
-                    cherry_tmp26 = (FStar_Pervasives_Native_tuple2__json_int64){ ._1 = cherry_tmp27, ._2 = FStarC_Json_incr(cherry_co148.val.Some) };
+                    cherry_tmp26 = (FStar_Pervasives_Native_tuple2__json_int64){ ._1 = cherry_tmp27, ._2 = FStarC_Json_incr(cherry_co149.val.Some) };
                     return (FStar_Pervasives_Native_option__tuple2_json_int64){ .tag = FSTAR_PERVASIVES_NATIVE_SOME__TUPLE2_JSON_INT64, .val = { .Some = cherry_tmp26 } };
                   }
                   else {
@@ -1895,12 +1895,12 @@ CHERRY_ABI FStar_Pervasives_Native_option__tuple2_json_int64 FStarC_Json_value(c
                   }
                 }
                 else {
-                  if (cherry_co148.tag == FSTAR_PERVASIVES_NATIVE_SOME__INT64) {
+                  if (cherry_co149.tag == FSTAR_PERVASIVES_NATIVE_SOME__INT64) {
                     Prims_list__json cherry_tmp29 = CHERRY_SCALAR(PRIMS_NIL__JSON);
-                    return FStarC_Json_elements(s, cherry_tmp29, cherry_co148.val.Some);
+                    return FStarC_Json_elements(s, cherry_tmp29, cherry_co149.val.Some);
                   }
                   else {
-                    CHERRY_ASSUME(cherry_co148.tag == FSTAR_PERVASIVES_NATIVE_NONE__INT64, "incomplete match in FStarC.Json.value");
+                    CHERRY_ASSUME(cherry_co149.tag == FSTAR_PERVASIVES_NATIVE_NONE__INT64, "incomplete match in FStarC.Json.value");
                     return (FStar_Pervasives_Native_option__tuple2_json_int64){ .tag = FSTAR_PERVASIVES_NATIVE_NONE__TUPLE2_JSON_INT64 };
                   }
                 }
@@ -1911,10 +1911,10 @@ CHERRY_ABI FStar_Pervasives_Native_option__tuple2_json_int64 FStarC_Json_value(c
                 cherry_dec(c);
                 cherry_tmp30 = cherry_tmp31;
                 if (cherry_tmp30) {
-                  FStar_Pervasives_Native_option__int64 cherry_co149 = FStarC_Json_skip(s, FStarC_Json_incr(i));
+                  FStar_Pervasives_Native_option__int64 cherry_co150 = FStarC_Json_skip(s, FStarC_Json_incr(i));
                   bool cherry_tmp32;
-                  if (cherry_co149.tag == FSTAR_PERVASIVES_NATIVE_SOME__INT64) {
-                    cherry_int cherry_tmp33 = FStarC_Json_byte(s, cherry_co149.val.Some);
+                  if (cherry_co150.tag == FSTAR_PERVASIVES_NATIVE_SOME__INT64) {
+                    cherry_int cherry_tmp33 = FStarC_Json_byte(s, cherry_co150.val.Some);
                     bool cherry_tmp34 = (cherry_int_eq(cherry_tmp33, CHERRY_INT_SMALL(125)));
                     cherry_dec(cherry_tmp33);
                     cherry_tmp32 = cherry_tmp34;
@@ -1923,12 +1923,12 @@ CHERRY_ABI FStar_Pervasives_Native_option__tuple2_json_int64 FStarC_Json_value(c
                     cherry_tmp32 = false;
                   }
                   if (cherry_tmp32) {
-                    if (cherry_co149.tag == FSTAR_PERVASIVES_NATIVE_SOME__INT64) {
+                    if (cherry_co150.tag == FSTAR_PERVASIVES_NATIVE_SOME__INT64) {
                       FStar_Pervasives_Native_tuple2__json_int64 cherry_tmp35;
                       FStarC_Json_json cherry_tmp36;
                       Prims_list__tuple2_string_json cherry_tmp37 = CHERRY_SCALAR(PRIMS_NIL__TUPLE2_STRING_JSON);
                       cherry_tmp36 = cherry_new_FStarC_Json_json_JsonAssoc(cherry_tmp37);
-                      cherry_tmp35 = (FStar_Pervasives_Native_tuple2__json_int64){ ._1 = cherry_tmp36, ._2 = FStarC_Json_incr(cherry_co149.val.Some) };
+                      cherry_tmp35 = (FStar_Pervasives_Native_tuple2__json_int64){ ._1 = cherry_tmp36, ._2 = FStarC_Json_incr(cherry_co150.val.Some) };
                       return (FStar_Pervasives_Native_option__tuple2_json_int64){ .tag = FSTAR_PERVASIVES_NATIVE_SOME__TUPLE2_JSON_INT64, .val = { .Some = cherry_tmp35 } };
                     }
                     else {
@@ -1936,12 +1936,12 @@ CHERRY_ABI FStar_Pervasives_Native_option__tuple2_json_int64 FStarC_Json_value(c
                     }
                   }
                   else {
-                    if (cherry_co149.tag == FSTAR_PERVASIVES_NATIVE_SOME__INT64) {
+                    if (cherry_co150.tag == FSTAR_PERVASIVES_NATIVE_SOME__INT64) {
                       Prims_list__tuple2_string_json cherry_tmp38 = CHERRY_SCALAR(PRIMS_NIL__TUPLE2_STRING_JSON);
-                      return FStarC_Json_members(s, cherry_tmp38, cherry_co149.val.Some);
+                      return FStarC_Json_members(s, cherry_tmp38, cherry_co150.val.Some);
                     }
                     else {
-                      CHERRY_ASSUME(cherry_co149.tag == FSTAR_PERVASIVES_NATIVE_NONE__INT64, "incomplete match in FStarC.Json.value");
+                      CHERRY_ASSUME(cherry_co150.tag == FSTAR_PERVASIVES_NATIVE_NONE__INT64, "incomplete match in FStarC.Json.value");
                       return (FStar_Pervasives_Native_option__tuple2_json_int64){ .tag = FSTAR_PERVASIVES_NATIVE_NONE__TUPLE2_JSON_INT64 };
                     }
                   }
@@ -1975,10 +1975,10 @@ CHERRY_ABI FStar_Pervasives_Native_option__json FStarC_Json_json_of_string(cherr
       int64_t i1 = cherry_tmp2.val.Some._2;
       cherry_inc(j);
       cherry_dec_FStar_Pervasives_Native_option__tuple2_json_int64(cherry_tmp2);
-      FStar_Pervasives_Native_option__int64 cherry_co150 = FStarC_Json_skip(str, i1);
+      FStar_Pervasives_Native_option__int64 cherry_co151 = FStarC_Json_skip(str, i1);
       bool cherry_tmp3;
-      if (cherry_co150.tag == FSTAR_PERVASIVES_NATIVE_SOME__INT64) {
-        cherry_int cherry_tmp4 = FStarC_Json_byte(str, cherry_co150.val.Some);
+      if (cherry_co151.tag == FSTAR_PERVASIVES_NATIVE_SOME__INT64) {
+        cherry_int cherry_tmp4 = FStarC_Json_byte(str, cherry_co151.val.Some);
         bool cherry_tmp5 = (cherry_int_eq(cherry_tmp4, CHERRY_INT_SMALL(-1)));
         cherry_dec(cherry_tmp4);
         cherry_tmp3 = cherry_tmp5;
@@ -1987,7 +1987,7 @@ CHERRY_ABI FStar_Pervasives_Native_option__json FStarC_Json_json_of_string(cherr
         cherry_tmp3 = false;
       }
       if (cherry_tmp3) {
-        if (cherry_co150.tag == FSTAR_PERVASIVES_NATIVE_SOME__INT64) {
+        if (cherry_co151.tag == FSTAR_PERVASIVES_NATIVE_SOME__INT64) {
           return (FStar_Pervasives_Native_option__json){ .tag = FSTAR_PERVASIVES_NATIVE_SOME__JSON, .val = { .Some = j } };
         }
         else {

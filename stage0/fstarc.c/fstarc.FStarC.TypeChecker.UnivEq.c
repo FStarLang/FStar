@@ -346,7 +346,7 @@ CHERRY_ABI Prims_list__universe FStarC_List_filter__universe(Prims_list__univers
 CHERRY_ABI FStar_Pervasives_Native_tuple2__list_universe_list_universe FStarC_TypeChecker_UnivEq_solve_universe_eq__filter_out_common_univs__worklist(Prims_list__universe u1, Prims_list__universe u2);
 CHERRY_ABI cherry_ref FStarC_Thunk_mkv__string(cherry_string v);
 CHERRY_ABI FStarC_TypeChecker_UnivEq_univ_eq_sol__worklist FStarC_TypeChecker_UnivEq_ufailed_simple__worklist(cherry_string s);
-CHERRY_ABI Prims_list__universe FStarC_List_map__universe_327(cherry_fn tmp, Prims_list__universe l);
+CHERRY_ABI Prims_list__universe FStarC_List_map__universe_325(cherry_fn tmp, Prims_list__universe l);
 CHERRY_ABI FStarC_Syntax_Syntax_universe FStarC_TypeChecker_UnivEq_norm_univ__aux(FStarC_Syntax_Syntax_universe u);
 CHERRY_ABI FStarC_Syntax_Syntax_universe FStarC_TypeChecker_UnivEq_norm_univ(FStarC_TypeChecker_Env_env env, FStarC_Syntax_Syntax_universe u);
 CHERRY_ABI cherry_ref FStarC_Thunk_mk__string(cherry_fn f);
@@ -1090,7 +1090,7 @@ custard_tail:;
       cherry_tmp5 = NULL;
     }
     Prims_list__universe tmp;
-    Prims_list__universe cherry_tmp4 = FStarC_List_map__universe_327(((cherry_fn)&cherry_clo_FStarC_TypeChecker_UnivEq_norm_univ__aux), us);
+    Prims_list__universe cherry_tmp4 = FStarC_List_map__universe_325(((cherry_fn)&cherry_clo_FStarC_TypeChecker_UnivEq_norm_univ__aux), us);
     if (CHERRY_EXN_PENDING()) {
       free(cherry_tmp5);
       *custard_dst = (FStarC_Syntax_Syntax_universe)&cherry_hole;

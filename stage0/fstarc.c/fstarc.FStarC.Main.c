@@ -3193,8 +3193,8 @@ CHERRY_ABI void FStarC_Main_main(void) {
 cherry_ref FStarC_Main_fstar_files;
 
 void fstarc_init_globals__FStarC_Main(void) {
-  FStar_Pervasives_Native_option__list_string cherry_tmp1_612 = (FStar_Pervasives_Native_option__list_string){ .tag = FSTAR_PERVASIVES_NATIVE_NONE__LIST_STRING };
-  FStarC_Main_fstar_files = cherry_ref11_new(cherry_tmp1_612);
+  FStar_Pervasives_Native_option__list_string cherry_tmp1_615 = (FStar_Pervasives_Native_option__list_string){ .tag = FSTAR_PERVASIVES_NATIVE_NONE__LIST_STRING };
+  FStarC_Main_fstar_files = cherry_ref11_new(cherry_tmp1_615);
   cherry_ref11_mark(FStarC_Main_fstar_files, CHERRY_PERSIST);
 }
 

@@ -2176,12 +2176,12 @@ CHERRY_ABI void FStarC_Custard_Serialize_ser_expr(FStarC_Serialize_writer w, FSt
 int64_t FStarC_Custard_Serialize_name_slot;
 
 void fstarc_init_globals__FStarC_Custard_Serialize(void) {
-  int64_t cherry_tmp1_713 = FStarC_Serialize_new_slot(((cherry_string)&cherry_lit_custard_name_52aa4fa3c3));
+  int64_t cherry_tmp1_712 = FStarC_Serialize_new_slot(((cherry_string)&cherry_lit_custard_name_52aa4fa3c3));
   if (CHERRY_EXN_PENDING()) {
     cherry_exn_uncaught();
   }
   else {
-    FStarC_Custard_Serialize_name_slot = cherry_tmp1_713;
+    FStarC_Custard_Serialize_name_slot = cherry_tmp1_712;
   }
 }
 

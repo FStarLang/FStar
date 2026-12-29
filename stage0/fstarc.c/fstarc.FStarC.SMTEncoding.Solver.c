@@ -1042,7 +1042,7 @@ CHERRY_ABI FStar_Pervasives_Native_tuple2__list_goal_state_list_goal_state FStar
 CHERRY_ABI Prims_list__goal_state FStarC_SMTEncoding_Solver_ask_config__rounds(FStarC_SMTEncoding_Solver_query_settings settings, cherry_int lo, cherry_int hi, cherry_int n, Prims_list__goal_state active, Prims_list__goal_state acc);
 CHERRY_ABI Prims_list__goal_state FStarC_SMTEncoding_Solver_ask_config(FStarC_SMTEncoding_Solver_query_settings settings, Prims_list__goal_state goals);
 CHERRY_ABI Prims_list__goal_state FStarC_List_filter__goal_state(cherry_int tmp, Prims_list__goal_state l);
-CHERRY_ABI Prims_list__goal_state FStarC_List_map__goal_state_315(Prims_list__goal_state l);
+CHERRY_ABI Prims_list__goal_state FStarC_List_map__goal_state_313(Prims_list__goal_state l);
 CHERRY_ABI Prims_list__goal_state FStarC_SMTEncoding_Solver_ask_configs(Prims_list__query_settings configs, Prims_list__goal_state goals);
 CHERRY_ABI bool FStarC_Options_retry(void);
 CHERRY_ABI FStarC_SMTEncoding_Solver_answer FStarC_SMTEncoding_Solver_mk_answer(Prims_list__goal_state failed);
@@ -3609,7 +3609,7 @@ custard_tail:;
       return failed;
     }
     else {
-      Prims_list__goal_state tmp2 = FStarC_List_map__goal_state_315(failed);
+      Prims_list__goal_state tmp2 = FStarC_List_map__goal_state_313(failed);
       {
         Prims_list__query_settings _ctail1 = configs1;
         Prims_list__goal_state _ctail2 = tmp2;
@@ -4581,12 +4581,12 @@ CHERRY_ABI Prims_list__tuple4_error_code_list_document_range_list_strin FStarC_S
       }
     }
     Prims_list__document base;
-    FStar_Pervasives_Native_tuple3__int_int_int cherry_co86;
+    FStar_Pervasives_Native_tuple3__int_int_int cherry_co87;
     cherry_inc(incomplete_count);
     cherry_inc(canceled_count);
-    cherry_co86 = (FStar_Pervasives_Native_tuple3__int_int_int){ ._1 = incomplete_count, ._2 = canceled_count, ._3 = unknown_count };
+    cherry_co87 = (FStar_Pervasives_Native_tuple3__int_int_int){ ._1 = incomplete_count, ._2 = canceled_count, ._3 = unknown_count };
     bool cherry_tmp19;
-    if (cherry_int_eq(cherry_co86._2, CHERRY_INT_SMALL(0)) && cherry_int_eq(cherry_co86._3, CHERRY_INT_SMALL(0))) {
+    if (cherry_int_eq(cherry_co87._2, CHERRY_INT_SMALL(0)) && cherry_int_eq(cherry_co87._3, CHERRY_INT_SMALL(0))) {
       bool cherry_tmp20 = (cherry_int_gt(incomplete_count, CHERRY_INT_SMALL(0)));
       cherry_dec(incomplete_count);
       cherry_tmp19 = cherry_tmp20;
@@ -4597,20 +4597,20 @@ CHERRY_ABI Prims_list__tuple4_error_code_list_document_range_list_strin FStarC_S
     }
     if (cherry_tmp19) {
       cherry_dec(canceled_count);
-      if (cherry_int_eq(cherry_co86._2, CHERRY_INT_SMALL(0)) && cherry_int_eq(cherry_co86._3, CHERRY_INT_SMALL(0))) {
-        cherry_dec_FStar_Pervasives_Native_tuple3__int_int_int(cherry_co86);
+      if (cherry_int_eq(cherry_co87._2, CHERRY_INT_SMALL(0)) && cherry_int_eq(cherry_co87._3, CHERRY_INT_SMALL(0))) {
+        cherry_dec_FStar_Pervasives_Native_tuple3__int_int_int(cherry_co87);
         FStar_Pprint_document cherry_tmp21 = FStarC_Errors_Msg_text(((cherry_string)&cherry_lit_The_SMT_solver_c_af38b92836));
         Prims_list__document cherry_tmp22 = CHERRY_SCALAR(PRIMS_NIL__DOCUMENT);
         base = cherry_new_Prims_list__document_Cons(cherry_tmp21, cherry_tmp22);
       }
       else {
-        cherry_dec_FStar_Pervasives_Native_tuple3__int_int_int(cherry_co86);
+        cherry_dec_FStar_Pervasives_Native_tuple3__int_int_int(cherry_co87);
         CHERRY_UNREACHABLE("unreachable code (guard) in FStarC.SMTEncoding.Solver.errors_to_report");
       }
     }
     else {
       bool cherry_tmp23;
-      if (cherry_int_eq(cherry_co86._1, CHERRY_INT_SMALL(0)) && cherry_int_eq(cherry_co86._3, CHERRY_INT_SMALL(0))) {
+      if (cherry_int_eq(cherry_co87._1, CHERRY_INT_SMALL(0)) && cherry_int_eq(cherry_co87._3, CHERRY_INT_SMALL(0))) {
         bool cherry_tmp24 = (cherry_int_gt(canceled_count, CHERRY_INT_SMALL(0)));
         cherry_dec(canceled_count);
         cherry_tmp23 = cherry_tmp24;
@@ -4620,21 +4620,21 @@ CHERRY_ABI Prims_list__tuple4_error_code_list_document_range_list_strin FStarC_S
         cherry_tmp23 = false;
       }
       if (cherry_tmp23) {
-        if (cherry_int_eq(cherry_co86._1, CHERRY_INT_SMALL(0)) && cherry_int_eq(cherry_co86._3, CHERRY_INT_SMALL(0))) {
-          cherry_dec_FStar_Pervasives_Native_tuple3__int_int_int(cherry_co86);
+        if (cherry_int_eq(cherry_co87._1, CHERRY_INT_SMALL(0)) && cherry_int_eq(cherry_co87._3, CHERRY_INT_SMALL(0))) {
+          cherry_dec_FStar_Pervasives_Native_tuple3__int_int_int(cherry_co87);
           FStar_Pprint_document cherry_tmp25 = FStarC_Errors_Msg_text(((cherry_string)&cherry_lit_The_SMT_query_ti_f0852520a3));
           Prims_list__document cherry_tmp26 = CHERRY_SCALAR(PRIMS_NIL__DOCUMENT);
           base = cherry_new_Prims_list__document_Cons(cherry_tmp25, cherry_tmp26);
         }
         else {
-          cherry_dec_FStar_Pervasives_Native_tuple3__int_int_int(cherry_co86);
+          cherry_dec_FStar_Pervasives_Native_tuple3__int_int_int(cherry_co87);
           CHERRY_UNREACHABLE("unreachable code (guard) in FStarC.SMTEncoding.Solver.errors_to_report");
         }
       }
       else {
-        cherry_int tmp2_1 = cherry_co86._1;
-        cherry_int tmp3 = cherry_co86._2;
-        cherry_int tmp4 = cherry_co86._3;
+        cherry_int tmp2_1 = cherry_co87._1;
+        cherry_int tmp3 = cherry_co87._2;
+        cherry_int tmp4 = cherry_co87._3;
         cherry_dec(tmp2_1);
         cherry_dec(tmp3);
         cherry_dec(tmp4);
@@ -5328,8 +5328,8 @@ void fstarc_init_globals__FStarC_SMTEncoding_Solver(void) {
 void fstarc_init_globals__FStarC_SMTEncoding_Solver_2(void) {
   FStarC_SMTEncoding_Solver_dbg_SMTQuery = FStarC_Debug_get_toggle(((cherry_string)&cherry_lit_SMTQuery_ff3282f6fa));
   cherry_ref4_mark(FStarC_SMTEncoding_Solver_dbg_SMTQuery, CHERRY_PERSIST);
-  Prims_list__goal_state cherry_tmp1_558 = CHERRY_SCALAR(PRIMS_NIL__GOAL_STATE);
-  FStarC_SMTEncoding_Solver_ans_ok = (FStarC_SMTEncoding_Solver_answer){ .ok = true, .cache_hit = false, .quaking = false, .quaking_or_retrying = false, .lo = CHERRY_INT_SMALL(1), .hi = CHERRY_INT_SMALL(1), .tried_recovery = false, .failed = cherry_tmp1_558 };
+  Prims_list__goal_state cherry_tmp1_561 = CHERRY_SCALAR(PRIMS_NIL__GOAL_STATE);
+  FStarC_SMTEncoding_Solver_ans_ok = (FStarC_SMTEncoding_Solver_answer){ .ok = true, .cache_hit = false, .quaking = false, .quaking_or_retrying = false, .lo = CHERRY_INT_SMALL(1), .hi = CHERRY_INT_SMALL(1), .tried_recovery = false, .failed = cherry_tmp1_561 };
   cherry_mark_FStarC_SMTEncoding_Solver_answer(FStarC_SMTEncoding_Solver_ans_ok, CHERRY_PERSIST);
   FStarC_SMTEncoding_Solver_max_z3_rlimit = CHERRY_INT_WIDE(INT64_C(4294967295), cherry_intlit_4294967295);
   cherry_mark(FStarC_SMTEncoding_Solver_max_z3_rlimit, CHERRY_PERSIST);
@@ -5343,7 +5343,7 @@ void fstarc_init_globals__FStarC_SMTEncoding_Solver_3(void) {
 }
 
 void fstarc_init_globals__FStarC_SMTEncoding_Solver_4(void) {
-  bool cherry_tmp1_560 = FStarC_SMTEncoding_Solver_ans_ok.cache_hit;
+  bool cherry_tmp1_563 = FStarC_SMTEncoding_Solver_ans_ok.cache_hit;
   bool cherry_tmp2_279 = FStarC_SMTEncoding_Solver_ans_ok.quaking;
   bool cherry_tmp3_244 = FStarC_SMTEncoding_Solver_ans_ok.quaking_or_retrying;
   cherry_int cherry_tmp4_208;
@@ -5359,7 +5359,7 @@ void fstarc_init_globals__FStarC_SMTEncoding_Solver_4(void) {
   Prims_list__goal_state cherry_tmp10_48 = FStarC_SMTEncoding_Solver_ans_ok.failed;
   cherry_inc(cherry_tmp10_48);
   cherry_tmp9_49 = cherry_tmp10_48;
-  FStarC_SMTEncoding_Solver_ans_fail = (FStarC_SMTEncoding_Solver_answer){ .ok = false, .cache_hit = cherry_tmp1_560, .quaking = cherry_tmp2_279, .quaking_or_retrying = cherry_tmp3_244, .lo = cherry_tmp4_208, .hi = cherry_tmp6_105, .tried_recovery = cherry_tmp8_54, .failed = cherry_tmp9_49 };
+  FStarC_SMTEncoding_Solver_ans_fail = (FStarC_SMTEncoding_Solver_answer){ .ok = false, .cache_hit = cherry_tmp1_563, .quaking = cherry_tmp2_279, .quaking_or_retrying = cherry_tmp3_244, .lo = cherry_tmp4_208, .hi = cherry_tmp6_105, .tried_recovery = cherry_tmp8_54, .failed = cherry_tmp9_49 };
   cherry_mark_FStarC_SMTEncoding_Solver_answer(FStarC_SMTEncoding_Solver_ans_fail, CHERRY_PERSIST);
   FStarC_SMTEncoding_Solver_solver = cherry_new_FStarC_TypeChecker_Env_solver_t_Mk_solver_t(((cherry_fn)&cherry_clo_FStarC_SMTEncoding_Solver_solver__lam), ((cherry_fn)&cherry_clo_FStarC_SMTEncoding_Solver_snapshot), ((cherry_fn)&cherry_clo_FStarC_SMTEncoding_Solver_rollback), ((cherry_fn)&cherry_clo_FStarC_SMTEncoding_Encode_encode_sig), ((cherry_fn)&cherry_clo_FStarC_SMTEncoding_Solver_solver__lam_1), ((cherry_fn)&cherry_clo_FStarC_SMTEncoding_Solver_solver__lam_2), ((cherry_fn)&cherry_clo_FStarC_SMTEncoding_Solver_solve), ((cherry_fn)&cherry_clo_FStarC_SMTEncoding_Solver_solve_sync_bool), ((cherry_fn)&cherry_clo_FStarC_SMTEncoding_Z3_stop), ((cherry_fn)&cherry_clo_FStarC_SMTEncoding_Z3_refresh));
   cherry_mark_FStarC_TypeChecker_Env_solver_t(FStarC_SMTEncoding_Solver_solver, CHERRY_PERSIST);

@@ -347,7 +347,6 @@ CHERRY_ABI bool FStarC_Class_Ord_op_Greater_Question__lident(FStarC_Ident_lident
 CHERRY_ABI FStarC_RBSet_rbset__lident FStarC_RBSet_add__add___lident(FStarC_Ident_lident x, FStarC_RBSet_rbset__lident s);
 CHERRY_ABI FStarC_RBSet_rbset__lident FStarC_RBSet_blackroot__lident(FStarC_RBSet_rbset__lident t);
 CHERRY_ABI FStarC_RBSet_rbset__lident FStarC_RBSet_add__lident(FStarC_Ident_lident x, FStarC_RBSet_rbset__lident s);
-CHERRY_ABI FStarC_RBSet_rbset__lident FStarC_RBSet_union__lident(FStarC_RBSet_rbset__lident s1, FStarC_RBSet_rbset__lident s2);
 extern FStarC_RBSet_rbset__lident FStarC_RBSet_empty__lident;
 CHERRY_ABI bool FStarC_RBSet_mem__lident(FStarC_Ident_lident x, FStarC_RBSet_rbset__lident s);
 CHERRY_ABI Prims_list__bv FStarC_List_append__bv(Prims_list__bv l1, Prims_list__bv l2);
@@ -967,33 +966,6 @@ CHERRY_ABI FStarC_RBSet_rbset__lident FStarC_RBSet_blackroot__lident(FStarC_RBSe
 CHERRY_ABI FStarC_RBSet_rbset__lident FStarC_RBSet_add__lident(FStarC_Ident_lident x, FStarC_RBSet_rbset__lident s) {
   FStarC_RBSet_rbset__lident tmp = FStarC_RBSet_add__add___lident(x, s);
   CHERRY_MUSTTAIL_ANYSIG return FStarC_RBSet_blackroot__lident(tmp);
-}
-
-CHERRY_ABI FStarC_RBSet_rbset__lident FStarC_RBSet_union__lident(FStarC_RBSet_rbset__lident s1, FStarC_RBSet_rbset__lident s2) {
-custard_tail:;
-  if (cherry_tag(s1) == FSTARC_RBSET_L__LIDENT) {
-    return s2;
-  }
-  else {
-    CHERRY_ASSUME(cherry_tag(s1) == FSTARC_RBSET_N__LIDENT, "incomplete match in FStarC.RBSet.union@lident");
-    FStarC_RBSet_rbset__lident a = ((struct FStarC_RBSet_rbset__lident_N_s *)s1)->_1;
-    FStarC_Ident_lident x = ((struct FStarC_RBSet_rbset__lident_N_s *)s1)->_2;
-    FStarC_RBSet_rbset__lident b = ((struct FStarC_RBSet_rbset__lident_N_s *)s1)->_3;
-    FStarC_RBSet_rbset__lident tmp;
-    FStarC_RBSet_rbset__lident cherry_tmp1;
-    cherry_inc_ptr(x);
-    cherry_tmp1 = FStarC_RBSet_add__lident(x, s2);
-    cherry_dec_FStarC_RBSet_rbset__lident(s2);
-    tmp = cherry_tmp1;
-    FStarC_RBSet_rbset__lident tmp1 = FStarC_RBSet_union__lident(b, tmp);
-    {
-      FStarC_RBSet_rbset__lident _ctail1 = a;
-      FStarC_RBSet_rbset__lident _ctail2 = tmp1;
-      s1 = _ctail1;
-      s2 = _ctail2;
-      goto custard_tail;
-    }
-  }
 }
 
 CHERRY_ABI bool FStarC_RBSet_mem__lident(FStarC_Ident_lident x, FStarC_RBSet_rbset__lident s) {

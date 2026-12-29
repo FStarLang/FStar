@@ -57,46 +57,46 @@ static inline CHERRY_UNUSED void cherry_ref10_free(cherry_obj *r, int m);
 static inline CHERRY_UNUSED void cherry_ref10_markf(cherry_obj *r, int m);
 static CHERRY_ALWAYS_INLINE CHERRY_UNUSED Prims_list__int64 cherry_ref10_peek(cherry_ref r);
 static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_ref10_unpeek(cherry_ref r, Prims_list__int64 x);
-struct cherry_ref197_s { cherry_ref_hdr h; cherry_iarray v; };
-static inline CHERRY_UNUSED cherry_ref cherry_ref197_new(cherry_iarray v);
-static inline CHERRY_UNUSED cherry_iarray cherry_ref197_get(cherry_ref r);
-static inline CHERRY_UNUSED void cherry_ref197_set(cherry_ref r, cherry_iarray v);
-static inline CHERRY_UNUSED void cherry_ref197_dec(cherry_ref r);
-static inline CHERRY_UNUSED void cherry_ref197_mark(cherry_ref r, int m);
-static inline CHERRY_UNUSED void cherry_ref197_free(cherry_obj *r, int m);
-static inline CHERRY_UNUSED void cherry_ref197_markf(cherry_obj *r, int m);
-static CHERRY_ALWAYS_INLINE CHERRY_UNUSED cherry_iarray cherry_ref197_peek(cherry_ref r);
-static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_ref197_unpeek(cherry_ref r, cherry_iarray x);
-struct cherry_ref198_s { cherry_ref_hdr h; cherry_ref v; };
-static inline CHERRY_UNUSED cherry_ref cherry_ref198_new(cherry_ref v);
-static inline CHERRY_UNUSED cherry_ref cherry_ref198_get(cherry_ref r);
-static inline CHERRY_UNUSED void cherry_ref198_set(cherry_ref r, cherry_ref v);
-static inline CHERRY_UNUSED void cherry_ref198_dec(cherry_ref r);
-static inline CHERRY_UNUSED void cherry_ref198_mark(cherry_ref r, int m);
-static inline CHERRY_UNUSED void cherry_ref198_free(cherry_obj *r, int m);
-static inline CHERRY_UNUSED void cherry_ref198_markf(cherry_obj *r, int m);
-static CHERRY_ALWAYS_INLINE CHERRY_UNUSED cherry_ref cherry_ref198_peek(cherry_ref r);
-static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_ref198_unpeek(cherry_ref r, cherry_ref x);
-struct cherry_ref199_s { cherry_ref_hdr h; cherry_ref v; };
-static inline CHERRY_UNUSED cherry_ref cherry_ref199_new(cherry_ref v);
-static inline CHERRY_UNUSED cherry_ref cherry_ref199_get(cherry_ref r);
-static inline CHERRY_UNUSED void cherry_ref199_set(cherry_ref r, cherry_ref v);
-static inline CHERRY_UNUSED void cherry_ref199_dec(cherry_ref r);
-static inline CHERRY_UNUSED void cherry_ref199_mark(cherry_ref r, int m);
-static inline CHERRY_UNUSED void cherry_ref199_free(cherry_obj *r, int m);
-static inline CHERRY_UNUSED void cherry_ref199_markf(cherry_obj *r, int m);
-static CHERRY_ALWAYS_INLINE CHERRY_UNUSED cherry_ref cherry_ref199_peek(cherry_ref r);
-static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_ref199_unpeek(cherry_ref r, cherry_ref x);
-struct cherry_ref200_s { cherry_ref_hdr h; cherry_iarray v; };
-static inline CHERRY_UNUSED cherry_ref cherry_ref200_new(cherry_iarray v);
-static inline CHERRY_UNUSED cherry_iarray cherry_ref200_get(cherry_ref r);
-static inline CHERRY_UNUSED void cherry_ref200_set(cherry_ref r, cherry_iarray v);
-static inline CHERRY_UNUSED void cherry_ref200_dec(cherry_ref r);
-static inline CHERRY_UNUSED void cherry_ref200_mark(cherry_ref r, int m);
-static inline CHERRY_UNUSED void cherry_ref200_free(cherry_obj *r, int m);
-static inline CHERRY_UNUSED void cherry_ref200_markf(cherry_obj *r, int m);
-static CHERRY_ALWAYS_INLINE CHERRY_UNUSED cherry_iarray cherry_ref200_peek(cherry_ref r);
-static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_ref200_unpeek(cherry_ref r, cherry_iarray x);
+struct cherry_ref201_s { cherry_ref_hdr h; cherry_iarray v; };
+static inline CHERRY_UNUSED cherry_ref cherry_ref201_new(cherry_iarray v);
+static inline CHERRY_UNUSED cherry_iarray cherry_ref201_get(cherry_ref r);
+static inline CHERRY_UNUSED void cherry_ref201_set(cherry_ref r, cherry_iarray v);
+static inline CHERRY_UNUSED void cherry_ref201_dec(cherry_ref r);
+static inline CHERRY_UNUSED void cherry_ref201_mark(cherry_ref r, int m);
+static inline CHERRY_UNUSED void cherry_ref201_free(cherry_obj *r, int m);
+static inline CHERRY_UNUSED void cherry_ref201_markf(cherry_obj *r, int m);
+static CHERRY_ALWAYS_INLINE CHERRY_UNUSED cherry_iarray cherry_ref201_peek(cherry_ref r);
+static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_ref201_unpeek(cherry_ref r, cherry_iarray x);
+struct cherry_ref202_s { cherry_ref_hdr h; cherry_ref v; };
+static inline CHERRY_UNUSED cherry_ref cherry_ref202_new(cherry_ref v);
+static inline CHERRY_UNUSED cherry_ref cherry_ref202_get(cherry_ref r);
+static inline CHERRY_UNUSED void cherry_ref202_set(cherry_ref r, cherry_ref v);
+static inline CHERRY_UNUSED void cherry_ref202_dec(cherry_ref r);
+static inline CHERRY_UNUSED void cherry_ref202_mark(cherry_ref r, int m);
+static inline CHERRY_UNUSED void cherry_ref202_free(cherry_obj *r, int m);
+static inline CHERRY_UNUSED void cherry_ref202_markf(cherry_obj *r, int m);
+static CHERRY_ALWAYS_INLINE CHERRY_UNUSED cherry_ref cherry_ref202_peek(cherry_ref r);
+static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_ref202_unpeek(cherry_ref r, cherry_ref x);
+struct cherry_ref203_s { cherry_ref_hdr h; cherry_ref v; };
+static inline CHERRY_UNUSED cherry_ref cherry_ref203_new(cherry_ref v);
+static inline CHERRY_UNUSED cherry_ref cherry_ref203_get(cherry_ref r);
+static inline CHERRY_UNUSED void cherry_ref203_set(cherry_ref r, cherry_ref v);
+static inline CHERRY_UNUSED void cherry_ref203_dec(cherry_ref r);
+static inline CHERRY_UNUSED void cherry_ref203_mark(cherry_ref r, int m);
+static inline CHERRY_UNUSED void cherry_ref203_free(cherry_obj *r, int m);
+static inline CHERRY_UNUSED void cherry_ref203_markf(cherry_obj *r, int m);
+static CHERRY_ALWAYS_INLINE CHERRY_UNUSED cherry_ref cherry_ref203_peek(cherry_ref r);
+static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_ref203_unpeek(cherry_ref r, cherry_ref x);
+struct cherry_ref204_s { cherry_ref_hdr h; cherry_iarray v; };
+static inline CHERRY_UNUSED cherry_ref cherry_ref204_new(cherry_iarray v);
+static inline CHERRY_UNUSED cherry_iarray cherry_ref204_get(cherry_ref r);
+static inline CHERRY_UNUSED void cherry_ref204_set(cherry_ref r, cherry_iarray v);
+static inline CHERRY_UNUSED void cherry_ref204_dec(cherry_ref r);
+static inline CHERRY_UNUSED void cherry_ref204_mark(cherry_ref r, int m);
+static inline CHERRY_UNUSED void cherry_ref204_free(cherry_obj *r, int m);
+static inline CHERRY_UNUSED void cherry_ref204_markf(cherry_obj *r, int m);
+static CHERRY_ALWAYS_INLINE CHERRY_UNUSED cherry_iarray cherry_ref204_peek(cherry_ref r);
+static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_ref204_unpeek(cherry_ref r, cherry_iarray x);
 
 struct cherry_iarr62_s { cherry_iarray_hdr h; Prims_list__tuple2_int_tbl_int_int data[]; };
 static inline CHERRY_UNUSED void cherry_iarr62_free(cherry_obj *a, int m);
@@ -345,15 +345,15 @@ static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_ref10_unpeek(cherry_ref r,
   if (!cherry_ref_is_local(r)) cherry_dec_Prims_list__int64(x);
 }
 
-static inline CHERRY_UNUSED cherry_ref cherry_ref197_new(cherry_iarray v) {
-  struct cherry_ref197_s *c = (struct cherry_ref197_s *)cherry_alloc(sizeof(struct cherry_ref197_s), 0);
+static inline CHERRY_UNUSED cherry_ref cherry_ref201_new(cherry_iarray v) {
+  struct cherry_ref201_s *c = (struct cherry_ref201_s *)cherry_alloc(sizeof(struct cherry_ref201_s), 0);
   c->h.lock = 0;
   c->v = v;
   return (cherry_ref)c;
 }
 
-static inline CHERRY_UNUSED cherry_iarray cherry_ref197_get(cherry_ref r) {
-  struct cherry_ref197_s *c = (struct cherry_ref197_s *)r;
+static inline CHERRY_UNUSED cherry_iarray cherry_ref201_get(cherry_ref r) {
+  struct cherry_ref201_s *c = (struct cherry_ref201_s *)r;
   if (cherry_ref_is_local(r)) {
   cherry_inc(c->v);
   return c->v;
@@ -365,8 +365,8 @@ static inline CHERRY_UNUSED cherry_iarray cherry_ref197_get(cherry_ref r) {
   return x;
 }
 
-static inline CHERRY_UNUSED void cherry_ref197_set(cherry_ref r, cherry_iarray v) {
-  struct cherry_ref197_s *c = (struct cherry_ref197_s *)r;
+static inline CHERRY_UNUSED void cherry_ref201_set(cherry_ref r, cherry_iarray v) {
+  struct cherry_ref201_s *c = (struct cherry_ref201_s *)r;
   cherry_iarray old;
   if (cherry_ref_is_local(r)) {
   old = c->v;
@@ -382,32 +382,32 @@ static inline CHERRY_UNUSED void cherry_ref197_set(cherry_ref r, cherry_iarray v
   cherry_iarr62_dec(old);
 }
 
-static inline CHERRY_UNUSED void cherry_ref197_dec(cherry_ref r) {
-  cherry_dec_with_ptr(r, cherry_ref197_free);
+static inline CHERRY_UNUSED void cherry_ref201_dec(cherry_ref r) {
+  cherry_dec_with_ptr(r, cherry_ref201_free);
 }
 
-static inline CHERRY_UNUSED void cherry_ref197_mark(cherry_ref r, int m) {
+static inline CHERRY_UNUSED void cherry_ref201_mark(cherry_ref r, int m) {
   if (cherry_mark_ref(r, m)) {
-    if (m == CHERRY_PERSIST) cherry_note_global_ref(r, cherry_ref197_markf);
-    else cherry_defer(r, cherry_ref197_markf, m);
+    if (m == CHERRY_PERSIST) cherry_note_global_ref(r, cherry_ref201_markf);
+    else cherry_defer(r, cherry_ref201_markf, m);
   }
 }
 
-static inline CHERRY_UNUSED void cherry_ref197_free(cherry_obj *r, int m) {
+static inline CHERRY_UNUSED void cherry_ref201_free(cherry_obj *r, int m) {
   (void)m;
-  struct cherry_ref197_s *c = (struct cherry_ref197_s *)r;
+  struct cherry_ref201_s *c = (struct cherry_ref201_s *)r;
   cherry_iarr62_dec(c->v);
   free(r);
 }
 
-static inline CHERRY_UNUSED void cherry_ref197_markf(cherry_obj *r, int m) {
+static inline CHERRY_UNUSED void cherry_ref201_markf(cherry_obj *r, int m) {
   (void)r; (void)m;
-  struct cherry_ref197_s *c = (struct cherry_ref197_s *)r;
+  struct cherry_ref201_s *c = (struct cherry_ref201_s *)r;
   cherry_iarr62_mark(c->v, m);
 }
 
-static CHERRY_ALWAYS_INLINE CHERRY_UNUSED cherry_iarray cherry_ref197_peek(cherry_ref r) {
-  struct cherry_ref197_s *c = (struct cherry_ref197_s *)r;
+static CHERRY_ALWAYS_INLINE CHERRY_UNUSED cherry_iarray cherry_ref201_peek(cherry_ref r) {
+  struct cherry_ref201_s *c = (struct cherry_ref201_s *)r;
   if (cherry_ref_is_local(r)) return c->v;
   cherry_ref_lock(r);
   cherry_iarray x = c->v;
@@ -416,20 +416,20 @@ static CHERRY_ALWAYS_INLINE CHERRY_UNUSED cherry_iarray cherry_ref197_peek(cherr
   return x;
 }
 
-static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_ref197_unpeek(cherry_ref r, cherry_iarray x) {
+static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_ref201_unpeek(cherry_ref r, cherry_iarray x) {
   (void)x;
   if (!cherry_ref_is_local(r)) cherry_iarr62_dec(x);
 }
 
-static inline CHERRY_UNUSED cherry_ref cherry_ref198_new(cherry_ref v) {
-  struct cherry_ref198_s *c = (struct cherry_ref198_s *)cherry_alloc(sizeof(struct cherry_ref198_s), 0);
+static inline CHERRY_UNUSED cherry_ref cherry_ref202_new(cherry_ref v) {
+  struct cherry_ref202_s *c = (struct cherry_ref202_s *)cherry_alloc(sizeof(struct cherry_ref202_s), 0);
   c->h.lock = 0;
   c->v = v;
   return (cherry_ref)c;
 }
 
-static inline CHERRY_UNUSED cherry_ref cherry_ref198_get(cherry_ref r) {
-  struct cherry_ref198_s *c = (struct cherry_ref198_s *)r;
+static inline CHERRY_UNUSED cherry_ref cherry_ref202_get(cherry_ref r) {
+  struct cherry_ref202_s *c = (struct cherry_ref202_s *)r;
   if (cherry_ref_is_local(r)) {
   cherry_inc_ptr(c->v);
   return c->v;
@@ -441,49 +441,49 @@ static inline CHERRY_UNUSED cherry_ref cherry_ref198_get(cherry_ref r) {
   return x;
 }
 
-static inline CHERRY_UNUSED void cherry_ref198_set(cherry_ref r, cherry_ref v) {
-  struct cherry_ref198_s *c = (struct cherry_ref198_s *)r;
+static inline CHERRY_UNUSED void cherry_ref202_set(cherry_ref r, cherry_ref v) {
+  struct cherry_ref202_s *c = (struct cherry_ref202_s *)r;
   cherry_ref old;
   if (cherry_ref_is_local(r)) {
   old = c->v;
   c->v = v;
-  cherry_ref197_dec(old);
+  cherry_ref201_dec(old);
   return;
   }
-  cherry_ref197_mark(v, CHERRY_SHARE);
+  cherry_ref201_mark(v, CHERRY_SHARE);
   cherry_ref_lock(r);
   old = c->v;
   c->v = v;
   cherry_ref_unlock(r);
-  cherry_ref197_dec(old);
+  cherry_ref201_dec(old);
 }
 
-static inline CHERRY_UNUSED void cherry_ref198_dec(cherry_ref r) {
-  cherry_dec_with_ptr(r, cherry_ref198_free);
+static inline CHERRY_UNUSED void cherry_ref202_dec(cherry_ref r) {
+  cherry_dec_with_ptr(r, cherry_ref202_free);
 }
 
-static inline CHERRY_UNUSED void cherry_ref198_mark(cherry_ref r, int m) {
+static inline CHERRY_UNUSED void cherry_ref202_mark(cherry_ref r, int m) {
   if (cherry_mark_ref(r, m)) {
-    if (m == CHERRY_PERSIST) cherry_note_global_ref(r, cherry_ref198_markf);
-    else cherry_defer(r, cherry_ref198_markf, m);
+    if (m == CHERRY_PERSIST) cherry_note_global_ref(r, cherry_ref202_markf);
+    else cherry_defer(r, cherry_ref202_markf, m);
   }
 }
 
-static inline CHERRY_UNUSED void cherry_ref198_free(cherry_obj *r, int m) {
+static inline CHERRY_UNUSED void cherry_ref202_free(cherry_obj *r, int m) {
   (void)m;
-  struct cherry_ref198_s *c = (struct cherry_ref198_s *)r;
-  cherry_ref197_dec(c->v);
+  struct cherry_ref202_s *c = (struct cherry_ref202_s *)r;
+  cherry_ref201_dec(c->v);
   free(r);
 }
 
-static inline CHERRY_UNUSED void cherry_ref198_markf(cherry_obj *r, int m) {
+static inline CHERRY_UNUSED void cherry_ref202_markf(cherry_obj *r, int m) {
   (void)r; (void)m;
-  struct cherry_ref198_s *c = (struct cherry_ref198_s *)r;
-  cherry_ref197_mark(c->v, m);
+  struct cherry_ref202_s *c = (struct cherry_ref202_s *)r;
+  cherry_ref201_mark(c->v, m);
 }
 
-static CHERRY_ALWAYS_INLINE CHERRY_UNUSED cherry_ref cherry_ref198_peek(cherry_ref r) {
-  struct cherry_ref198_s *c = (struct cherry_ref198_s *)r;
+static CHERRY_ALWAYS_INLINE CHERRY_UNUSED cherry_ref cherry_ref202_peek(cherry_ref r) {
+  struct cherry_ref202_s *c = (struct cherry_ref202_s *)r;
   if (cherry_ref_is_local(r)) return c->v;
   cherry_ref_lock(r);
   cherry_ref x = c->v;
@@ -492,20 +492,20 @@ static CHERRY_ALWAYS_INLINE CHERRY_UNUSED cherry_ref cherry_ref198_peek(cherry_r
   return x;
 }
 
-static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_ref198_unpeek(cherry_ref r, cherry_ref x) {
+static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_ref202_unpeek(cherry_ref r, cherry_ref x) {
   (void)x;
-  if (!cherry_ref_is_local(r)) cherry_ref197_dec(x);
+  if (!cherry_ref_is_local(r)) cherry_ref201_dec(x);
 }
 
-static inline CHERRY_UNUSED cherry_ref cherry_ref199_new(cherry_ref v) {
-  struct cherry_ref199_s *c = (struct cherry_ref199_s *)cherry_alloc(sizeof(struct cherry_ref199_s), 0);
+static inline CHERRY_UNUSED cherry_ref cherry_ref203_new(cherry_ref v) {
+  struct cherry_ref203_s *c = (struct cherry_ref203_s *)cherry_alloc(sizeof(struct cherry_ref203_s), 0);
   c->h.lock = 0;
   c->v = v;
   return (cherry_ref)c;
 }
 
-static inline CHERRY_UNUSED cherry_ref cherry_ref199_get(cherry_ref r) {
-  struct cherry_ref199_s *c = (struct cherry_ref199_s *)r;
+static inline CHERRY_UNUSED cherry_ref cherry_ref203_get(cherry_ref r) {
+  struct cherry_ref203_s *c = (struct cherry_ref203_s *)r;
   if (cherry_ref_is_local(r)) {
   cherry_inc_ptr(c->v);
   return c->v;
@@ -517,49 +517,49 @@ static inline CHERRY_UNUSED cherry_ref cherry_ref199_get(cherry_ref r) {
   return x;
 }
 
-static inline CHERRY_UNUSED void cherry_ref199_set(cherry_ref r, cherry_ref v) {
-  struct cherry_ref199_s *c = (struct cherry_ref199_s *)r;
+static inline CHERRY_UNUSED void cherry_ref203_set(cherry_ref r, cherry_ref v) {
+  struct cherry_ref203_s *c = (struct cherry_ref203_s *)r;
   cherry_ref old;
   if (cherry_ref_is_local(r)) {
   old = c->v;
   c->v = v;
-  cherry_ref200_dec(old);
+  cherry_ref204_dec(old);
   return;
   }
-  cherry_ref200_mark(v, CHERRY_SHARE);
+  cherry_ref204_mark(v, CHERRY_SHARE);
   cherry_ref_lock(r);
   old = c->v;
   c->v = v;
   cherry_ref_unlock(r);
-  cherry_ref200_dec(old);
+  cherry_ref204_dec(old);
 }
 
-static inline CHERRY_UNUSED void cherry_ref199_dec(cherry_ref r) {
-  cherry_dec_with_ptr(r, cherry_ref199_free);
+static inline CHERRY_UNUSED void cherry_ref203_dec(cherry_ref r) {
+  cherry_dec_with_ptr(r, cherry_ref203_free);
 }
 
-static inline CHERRY_UNUSED void cherry_ref199_mark(cherry_ref r, int m) {
+static inline CHERRY_UNUSED void cherry_ref203_mark(cherry_ref r, int m) {
   if (cherry_mark_ref(r, m)) {
-    if (m == CHERRY_PERSIST) cherry_note_global_ref(r, cherry_ref199_markf);
-    else cherry_defer(r, cherry_ref199_markf, m);
+    if (m == CHERRY_PERSIST) cherry_note_global_ref(r, cherry_ref203_markf);
+    else cherry_defer(r, cherry_ref203_markf, m);
   }
 }
 
-static inline CHERRY_UNUSED void cherry_ref199_free(cherry_obj *r, int m) {
+static inline CHERRY_UNUSED void cherry_ref203_free(cherry_obj *r, int m) {
   (void)m;
-  struct cherry_ref199_s *c = (struct cherry_ref199_s *)r;
-  cherry_ref200_dec(c->v);
+  struct cherry_ref203_s *c = (struct cherry_ref203_s *)r;
+  cherry_ref204_dec(c->v);
   free(r);
 }
 
-static inline CHERRY_UNUSED void cherry_ref199_markf(cherry_obj *r, int m) {
+static inline CHERRY_UNUSED void cherry_ref203_markf(cherry_obj *r, int m) {
   (void)r; (void)m;
-  struct cherry_ref199_s *c = (struct cherry_ref199_s *)r;
-  cherry_ref200_mark(c->v, m);
+  struct cherry_ref203_s *c = (struct cherry_ref203_s *)r;
+  cherry_ref204_mark(c->v, m);
 }
 
-static CHERRY_ALWAYS_INLINE CHERRY_UNUSED cherry_ref cherry_ref199_peek(cherry_ref r) {
-  struct cherry_ref199_s *c = (struct cherry_ref199_s *)r;
+static CHERRY_ALWAYS_INLINE CHERRY_UNUSED cherry_ref cherry_ref203_peek(cherry_ref r) {
+  struct cherry_ref203_s *c = (struct cherry_ref203_s *)r;
   if (cherry_ref_is_local(r)) return c->v;
   cherry_ref_lock(r);
   cherry_ref x = c->v;
@@ -568,20 +568,20 @@ static CHERRY_ALWAYS_INLINE CHERRY_UNUSED cherry_ref cherry_ref199_peek(cherry_r
   return x;
 }
 
-static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_ref199_unpeek(cherry_ref r, cherry_ref x) {
+static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_ref203_unpeek(cherry_ref r, cherry_ref x) {
   (void)x;
-  if (!cherry_ref_is_local(r)) cherry_ref200_dec(x);
+  if (!cherry_ref_is_local(r)) cherry_ref204_dec(x);
 }
 
-static inline CHERRY_UNUSED cherry_ref cherry_ref200_new(cherry_iarray v) {
-  struct cherry_ref200_s *c = (struct cherry_ref200_s *)cherry_alloc(sizeof(struct cherry_ref200_s), 0);
+static inline CHERRY_UNUSED cherry_ref cherry_ref204_new(cherry_iarray v) {
+  struct cherry_ref204_s *c = (struct cherry_ref204_s *)cherry_alloc(sizeof(struct cherry_ref204_s), 0);
   c->h.lock = 0;
   c->v = v;
   return (cherry_ref)c;
 }
 
-static inline CHERRY_UNUSED cherry_iarray cherry_ref200_get(cherry_ref r) {
-  struct cherry_ref200_s *c = (struct cherry_ref200_s *)r;
+static inline CHERRY_UNUSED cherry_iarray cherry_ref204_get(cherry_ref r) {
+  struct cherry_ref204_s *c = (struct cherry_ref204_s *)r;
   if (cherry_ref_is_local(r)) {
   cherry_inc(c->v);
   return c->v;
@@ -593,8 +593,8 @@ static inline CHERRY_UNUSED cherry_iarray cherry_ref200_get(cherry_ref r) {
   return x;
 }
 
-static inline CHERRY_UNUSED void cherry_ref200_set(cherry_ref r, cherry_iarray v) {
-  struct cherry_ref200_s *c = (struct cherry_ref200_s *)r;
+static inline CHERRY_UNUSED void cherry_ref204_set(cherry_ref r, cherry_iarray v) {
+  struct cherry_ref204_s *c = (struct cherry_ref204_s *)r;
   cherry_iarray old;
   if (cherry_ref_is_local(r)) {
   old = c->v;
@@ -610,32 +610,32 @@ static inline CHERRY_UNUSED void cherry_ref200_set(cherry_ref r, cherry_iarray v
   cherry_iarr63_dec(old);
 }
 
-static inline CHERRY_UNUSED void cherry_ref200_dec(cherry_ref r) {
-  cherry_dec_with_ptr(r, cherry_ref200_free);
+static inline CHERRY_UNUSED void cherry_ref204_dec(cherry_ref r) {
+  cherry_dec_with_ptr(r, cherry_ref204_free);
 }
 
-static inline CHERRY_UNUSED void cherry_ref200_mark(cherry_ref r, int m) {
+static inline CHERRY_UNUSED void cherry_ref204_mark(cherry_ref r, int m) {
   if (cherry_mark_ref(r, m)) {
-    if (m == CHERRY_PERSIST) cherry_note_global_ref(r, cherry_ref200_markf);
-    else cherry_defer(r, cherry_ref200_markf, m);
+    if (m == CHERRY_PERSIST) cherry_note_global_ref(r, cherry_ref204_markf);
+    else cherry_defer(r, cherry_ref204_markf, m);
   }
 }
 
-static inline CHERRY_UNUSED void cherry_ref200_free(cherry_obj *r, int m) {
+static inline CHERRY_UNUSED void cherry_ref204_free(cherry_obj *r, int m) {
   (void)m;
-  struct cherry_ref200_s *c = (struct cherry_ref200_s *)r;
+  struct cherry_ref204_s *c = (struct cherry_ref204_s *)r;
   cherry_iarr63_dec(c->v);
   free(r);
 }
 
-static inline CHERRY_UNUSED void cherry_ref200_markf(cherry_obj *r, int m) {
+static inline CHERRY_UNUSED void cherry_ref204_markf(cherry_obj *r, int m) {
   (void)r; (void)m;
-  struct cherry_ref200_s *c = (struct cherry_ref200_s *)r;
+  struct cherry_ref204_s *c = (struct cherry_ref204_s *)r;
   cherry_iarr63_mark(c->v, m);
 }
 
-static CHERRY_ALWAYS_INLINE CHERRY_UNUSED cherry_iarray cherry_ref200_peek(cherry_ref r) {
-  struct cherry_ref200_s *c = (struct cherry_ref200_s *)r;
+static CHERRY_ALWAYS_INLINE CHERRY_UNUSED cherry_iarray cherry_ref204_peek(cherry_ref r) {
+  struct cherry_ref204_s *c = (struct cherry_ref204_s *)r;
   if (cherry_ref_is_local(r)) return c->v;
   cherry_ref_lock(r);
   cherry_iarray x = c->v;
@@ -644,7 +644,7 @@ static CHERRY_ALWAYS_INLINE CHERRY_UNUSED cherry_iarray cherry_ref200_peek(cherr
   return x;
 }
 
-static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_ref200_unpeek(cherry_ref r, cherry_iarray x) {
+static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_ref204_unpeek(cherry_ref r, cherry_iarray x) {
   (void)x;
   if (!cherry_ref_is_local(r)) cherry_iarr63_dec(x);
 }
@@ -728,14 +728,14 @@ static inline CHERRY_UNUSED cherry_exn cherry_exn_new_FStarC_Effect_Failure(cher
 CHERRY_ABI FStar_Pervasives_Native_option__int FStarC_EditDist_edit_distance__lookup(FStarC_HashTable_tbl__int_tbl_int_int cache, cherry_int i, cherry_int j) {
   cherry_ref tmp;
   cherry_ref cherry_tmp1 = ((struct FStarC_HashTable_tbl__int_tbl_int_int_Mk_tbl_s *)cache)->data;
-  tmp = cherry_ref198_get(cherry_tmp1);
+  tmp = cherry_ref202_get(cherry_tmp1);
   cherry_ref cherry_tmp2 = ((struct FStarC_HashTable_tbl__int_tbl_int_int_Mk_tbl_s *)cache)->data;
-  cherry_ref tmp1 = cherry_ref198_peek(cherry_tmp2);
-  cherry_iarray tmp2 = cherry_ref197_peek(tmp1);
+  cherry_ref tmp1 = cherry_ref202_peek(cherry_tmp2);
+  cherry_iarray tmp2 = cherry_ref201_peek(tmp1);
   cherry_int tmp3;
   cherry_int cherry_tmp3 = cherry_iarray_length(tmp2);
-  cherry_ref197_unpeek(tmp1, tmp2);
-  cherry_ref198_unpeek(cherry_tmp2, tmp1);
+  cherry_ref201_unpeek(tmp1, tmp2);
+  cherry_ref202_unpeek(cherry_tmp2, tmp1);
   tmp3 = cherry_tmp3;
   int64_t tmp4;
   int64_t cherry_tmp4 = (cherry_smallint_of_int(tmp3));
@@ -744,7 +744,7 @@ CHERRY_ABI FStar_Pervasives_Native_option__int FStarC_EditDist_edit_distance__lo
   int64_t tmp5;
   cherry_inc(i);
   tmp5 = FStarC_HashTable_index__int(tmp4, i);
-  cherry_iarray cur = cherry_ref197_peek(tmp);
+  cherry_iarray cur = cherry_ref201_peek(tmp);
   cherry_int tmp6;
   bool cherry_tmp5;
   if (tmp5 >= FStarC_SmallInt_zero) {
@@ -764,8 +764,8 @@ CHERRY_ABI FStar_Pervasives_Native_option__int FStarC_EditDist_edit_distance__lo
   else {
     cherry_exn cherry_tmp9 = cherry_exn_new_FStarC_Effect_Failure(((cherry_string)&cherry_lit_FStarC_Array_ind_2de649a9a4));
     cherry_raise(cherry_tmp9);
-    cherry_ref197_unpeek(tmp, cur);
-    cherry_ref197_dec(tmp);
+    cherry_ref201_unpeek(tmp, cur);
+    cherry_ref201_dec(tmp);
     cherry_dec(i);
     cherry_dec(j);
     { FStar_Pervasives_Native_option__int cherry_dummy; memset(&cherry_dummy, 0, sizeof cherry_dummy); return cherry_dummy; }
@@ -773,8 +773,8 @@ CHERRY_ABI FStar_Pervasives_Native_option__int FStarC_EditDist_edit_distance__lo
   Prims_list__tuple2_int_tbl_int_int tmp7;
   Prims_list__tuple2_int_tbl_int_int cherry_tmp10 = cherry_iarr62_index(cur, tmp6);
   cherry_dec(tmp6);
-  cherry_ref197_unpeek(tmp, cur);
-  cherry_ref197_dec(tmp);
+  cherry_ref201_unpeek(tmp, cur);
+  cherry_ref201_dec(tmp);
   tmp7 = cherry_tmp10;
   FStar_Pervasives_Native_option__tbl_int_int tmp8;
   FStar_Pervasives_Native_option__tbl_int_int cherry_tmp11 = FStarC_HashTable_find_in__int_tbl_int_int(i, tmp7);
@@ -785,14 +785,14 @@ CHERRY_ABI FStar_Pervasives_Native_option__int FStarC_EditDist_edit_distance__lo
     FStarC_HashTable_tbl__int_int m = tmp8.val.Some;
     cherry_ref tmp9;
     cherry_ref cherry_tmp12 = ((struct FStarC_HashTable_tbl__int_int_Mk_tbl_s *)m)->data;
-    tmp9 = cherry_ref199_get(cherry_tmp12);
+    tmp9 = cherry_ref203_get(cherry_tmp12);
     cherry_ref cherry_tmp13 = ((struct FStarC_HashTable_tbl__int_int_Mk_tbl_s *)m)->data;
-    cherry_ref tmp10 = cherry_ref199_peek(cherry_tmp13);
-    cherry_iarray tmp11 = cherry_ref200_peek(tmp10);
+    cherry_ref tmp10 = cherry_ref203_peek(cherry_tmp13);
+    cherry_iarray tmp11 = cherry_ref204_peek(tmp10);
     cherry_int tmp12;
     cherry_int cherry_tmp14 = cherry_iarray_length(tmp11);
-    cherry_ref200_unpeek(tmp10, tmp11);
-    cherry_ref199_unpeek(cherry_tmp13, tmp10);
+    cherry_ref204_unpeek(tmp10, tmp11);
+    cherry_ref203_unpeek(cherry_tmp13, tmp10);
     cherry_dec_FStarC_HashTable_tbl__int_int(m);
     tmp12 = cherry_tmp14;
     int64_t tmp13;
@@ -802,7 +802,7 @@ CHERRY_ABI FStar_Pervasives_Native_option__int FStarC_EditDist_edit_distance__lo
     int64_t tmp14;
     cherry_inc(j);
     tmp14 = FStarC_HashTable_index__int(tmp13, j);
-    cherry_iarray cur1 = cherry_ref200_peek(tmp9);
+    cherry_iarray cur1 = cherry_ref204_peek(tmp9);
     cherry_int tmp15;
     bool cherry_tmp16;
     if (tmp14 >= FStarC_SmallInt_zero) {
@@ -822,16 +822,16 @@ CHERRY_ABI FStar_Pervasives_Native_option__int FStarC_EditDist_edit_distance__lo
     else {
       cherry_exn cherry_tmp20 = cherry_exn_new_FStarC_Effect_Failure(((cherry_string)&cherry_lit_FStarC_Array_ind_2de649a9a4));
       cherry_raise(cherry_tmp20);
-      cherry_ref200_unpeek(tmp9, cur1);
-      cherry_ref200_dec(tmp9);
+      cherry_ref204_unpeek(tmp9, cur1);
+      cherry_ref204_dec(tmp9);
       cherry_dec(j);
       { FStar_Pervasives_Native_option__int cherry_dummy; memset(&cherry_dummy, 0, sizeof cherry_dummy); return cherry_dummy; }
     }
     Prims_list__tuple2_int_int tmp16;
     Prims_list__tuple2_int_int cherry_tmp21 = cherry_iarr63_index(cur1, tmp15);
     cherry_dec(tmp15);
-    cherry_ref200_unpeek(tmp9, cur1);
-    cherry_ref200_dec(tmp9);
+    cherry_ref204_unpeek(tmp9, cur1);
+    cherry_ref204_dec(tmp9);
     tmp16 = cherry_tmp21;
     FStar_Pervasives_Native_option__int cherry_tmp22 = FStarC_HashTable_find_in__int(j, tmp16);
     cherry_dec_Prims_list__tuple2_int_int(tmp16);
@@ -848,14 +848,14 @@ CHERRY_ABI FStar_Pervasives_Native_option__int FStarC_EditDist_edit_distance__lo
 CHERRY_ABI void FStarC_EditDist_edit_distance__set(FStarC_HashTable_tbl__int_tbl_int_int cache, cherry_int i, cherry_int j, cherry_int d) {
   cherry_ref tmp;
   cherry_ref cherry_tmp1 = ((struct FStarC_HashTable_tbl__int_tbl_int_int_Mk_tbl_s *)cache)->data;
-  tmp = cherry_ref198_get(cherry_tmp1);
+  tmp = cherry_ref202_get(cherry_tmp1);
   cherry_ref cherry_tmp2 = ((struct FStarC_HashTable_tbl__int_tbl_int_int_Mk_tbl_s *)cache)->data;
-  cherry_ref tmp1 = cherry_ref198_peek(cherry_tmp2);
-  cherry_iarray tmp2 = cherry_ref197_peek(tmp1);
+  cherry_ref tmp1 = cherry_ref202_peek(cherry_tmp2);
+  cherry_iarray tmp2 = cherry_ref201_peek(tmp1);
   cherry_int tmp3;
   cherry_int cherry_tmp3 = cherry_iarray_length(tmp2);
-  cherry_ref197_unpeek(tmp1, tmp2);
-  cherry_ref198_unpeek(cherry_tmp2, tmp1);
+  cherry_ref201_unpeek(tmp1, tmp2);
+  cherry_ref202_unpeek(cherry_tmp2, tmp1);
   tmp3 = cherry_tmp3;
   int64_t tmp4;
   int64_t cherry_tmp4 = (cherry_smallint_of_int(tmp3));
@@ -864,7 +864,7 @@ CHERRY_ABI void FStarC_EditDist_edit_distance__set(FStarC_HashTable_tbl__int_tbl
   int64_t tmp5;
   cherry_inc(i);
   tmp5 = FStarC_HashTable_index__int(tmp4, i);
-  cherry_iarray cur = cherry_ref197_peek(tmp);
+  cherry_iarray cur = cherry_ref201_peek(tmp);
   cherry_int tmp6;
   bool cherry_tmp5;
   if (tmp5 >= FStarC_SmallInt_zero) {
@@ -884,8 +884,8 @@ CHERRY_ABI void FStarC_EditDist_edit_distance__set(FStarC_HashTable_tbl__int_tbl
   else {
     cherry_exn cherry_tmp9 = cherry_exn_new_FStarC_Effect_Failure(((cherry_string)&cherry_lit_FStarC_Array_ind_2de649a9a4));
     cherry_raise(cherry_tmp9);
-    cherry_ref197_unpeek(tmp, cur);
-    cherry_ref197_dec(tmp);
+    cherry_ref201_unpeek(tmp, cur);
+    cherry_ref201_dec(tmp);
     cherry_dec_FStarC_HashTable_tbl__int_tbl_int_int(cache);
     cherry_dec(i);
     cherry_dec(j);
@@ -895,8 +895,8 @@ CHERRY_ABI void FStarC_EditDist_edit_distance__set(FStarC_HashTable_tbl__int_tbl
   Prims_list__tuple2_int_tbl_int_int tmp7;
   Prims_list__tuple2_int_tbl_int_int cherry_tmp10 = cherry_iarr62_index(cur, tmp6);
   cherry_dec(tmp6);
-  cherry_ref197_unpeek(tmp, cur);
-  cherry_ref197_dec(tmp);
+  cherry_ref201_unpeek(tmp, cur);
+  cherry_ref201_dec(tmp);
   tmp7 = cherry_tmp10;
   FStar_Pervasives_Native_option__tbl_int_int tmp8;
   FStar_Pervasives_Native_option__tbl_int_int cherry_tmp11 = FStarC_HashTable_find_in__int_tbl_int_int(i, tmp7);
@@ -929,7 +929,7 @@ CHERRY_ABI void FStarC_EditDist_edit_distance__set(FStarC_HashTable_tbl__int_tbl
     else {
       tmp10 = cherry_tmp16;
     }
-    cherry_ref tmp11 = cherry_ref199_new(tmp10);
+    cherry_ref tmp11 = cherry_ref203_new(tmp10);
     cherry_ref tmp12;
     Prims_list__int64 cherry_tmp17 = CHERRY_SCALAR(PRIMS_NIL__INT64);
     tmp12 = cherry_ref10_new(cherry_tmp17);
@@ -937,12 +937,12 @@ CHERRY_ABI void FStarC_EditDist_edit_distance__set(FStarC_HashTable_tbl__int_tbl
     m = cherry_new_FStarC_HashTable_tbl__int_int_Mk_tbl(tmp9, tmp11, tmp12, tmp13);
   }
   cherry_ref cherry_tmp18 = ((struct FStarC_HashTable_tbl__int_int_Mk_tbl_s *)m)->data;
-  cherry_ref tmp9_1 = cherry_ref199_peek(cherry_tmp18);
-  cherry_iarray tmp10_1 = cherry_ref200_peek(tmp9_1);
+  cherry_ref tmp9_1 = cherry_ref203_peek(cherry_tmp18);
+  cherry_iarray tmp10_1 = cherry_ref204_peek(tmp9_1);
   cherry_int tmp11_1;
   cherry_int cherry_tmp19 = cherry_iarray_length(tmp10_1);
-  cherry_ref200_unpeek(tmp9_1, tmp10_1);
-  cherry_ref199_unpeek(cherry_tmp18, tmp9_1);
+  cherry_ref204_unpeek(tmp9_1, tmp10_1);
+  cherry_ref203_unpeek(cherry_tmp18, tmp9_1);
   tmp11_1 = cherry_tmp19;
   int64_t tmp12_1;
   int64_t cherry_tmp20 = (cherry_smallint_of_int(tmp11_1));
@@ -952,8 +952,8 @@ CHERRY_ABI void FStarC_EditDist_edit_distance__set(FStarC_HashTable_tbl__int_tbl
   cherry_inc(j);
   i1 = FStarC_HashTable_index__int(tmp12_1, j);
   cherry_ref cherry_tmp21 = ((struct FStarC_HashTable_tbl__int_int_Mk_tbl_s *)m)->data;
-  cherry_ref tmp13_1 = cherry_ref199_peek(cherry_tmp21);
-  cherry_iarray cur1 = cherry_ref200_peek(tmp13_1);
+  cherry_ref tmp13_1 = cherry_ref203_peek(cherry_tmp21);
+  cherry_iarray cur1 = cherry_ref204_peek(tmp13_1);
   cherry_int tmp14;
   bool cherry_tmp22;
   if (i1 >= FStarC_SmallInt_zero) {
@@ -973,8 +973,8 @@ CHERRY_ABI void FStarC_EditDist_edit_distance__set(FStarC_HashTable_tbl__int_tbl
   else {
     cherry_exn cherry_tmp26 = cherry_exn_new_FStarC_Effect_Failure(((cherry_string)&cherry_lit_FStarC_Array_ind_2de649a9a4));
     cherry_raise(cherry_tmp26);
-    cherry_ref200_unpeek(tmp13_1, cur1);
-    cherry_ref199_unpeek(cherry_tmp21, tmp13_1);
+    cherry_ref204_unpeek(tmp13_1, cur1);
+    cherry_ref203_unpeek(cherry_tmp21, tmp13_1);
     cherry_dec_FStarC_HashTable_tbl__int_int(m);
     cherry_dec_FStarC_HashTable_tbl__int_tbl_int_int(cache);
     cherry_dec(i);
@@ -985,8 +985,8 @@ CHERRY_ABI void FStarC_EditDist_edit_distance__set(FStarC_HashTable_tbl__int_tbl
   Prims_list__tuple2_int_int l;
   Prims_list__tuple2_int_int cherry_tmp27 = cherry_iarr63_index(cur1, tmp14);
   cherry_dec(tmp14);
-  cherry_ref200_unpeek(tmp13_1, cur1);
-  cherry_ref199_unpeek(cherry_tmp21, tmp13_1);
+  cherry_ref204_unpeek(tmp13_1, cur1);
+  cherry_ref203_unpeek(cherry_tmp21, tmp13_1);
   l = cherry_tmp27;
   FStar_Pervasives_Native_option__list_tuple2_int_int tmp15;
   cherry_inc(j);
@@ -1000,17 +1000,17 @@ CHERRY_ABI void FStarC_EditDist_edit_distance__set(FStarC_HashTable_tbl__int_tbl
     cherry_dec(d);
     cherry_ref tmp16_2;
     cherry_ref cherry_tmp28 = ((struct FStarC_HashTable_tbl__int_int_Mk_tbl_s *)m)->data;
-    tmp16_2 = cherry_ref199_get(cherry_tmp28);
+    tmp16_2 = cherry_ref203_get(cherry_tmp28);
     FStarC_Array_set__list_tuple2_int_int(tmp16_2, i1, l1);
     if (CHERRY_EXN_PENDING()) {
-      cherry_ref200_dec(tmp16_2);
+      cherry_ref204_dec(tmp16_2);
       cherry_dec_FStarC_HashTable_tbl__int_int(m);
       cherry_dec_FStarC_HashTable_tbl__int_tbl_int_int(cache);
       cherry_dec(i);
       return;
     }
     else {
-      cherry_ref200_dec(tmp16_2);
+      cherry_ref204_dec(tmp16_2);
     }
   }
   else {
@@ -1029,20 +1029,20 @@ CHERRY_ABI void FStarC_EditDist_edit_distance__set(FStarC_HashTable_tbl__int_tbl
     }
     cherry_ref tmp16_1;
     cherry_ref cherry_tmp32 = ((struct FStarC_HashTable_tbl__int_int_Mk_tbl_s *)m)->data;
-    tmp16_1 = cherry_ref199_get(cherry_tmp32);
+    tmp16_1 = cherry_ref203_get(cherry_tmp32);
     Prims_list__tuple2_int_int cherry_tmp33;
     FStar_Pervasives_Native_tuple2__int_int cherry_tmp34 = (FStar_Pervasives_Native_tuple2__int_int){ ._1 = j, ._2 = d };
     cherry_tmp33 = cherry_new_Prims_list__tuple2_int_int_Cons(cherry_tmp34, l);
     FStarC_Array_set__list_tuple2_int_int(tmp16_1, i1, cherry_tmp33);
     if (CHERRY_EXN_PENDING()) {
-      cherry_ref200_dec(tmp16_1);
+      cherry_ref204_dec(tmp16_1);
       cherry_dec_FStarC_HashTable_tbl__int_int(m);
       cherry_dec_FStarC_HashTable_tbl__int_tbl_int_int(cache);
       cherry_dec(i);
       return;
     }
     else {
-      cherry_ref200_dec(tmp16_1);
+      cherry_ref204_dec(tmp16_1);
     }
     cherry_int tmp17;
     cherry_ref cherry_tmp36 = ((struct FStarC_HashTable_tbl__int_int_Mk_tbl_s *)m)->size;
@@ -1080,12 +1080,12 @@ CHERRY_ABI void FStarC_EditDist_edit_distance__set(FStarC_HashTable_tbl__int_tbl
     }
   }
   cherry_ref cherry_tmp43 = ((struct FStarC_HashTable_tbl__int_tbl_int_int_Mk_tbl_s *)cache)->data;
-  cherry_ref tmp16_3 = cherry_ref198_peek(cherry_tmp43);
-  cherry_iarray tmp17_1 = cherry_ref197_peek(tmp16_3);
+  cherry_ref tmp16_3 = cherry_ref202_peek(cherry_tmp43);
+  cherry_iarray tmp17_1 = cherry_ref201_peek(tmp16_3);
   cherry_int tmp18_1;
   cherry_int cherry_tmp44 = cherry_iarray_length(tmp17_1);
-  cherry_ref197_unpeek(tmp16_3, tmp17_1);
-  cherry_ref198_unpeek(cherry_tmp43, tmp16_3);
+  cherry_ref201_unpeek(tmp16_3, tmp17_1);
+  cherry_ref202_unpeek(cherry_tmp43, tmp16_3);
   tmp18_1 = cherry_tmp44;
   int64_t tmp19_1;
   int64_t cherry_tmp45 = (cherry_smallint_of_int(tmp18_1));
@@ -1095,8 +1095,8 @@ CHERRY_ABI void FStarC_EditDist_edit_distance__set(FStarC_HashTable_tbl__int_tbl
   cherry_inc(i);
   i2 = FStarC_HashTable_index__int(tmp19_1, i);
   cherry_ref cherry_tmp46 = ((struct FStarC_HashTable_tbl__int_tbl_int_int_Mk_tbl_s *)cache)->data;
-  cherry_ref tmp20_1 = cherry_ref198_peek(cherry_tmp46);
-  cherry_iarray cur2 = cherry_ref197_peek(tmp20_1);
+  cherry_ref tmp20_1 = cherry_ref202_peek(cherry_tmp46);
+  cherry_iarray cur2 = cherry_ref201_peek(tmp20_1);
   cherry_int tmp21_1;
   bool cherry_tmp47;
   if (i2 >= FStarC_SmallInt_zero) {
@@ -1116,8 +1116,8 @@ CHERRY_ABI void FStarC_EditDist_edit_distance__set(FStarC_HashTable_tbl__int_tbl
   else {
     cherry_exn cherry_tmp51 = cherry_exn_new_FStarC_Effect_Failure(((cherry_string)&cherry_lit_FStarC_Array_ind_2de649a9a4));
     cherry_raise(cherry_tmp51);
-    cherry_ref197_unpeek(tmp20_1, cur2);
-    cherry_ref198_unpeek(cherry_tmp46, tmp20_1);
+    cherry_ref201_unpeek(tmp20_1, cur2);
+    cherry_ref202_unpeek(cherry_tmp46, tmp20_1);
     cherry_dec_FStarC_HashTable_tbl__int_int(m);
     cherry_dec_FStarC_HashTable_tbl__int_tbl_int_int(cache);
     cherry_dec(i);
@@ -1126,8 +1126,8 @@ CHERRY_ABI void FStarC_EditDist_edit_distance__set(FStarC_HashTable_tbl__int_tbl
   Prims_list__tuple2_int_tbl_int_int l1_1;
   Prims_list__tuple2_int_tbl_int_int cherry_tmp52 = cherry_iarr62_index(cur2, tmp21_1);
   cherry_dec(tmp21_1);
-  cherry_ref197_unpeek(tmp20_1, cur2);
-  cherry_ref198_unpeek(cherry_tmp46, tmp20_1);
+  cherry_ref201_unpeek(tmp20_1, cur2);
+  cherry_ref202_unpeek(cherry_tmp46, tmp20_1);
   l1_1 = cherry_tmp52;
   FStar_Pervasives_Native_option__list_tuple2_int_tbl_int_int tmp22_1;
   cherry_inc(i);
@@ -1141,11 +1141,11 @@ CHERRY_ABI void FStarC_EditDist_edit_distance__set(FStarC_HashTable_tbl__int_tbl
     cherry_dec(i);
     cherry_ref tmp23_3;
     cherry_ref cherry_tmp53 = ((struct FStarC_HashTable_tbl__int_tbl_int_int_Mk_tbl_s *)cache)->data;
-    cherry_ref cherry_tmp54 = cherry_ref198_get(cherry_tmp53);
+    cherry_ref cherry_tmp54 = cherry_ref202_get(cherry_tmp53);
     cherry_dec_FStarC_HashTable_tbl__int_tbl_int_int(cache);
     tmp23_3 = cherry_tmp54;
     FStarC_Array_set__list_tuple2_int_tbl(tmp23_3, i2, l2);
-    cherry_ref197_dec(tmp23_3);
+    cherry_ref201_dec(tmp23_3);
   }
   else {
     CHERRY_ASSUME(tmp22_1.tag == FSTAR_PERVASIVES_NATIVE_NONE__LIST_TUPLE2_INT_TBL_INT_INT, "incomplete match in FStarC.EditDist.edit_distance__set");
@@ -1163,18 +1163,18 @@ CHERRY_ABI void FStarC_EditDist_edit_distance__set(FStarC_HashTable_tbl__int_tbl
     }
     cherry_ref tmp23_2;
     cherry_ref cherry_tmp58 = ((struct FStarC_HashTable_tbl__int_tbl_int_int_Mk_tbl_s *)cache)->data;
-    tmp23_2 = cherry_ref198_get(cherry_tmp58);
+    tmp23_2 = cherry_ref202_get(cherry_tmp58);
     Prims_list__tuple2_int_tbl_int_int cherry_tmp59;
     FStar_Pervasives_Native_tuple2__int_tbl_int_int cherry_tmp60 = (FStar_Pervasives_Native_tuple2__int_tbl_int_int){ ._1 = i, ._2 = m };
     cherry_tmp59 = cherry_new_Prims_list__tuple2_int_tbl_int_int_Cons(cherry_tmp60, l1_1);
     FStarC_Array_set__list_tuple2_int_tbl(tmp23_2, i2, cherry_tmp59);
     if (CHERRY_EXN_PENDING()) {
-      cherry_ref197_dec(tmp23_2);
+      cherry_ref201_dec(tmp23_2);
       cherry_dec_FStarC_HashTable_tbl__int_tbl_int_int(cache);
       return;
     }
     else {
-      cherry_ref197_dec(tmp23_2);
+      cherry_ref201_dec(tmp23_2);
     }
     cherry_int tmp24;
     cherry_ref cherry_tmp62 = ((struct FStarC_HashTable_tbl__int_tbl_int_int_Mk_tbl_s *)cache)->size;
@@ -1383,7 +1383,7 @@ CHERRY_ABI cherry_int FStarC_EditDist_edit_distance(cherry_string s1, cherry_str
   else {
     tmp1 = cherry_tmp5;
   }
-  cherry_ref tmp2 = cherry_ref198_new(tmp1);
+  cherry_ref tmp2 = cherry_ref202_new(tmp1);
   cherry_ref tmp3;
   Prims_list__int64 cherry_tmp6 = CHERRY_SCALAR(PRIMS_NIL__INT64);
   tmp3 = cherry_ref10_new(cherry_tmp6);

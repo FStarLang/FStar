@@ -287,7 +287,7 @@ static inline CHERRY_UNUSED void cherry_dec_FStarC_TypeChecker_Core_Base_env(FSt
 CHERRY_ABI FStarC_Ident_ident FStarC_Ident_mk_ident(FStar_Pervasives_Native_tuple2__string_range tmp);
 extern cherry_string FStarC_Ident_reserved_prefix;
 CHERRY_ABI Prims_list__subst_elt FStarC_List_map__subst_elt_shift(cherry_int tmp, Prims_list__subst_elt l);
-CHERRY_ABI FStarC_Syntax_Syntax_binder FStarC_Syntax_Syntax_mk_binder_with_attrs(FStarC_Syntax_Syntax_bv bv, FStar_Pervasives_Native_option__binder_qualifier aqual, FStar_Pervasives_Native_option__positivity_qualifier pqual, Prims_list__syntax_term_ attrs);
+CHERRY_ABI FStarC_Syntax_Syntax_binder FStarC_Syntax_Syntax_mk_binder_with_attrs(FStarC_Syntax_Syntax_bv bv, FStarC_Syntax_Syntax_bqual aqual, FStar_Pervasives_Native_option__positivity_qualifier pqual, Prims_list__syntax_term_ attrs);
 CHERRY_ABI Prims_list__tuple2_withinfo_t_pat__bool FStarC_List_rev__tuple2_withinfo_t_pat__bool(Prims_list__tuple2_withinfo_t_pat__bool l);
 CHERRY_ABI Prims_list__binder FStarC_List_rev__binder(Prims_list__binder l);
 CHERRY_ABI FStarC_Syntax_Syntax_syntax__comp_ FStarC_Syntax_Subst_subst_comp(Prims_list__subst_elt s, FStarC_Syntax_Syntax_syntax__comp_ t);
@@ -395,7 +395,7 @@ CHERRY_ABI FStar_Pervasives_Native_tuple2__env_binder FStarC_TypeChecker_Core_Bi
   ((struct FStarC_Syntax_Syntax_bv_Mk_bv_s *)_cu1)->index = ctr;
   bv = _cu1;
   FStarC_Syntax_Syntax_binder b;
-  FStar_Pervasives_Native_option__binder_qualifier cherry_tmp2 = ((struct FStarC_Syntax_Syntax_binder_Mk_binder_s *)old)->binder_qual;
+  FStarC_Syntax_Syntax_bqual cherry_tmp2 = ((struct FStarC_Syntax_Syntax_binder_Mk_binder_s *)old)->binder_qual;
   FStar_Pervasives_Native_option__positivity_qualifier cherry_tmp3 = ((struct FStarC_Syntax_Syntax_binder_Mk_binder_s *)old)->binder_positivity;
   Prims_list__syntax_term_ cherry_tmp4 = ((struct FStarC_Syntax_Syntax_binder_Mk_binder_s *)old)->binder_attrs;
   cherry_inc(cherry_tmp2);

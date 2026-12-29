@@ -53,7 +53,7 @@ CHERRY_ABI void FStarC_Format_out_flush(cherry_string s);
 CHERRY_ABI cherry_string FStarC_Format_fmt1(cherry_string spec, cherry_string arg1);
 CHERRY_ABI cherry_string FStarC_Json_print(cherry_string acc, FStarC_Json_json j);
 CHERRY_ABI void FStarC_Interactive_JsonHelper_write_json(FStarC_Json_json js);
-CHERRY_ABI FStar_Pervasives_Native_option__tuple2_string_json FStarC_List_find__tuple2_string_json_43(cherry_fn tmp, Prims_list__tuple2_string_json l);
+CHERRY_ABI FStar_Pervasives_Native_option__tuple2_string_json FStarC_List_find__tuple2_string_json_44(cherry_fn tmp, Prims_list__tuple2_string_json l);
 CHERRY_ABI bool FStarC_Interactive_JsonHelper_try_assoc__clo1(cherry_string key, FStar_Pervasives_Native_tuple2__string_json tmp);
 CHERRY_ABI FStar_Pervasives_Native_option__json FStarC_Interactive_JsonHelper_try_assoc(cherry_string key, Prims_list__tuple2_string_json d);
 CHERRY_ABI Prims_list__tuple2_string_json FStarC_Interactive_JsonHelper_js_fail__list_tuple2_string_json(cherry_string expected, FStarC_Json_json got);
@@ -149,7 +149,7 @@ CHERRY_ABI bool FStarC_Interactive_JsonHelper_try_assoc__clo1(cherry_string key,
 CHERRY_ABI FStar_Pervasives_Native_option__json FStarC_Interactive_JsonHelper_try_assoc(cherry_string key, Prims_list__tuple2_string_json d) {
   FStar_Pervasives_Native_option__tuple2_string_json tmp;
   cherry_fn cherry_tmp1 = cherry_pap_FStarC_Interactive_JsonHelper_try_assoc__clo1_1(key);
-  FStar_Pervasives_Native_option__tuple2_string_json cherry_tmp2 = FStarC_List_find__tuple2_string_json_43(cherry_tmp1, d);
+  FStar_Pervasives_Native_option__tuple2_string_json cherry_tmp2 = FStarC_List_find__tuple2_string_json_44(cherry_tmp1, d);
   if (CHERRY_EXN_PENDING()) {
     cherry_dec_fn(cherry_tmp1);
     { FStar_Pervasives_Native_option__json cherry_dummy; memset(&cherry_dummy, 0, sizeof cherry_dummy); return cherry_dummy; }

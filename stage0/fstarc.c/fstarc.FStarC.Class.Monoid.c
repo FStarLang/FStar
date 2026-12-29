@@ -161,9 +161,9 @@ void fstarc_init_globals__FStarC_Class_Monoid_3(void) {
 }
 
 void fstarc_init_globals__FStarC_Class_Monoid_4(void) {
-  FStarC_RBSet_rbset__ident cherry_tmp1_628 = FStarC_ToSyntax_TickedVars_uu___0.mzero;
-  cherry_inc(cherry_tmp1_628);
-  FStarC_Class_Monoid_mzero__rbset_ident_uu___0 = cherry_tmp1_628;
+  FStarC_RBSet_rbset__ident cherry_tmp1_631 = FStarC_ToSyntax_TickedVars_uu___0.mzero;
+  cherry_inc(cherry_tmp1_631);
+  FStarC_Class_Monoid_mzero__rbset_ident_uu___0 = cherry_tmp1_631;
   cherry_mark_FStarC_RBSet_rbset__ident(FStarC_Class_Monoid_mzero__rbset_ident_uu___0, CHERRY_PERSIST);
 }
 

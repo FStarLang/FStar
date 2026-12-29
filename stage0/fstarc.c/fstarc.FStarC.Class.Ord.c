@@ -405,7 +405,7 @@ CHERRY_ABI FStarC_Order_order FStarC_Class_Ord_cmp__lident(FStarC_Ident_lident t
 CHERRY_ABI bool FStarC_Class_Ord_op_Less_Question__lident(FStarC_Ident_lident x, FStarC_Ident_lident y);
 CHERRY_ABI bool FStarC_Class_Ord_op_Greater_Question__lident(FStarC_Ident_lident x, FStarC_Ident_lident y);
 CHERRY_ABI Prims_list__bv FStarC_List_rev__bv(Prims_list__bv l);
-CHERRY_ABI Prims_list__bv FStarC_List_fold_left__list_bv_bv_81(Prims_list__bv a, Prims_list__bv l);
+CHERRY_ABI Prims_list__bv FStarC_List_fold_left__list_bv_bv(Prims_list__bv a, Prims_list__bv l);
 CHERRY_ABI Prims_list__bv FStarC_Class_Ord_dedup__bv(Prims_list__bv xs);
 CHERRY_ABI cherry_int FStarC_Hash_cmp_hash(int64_t x, int64_t y);
 CHERRY_ABI FStarC_Order_order FStarC_Class_Ord_cmp__t(int64_t tmp, int64_t tmp1);
@@ -716,7 +716,7 @@ CHERRY_ABI bool FStarC_Class_Ord_op_Greater_Question__lident(FStarC_Ident_lident
 CHERRY_ABI Prims_list__bv FStarC_Class_Ord_dedup__bv(Prims_list__bv xs) {
   Prims_list__bv out;
   Prims_list__bv cherry_tmp1 = CHERRY_SCALAR(PRIMS_NIL__BV);
-  out = FStarC_List_fold_left__list_bv_bv_81(cherry_tmp1, xs);
+  out = FStarC_List_fold_left__list_bv_bv(cherry_tmp1, xs);
   CHERRY_MUSTTAIL return FStarC_List_rev__bv(out);
 }
 

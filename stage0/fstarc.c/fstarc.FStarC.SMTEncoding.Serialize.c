@@ -604,7 +604,7 @@ CHERRY_ABI void FStarC_SMTEncoding_Serialize_node__clo2(FStarC_Serialize_writer 
 CHERRY_ABI void FStarC_SMTEncoding_Serialize_node__clo3(cherry_fn f, FStarC_Serialize_writer w1);
 CHERRY_ABI int64_t FStarC_SMTEncoding_Serialize_node(FStarC_Serialize_writer w, cherry_fn f);
 CHERRY_ABI void FStarC_SMTEncoding_Serialize_enc_op(cherry_ref b, FStarC_SMTEncoding_Term_op o);
-CHERRY_ABI cherry_int FStarC_List_length_acc__t_86(Prims_list__int64 l, cherry_int n);
+CHERRY_ABI cherry_int FStarC_List_length_acc__t_87(Prims_list__int64 l, cherry_int n);
 CHERRY_ABI void FStarC_List_iter__t_write_uvarint(cherry_ref tmp, Prims_list__int64 l);
 CHERRY_ABI void FStarC_SMTEncoding_Serialize_enc_ids(cherry_ref b, Prims_list__int64 ids);
 CHERRY_ABI cherry_int FStarC_List_length_acc__list_t(Prims_list__list_int64 l, cherry_int n);
@@ -3230,7 +3230,7 @@ CHERRY_ABI void FStarC_SMTEncoding_Serialize_enc_op(cherry_ref b, FStarC_SMTEnco
 
 CHERRY_ABI void FStarC_SMTEncoding_Serialize_enc_ids(cherry_ref b, Prims_list__int64 ids) {
   int64_t cherry_tmp1;
-  cherry_int cherry_tmp2 = FStarC_List_length_acc__t_86(ids, CHERRY_INT_SMALL(0));
+  cherry_int cherry_tmp2 = FStarC_List_length_acc__t_87(ids, CHERRY_INT_SMALL(0));
   int64_t cherry_tmp3 = (cherry_smallint_of_int(cherry_tmp2));
   cherry_dec(cherry_tmp2);
   cherry_tmp1 = cherry_tmp3;

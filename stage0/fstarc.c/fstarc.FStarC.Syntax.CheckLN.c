@@ -109,9 +109,9 @@ CHERRY_ABI bool FStarC_List_for_all__cflag_is_ln__flag(cherry_int tmp, Prims_lis
 CHERRY_ABI bool FStarC_Syntax_CheckLN_is_ln__comp_typ(cherry_int n, FStarC_Syntax_Syntax_comp_typ ct);
 CHERRY_ABI bool FStarC_Syntax_CheckLN_is_ln__comp(cherry_int n, FStarC_Syntax_Syntax_syntax__comp_ c);
 CHERRY_ABI bool FStarC_Syntax_CheckLN_is_ln__ascription(cherry_int n, FStar_Pervasives_Native_tuple3__either_syntax_term__syntax_comp__option_syntax_t asc);
-CHERRY_ABI bool FStarC_List_for_all__tuple3_withinfo_t_option_syntax_66(cherry_int tmp, Prims_list__tuple3_withinfo_t_pat__option_syntax_term__synta l);
+CHERRY_ABI bool FStarC_List_for_all__tuple3_withinfo_t_option_syntax(cherry_int tmp, Prims_list__tuple3_withinfo_t_pat__option_syntax_term__synta l);
 CHERRY_ABI bool FStarC_Syntax_CheckLN_is_ln__letbinding(cherry_int n, FStarC_Syntax_Syntax_letbinding lb);
-CHERRY_ABI bool FStarC_List_for_all__letbinding_67(cherry_int tmp, Prims_list__letbinding l);
+CHERRY_ABI bool FStarC_List_for_all__letbinding_69(cherry_int tmp, Prims_list__letbinding l);
 CHERRY_ABI bool FStarC_Syntax_CheckLN_is_ln__letbindings(cherry_int n, FStar_Pervasives_Native_tuple2__bool_list_letbinding lbs);
 CHERRY_ABI bool FStarC_Syntax_CheckLN_is_ln_(cherry_int n, FStarC_Syntax_Syntax_syntax__term_ t);
 
@@ -672,7 +672,7 @@ custard_tail_1: {
         tmp3_1 = false;
       }
       if (tmp3_1) {
-        bool cherry_tmp25 = FStarC_List_for_all__tuple3_withinfo_t_option_syntax_66(n_1, brs);
+        bool cherry_tmp25 = FStarC_List_for_all__tuple3_withinfo_t_option_syntax(n_1, brs);
         cherry_dec_FStarC_Syntax_Syntax_syntax__term_(tmp);
         cherry_dec(n_1);
         return cherry_tmp25;
@@ -826,7 +826,7 @@ CHERRY_ABI bool FStarC_Syntax_CheckLN_is_ln__letbinding(cherry_int n, FStarC_Syn
 
 CHERRY_ABI bool FStarC_Syntax_CheckLN_is_ln__letbindings(cherry_int n, FStar_Pervasives_Native_tuple2__bool_list_letbinding lbs) {
   Prims_list__letbinding cherry_tmp1 = lbs._2;
-  CHERRY_MUSTTAIL_ANYSIG return FStarC_List_for_all__letbinding_67(n, cherry_tmp1);
+  CHERRY_MUSTTAIL_ANYSIG return FStarC_List_for_all__letbinding_69(n, cherry_tmp1);
 }
 
 CHERRY_UNUSED CHERRY_ABI bool FStarC_Syntax_CheckLN_is_ln_(cherry_int n, FStarC_Syntax_Syntax_syntax__term_ t) {

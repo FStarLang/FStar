@@ -528,7 +528,7 @@ CHERRY_ABI FStar_Pervasives_Native_option__string FStarC_Find_find_file_odir(che
 CHERRY_ABI Prims_list__string FStarC_Find_expand_include_d(cherry_string dirname);
 CHERRY_ABI cherry_string FStarC_Find_locate(void);
 CHERRY_ABI FStar_Pervasives_Native_option__string FStarC_Find_locate_lib(void);
-CHERRY_ABI bool FStarC_List_existsb__string_193(cherry_string tmp, Prims_list__string l);
+CHERRY_ABI bool FStarC_List_existsb__string_201(cherry_string tmp, Prims_list__string l);
 CHERRY_ABI bool FStarC_Find_is_library_file(cherry_string path);
 CHERRY_ABI cherry_string FStarC_Find_prepend_output_dir(cherry_string fname);
 
@@ -3812,7 +3812,7 @@ CHERRY_ABI bool FStarC_Find_is_library_file(cherry_string path) {
     p = cherry_tmp1;
   }
   Prims_list__string tmp = FStarC_Find_lib_roots();
-  bool cherry_tmp2 = FStarC_List_existsb__string_193(p, tmp);
+  bool cherry_tmp2 = FStarC_List_existsb__string_201(p, tmp);
   cherry_dec_Prims_list__string(tmp);
   return cherry_tmp2;
 }

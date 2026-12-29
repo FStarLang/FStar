@@ -425,17 +425,17 @@ CHERRY_ABI FStarC_Syntax_Syntax_syntax__term_ FStarC_Syntax_Compress_compress1_t
 }
 
 CHERRY_ABI FStarC_Syntax_Syntax_syntax__term_ FStarC_Syntax_Compress_compress1_t(bool allow_uvars, bool allow_names, FStarC_Syntax_Syntax_syntax__term_ t) {
-  FStarC_Syntax_Syntax_term_ cherry_co77 = ((struct FStarC_Syntax_Syntax_syntax__term__Mk_syntax_s *)t)->n;
+  FStarC_Syntax_Syntax_term_ cherry_co78 = ((struct FStarC_Syntax_Syntax_syntax__term__Mk_syntax_s *)t)->n;
   bool cherry_tmp1;
-  if (cherry_tag(cherry_co77) == FSTARC_SYNTAX_SYNTAX_TM_UVAR) {
+  if (cherry_tag(cherry_co78) == FSTARC_SYNTAX_SYNTAX_TM_UVAR) {
     cherry_tmp1 = (!(allow_uvars));
   }
   else {
     cherry_tmp1 = false;
   }
   if (cherry_tmp1) {
-    if (cherry_tag(cherry_co77) == FSTARC_SYNTAX_SYNTAX_TM_UVAR) {
-      FStarC_Syntax_Syntax_ctx_uvar uv = ((struct FStarC_Syntax_Syntax_term__Tm_uvar_s *)cherry_co77)->_0;
+    if (cherry_tag(cherry_co78) == FSTARC_SYNTAX_SYNTAX_TM_UVAR) {
+      FStarC_Syntax_Syntax_ctx_uvar uv = ((struct FStarC_Syntax_Syntax_term__Tm_uvar_s *)cherry_co78)->_0;
       cherry_string tmp;
       cherry_string cherry_tmp2 = FStarC_Syntax_Print_ctx_uvar_to_string(uv);
       if (CHERRY_EXN_PENDING()) {
@@ -455,15 +455,15 @@ CHERRY_ABI FStarC_Syntax_Syntax_syntax__term_ FStarC_Syntax_Compress_compress1_t
   }
   else {
     bool cherry_tmp4;
-    if (cherry_tag(cherry_co77) == FSTARC_SYNTAX_SYNTAX_TM_NAME) {
+    if (cherry_tag(cherry_co78) == FSTARC_SYNTAX_SYNTAX_TM_NAME) {
       cherry_tmp4 = (!(allow_names));
     }
     else {
       cherry_tmp4 = false;
     }
     if (cherry_tmp4) {
-      if (cherry_tag(cherry_co77) == FSTARC_SYNTAX_SYNTAX_TM_NAME) {
-        FStarC_Syntax_Syntax_bv bv = ((struct FStarC_Syntax_Syntax_term__Tm_name_s *)cherry_co77)->_0;
+      if (cherry_tag(cherry_co78) == FSTARC_SYNTAX_SYNTAX_TM_NAME) {
+        FStarC_Syntax_Syntax_bv bv = ((struct FStarC_Syntax_Syntax_term__Tm_name_s *)cherry_co78)->_0;
         bool tmp_1 = FStarC_Debug_any();
         if (tmp_1) {
           cherry_string tmp1_1;
@@ -507,8 +507,8 @@ CHERRY_ABI FStarC_Syntax_Syntax_syntax__term_ FStarC_Syntax_Compress_compress1_t
       }
     }
     else {
-      if (cherry_tag(cherry_co77) == FSTARC_SYNTAX_SYNTAX_TM_BVAR) {
-        FStarC_Syntax_Syntax_bv bv_2 = ((struct FStarC_Syntax_Syntax_term__Tm_bvar_s *)cherry_co77)->_0;
+      if (cherry_tag(cherry_co78) == FSTARC_SYNTAX_SYNTAX_TM_BVAR) {
+        FStarC_Syntax_Syntax_bv bv_2 = ((struct FStarC_Syntax_Syntax_term__Tm_bvar_s *)cherry_co78)->_0;
         FStarC_Syntax_Syntax_syntax__term_ tmp_3;
         FStarC_Syntax_Syntax_term_ cherry_tmp9 = CHERRY_SCALAR(FSTARC_SYNTAX_SYNTAX_TM_UNKNOWN);
         FStarC_Syntax_Syntax_syntax__term_ cherry_tmp10 = FStarC_Syntax_Compress_compress1_t__mk(t, cherry_tmp9);
@@ -527,8 +527,8 @@ CHERRY_ABI FStarC_Syntax_Syntax_syntax__term_ FStarC_Syntax_Compress_compress1_t
         FStarC_Syntax_Syntax_term_ tmp2_3 = cherry_new_FStarC_Syntax_Syntax_term__Tm_bvar(tmp1_4);
         CHERRY_MUSTTAIL_ANYSIG return FStarC_Syntax_Compress_compress1_t__mk(t, tmp2_3);
       }
-      else if (cherry_tag(cherry_co77) == FSTARC_SYNTAX_SYNTAX_TM_NAME) {
-        FStarC_Syntax_Syntax_bv bv_1 = ((struct FStarC_Syntax_Syntax_term__Tm_name_s *)cherry_co77)->_0;
+      else if (cherry_tag(cherry_co78) == FSTARC_SYNTAX_SYNTAX_TM_NAME) {
+        FStarC_Syntax_Syntax_bv bv_1 = ((struct FStarC_Syntax_Syntax_term__Tm_name_s *)cherry_co78)->_0;
         FStarC_Syntax_Syntax_syntax__term_ tmp_2;
         FStarC_Syntax_Syntax_term_ cherry_tmp11 = CHERRY_SCALAR(FSTARC_SYNTAX_SYNTAX_TM_UNKNOWN);
         FStarC_Syntax_Syntax_syntax__term_ cherry_tmp12 = FStarC_Syntax_Compress_compress1_t__mk(t, cherry_tmp11);

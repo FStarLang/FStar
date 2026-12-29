@@ -731,19 +731,19 @@ CHERRY_ABI FStarC_TypeChecker_Core_Monad___result__tuple2_eff_option_syntax_term
 }
 
 CHERRY_ABI FStarC_TypeChecker_Core_Base_eff FStarC_TypeChecker_Core_Effects_join_eff__promote(FStarC_TypeChecker_Core_Base_env g, FStarC_TypeChecker_Core_Base_eff e, FStarC_TypeChecker_Core_Base_eff other) {
-  FStar_Pervasives_Native_tuple2__eff_eff cherry_co124;
+  FStar_Pervasives_Native_tuple2__eff_eff cherry_co125;
   cherry_inc_FStarC_TypeChecker_Core_Base_eff(e);
-  cherry_co124 = (FStar_Pervasives_Native_tuple2__eff_eff){ ._1 = e, ._2 = other };
+  cherry_co125 = (FStar_Pervasives_Native_tuple2__eff_eff){ ._1 = e, ._2 = other };
   bool cherry_tmp1;
-  if (cherry_co124._1.tag == FSTARC_TYPECHECKER_CORE_BASE_EGHOST && cherry_co124._2.tag == FSTARC_TYPECHECKER_CORE_BASE_EEFF) {
-    FStarC_Ident_lident m = cherry_co124._2.val.EEff;
+  if (cherry_co125._1.tag == FSTARC_TYPECHECKER_CORE_BASE_EGHOST && cherry_co125._2.tag == FSTARC_TYPECHECKER_CORE_BASE_EEFF) {
+    FStarC_Ident_lident m = cherry_co125._2.val.EEff;
     FStarC_TypeChecker_Env_env cherry_tmp2 = g.tcenv;
     bool cherry_tmp3;
     cherry_inc_ptr(cherry_tmp2);
     cherry_inc_ptr(m);
     cherry_tmp3 = FStarC_TypeChecker_Env_is_erasable_effect(cherry_tmp2, m);
     if (CHERRY_EXN_PENDING()) {
-      cherry_dec_FStar_Pervasives_Native_tuple2__eff_eff(cherry_co124);
+      cherry_dec_FStar_Pervasives_Native_tuple2__eff_eff(cherry_co125);
       cherry_dec_FStarC_TypeChecker_Core_Base_eff(e);
       { FStarC_TypeChecker_Core_Base_eff cherry_dummy; memset(&cherry_dummy, 0, sizeof cherry_dummy); return cherry_dummy; }
     }
@@ -756,17 +756,17 @@ CHERRY_ABI FStarC_TypeChecker_Core_Base_eff FStarC_TypeChecker_Core_Effects_join
   }
   if (cherry_tmp1) {
     cherry_dec_FStarC_TypeChecker_Core_Base_eff(e);
-    if (cherry_co124._1.tag == FSTARC_TYPECHECKER_CORE_BASE_EGHOST && cherry_co124._2.tag == FSTARC_TYPECHECKER_CORE_BASE_EEFF) {
-      cherry_dec_FStar_Pervasives_Native_tuple2__eff_eff(cherry_co124);
+    if (cherry_co125._1.tag == FSTARC_TYPECHECKER_CORE_BASE_EGHOST && cherry_co125._2.tag == FSTARC_TYPECHECKER_CORE_BASE_EEFF) {
+      cherry_dec_FStar_Pervasives_Native_tuple2__eff_eff(cherry_co125);
       return (FStarC_TypeChecker_Core_Base_eff){ .tag = FSTARC_TYPECHECKER_CORE_BASE_ETOT };
     }
     else {
-      cherry_dec_FStar_Pervasives_Native_tuple2__eff_eff(cherry_co124);
+      cherry_dec_FStar_Pervasives_Native_tuple2__eff_eff(cherry_co125);
       CHERRY_UNREACHABLE("unreachable code (guard) in FStarC.TypeChecker.Core.Effects.join_eff__promote");
     }
   }
   else {
-    cherry_dec_FStar_Pervasives_Native_tuple2__eff_eff(cherry_co124);
+    cherry_dec_FStar_Pervasives_Native_tuple2__eff_eff(cherry_co125);
     return e;
   }
 }
@@ -1102,45 +1102,45 @@ CHERRY_ABI FStar_Pervasives_Native_tuple2__eff_syntax_term_ FStarC_TypeChecker_C
 }
 
 CHERRY_ABI bool FStarC_TypeChecker_Core_Effects_sub_eff(FStarC_TypeChecker_Core_Base_env g, FStarC_TypeChecker_Core_Base_eff e0, FStarC_TypeChecker_Core_Base_eff e1) {
-  FStar_Pervasives_Native_tuple2__eff_eff cherry_co126;
+  FStar_Pervasives_Native_tuple2__eff_eff cherry_co127;
   cherry_inc_FStarC_TypeChecker_Core_Base_eff(e0);
   cherry_inc_FStarC_TypeChecker_Core_Base_eff(e1);
-  cherry_co126 = (FStar_Pervasives_Native_tuple2__eff_eff){ ._1 = e0, ._2 = e1 };
-  if (cherry_co126._1.tag == FSTARC_TYPECHECKER_CORE_BASE_ETOT) {
+  cherry_co127 = (FStar_Pervasives_Native_tuple2__eff_eff){ ._1 = e0, ._2 = e1 };
+  if (cherry_co127._1.tag == FSTARC_TYPECHECKER_CORE_BASE_ETOT) {
     cherry_dec_FStarC_TypeChecker_Core_Base_eff(e0);
     cherry_dec_FStarC_TypeChecker_Core_Base_eff(e1);
-    cherry_dec_FStar_Pervasives_Native_tuple2__eff_eff(cherry_co126);
+    cherry_dec_FStar_Pervasives_Native_tuple2__eff_eff(cherry_co127);
     return true;
   }
-  else if (cherry_co126._1.tag == FSTARC_TYPECHECKER_CORE_BASE_EGHOST && cherry_co126._2.tag == FSTARC_TYPECHECKER_CORE_BASE_EGHOST) {
+  else if (cherry_co127._1.tag == FSTARC_TYPECHECKER_CORE_BASE_EGHOST && cherry_co127._2.tag == FSTARC_TYPECHECKER_CORE_BASE_EGHOST) {
     cherry_dec_FStarC_TypeChecker_Core_Base_eff(e0);
     cherry_dec_FStarC_TypeChecker_Core_Base_eff(e1);
-    cherry_dec_FStar_Pervasives_Native_tuple2__eff_eff(cherry_co126);
+    cherry_dec_FStar_Pervasives_Native_tuple2__eff_eff(cherry_co127);
     return true;
   }
-  else if (cherry_co126._1.tag == FSTARC_TYPECHECKER_CORE_BASE_EGHOST && cherry_co126._2.tag == FSTARC_TYPECHECKER_CORE_BASE_ETOT) {
+  else if (cherry_co127._1.tag == FSTARC_TYPECHECKER_CORE_BASE_EGHOST && cherry_co127._2.tag == FSTARC_TYPECHECKER_CORE_BASE_ETOT) {
     cherry_dec_FStarC_TypeChecker_Core_Base_eff(e0);
     cherry_dec_FStarC_TypeChecker_Core_Base_eff(e1);
-    cherry_dec_FStar_Pervasives_Native_tuple2__eff_eff(cherry_co126);
+    cherry_dec_FStar_Pervasives_Native_tuple2__eff_eff(cherry_co127);
     return false;
   }
-  else if (cherry_co126._2.tag == FSTARC_TYPECHECKER_CORE_BASE_ETOT) {
+  else if (cherry_co127._2.tag == FSTARC_TYPECHECKER_CORE_BASE_ETOT) {
     cherry_dec_FStarC_TypeChecker_Core_Base_eff(e0);
     cherry_dec_FStarC_TypeChecker_Core_Base_eff(e1);
-    cherry_dec_FStar_Pervasives_Native_tuple2__eff_eff(cherry_co126);
+    cherry_dec_FStar_Pervasives_Native_tuple2__eff_eff(cherry_co127);
     return false;
   }
   else {
     bool cherry_tmp1;
-    if (cherry_co126._1.tag == FSTARC_TYPECHECKER_CORE_BASE_EGHOST && cherry_co126._2.tag == FSTARC_TYPECHECKER_CORE_BASE_EEFF) {
-      FStarC_Ident_lident m = cherry_co126._2.val.EEff;
+    if (cherry_co127._1.tag == FSTARC_TYPECHECKER_CORE_BASE_EGHOST && cherry_co127._2.tag == FSTARC_TYPECHECKER_CORE_BASE_EEFF) {
+      FStarC_Ident_lident m = cherry_co127._2.val.EEff;
       FStarC_TypeChecker_Env_env cherry_tmp2 = g.tcenv;
       bool cherry_tmp3;
       cherry_inc_ptr(cherry_tmp2);
       cherry_inc_ptr(m);
       cherry_tmp3 = FStarC_TypeChecker_Env_is_erasable_effect(cherry_tmp2, m);
       if (CHERRY_EXN_PENDING()) {
-        cherry_dec_FStar_Pervasives_Native_tuple2__eff_eff(cherry_co126);
+        cherry_dec_FStar_Pervasives_Native_tuple2__eff_eff(cherry_co127);
         cherry_dec_FStarC_TypeChecker_Core_Base_eff(e0);
         cherry_dec_FStarC_TypeChecker_Core_Base_eff(e1);
         { bool cherry_dummy; memset(&cherry_dummy, 0, sizeof cherry_dummy); return cherry_dummy; }
@@ -1155,10 +1155,10 @@ CHERRY_ABI bool FStarC_TypeChecker_Core_Effects_sub_eff(FStarC_TypeChecker_Core_
     if (cherry_tmp1) {
       cherry_dec_FStarC_TypeChecker_Core_Base_eff(e0);
       cherry_dec_FStarC_TypeChecker_Core_Base_eff(e1);
-      if (cherry_co126._1.tag == FSTARC_TYPECHECKER_CORE_BASE_EGHOST && cherry_co126._2.tag == FSTARC_TYPECHECKER_CORE_BASE_EEFF) {
-        FStarC_Ident_lident m_1 = cherry_co126._2.val.EEff;
+      if (cherry_co127._1.tag == FSTARC_TYPECHECKER_CORE_BASE_EGHOST && cherry_co127._2.tag == FSTARC_TYPECHECKER_CORE_BASE_EEFF) {
+        FStarC_Ident_lident m_1 = cherry_co127._2.val.EEff;
         cherry_inc_ptr(m_1);
-        cherry_dec_FStar_Pervasives_Native_tuple2__eff_eff(cherry_co126);
+        cherry_dec_FStar_Pervasives_Native_tuple2__eff_eff(cherry_co127);
         FStar_Pervasives_Native_option__edge tmp;
         FStarC_TypeChecker_Env_env cherry_tmp4 = g.tcenv;
         FStar_Pervasives_Native_option__edge cherry_tmp5 = FStarC_TypeChecker_Env_monad_leq(cherry_tmp4, FStarC_Parser_Const_primitive_pure_lid, m_1);
@@ -1179,12 +1179,12 @@ CHERRY_ABI bool FStarC_TypeChecker_Core_Effects_sub_eff(FStarC_TypeChecker_Core_
         }
       }
       else {
-        cherry_dec_FStar_Pervasives_Native_tuple2__eff_eff(cherry_co126);
+        cherry_dec_FStar_Pervasives_Native_tuple2__eff_eff(cherry_co127);
         CHERRY_UNREACHABLE("unreachable code (guard) in FStarC.TypeChecker.Core.Effects.sub_eff");
       }
     }
     else {
-      cherry_dec_FStar_Pervasives_Native_tuple2__eff_eff(cherry_co126);
+      cherry_dec_FStar_Pervasives_Native_tuple2__eff_eff(cherry_co127);
       FStar_Pervasives_Native_option__edge tmp1;
       FStarC_TypeChecker_Env_env cherry_tmp6 = g.tcenv;
       FStarC_Ident_lident cherry_tmp7 = FStarC_TypeChecker_Core_Base_eff_to_lid(e0);
