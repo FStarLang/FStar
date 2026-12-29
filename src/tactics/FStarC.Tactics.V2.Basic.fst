@@ -1455,6 +1455,7 @@ let rename_to (b : RD.binding) (s : string)  : ML (tac RD.binding) =
   let subst_goal (b1 : bv) (b2 : bv) (g:goal) : ML (tac (option goal)) =
       match split_env b1 (goal_env g) with
       | Some (e0, b1, bvs) ->
+          let b2 = { b1 with ppname = b2.ppname } in
           let bs = List.map S.mk_binder bvs in
 
           let t = goal_type g in
