@@ -106,8 +106,7 @@ fn swap_range (#c #t:Type0) {| indexable c t |} (a:c)
     let q = (rb `SZ.sub` lb) `SZ.div` d;
     swap_aux a lb rb mb (Prf.mk_bezout _ _) d q;
     with s. assert (range a (SZ.v lb) pre post s);
-    assert pure (Seq.equal (Seq.slice (Seq.append s1 s2) 0 (SZ.v mb - SZ.v lb)) s1);
-    assert pure (Seq.equal (Seq.slice (Seq.append s1 s2) (SZ.v mb - SZ.v lb) (SZ.v rb - SZ.v lb)) s2);
+    Seq.append_slices s1 s2;
     assert pure (Seq.equal s (Seq.append s2 s1));
     rewrite (range a (SZ.v lb) pre post s)
          as (range a (SZ.v lb) pre post (Seq.append s2 s1));
