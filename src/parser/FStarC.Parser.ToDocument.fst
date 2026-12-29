@@ -269,6 +269,19 @@ let is_general_prefix_op op =
      which needs the extra care of a dedicated case since "-" is also infix. *)
   (op_starting_char = '~' && op_s <> "~" && op_s <> "~-")
 
+(* Keep adjacent operators distinct (e.g. ! !x vs !!x). Reference sets
+   and lexicographic lists also start with an operator character. *)
+let p_prefix_op op e =
+  let rec needs_space e : ML bool = match e.tm with
+    | Op (id, [_]) -> is_general_prefix_op id
+    | Project (e, _) -> needs_space e
+    | App _ -> is_ref_set e
+    | LexList _ -> true
+    | _ -> false
+  in
+  let d = str (string_of_id op) in
+  if needs_space e then d ^^ space else d
+
 (* might already exist somewhere *)
 let head_and_args_full e =
   let rec aux e acc = match e.tm with
@@ -1973,7 +1986,7 @@ and p_tmNoEqWith' inside_tuple (p_X: _ -> ML _) curr e : ML _ = match e.tm with
       braces_with_nesting ( default_or_map empty p_with_clause with_opt ^^
                             separate_map_last (semi ^^ break1) p_simpleDef record_fields )
   | Op(id, [e]) when string_of_id id = "~" ->
-      group (str "~" ^^ p_atomicTerm e)
+      group (p_prefix_op id e ^^ p_atomicTerm e)
   | Paren p when inside_tuple ->
       (match p.tm with
        | Op(id, [e1; e2]) when string_of_id id = "*" ->
@@ -2077,7 +2090,7 @@ and p_atomicTerm e : ML _ = match e.tm with
        *)
       p_quident lid
   | Op(op, [e]) when is_general_prefix_op op ->
-      str (Ident.string_of_id op) ^^ p_atomicTerm e
+      p_prefix_op op e ^^ p_atomicTerm e
 
   | ListLiteral ts ->
     surround 2 0
@@ -2103,7 +2116,7 @@ and p_atomicTermNotQUident e : ML _ = match e.tm with
   | Name lid when lid_equals lid C.false_lid ->
     str "False"
   | Op(op, [e]) when is_general_prefix_op op ->
-    str (Ident.string_of_id op) ^^ p_atomicTermNotQUident e
+    p_prefix_op op e ^^ p_atomicTermNotQUident e
   | Op(op, []) ->
     lparen ^^ space ^^ str (Ident.string_of_id op) ^^ space ^^ rparen
   | Construct (lid, args) when is_dtuple_constructor lid && all1_explicit args ->
