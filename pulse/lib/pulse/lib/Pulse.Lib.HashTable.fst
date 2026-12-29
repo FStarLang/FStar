@@ -25,6 +25,7 @@ module PHT = Pulse.Lib.HashTable.Spec
 
 open Pulse.Lib.HashTable.Spec
 open Pulse.Lib.HashTable.Type
+open Pulse.Class.Hashable
 
 let mk_used_cell
   (#[@@@ Rust_generics_bounds ["Copy"; "PartialEq"; "Clone"]] a:eqtype)
@@ -37,12 +38,11 @@ let mk_ht
   (#[@@@ Rust_generics_bounds ["Copy"; "PartialEq"; "Clone"]] k:eqtype)
   (#[@@@ Rust_generics_bounds ["Clone"]] v:Type)
   (sz:pos_us)
-  (hashf:k -> SZ.t)
   (contents:V.vec (cell k v))
   : ht_t k v
-  = { sz; hashf; contents; }
+  = { sz; contents; }
 
-let models_timeless #kt #vt (ht:ht_t kt vt) (pht:pht_t kt vt)
+let models_timeless (#kt:eqtype) #vt {| hashable kt |} (ht:ht_t kt vt) (pht:pht_t kt vt)
   : Lemma (timeless (models ht pht))
           [SMTPat (timeless (models ht pht))] = ()
 
@@ -50,17 +50,18 @@ let models_timeless #kt #vt (ht:ht_t kt vt) (pht:pht_t kt vt)
 fn alloc
   (#[@@@ Rust_generics_bounds ["Copy"; "PartialEq"; "Clone"]] k:eqtype)
   (#[@@@ Rust_generics_bounds ["Clone"]] v:Type0)
-  (hashf:(k -> SZ.t)) (l:pos_us)
+  {| hashable k |}
+  (l:pos_us)
   requires pure (SZ.fits (2 * SZ.v l))
   returns ht:ht_t k v
-  ensures exists* pht. models ht pht ** pure (pht == mk_init_pht hashf l)
+  ensures exists* pht. models ht pht ** pure (pht == mk_init_pht l)
 {
   let contents = V.alloc #(cell k v) Clean l;
-  let ht = mk_ht l hashf contents;
-  let pht = Ghost.hide (mk_init_pht #k #v hashf l);
+  let ht = mk_ht l contents;
+  let pht = Ghost.hide (mk_init_pht #k #v l);
   rewrite (V.pts_to contents (Seq.create (SZ.v l) Clean))
        as (V.pts_to ht.contents pht.repr.seq);
-  fold models;
+  fold (models ht pht);
   ht
 }
 
@@ -69,12 +70,13 @@ fn alloc
 fn dealloc
   (#[@@@ Rust_generics_bounds ["Copy"; "PartialEq"; "Clone"]] k:eqtype)
   (#[@@@ Rust_generics_bounds ["Clone"]] v:Type0)
+  {| hashable k |}
   (ht:ht_t k v)
   norewrite
   requires exists* pht. models ht pht
 {
   open SZ;
-  unfold models;
+  unfold (models ht _);
   V.free ht.contents;
 }
 
@@ -87,20 +89,20 @@ let size_t_mod (x:SZ.t) (y : SZ.t { y =!= 0sz })
 fn lookup
   (#[@@@ Rust_generics_bounds ["Copy"; "PartialEq"; "Clone"]] kt:eqtype)
   (#[@@@ Rust_generics_bounds ["Clone"]] vt:Type0)
+  {| hashable kt |}
   (#pht:erased (pht_t kt vt))
   (ht:ht_t kt vt)
   (k:kt)
   requires models ht pht
   returns  p:(ht_t kt vt & option SZ.t)
   ensures  models (fst p) pht **
-           pure (same_sz_and_hashf (fst p) ht /\ (snd p == PHT.lookup_index_us pht k))
+           pure (same_sz (fst p) ht /\ (snd p == PHT.lookup_index_us pht k))
 {
   open SZ;
 
-  let hashf = ht.hashf;
   let mut contents = ht.contents;
 
-  let cidx = size_t_mod (hashf k) ht.sz;
+  let cidx = size_t_mod (hash k) ht.sz;
   let mut off = 0sz;
   let mut ret = None #SZ.t;
   unfold (models ht pht);
@@ -175,7 +177,7 @@ fn lookup
   let o = !ret;
 
   let vcontents = !contents;
-  let ht = mk_ht ht.sz ht.hashf vcontents;
+  let ht = mk_ht ht.sz vcontents;
   with vcontents_g. assert (pts_to contents vcontents_g);
   rewrite (V.pts_to vcontents_g pht.repr.seq) as (V.pts_to ht.contents pht.repr.seq);
   fold (models ht pht);
@@ -190,6 +192,7 @@ fn lookup
 fn replace
   (#[@@@ Rust_generics_bounds ["Copy"; "PartialEq"; "Clone"]] kt:eqtype)
   (#[@@@ Rust_generics_bounds ["Clone"]] vt:Type0)
+  {| hashable kt |}
   (#pht:erased (pht_t kt vt))
   (ht:ht_t kt vt)
   (idx:SZ.t)
@@ -200,16 +203,15 @@ fn replace
   requires models ht pht
   returns p:(ht_t kt vt & vt)
   ensures models (fst p) (PHT.upd_pht #kt #vt pht idx k v ()) **
-          pure (same_sz_and_hashf (fst p) ht /\ Some (snd p) == PHT.lookup pht k)
+          pure (same_sz (fst p) ht /\ Some (snd p) == PHT.lookup pht k)
 {
-  let hashf = ht.hashf;
   let mut contents = ht.contents;
-  unfold models;
+  unfold (models ht _);
   rewrite (pts_to contents ht.contents) as (pts_to contents (reveal (hide ht.contents)));
   rewrite (V.pts_to ht.contents pht.repr.seq) as (V.pts_to (reveal (hide ht.contents)) pht.repr.seq);
   let v' = V.replace_i_ref contents idx (mk_used_cell k v);
   let vcontents = !contents;
-  let ht1 = mk_ht ht.sz hashf vcontents;
+  let ht1 = mk_ht ht.sz vcontents;
   with s. rewrite (V.pts_to (reveal (hide ht.contents)) s) as (V.pts_to ht1.contents s);
   fold (models ht1 (PHT.upd_pht pht idx k v ()));
   match v' {
@@ -237,6 +239,7 @@ fn replace
 fn insert
   (#[@@@ Rust_generics_bounds ["Copy"; "PartialEq"; "Clone"]] kt:eqtype)
   (#[@@@ Rust_generics_bounds ["Clone"]] vt:Type0)
+  {| hashable kt |}
   (ht:ht_t kt vt) (k:kt) (v:vt)
   (#pht:(p:erased (pht_t kt vt){PHT.not_full p.repr}))
   requires models ht pht
@@ -244,17 +247,16 @@ fn insert
   ensures
     exists* pht'.
       models (fst b) pht' **
-      pure (same_sz_and_hashf (fst b) ht /\
+      pure (same_sz (fst b) ht /\
             (if snd b
              then pht'==PHT.insert pht k v
              else pht'==reveal pht))
 {
-  let hashf = ht.hashf;
   let mut contents = ht.contents;
 
   unfold (models ht pht);
 
-  let cidx = size_t_mod (hashf k) ht.sz;
+  let cidx = size_t_mod (hash k) ht.sz;
   let mut off = 0sz;
   let mut idx = 0sz;
 
@@ -328,7 +330,7 @@ fn insert
         with s. assert (pts_to vcontents_g s);
         assert (pure (Seq.equal s pht.repr.seq));
         let vcontents = !contents;
-        let ht = { sz = ht.sz; hashf = hashf; contents = vcontents;};
+        let ht = { sz = ht.sz; contents = vcontents;};
         with s. rewrite (V.pts_to vcontents_g s) as (V.pts_to ht.contents s);
         fold (models ht pht);
         let res = lookup ht k;
@@ -366,7 +368,7 @@ fn insert
   };
 
   V.write_ref contents !idx (mk_used_cell k v);
-  let ht = mk_ht ht.sz hashf !contents;
+  let ht = mk_ht ht.sz !contents;
   with vcontents. assert (pts_to contents vcontents);
   with s. assert (V.pts_to vcontents s);
   assert (pure (Seq.equal s (PHT.insert pht k v).repr.seq));
@@ -390,6 +392,7 @@ let is_used
 fn not_full
   (#[@@@ Rust_generics_bounds ["Copy"; "PartialEq"; "Clone"]] kt:eqtype)
   (#[@@@ Rust_generics_bounds ["Clone"]] vt:Type0)
+  {| hashable kt |}
   (ht:ht_t kt vt)
   (#pht:erased (pht_t kt vt))
 
@@ -397,9 +400,8 @@ fn not_full
   returns b:(ht_t kt vt & bool)
   ensures
     models (fst b) pht **
-    pure (same_sz_and_hashf (fst b) ht /\ (snd b ==> PHT.not_full pht.repr))
+    pure (same_sz (fst b) ht /\ (snd b ==> PHT.not_full pht.repr))
 {
-  let hashf = ht.hashf;
   let mut contents = ht.contents;
 
   let mut i = 0sz;
@@ -431,7 +433,7 @@ fn not_full
   };
 
   let is_not_full = not (!i = ht.sz);
-  let ht = mk_ht ht.sz hashf (!contents);
+  let ht = mk_ht ht.sz (!contents);
   with vcontentsg s. rewrite (V.pts_to vcontentsg s) as (V.pts_to ht.contents s);
   fold (models ht pht);
   let b = (ht, is_not_full);
@@ -444,6 +446,7 @@ fn not_full
 fn insert_if_not_full
   (#[@@@ Rust_generics_bounds ["Copy"; "PartialEq"; "Clone"]] kt:eqtype)
   (#[@@@ Rust_generics_bounds ["Clone"]] vt:Type0)
+  {| hashable kt |}
   (ht:ht_t kt vt) (k:kt) (v:vt)
   (#pht:erased (PHT.pht_t kt vt))
   requires models ht pht
@@ -451,7 +454,7 @@ fn insert_if_not_full
   ensures
     exists* pht'.
       models (fst b) pht' **
-      pure (same_sz_and_hashf (fst b) ht /\
+      pure (same_sz (fst b) ht /\
             (if snd b
              then (PHT.not_full (reveal pht).repr /\
                    pht'==PHT.insert pht k v)
@@ -475,6 +478,7 @@ fn insert_if_not_full
 fn delete
   (#[@@@ Rust_generics_bounds ["Copy"; "PartialEq"; "Clone"]] kt:eqtype)
   (#[@@@ Rust_generics_bounds ["Clone"]] vt:Type0)
+  {| hashable kt |}
   (ht:ht_t kt vt) (k:kt)
   (#pht:erased (pht_t kt vt))
 
@@ -483,15 +487,14 @@ fn delete
   ensures
     (exists* pht'.
      models (fst b) pht' **
-     pure (same_sz_and_hashf (fst b) ht /\
+     pure (same_sz (fst b) ht /\
            (if snd b then pht' == PHT.delete pht k else pht' == reveal pht)))
 {
-  let hashf = ht.hashf;
   let mut contents = ht.contents;
 
   unfold (models ht pht);
 
-  let cidx = size_t_mod (hashf k) ht.sz;
+  let cidx = size_t_mod (hash k) ht.sz;
   let mut off = 0sz;
   let mut err = false;
 
@@ -548,7 +551,7 @@ fn delete
 
   with contents_v_g. assert (pts_to contents contents_v_g);
   let contents_v = !contents;
-  let ht = mk_ht ht.sz hashf contents_v;
+  let ht = mk_ht ht.sz contents_v;
   with s. rewrite (V.pts_to contents_v_g s) as (V.pts_to ht.contents s);
 
   if (!err)

@@ -98,7 +98,7 @@ remaining exceptions are listed in `.scripts/fsti_without_impl.txt`.
 
 A model must be a `-model.fst` whenever compiling it would be wrong, so that
 no extraction can ever pick it up.  In Pulse, e.g., `Pulse.Lib.Reference`,
-`Box`, `Vec`, `Array.Core`, `ArrayPtr` and `Comment` are compiled by
+`Box`, `Vec`, `Array.Core` and `Comment` are compiled by
 Custard's extraction rules, `Pulse.Lib.SpinLock` is realized by hand, and
 `Pulse.Lib.Atomic` (whose model `compare_exchange` is a read followed by a
 write, atomic only in Pulse's semantics) has a model and one
@@ -109,3 +109,7 @@ which map its types to `_Atomic(t)` and `Atomic.t` and its operations to
 has no OCaml implementation, so it is only available on C.  Executable code
 derived from such primitives lives in the `.fsti` as `inline_for_extraction`
 definitions.
+
+`Pulse.Lib.ArrayPtr` has an ordinary `.fst`, an array and an offset, which is
+what OCaml and F# compile.  On the other backends Custard's extraction rules
+cover the whole interface, take precedence over it, and use raw pointers.

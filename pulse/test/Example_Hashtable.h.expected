@@ -39,7 +39,6 @@ struct Pulse_Lib_HashTable_Spec_cell__uintsize_data_s {
 };
 struct Pulse_Lib_HashTable_Type_ht_t__uintsize_data_s {
   size_t sz;
-  size_t (*hashf)(size_t);
   Pulse_Lib_HashTable_Spec_cell__uintsize_data *contents;
 };
 enum FStar_Pervasives_Native_option__uintsize_tags {
@@ -65,7 +64,8 @@ struct FStar_Pervasives_Native_tuple2__ht_t_uintsize_data_data_s {
   Example_Hashtable_data _2;
 };
 
-size_t Example_Hashtable_hash(size_t x);
+size_t Example_Hashtable_hash_key(size_t x);
+size_t Example_Hashtable_hashable_key(size_t x);
 void Example_Hashtable_insert_lookup_and_replace(void);
 
 

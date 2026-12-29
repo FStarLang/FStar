@@ -3074,10 +3074,11 @@ Emission:
   name the F\* programmer wrote.
 
   **Function pointers, but not closures.**  A `TArrow` in a value position is
-  a C function pointer: `size_t (*hashf)(size_t)`.  That is enough for the
-  Pulse hash table, whose `ht_t` record stores its hash function, because
-  Custard has no closures left by this point — the value is always a top-level
-  definition, whose name *is* the pointer.  A surviving `EFun` (a lambda that
+  a C function pointer: `size_t (*f)(size_t)`.  That is enough for a record
+  that stores a function (as the Pulse hash table's `ht_t` did, before it took
+  its hash function from the `hashable` class), because Custard has no closures
+  left by this point — the value is always a top-level definition, whose name
+  *is* the pointer.  A surviving `EFun` (a lambda that
   captures) is rejected.
 
   Building the type and the name together, from the inside out, is what a C
@@ -4186,7 +4187,7 @@ What is left after that is a handful of primitives, which
 | `Reference.alloc`, `Box.alloc` | `BufCreate LStack` / `BufCreate LHeap` of length 1, at type `TRef t` |
 | `Reference.(read, op_Bang, write, op_Colon_Equals)`, `Box.…` | `BufRead` / `BufWrite` at index 0 |
 | `Vec.alloc`, `free`, `op_Array_Access`, `op_Array_Assignment` | `BufCreate LHeap`, `BufFree`, `BufRead`, `BufWrite` |
-| `Array.Core.*`, `ArrayPtr.*` | the same, plus `BufSub` for interior pointers |
+| `Array.Core.*`, `ArrayPtr.*` | the same, plus `BufSub` for interior pointers (`ArrayPtr.*` not on OCaml and F#, see below) |
 | `Dv.while_` | `EWhile` |
 
 The arities in that table are *not* the ML pipeline's: by the time a rule runs,
@@ -4228,10 +4229,15 @@ reference (`[||]` stands in for a null array, and there is nothing to stand in
 for a null `ref`) and the `is_null` that tests one.  `Reference.to_array_mask`
 and `Reference.array_at`, which view a reference as a one-element run, are
 `BufSub` nodes for the same reason: in C they are the same pointer, in OCaml
-they are not the same value.  `ArrayPtr.as_ref` and `from_ref` are still
-identities, so a program that mixes those two libraries is C-only; the OCaml
-backend will not silently mistranslate it, it will emit a file that does not
-type-check.
+they are not the same value.
+
+**`ArrayPtr` on OCaml and F#.**  Neither language has interior pointers, so
+there `Builtins.pulse_rule` has no rules for `Pulse.Lib.ArrayPtr`, and its F\*
+implementation, a record of an array and an offset, is compiled like any other
+module.  `Pulse.Lib.Slice` is built on it, so slices can be split there too.
+`ArrayPtr.as_ref` and `from_ref` go through `Reference.array_at` and
+`to_array_mask`, so a program that uses them is C-only: on OCaml and F# it
+compiles, and fails when it reaches one of them.
 
 A real Pulse program turned up four things that a small test does not:
 
@@ -4254,10 +4260,11 @@ A real Pulse program turned up four things that a small test does not:
 `tests/custard/pulse/PulseHashTable.fst` is the standing regression for all of
 this: it drives `Pulse.Lib.HashTable` (polymorphic, array-backed, linear
 probing) from a `main`, and goes to *compiled and executed* OCaml as well as to
-compiled C.  Note that `ht_t` stores its hash function in a field.  That is the
-§3.2 `Poly` case as far as Custard's own monomorphization is concerned, and it
-works: the field is a function pointer, the table is compiled once, and it is
-karamel that specializes `ht_t` to `size_t`/`data` for C.
+compiled C.  The hash function comes from a `Pulse.Class.Hashable.hashable`
+instance, so the table operations are specialized to it and call it by name;
+`ht_t` used to store it in a field, which became a C function pointer.
+`tests/custard/pulse/PulseSort.fst` does the same for a container class: one
+merge sort, `Pulse.Lib.Sort.Merge`, specialized to arrays, slices and vectors.
 
 ### 8.4 Garbage-collected references
 
