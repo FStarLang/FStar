@@ -677,6 +677,11 @@ CNOGREP_ExtFlag = "!EXT_FLAG"
 # under AddressSanitizer with leak detection, as in ../Makefile.
 CHERRY_TESTS += CherryPulse
 
+# AVL trees over a [total_order] instance, checked against the expected keys.
+# Rebalancing computes heights as [nat]s, so --codegen C rejects it.
+CHERRY_TESTS += PulseAVL
+OCAML_TESTS += PulseAVL
+
 # An uninitialized allocation of counted values has nothing to count.
 REJECT_TESTS += CherryPulseUninit
 CODE_CherryPulseUninit = 368

@@ -21,6 +21,9 @@ module Pulse.Lib.AVLTree
 #lang-pulse
 open Pulse.Lib.Pervasives
 
+open Pulse.Lib.TotalOrder
+open FStar.Order
+
 module T = Pulse.Lib.Spec.AVLTree
 
 module Box = Pulse.Lib.Box
@@ -38,22 +41,24 @@ and node_ptr (t:Type0) = box (node t)
 //A nullable pointer to a node
 and tree_t (t:Type0) = option (node_ptr t)
 
-let rec is_tree #t ct ft = match ft with
+let rec tree_repr (#t:Type0) ([@@@mkey] ct:tree_t t) (ft:T.tree t)
+  : Tot slprop (decreases ft)
+= match ft with
   | T.Leaf -> pure (ct == None)
   | T.Node data left' right' ->
     exists* (p:node_ptr t) (lct:tree_t t) (rct:tree_t t).
       pure (ct == Some p) **
       (p |-> { data = data ; left = lct ; right = rct}) **
-      is_tree lct left' **
-      is_tree rct right'
+      tree_repr lct left' **
+      tree_repr rct right'
 
 
 ghost
 fn elim_is_tree_leaf (#t:Type0) (x:tree_t t)
-  requires is_tree x T.Leaf
+  requires tree_repr x T.Leaf
   ensures pure (x == None)
 {
-   unfold (is_tree x T.Leaf) 
+   unfold (tree_repr x T.Leaf) 
 }
 
 
@@ -61,25 +66,25 @@ fn elim_is_tree_leaf (#t:Type0) (x:tree_t t)
 ghost
 fn intro_is_tree_leaf (#t:Type0) (x:tree_t t) 
   requires pure (x == None)
-  ensures is_tree x T.Leaf
+  ensures tree_repr x T.Leaf
 {
-  fold (is_tree x T.Leaf); 
+  fold (tree_repr x T.Leaf); 
 }
 
 
 
 ghost
 fn elim_is_tree_node (#t:Type0) (ct:tree_t t) (data:t) (ltree:T.tree t) (rtree:T.tree t)
-  requires is_tree ct (T.Node data ltree rtree)
+  requires tree_repr ct (T.Node data ltree rtree)
   ensures (
   exists* (p:node_ptr t) (lct:tree_t t) (rct:tree_t t).
     pure (ct == Some p) **
     (p |-> { data; left = lct;right = rct }) **
-    is_tree lct ltree **
-    is_tree rct rtree
+    tree_repr lct ltree **
+    tree_repr rct rtree
 )
 {
-  unfold is_tree
+  unfold tree_repr
 }
 
 
@@ -90,13 +95,13 @@ ghost
 fn intro_is_tree_node (#t:Type0) (ct:tree_t t) (v:node_ptr t) (#node:node t) (#ltree:T.tree t) (#rtree:T.tree t)
 requires
   (v |-> node) **
-  is_tree node.left ltree **
-  is_tree node.right rtree **
+  tree_repr node.left ltree **
+  tree_repr node.right rtree **
   pure (ct == Some v)
 ensures
-  is_tree ct (T.Node node.data ltree rtree)
+  tree_repr ct (T.Node node.data ltree rtree)
 {
-  fold (is_tree ct (T.Node node.data ltree rtree))
+  fold (tree_repr ct (T.Node node.data ltree rtree))
 }
 
 
@@ -108,26 +113,26 @@ let is_tree_cases #t (x : option (box (node t))) (ft : T.tree t)
     exists* (n:node t) (ltree:T.tree t) (rtree:T.tree t).
       (v |-> n) **
       pure (ft == T.Node n.data ltree rtree) **
-      is_tree n.left ltree **
-      is_tree n.right rtree
+      tree_repr n.left ltree **
+      tree_repr n.right rtree
 
 ghost
 fn cases_of_is_tree #t (x:tree_t t) (ft:T.tree t)
-  requires is_tree x ft
+  requires tree_repr x ft
   ensures  is_tree_cases x ft
 {
   match ft {
     T.Leaf -> {
-      unfold (is_tree x T.Leaf);
+      unfold (tree_repr x T.Leaf);
       fold (is_tree_cases None ft);
       rewrite is_tree_cases None ft as is_tree_cases x ft;
     }
     T.Node data ltree rtree -> {
-      unfold (is_tree x (T.Node data ltree rtree));
+      unfold (tree_repr x (T.Node data ltree rtree));
       with p lct rct. _;
       with n. assert p |-> n;
-      with l'. rewrite is_tree lct l' as is_tree n.left l';
-      with r'. rewrite is_tree rct r' as is_tree n.right r';
+      with l'. rewrite tree_repr lct l' as tree_repr n.left l';
+      with r'. rewrite tree_repr rct r' as tree_repr n.right r';
       fold (is_tree_cases (Some p) ft);
       rewrite (is_tree_cases (Some p) ft) as is_tree_cases x ft;
     }
@@ -139,7 +144,7 @@ fn cases_of_is_tree #t (x:tree_t t) (ft:T.tree t)
  
 ghost
 fn is_tree_case_none (#t:Type) (x:tree_t t) (#l:T.tree t)
-  preserves is_tree x l
+  preserves tree_repr x l
   requires pure (x == None)
   ensures pure (l == T.Leaf)
 {
@@ -155,13 +160,13 @@ fn is_tree_case_none (#t:Type) (x:tree_t t) (#l:T.tree t)
  
 ghost
 fn is_tree_case_some (#t:Type) (x:tree_t t) (v:node_ptr t) (#ft:T.tree t) 
-  requires is_tree x ft
+  requires tree_repr x ft
   requires pure (x == Some v)
 ensures
    exists* (node:node t) (ltree:T.tree t) (rtree:T.tree t).
     (v |-> node) **
-    is_tree node.left ltree **
-    is_tree node.right rtree **
+    tree_repr node.left ltree **
+    tree_repr node.right rtree **
     pure (ft == T.Node node.data ltree rtree)
   
 {
@@ -174,8 +179,8 @@ ensures
 ///////////////////////////////////////////////////////////////////////////////
 
  
-fn rec height (#t:Type0) (x:tree_t t)
-  preserves is_tree x 'l
+fn rec height_repr (#t:Type0) (x:tree_t t)
+  preserves tree_repr x 'l
   returns n:nat
   ensures pure (n == T.height 'l)
   decreases (T.height 'l)
@@ -183,14 +188,14 @@ fn rec height (#t:Type0) (x:tree_t t)
    match x {
     None -> {
        is_tree_case_none None;
-       rewrite is_tree None 'l as is_tree x 'l;
+       rewrite tree_repr None 'l as tree_repr x 'l;
        0
     }
     Some vl -> {
       is_tree_case_some (Some vl) vl;
       let node = !vl;
-      let l_height = height node.left;
-      let r_height = height node.right;
+      let l_height = height_repr node.left;
+      let r_height = height_repr node.right;
       intro_is_tree_node x vl;
       if (l_height > r_height) {
         (l_height + 1)
@@ -203,15 +208,15 @@ fn rec height (#t:Type0) (x:tree_t t)
 
 
 
-fn is_empty (#t:Type) (x:tree_t t) (#ft:G.erased(T.tree t))
-  preserves is_tree x ft
+fn is_empty_repr (#t:Type) (x:tree_t t) (#ft:G.erased(T.tree t))
+  preserves tree_repr x ft
   returns b:bool
   ensures pure (b <==> (T.is_empty ft))
 {
   match x {
     None -> {
       is_tree_case_none None;
-      rewrite is_tree None ft as is_tree x ft;
+      rewrite tree_repr None ft as tree_repr x ft;
       true
     }
     Some vl -> {
@@ -223,13 +228,14 @@ fn is_empty (#t:Type) (x:tree_t t) (#ft:G.erased(T.tree t))
 }
 
 
+inline_for_extraction
 let null_tree_t (t:Type0) : tree_t t = None
 
 
 
-fn create (t:Type0)
+fn create_repr (t:Type0) ()
   returns x:tree_t t
-  ensures is_tree x T.Leaf
+  ensures tree_repr x T.Leaf
 {
   let tree = null_tree_t t;
   intro_is_tree_leaf tree;
@@ -238,10 +244,10 @@ fn create (t:Type0)
 
 
 fn node_cons (#t:Type0) (v:t) (ltree:tree_t t) (rtree:tree_t t) (#l:(T.tree t)) (#r:(T.tree t)) 
-  requires is_tree ltree l  **
-           is_tree rtree r  //functional equivalent of x is 'l; x is the tail of the constructed tree.
+  requires tree_repr ltree l  **
+           tree_repr rtree r  //functional equivalent of x is 'l; x is the tail of the constructed tree.
   returns y:tree_t t
-  ensures is_tree y (T.Node v l r)
+  ensures tree_repr y (T.Node v l r)
   ensures (pure (Some? y))
 {
   let y = Box.alloc { data=v; left =ltree; right = rtree };
@@ -254,14 +260,14 @@ fn node_cons (#t:Type0) (v:t) (ltree:tree_t t) (rtree:tree_t t) (#l:(T.tree t)) 
 /// Appends value [v] at the leftmost leaf of the tree that [ptr] points to.
 
 fn rec append_left_none (#t:Type0) (x:tree_t t) (v:t) (#ft:G.erased (T.tree t))
-  preserves is_tree x ft
+  preserves tree_repr x ft
   requires pure (None? x)
   returns y:tree_t t
-  ensures is_tree y (T.Node v T.Leaf T.Leaf)
+  ensures tree_repr y (T.Node v T.Leaf T.Leaf)
   decreases (T.height ft)
 {
-  let left = create t;
-  let right = create t;
+  let left = create_repr t ();
+  let right = create_repr t ();
   let y = node_cons v left right;
   y 
 }
@@ -269,9 +275,9 @@ fn rec append_left_none (#t:Type0) (x:tree_t t) (v:t) (#ft:G.erased (T.tree t))
 
 
 fn rec append_left (#t:Type0) (x:tree_t t) (v:t) (#ft:G.erased (T.tree t))
-  requires is_tree x ft
+  requires tree_repr x ft
   returns y:tree_t t
-  ensures is_tree y  (T.append_left ft v)
+  ensures tree_repr y  (T.append_left ft v)
   decreases (T.height ft)
 {
    match x {
@@ -282,8 +288,8 @@ fn rec append_left (#t:Type0) (x:tree_t t) (v:t) (#ft:G.erased (T.tree t))
       elim_is_tree_leaf None;
 
 
-      let left = create t;
-      let right = create t;
+      let left = create_repr t ();
+      let right = create_repr t ();
       
     
       let y = node_cons v left right;
@@ -316,9 +322,9 @@ fn rec append_left (#t:Type0) (x:tree_t t) (v:t) (#ft:G.erased (T.tree t))
 
 
 fn rec append_right (#t:Type0) (x:tree_t t) (v:t) (#ft:G.erased (T.tree t))
-  requires is_tree x ft
+  requires tree_repr x ft
   returns y:tree_t t
-  ensures is_tree y  (T.append_right ft v)
+  ensures tree_repr y  (T.append_right ft v)
   decreases (T.height ft)
 {
    match x {
@@ -328,8 +334,8 @@ fn rec append_right (#t:Type0) (x:tree_t t) (v:t) (#ft:G.erased (T.tree t))
 
       elim_is_tree_leaf None;
 
-      let left = create t;
-      let right = create t;
+      let left = create_repr t ();
+      let right = create_repr t ();
       
     
       let y = node_cons v left right;
@@ -362,7 +368,7 @@ fn rec append_right (#t:Type0) (x:tree_t t) (v:t) (#ft:G.erased (T.tree t))
 
 
 fn node_data (#t:Type) (x:tree_t t) (#ft:G.erased (T.tree t))
-    preserves is_tree x ft
+    preserves tree_repr x ft
     requires (pure (Some? x))
     returns v:t
 {
@@ -380,47 +386,45 @@ fn node_data (#t:Type) (x:tree_t t) (#ft:G.erased (T.tree t))
 
 
 
-fn rec mem (#t:eqtype) (x:tree_t t) (v: t) (#ft:G.erased (T.tree t))
-    preserves is_tree x ft
+fn rec mem_repr (#t:Type0) {| total_order t |} (x:tree_t t) (v: t) (#ft:G.erased (T.tree t))
+    preserves tree_repr x ft
+    requires pure (T.is_bst ft)
     returns b:bool
     ensures pure (b <==> (T.mem ft v))
     decreases (T.height ft)
 {
   match x {
-       None -> {
-           is_tree_case_none None;
-           rewrite is_tree None ft as is_tree x ft;
-           false
-       }
-       Some vl -> {
-           is_tree_case_some (Some vl) vl;
-           let n = !vl;
-
-           let dat = n.data;
-
-           if (dat = v)
-           {
-             intro_is_tree_node x vl;
-             true
-           }
-           else{
-             let b1 = mem n.left v;
-             let b2 = mem n.right v;
-
-             let b3 = b1 || b2;
-             intro_is_tree_node x vl;
-             b3;
-
-           }
-       }
+    None -> {
+      is_tree_case_none None;
+      rewrite tree_repr None ft as tree_repr x ft;
+      false
+    }
+    Some vl -> {
+      is_tree_case_some (Some vl) vl;
+      let n = !vl;
+      T.bst_mem ft v;
+      match compare n.data v {
+        Eq -> {
+          intro_is_tree_node x vl;
+          true
+        }
+        Lt -> {
+          let b = mem_repr n.right v;
+          intro_is_tree_node x vl;
+          b
+        }
+        Gt -> {
+          let b = mem_repr n.left v;
+          intro_is_tree_node x vl;
+          b
+        }
+      }
+    }
   }
 }
 
-
-
-
 fn get_some_ref (#t:Type) (x:tree_t t)
-  requires is_tree x 'l
+  requires tree_repr x 'l
   requires pure (T.Node? 'l)
   returns v:node_ptr t
 ensures  
@@ -428,8 +432,8 @@ ensures
     pure (x == Some v) **
     pure ('l == T.Node node.data ltree rtree) **
     (v |-> node) **
-    is_tree node.left ltree **
-    is_tree node.right rtree
+    tree_repr node.left ltree **
+    tree_repr node.right rtree
 {
   match x {
     None -> {
@@ -451,15 +455,15 @@ fn read_node
   (#a:Type0)
   (tree : tree_t a)
   (#t : erased (T.tree a){T.Node? t})
-  requires is_tree tree t
+  requires tree_repr tree t
   (* ^ Some? p should be trivial, but just kick the ball to the caller *)
   returns  res : tree_t a & a & tree_t a & squash (Some? tree)
     (* ^ squash to help with spec well-formedness *)
   ensures (
     let (l, x, r, _) = res in
     (Some?.v tree |-> {left = l; data = x; right = r})
-    ** is_tree l (_left t)
-    ** is_tree r (_right t)
+    ** tree_repr l (_left t)
+    ** tree_repr r (_right t)
     ** pure (x == _data t)
   )
 {
@@ -479,21 +483,21 @@ fn write_node
   (#lt #rt : erased (T.tree a))
   requires
     (Some?.v tree |-> 'n0) **
-    is_tree lp lt **
-    is_tree rp rt
+    tree_repr lp lt **
+    tree_repr rp rt
   ensures
-    is_tree tree (T.Node data lt rt)
+    tree_repr tree (T.Node data lt rt)
 {
   let n = { data = data; left = lp; right = rp };
   let Some p = tree;
   p := n;
-  fold (is_tree tree (T.Node data lt rt))
+  fold (tree_repr tree (T.Node data lt rt))
 }
 
 fn rotate_left (#t:Type0) (tree:tree_t t) (#l: G.erased (T.tree t){ Some? (T.rotate_left l) })
-  requires is_tree tree l
+  requires tree_repr tree l
   returns  y : tree_t t
-  ensures  is_tree y (Some?.v (T.rotate_left l))
+  ensures  tree_repr y (Some?.v (T.rotate_left l))
 {
   let a, b, p', _  = read_node tree;
   let c, d, e,  _  = read_node p';
@@ -503,9 +507,9 @@ fn rotate_left (#t:Type0) (tree:tree_t t) (#l: G.erased (T.tree t){ Some? (T.rot
 }
 
 fn rotate_right (#t:Type0) (tree:tree_t t) (#l:G.erased (T.tree t){ Some? (T.rotate_right l) })
-  requires is_tree tree l
+  requires tree_repr tree l
   returns y:tree_t t
-  ensures (is_tree y (Some?.v (T.rotate_right l)))
+  ensures (tree_repr y (Some?.v (T.rotate_right l)))
 {
   let p', d, e, _  = read_node tree;
   let a, b, c, _  = read_node p';
@@ -515,9 +519,9 @@ fn rotate_right (#t:Type0) (tree:tree_t t) (#l:G.erased (T.tree t){ Some? (T.rot
 }
 
 fn rotate_right_left (#t:Type0) (tree:tree_t t) (#l:G.erased (T.tree t){ Some? (T.rotate_right_left l) })
-  requires is_tree tree l
+  requires tree_repr tree l
   returns  y : tree_t t
-  ensures  is_tree y (Some?.v (T.rotate_right_left l))
+  ensures  tree_repr y (Some?.v (T.rotate_right_left l))
 {
   let a, x, zp, _ = read_node tree;
   let yp, z, d,  _ = read_node zp;
@@ -529,9 +533,9 @@ fn rotate_right_left (#t:Type0) (tree:tree_t t) (#l:G.erased (T.tree t){ Some? (
 }
 
 fn rotate_left_right (#t:Type0) (tree:tree_t t) (#l:G.erased (T.tree t){ Some? (T.rotate_left_right l) })
-  requires is_tree tree l
+  requires tree_repr tree l
   returns  y  :tree_t t
-  ensures  is_tree y (Some?.v (T.rotate_left_right l))
+  ensures  tree_repr y (Some?.v (T.rotate_left_right l))
 {
   let zp, x, d,  _ = read_node tree;
   let a, z, yp, _ = read_node zp;
@@ -547,7 +551,7 @@ module M = FStar.Math.Lib
 
 
 fn rec is_balanced (#t:Type0) (tree:tree_t t)
-  preserves is_tree tree 'l
+  preserves tree_repr tree 'l
   returns b:bool
   ensures pure (b <==> (T.is_balanced 'l))
   decreases (T.height 'l)
@@ -555,15 +559,15 @@ fn rec is_balanced (#t:Type0) (tree:tree_t t)
   match tree {
     None -> {
       is_tree_case_none None;
-      rewrite is_tree None 'l as is_tree tree 'l;
+      rewrite tree_repr None 'l as tree_repr tree 'l;
       true
     }
     Some vl -> {
       is_tree_case_some (Some vl) vl;
       let n = !vl;
 
-      let height_l = height n.left;
-      let height_r = height n.right;
+      let height_l = height_repr n.left;
+      let height_r = height_repr n.right;
 
       let b1 =  (M.abs(height_r - height_l) <= 1);
 
@@ -584,16 +588,16 @@ fn rec is_balanced (#t:Type0) (tree:tree_t t)
 
 
 fn rec  rebalance_avl (#t:Type0) (tree:tree_t t) (#l:G.erased(T.tree t))
-  requires is_tree tree l
+  requires tree_repr tree l
   returns y:tree_t t
-  ensures (is_tree y (T.rebalance_avl l))
+  ensures (tree_repr y (T.rebalance_avl l))
   decreases (T.height l)
 {
   let b = is_balanced tree;
   match tree {
     None -> {
       is_tree_case_none None;
-      rewrite is_tree None l as is_tree tree l;
+      rewrite tree_repr None l as tree_repr tree l;
       tree
     }
     Some vl -> {
@@ -608,8 +612,8 @@ fn rec  rebalance_avl (#t:Type0) (tree:tree_t t) (#l:G.erased(T.tree t))
       else
       {
         let n = !vl;
-        let height_l = height n.left;
-        let height_r = height n.right;
+        let height_l = height_repr n.left;
+        let height_r = height_repr n.right;
         
         let diff_height = height_l - height_r ;
 
@@ -621,8 +625,8 @@ fn rec  rebalance_avl (#t:Type0) (tree:tree_t t) (#l:G.erased(T.tree t))
          
           let nl = !vll;
 
-          let height_ll = height nl.left;
-          let height_lr = height nl.right;
+          let height_ll = height_repr nl.left;
+          let height_lr = height_repr nl.right;
 
           if (height_lr > height_ll)
           {
@@ -657,8 +661,8 @@ fn rec  rebalance_avl (#t:Type0) (tree:tree_t t) (#l:G.erased(T.tree t))
 
           let nr = !vlr;
 
-          let height_rl = height nr.left;
-          let height_rr = height nr.right;
+          let height_rl = height_repr nr.left;
+          let height_rr = height_repr nr.right;
           if (height_rl > height_rr)
           {
              (*Node x t1 (Node z (Node y t2 t3) t4)*)
@@ -694,10 +698,10 @@ fn rec  rebalance_avl (#t:Type0) (tree:tree_t t) (#l:G.erased(T.tree t))
 
 
 
-fn rec insert_avl (#t:Type0) (cmp: T.cmp t) (tree:tree_t t) (key: t)
-  requires is_tree tree 'l
+fn rec insert_avl_repr (#t:Type0) {| total_order t |} (tree:tree_t t) (key: t)
+  requires tree_repr tree 'l
   returns y:tree_t t
-  ensures (is_tree y (T.insert_avl cmp 'l key))
+  ensures (tree_repr y (T.insert_avl 'l key))
   decreases (T.height 'l)
 {
   match tree {
@@ -706,8 +710,8 @@ fn rec insert_avl (#t:Type0) (cmp: T.cmp t) (tree:tree_t t) (key: t)
 
        elim_is_tree_leaf None;
 
-       let left = create t;
-       let right = create t;
+       let left = create_repr t ();
+       let right = create_repr t ();
       
     
        let y = node_cons key left right;
@@ -724,10 +728,10 @@ fn rec insert_avl (#t:Type0) (cmp: T.cmp t) (tree:tree_t t) (key: t)
       is_tree_case_some (Some vl) vl;
       with node. assert vl |-> node;
       let n = !vl;
-      let delta = cmp n.data key;
-      if (delta >= 0)
+      let delta = compare n.data key;
+      if (ge delta)
       {
-        let new_left = insert_avl cmp n.left key;
+        let new_left = insert_avl_repr n.left key;
         let vl' = {data = n.data; left = new_left; right = n.right};
         vl := vl';
         rewrite each new_left as vl'.left;
@@ -738,7 +742,7 @@ fn rec insert_avl (#t:Type0) (cmp: T.cmp t) (tree:tree_t t) (key: t)
       }
       else
       {
-        let new_right = insert_avl cmp n.right key;
+        let new_right = insert_avl_repr n.right key;
         let vl' = {data = n.data; left = n.left; right = new_right };
         vl := vl';
         rewrite each new_right as vl'.right;
@@ -754,7 +758,7 @@ fn rec insert_avl (#t:Type0) (cmp: T.cmp t) (tree:tree_t t) (key: t)
  
 ghost
 fn is_tree_case_some1 (#t:Type) (x:tree_t t) (v:node_ptr t) (#ft:T.tree t) 
-  preserves is_tree x ft
+  preserves tree_repr x ft
   requires pure (x == Some v)
   ensures pure (T.Node? ft)
 {
@@ -762,11 +766,11 @@ fn is_tree_case_some1 (#t:Type) (x:tree_t t) (v:node_ptr t) (#ft:T.tree t)
   cases_of_is_tree (Some v) ft;
   unfold is_tree_cases;
   intro_is_tree_node (Some v) v;
-  with 't. rewrite is_tree (Some v) 't as is_tree x 't;
+  with 't. rewrite tree_repr (Some v) 't as tree_repr x 't;
 }
 
 fn rec tree_max_c (#t:Type0) (tree:tree_t t) (#l:G.erased(T.tree t){T.Node? l})
-  preserves is_tree tree l
+  preserves tree_repr tree l
   returns y:t
   ensures pure (y == T.tree_max l)
   decreases (T.height l)
@@ -799,7 +803,7 @@ fn rec tree_max_c (#t:Type0) (tree:tree_t t) (#l:G.erased(T.tree t){T.Node? l})
 }
 
 fn rec tree_min_c (#t:Type0) (tree:tree_t t) (#l:G.erased(T.tree t){T.Node? l})
-  preserves is_tree tree l
+  preserves tree_repr tree l
   returns y:t
   ensures pure (y == T.tree_min l)
   decreases (T.height l)
@@ -831,43 +835,43 @@ fn rec tree_min_c (#t:Type0) (tree:tree_t t) (#l:G.erased(T.tree t){T.Node? l})
   }
 }
 
-fn rec delete_avl (#t:Type0) (cmp: T.cmp t) (tree:tree_t t) (key: t)
-  requires is_tree tree 'l
+fn rec delete_avl_repr (#t:Type0) {| total_order t |} (tree:tree_t t) (key: t)
+  requires tree_repr tree 'l
   returns  y : tree_t t
-  ensures  is_tree y (T.delete_avl cmp 'l key)
+  ensures  tree_repr y (T.delete_avl 'l key)
   decreases (T.height 'l)
 {
   match tree {
     None -> {
       is_tree_case_none None;
-      rewrite is_tree None 'l as is_tree tree 'l;
+      rewrite tree_repr None 'l as tree_repr tree 'l;
       tree
     }
     Some vl -> {
       is_tree_case_some (Some vl) vl;
       with node. assert vl |-> node;
       let n = !vl;
-      let delta = cmp n.data key;
-      if (delta = 0) {
+      let delta = compare n.data key;
+      if (delta = Eq) {
         let left = n.left;
         let right = n.right;
         rewrite each node.left as left;
         rewrite each node.right as right;
         // Explicit ghost ltree and rtree witnesses are needed for the subsequent tree-shape proof.
-        with ltree. assert is_tree left ltree;
-        with rtree. assert is_tree right rtree;
+        with ltree. assert tree_repr left ltree;
+        with rtree. assert tree_repr right rtree;
         match left {
           None -> {(*Leaf, _*)
             is_tree_case_none None;
             match right {
               None -> { (*Leaf,Leaf*)
                  is_tree_case_none None #rtree;
-                 let tr = create t;
+                 let tr = create_repr t ();
                  Box.free vl;
                  rewrite each rtree as T.Leaf #t;
                  rewrite each ltree as T.Leaf #t;
-                 unfold is_tree #t None T.Leaf;
-                 unfold is_tree #t None T.Leaf;
+                 unfold tree_repr #t None T.Leaf;
+                 unfold tree_repr #t None T.Leaf;
                  tr
               }
               Some vlr -> {(*Leaf,Node_*)
@@ -876,12 +880,12 @@ fn rec delete_avl (#t:Type0) (cmp: T.cmp t) (tree:tree_t t) (key: t)
                 let vl' = {data = rnode.data; left = rnode.left; right = rnode.right};
                 vl := vl';
                 with ltree.
-                  rewrite is_tree rnode.left ltree as is_tree vl'.left ltree;
+                  rewrite tree_repr rnode.left ltree as tree_repr vl'.left ltree;
                 with rtree.
-                  rewrite is_tree rnode.right rtree as is_tree vl'.right rtree;
+                  rewrite tree_repr rnode.right rtree as tree_repr vl'.right rtree;
                 intro_is_tree_node (Some vl) vl #vl';
                 with ltree.
-                  assert (is_tree #t None ltree);
+                  assert (tree_repr #t None ltree);
                 Box.free vlr;
                 elim_is_tree_leaf #t None;
                 (Some vl)
@@ -898,59 +902,59 @@ fn rec delete_avl (#t:Type0) (cmp: T.cmp t) (tree:tree_t t) (key: t)
                 let vl' = {data = lnode.data; left = lnode.left; right = lnode.right};
                 vl := vl';
                 with ltree.
-                  rewrite is_tree lnode.left ltree as is_tree vl'.left ltree;
+                  rewrite tree_repr lnode.left ltree as tree_repr vl'.left ltree;
                 with rtree.
-                  rewrite is_tree lnode.right rtree as is_tree vl'.right rtree;
+                  rewrite tree_repr lnode.right rtree as tree_repr vl'.right rtree;
                 intro_is_tree_node (Some vl) vl #vl';
                 Box.free vll;
-               //  rewrite (is_tree right rtree) as (is_tree right T.Leaf);
+               //  rewrite (tree_repr right rtree) as (tree_repr right T.Leaf);
                 elim_is_tree_leaf None;
                 (Some vl)
               }
               Some vlr -> {(*Node_,Node_*)
                 is_tree_case_some1 (Some vlr) vlr;
                 let m = tree_max_c (Some vll);
-                let new_left = delete_avl cmp (Some vll) m;
+                let new_left = delete_avl_repr (Some vll) m;
                 let vl' = {data = m; left = new_left; right = right};
                 vl := vl';
                 with ltree.
-                  rewrite is_tree new_left ltree as is_tree vl'.left ltree;
+                  rewrite tree_repr new_left ltree as tree_repr vl'.left ltree;
                 with rtree.
-                  rewrite is_tree (Some vlr) rtree as is_tree vl'.right rtree;
+                  rewrite tree_repr (Some vlr) rtree as tree_repr vl'.right rtree;
                 intro_is_tree_node (Some vl) vl #vl';
                 let new_tree = rebalance_avl (Some vl);
-                assert (is_tree new_tree (T.delete_avl cmp 'l key));
+                assert (tree_repr new_tree (T.delete_avl 'l key));
                 new_tree
               }
             }
           }
         }
       } else {
-        if (delta > 0) {
-          assert (pure (delta > 0));
-          let new_left = delete_avl cmp n.left key;
+        if (gt delta) {
+          assert (pure (gt delta));
+          let new_left = delete_avl_repr n.left key;
           let vl' = {data = n.data; left = new_left; right = n.right};
           vl := vl';
           with ltree.
-            rewrite is_tree new_left ltree as is_tree vl'.left ltree;
+            rewrite tree_repr new_left ltree as tree_repr vl'.left ltree;
           with rtree.
-            rewrite is_tree n.right rtree as is_tree vl'.right rtree;
+            rewrite tree_repr n.right rtree as tree_repr vl'.right rtree;
           intro_is_tree_node (Some vl) vl #vl';
           let new_tree = rebalance_avl (Some vl);
           new_tree
         } else {
-          assert (pure (delta < 0));
-          let new_right = delete_avl cmp n.right key;
+          assert (pure (lt delta));
+          let new_right = delete_avl_repr n.right key;
           let vl' = {data = n.data; left = n.left; right = new_right};
           vl := vl';
           with ltree.
-            rewrite is_tree n.left ltree as is_tree vl'.left ltree;
+            rewrite tree_repr n.left ltree as tree_repr vl'.left ltree;
           with rtree.
-            rewrite is_tree new_right rtree as is_tree vl'.right rtree;
+            rewrite tree_repr new_right rtree as tree_repr vl'.right rtree;
           intro_is_tree_node (Some vl) vl #vl';
   
           let new_tree = rebalance_avl (Some vl);
-          assert (is_tree new_tree (T.delete_avl cmp 'l key));
+          assert (tree_repr new_tree (T.delete_avl 'l key));
           
           new_tree
         }
@@ -959,13 +963,98 @@ fn rec delete_avl (#t:Type0) (cmp: T.cmp t) (tree:tree_t t) (key: t)
   }
 }
 
-fn pop_min (#t:Type0) (cmp: T.cmp t) (tree:tree_t t) (#l:G.erased(T.tree t){T.Node? l})
+///////////////////////////////////////////////////////////////////////////////
+// The public interface: a tree in memory that is ordered and balanced
+
+let is_tree #t {| total_order t |} (ct:tree_t t) (ft:T.tree t) : slprop =
+  tree_repr ct ft ** pure (T.is_avl ft)
+
+ghost
+fn is_tree_is_avl (#t:Type0) {| total_order t |} (x:tree_t t) (#ft:T.tree t)
+  preserves is_tree x ft
+  ensures pure (T.is_avl ft)
+{
+  unfold is_tree x ft;
+  fold is_tree x ft
+}
+
+fn height (#t:Type0) {| total_order t |} (x:tree_t t) (#ft:G.erased (T.tree t))
+  preserves is_tree x ft
+  returns n:nat
+  ensures pure (n == T.height ft)
+{
+  unfold is_tree x ft;
+  let n = height_repr x;
+  fold is_tree x ft;
+  n
+}
+
+fn is_empty (#t:Type0) {| total_order t |} (x:tree_t t) (#ft:G.erased (T.tree t))
+  preserves is_tree x ft
+  returns b:bool
+  ensures pure (b <==> T.is_empty ft)
+{
+  unfold is_tree x ft;
+  let b = is_empty_repr x;
+  fold is_tree x ft;
+  b
+}
+
+fn create (t:Type0) {| total_order t |} ()
+  returns x:tree_t t
+  ensures is_tree x T.Leaf
+{
+  let x = create_repr t ();
+  fold is_tree x T.Leaf;
+  x
+}
+
+fn mem (#t:Type0) {| total_order t |} (x:tree_t t) (v: t) (#ft:G.erased (T.tree t))
+  preserves is_tree x ft
+  returns b:bool
+  ensures pure (b <==> T.mem ft v)
+{
+  unfold is_tree x ft;
+  let b = mem_repr x v;
+  fold is_tree x ft;
+  b
+}
+
+fn insert_avl (#t:Type0) {| total_order t |} (tree:tree_t t) (key: t)
+  (#l:G.erased (T.tree t))
+  requires is_tree tree l
+  returns y:tree_t t
+  ensures is_tree y (T.insert_avl l key)
+{
+  unfold is_tree tree l;
+  T.insert_avl_proof l key;
+  let y = insert_avl_repr tree key;
+  fold is_tree y (T.insert_avl l key);
+  y
+}
+
+fn delete_avl (#t:Type0) {| total_order t |} (tree:tree_t t) (key: t)
+  (#l:G.erased (T.tree t))
+  requires is_tree tree l
+  returns y:tree_t t
+  ensures is_tree y (T.delete_avl l key)
+{
+  unfold is_tree tree l;
+  T.delete_avl_proof l key;
+  let y = delete_avl_repr tree key;
+  fold is_tree y (T.delete_avl l key);
+  y
+}
+
+fn pop_min (#t:Type0) {| total_order t |} (tree:tree_t t) (#l:G.erased(T.tree t){T.Node? l})
   requires is_tree tree l
   returns r : (t & tree_t t)
-  ensures is_tree (snd r) (T.delete_avl cmp l (fst r))
+  ensures is_tree (snd r) (T.delete_avl l (fst r))
   ensures pure (fst r == T.tree_min l)
 {
+  unfold is_tree tree l;
   let k = tree_min_c tree;
-  let y = delete_avl cmp tree k;
+  fold is_tree tree l;
+  let y = delete_avl tree k;
   (k, y)
 }

@@ -21,52 +21,61 @@
 module Pulse.Lib.AVLTree
 #lang-pulse
 open Pulse.Lib.Pervasives
+open Pulse.Lib.TotalOrder
 
 module T = Pulse.Lib.Spec.AVLTree
 module G = FStar.Ghost
 
 val tree_t  (a:Type u#0): Type u#0
 
-val is_tree #t ([@@@mkey] ct:tree_t t) (ft:T.tree t)
-: Tot slprop (decreases ft)
+/// [ct] points to a tree with the contents and shape of [ft], which is ordered
+/// by the [total_order] instance and balanced. The instance is part of the
+/// predicate, so all operations on a tree use the same order.
+val is_tree (#t:Type0) {| total_order t |} ([@@@mkey] ct:tree_t t) (ft:T.tree t) : slprop
 
-fn height (#t:Type0) (x:tree_t t) (#ft:G.erased (T.tree t))
+ghost
+fn is_tree_is_avl (#t:Type0) {| total_order t |} (x:tree_t t) (#ft:T.tree t)
+  preserves is_tree x ft
+  ensures pure (T.is_avl ft)
+
+fn height (#t:Type0) {| total_order t |} (x:tree_t t) (#ft:G.erased (T.tree t))
   preserves is_tree x ft
   returns  n : nat
   ensures pure (n == T.height ft)
 
-fn is_empty (#t:Type) (x:tree_t t) (#ft:G.erased(T.tree t))
+fn is_empty (#t:Type0) {| total_order t |} (x:tree_t t) (#ft:G.erased(T.tree t))
   preserves is_tree x ft
   returns  b : bool
   ensures pure (b <==> (T.is_empty ft))
 
-fn create (t:Type0)
+fn create (t:Type0) {| total_order t |} ()
   returns  x : tree_t t
   ensures  is_tree x T.Leaf
 
-fn mem (#t:eqtype) (x:tree_t t) (v: t) (#ft:G.erased (T.tree t))
+/// Binary search: visits at most one node per level
+fn mem (#t:Type0) {| total_order t |} (x:tree_t t) (v: t) (#ft:G.erased (T.tree t))
   preserves is_tree x ft
   returns  b : bool
   ensures pure (b <==> (T.mem ft v))
 
 fn insert_avl
-  (#t:Type0) (cmp: T.cmp t) (tree:tree_t t) (key: t)
+  (#t:Type0) {| total_order t |} (tree:tree_t t) (key: t)
   (#l: G.erased(T.tree t))
   requires is_tree tree l
   returns  y : tree_t t
-  ensures  is_tree y (T.insert_avl cmp l key)
+  ensures  is_tree y (T.insert_avl l key)
 
 fn delete_avl
-  (#t:Type0) (cmp: T.cmp t) (tree:tree_t t) (key: t)
+  (#t:Type0) {| total_order t |} (tree:tree_t t) (key: t)
   (#l: G.erased(T.tree t))
   requires is_tree tree l
   returns  y : tree_t t
-  ensures  is_tree y (T.delete_avl cmp l key)
+  ensures  is_tree y (T.delete_avl l key)
 
 fn pop_min
-  (#t:Type0) (cmp: T.cmp t) (tree:tree_t t)
+  (#t:Type0) {| total_order t |} (tree:tree_t t)
   (#l: G.erased(T.tree t){T.Node? l})
   requires is_tree tree l
   returns r : (t & tree_t t)
-  ensures is_tree (snd r) (T.delete_avl cmp l (fst r))
+  ensures is_tree (snd r) (T.delete_avl l (fst r))
   ensures pure (fst r == T.tree_min l)
