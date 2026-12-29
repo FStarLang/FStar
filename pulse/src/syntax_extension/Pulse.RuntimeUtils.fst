@@ -45,11 +45,6 @@ open Pulse.RuntimeUtils.Types
 (* This unit is checked with --lax, so the equality proof is trivial. *)
 let co (#a #b : Type) (x:a) : b = FStar.Pervasives.coerce_eq #a #b () x
 
-(* FStar.Range.range is the compiler's range at runtime (src/basic/FStar.Range.fst),
-   but abstract here. *)
-let rr (r:range) : Range.range = co r
-let ur (r:Range.range) : range = co r
-
 (* Run an ML computation at another effect.  Every function of this
    module is impure in the compiler's sense, as is everything in the
    compiler; the interface only claims what the checker needs. *)
@@ -85,7 +80,7 @@ let with_context (c:context) (f:unit -> T.Tac 'a) : T.Tac 'a =
     E.with_ctxs (co c <: context_repr).rendered (fun _ -> run_tac f ps))
 
 let with_error_bound (r:range) (f:unit -> T.Tac 'a) : T.Tac 'a =
-  mk_tac (fun ps -> E.with_error_bound (rr r) (fun _ -> run_tac f ps))
+  mk_tac (fun ps -> E.with_error_bound r (fun _ -> run_tac f ps))
 
 exception Quiet_failure
 
@@ -135,38 +130,36 @@ let next_id () : Dv nat = ml_dv (fun () -> co (GenSym.next_id ()))
 let binder_set_range (x:R.binder) (r:range) : b:R.binder{b==x} =
   ml_tot (fun () ->
     let b : S.binder = co x in
-    co { b with S.binder_bv = S.set_range_of_bv b.binder_bv (rr r) })
+    co { b with S.binder_bv = S.set_range_of_bv b.binder_bv r })
 
 let binder_range (x:R.binder) : range =
-  ur (S.range_of_bv (co x <: S.binder).binder_bv)
+  S.range_of_bv (co x <: S.binder).binder_bv
 
-let range_of_term (t:T.term) : range = ur (co t <: S.term).pos
+let range_of_term (t:T.term) : range = (co t <: S.term).pos
 
 let start_of_range (r:range) : range =
-  let r = rr r in
-  ur (Range.mk_range (Range.file_of_range r) (Range.start_of_range r) (Range.start_of_range r))
+  Range.mk_range (Range.file_of_range r) (Range.start_of_range r) (Range.start_of_range r)
 
 let set_range (t:T.term) (r:range) : t':T.term{t == t'} =
-  co { (co t <: S.term) with S.pos = rr r }
+  co { (co t <: S.term) with S.pos = r }
 
 let set_use_range (t:T.term) (r:range) : t':T.term{t == t'} =
-  ml_tot (fun () -> co (FStarC.Syntax.Subst.set_use_range (rr r) (co t)))
+  ml_tot (fun () -> co (FStarC.Syntax.Subst.set_use_range r (co t)))
 
 let error_code_uninstantiated_variable () : int =
   ml_tot (fun () -> E.errno FStarC.Errors.Codes.Error_UninstantiatedUnificationVarInTactic)
 
 let is_range_zero (r:range) : Dv bool =
-  let r = rr r in
   Range.compare r Range.dummyRange = 0 &&
   Range.compare_use_range r Range.dummyRange = 0
 
 let union_ranges (r0 r1:range) : range =
-  ml_tot (fun () -> ur (Range.union_ranges (rr r0) (rr r1)))
+  ml_tot (fun () -> Range.union_ranges r0 r1)
 
-let env_get_range (g:env) : range = ur (TcEnv.get_range (co g))
+let env_get_range (g:env) : range = TcEnv.get_range (co g)
 
 let env_set_range (g:env) (r:range) : g':env{g==g'} =
-  co (TcEnv.set_range (co g) (rr r))
+  co (TcEnv.set_range (co g) r)
 
 let env_set_context (g:env) (ctx:context) : g':env{g==g'} = g
 
@@ -263,7 +256,7 @@ let elaboration_env (g:env) : TcEnv.env =
 
 let new_implicit_var (reason:string) (r:range) (g:env) (e:typ) (unrefine:bool) : Dv term =
   ml_dv (fun () ->
-    let uvar, _, _ = FStarC.TypeChecker.Util.new_implicit_var reason (rr r) (elaboration_env g) (co e) unrefine in
+    let uvar, _, _ = FStarC.TypeChecker.Util.new_implicit_var reason r (elaboration_env g) (co e) unrefine in
     co uvar)
 
 let try_solve_single_valued_implicits (g:env) (ts:list term) : Dv unit =
@@ -374,7 +367,7 @@ let profile (f:unit -> T.Tac 'b) (module_name:name) (component_name:string) : T.
 let mk_app_flat (head:T.term) (args:list T.argv) (r:range) : T.term =
   ml_tot (fun () ->
     let args = List.map (fun (x, q) -> co x, FStarC.Reflection.V2.Builtins.pack_aqual (co q)) args in
-    co (S.mk_Tm_app (co head) args (rr r)))
+    co (S.mk_Tm_app (co head) args r))
 
 let record_stats (key:string) (f:unit -> T.Tac 'a) : T.Tac 'a =
   mk_tac (fun ps -> FStarC.Stats.record key (fun () -> run_tac f ps))

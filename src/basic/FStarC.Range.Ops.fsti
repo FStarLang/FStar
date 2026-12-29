@@ -26,8 +26,8 @@ open FStarC.Class.PP
 instance val deq_pos : deq pos
 instance val ord_pos : ord pos
 
-val union_rng: rng -> rng -> ML rng
-val union_ranges: range -> range -> ML range
+val union_rng: rng -> rng -> rng
+val union_ranges: range -> range -> range
 
 val rng_included: rng -> rng -> ML bool
 val string_of_pos: pos -> ML string

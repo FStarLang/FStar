@@ -18,20 +18,19 @@ module FStarC.Range.Type
 open FStarC.Effect
 
 (* Note: the [deq]/[ord] instances for [pos] live in FStarC.Range.Ops, not
-   here. This module must stay below the typeclass/reflection layer so that
-   FStar.Range (which the reflection stubs depend on) can be realized by
-   [range] without creating a dependency cycle. *)
+   here, so that this module stays below the typeclass/reflection layer. *)
 
-(* [pos] is a packed (line, col) integer; see FStarC.Range.Type.fst. It is
-   therefore not a [new] type, unlike [rng] and [range]. *)
+(* [pos] is a packed (line, col) integer; see ulib/FStar.Range.fst. *)
 [@@ PpxDerivingYoJson; PpxDerivingShow]
 val pos : Type0
 
 [@@ PpxDerivingYoJson; PpxDerivingShow]
-new val rng : Type0
+val rng : Type0
 
+(* The compiler and metaprograms share the type of ranges, and its
+   implementation. *)
 [@@ PpxDerivingYoJson; PpxDerivingShow]
-new val range : Type0
+type range = FStar.Range.range
 
 (* So we can write Range.t *)
 type t = range
