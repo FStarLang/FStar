@@ -445,7 +445,9 @@ let dbg_print_normalized = Debug.get_toggle "print_normalized_terms"
 let dbg_NBE = Debug.get_toggle "NBE"
 let dbg_UNSOUND_EraseErasableArgs = Debug.get_toggle "UNSOUND_EraseErasableArgs"
 
-let config_with_prim_step_set psteps s e : ML cfg =
+(* What [config_with_prim_step_set] derives from the steps alone: the delta
+   levels, the flags, whether [NormDebug] is set, and [normalize_pure_lets]. *)
+let translate_steps (s : list step) : ML (list delta_level & fsteps & bool & bool) =
     let d = s |> List.collect (function
         | UnfoldUntil k -> [Env.Unfold k]
         | Eager_unfolding -> [Env.Eager_unfolding_only]
@@ -460,6 +462,51 @@ let config_with_prim_step_set psteps s e : ML cfg =
         | _ -> d in
     let steps = to_fsteps s |> add_nbe in
     let dbg_flag = List.contains NormDebug s in
+    let normalize_pure_lets = (not steps.pure_subterms_within_computations) || Options.normalize_pure_terms_for_extraction() in
+    d, steps, dbg_flag, normalize_pure_lets
+
+let rec eq_steps (s1 s2 : list step) : ML bool =
+    match s1, s2 with
+    | [], [] -> true
+    | a :: s1, b :: s2 -> a =? b && eq_steps s1 s2
+    | _ -> false
+
+(* The normalizer is called very often, with few distinct lists of steps, so
+   [translate_steps] is memoized for the most recent ones, along with the
+   [compat:normalizer_memo_ignore_cfg] knob. The cache depends on the options
+   and the extension knobs, so it is dropped when either changes; writing a
+   knob replaces the [Ext] state, so comparing it physically suffices. *)
+type translated = list delta_level & fsteps & bool & bool & bool
+
+let translated_steps_cache : ref (int & option Options.Ext.ext_state & list (list step & translated)) =
+    mk_ref (-1, None, [])
+
+let cached_translate_steps (s : list step) : ML translated =
+    let gen = Options.options_generation () in
+    let ext = Options.Ext.save () in
+    let g, ext', entries = !translated_steps_cache in
+    let entries =
+      match ext' with
+      | Some ext' when g = gen && BU.physical_equality ext ext' -> entries
+      | _ -> []
+    in
+    (* Most callers pass a list bound at the top level, so try a cheap
+       physical match against every entry before comparing structurally. *)
+    let hit =
+      match List.tryFind (fun (s', _) -> BU.physical_equality s s') entries with
+      | Some e -> Some e
+      | None -> List.tryFind (fun (s', _) -> eq_steps s s') entries
+    in
+    match hit with
+    | Some (_, r) -> r
+    | None ->
+      let d, steps, dbg_flag, normalize_pure_lets = translate_steps s in
+      let r = d, steps, dbg_flag, normalize_pure_lets, Options.Ext.enabled "compat:normalizer_memo_ignore_cfg" in
+      translated_steps_cache := (gen, Some ext, (s, r) :: (if List.length entries >= 16 then fst (List.splitAt 15 entries) else entries));
+      r
+
+let config_with_prim_step_set psteps s e : ML cfg =
+    let d, steps, dbg_flag, normalize_pure_lets, compat_memo_ignore_cfg = cached_translate_steps s in
     {
       tcenv = e;
       debug = {
@@ -485,9 +532,9 @@ let config_with_prim_step_set psteps s e : ML cfg =
       env_dependent_steps = Primops.env_dependent_op;
       strong = false;
       memoize_lazy = true;
-      normalize_pure_lets = (not steps.pure_subterms_within_computations) || Options.normalize_pure_terms_for_extraction();
+      normalize_pure_lets = normalize_pure_lets;
       reifying = false;
-      compat_memo_ignore_cfg = Options.Ext.enabled "compat:normalizer_memo_ignore_cfg";
+      compat_memo_ignore_cfg = compat_memo_ignore_cfg;
    }
 
 let config' psteps s e : ML cfg =

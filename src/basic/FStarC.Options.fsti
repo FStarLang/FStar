@@ -477,6 +477,10 @@ val no_positivity               : unit    -> ML bool
 
 val use_nbe                     : unit    -> ML bool
 
+(* Changes whenever the options do, so that callers can memoize values
+   derived from them. *)
+val options_generation          : unit    -> ML int
+
 
 val trivial_pre_for_unannotated_effectful_fns
                                 : unit    -> ML bool
