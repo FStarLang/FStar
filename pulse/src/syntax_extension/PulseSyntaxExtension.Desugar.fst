@@ -26,6 +26,7 @@ module L = FStarC.List
 module U = FStarC.Syntax.Util
 module SS = FStarC.Syntax.Subst
 module R = FStarC.Range
+module RD = FStar.Stubs.Reflection.V2.Data
 
 open Pulse.Syntax.Base
 module PSP = Pulse.Syntax.Pure
@@ -262,8 +263,8 @@ let comp_to_ast_term (c:Sugar.computation_type) : ML (err A.term) =
   let t = mk_term (App (head, pre, Nothing)) r Expr in
   let t = mk_term (App (t, post, Nothing)) r Expr in
   return t
-let faux (qb : option qualifier & binder) (bv : S.bv)
-  : ML (option qualifier & binder & Pulse.Syntax.Base.bv)
+let faux (qb : RD.bqualv & binder) (bv : S.bv)
+  : ML (RD.bqualv & binder & Pulse.Syntax.Base.bv)
    =
     let (q,b) = qb in
     let bv = sw_mk_bv bv.S.index
@@ -346,18 +347,18 @@ let desugar_term_opt (env:env_t) (t:option A.term)
 // Undeclared unticked names are errors
 //
 let idents_as_binders (env:env_t) (l:list ident)
-  : ML (err (env_t & list (option qualifier & binder) & list S.bv))
+  : ML (err (env_t & list (RD.bqualv & binder) & list S.bv))
   =   let erased_tm = A.(mk_term (Var FStarC.Parser.Const.erased_lid) FStarC.Range.dummyRange Un) in
       let mk_ty i =
         let wild = A.(mk_term Wild (Ident.range_of_id i) Un) in
         A.(mkApp erased_tm [wild, A.Nothing] (Ident.range_of_id i)) in
       let rec aux env binders bvs l
-        : ML (err (env_t & list (option qualifier & binder) & list S.bv))
+        : ML (err (env_t & list (RD.bqualv & binder) & list S.bv))
         = match l with
           | [] -> return (env, L.rev binders, L.rev bvs)
           | i::l ->
             let env, bv = push_bv env i in
-            let qual = Some Implicit in
+            let qual = RD.BQ_Implicit in
             let ty = mk_ty i in
             let! ty = desugar_term env ty in
             aux env ((qual, sw_mk_binder i ty)::binders) (bv::bvs) l
@@ -435,8 +436,6 @@ let desugar_computation_type (env:env_t) (c:Sugar.computation_type)
       return (C_STAtomic opens Neutral (sw_mk_st_comp pre (sw_mk_binder annots.Sugar.return_name ret) post))
     | Sugar.STGhost ->
       return (C_STGhost opens (sw_mk_st_comp pre (sw_mk_binder annots.Sugar.return_name ret) post))
-
-let qual = option qualifier
 
 (* We open FStar.Tactics.V2 in the scope of every `by` as a convenience. *)
 let desugar_tac_opt (env:env_t) (topt : option A.term) : ML (err (option term)) =
@@ -1049,9 +1048,9 @@ and desugar_proof_hint_with_binders (env:env_t) (s1:Sugar.stmt) (k:option Sugar.
     | _ -> fail "Expected ProofHintWithBinders" s1.range
 
 and desugar_binders (env:env_t) (bs:Sugar.binders)
-  : ML (err (env_t & list (option qualifier & binder) & list S.bv))
+  : ML (err (env_t & list (RD.bqualv & binder) & list S.bv))
   = let rec aux env bs
-      : ML (err (env_t & list (qual & ident & term & list term) & list S.bv))
+      : ML (err (env_t & list (RD.bqualv & ident & term & list term) & list S.bv))
       = match bs with
         | [] -> return (env, [], [])
         | b::bs ->
@@ -1090,16 +1089,16 @@ and desugar_lambda (env:env_t) (l:Sugar.lambda)
     let abs = mk_abs_with_comp qbs comp body range in
     return abs
 
-and as_qual (env:env_t) (q:A.aqual) rng : ML (err qual) =
+and as_qual (env:env_t) (q:A.aqual) rng : ML (err RD.bqualv) =
   match q with
-  | Some A.Implicit -> return <| Some Implicit
-  | Some A.TypeClassArg -> return <| Some TcArg
+  | Some A.Implicit -> return RD.BQ_Implicit
+  | Some A.TypeClassArg -> return RD.BQ_TcArg
   | Some (A.Meta t) ->
     let! t = desugar_term env t in
-    return <| Some (Meta t)
+    return (RD.BQ_Meta t)
   | Some A.Equality ->
     fail "Pulse does not yet support equality arguments" rng
-  | None -> return <| None
+  | None -> return RD.BQ_Explicit
 let desugar_decl (env:env_t) (d:Sugar.decl)
   : ML (err decl) =
   match d with
@@ -1120,7 +1119,7 @@ let desugar_decl (env:env_t) (d:Sugar.decl)
         let ty = PSP.pack_term_view PSP.Tm_Unknown (seal_rng FStarC.Range.dummyRange) in
         let env, bv = push_bv env id in
         let b = sw_mk_binder id ty in
-        return (env, bs@[(None, b)], bvs@[bv])
+        return (env, bs@[(RD.BQ_Explicit, b)], bvs@[bv])
       else
         return (env, bs, bvs)
     in

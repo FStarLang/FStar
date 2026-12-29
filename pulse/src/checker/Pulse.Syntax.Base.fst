@@ -212,7 +212,7 @@ let rec eq_st_term (t1 t2:st_term)
     | Tm_Abs { b=b1; q=q1; ascription=c1; body=t1 },
       Tm_Abs { b=b2; q=q2; ascription=c2; body=t2 } ->
       eq_tm b1.binder_ty b2.binder_ty &&
-      eq_opt_dec q1 q2 eq_aqual &&
+      eq_bqualv q1 q2 &&
       eq_ascription c1 c2 &&
       eq_st_term t1 t2
   
@@ -346,9 +346,11 @@ and eq_branch (b1 b2 : branch)
     eq_st_term b1.e   b2.e &&
     b1.norw = b2.norw
 
-and eq_aqual (q1 q2 : qualifier) : b:bool{b <==> (q1 == q2)} =
+and eq_bqualv (q1 q2 : R.bqualv) : b:bool{b <==> (q1 == q2)} =
   match q1, q2 with
-  | Implicit, Implicit
-  | TcArg, TcArg -> true
-  | Meta t1, Meta t2 -> eq_tm t1 t2
+  | R.BQ_Implicit, R.BQ_Implicit
+  | R.BQ_Explicit, R.BQ_Explicit
+  | R.BQ_Equality, R.BQ_Equality
+  | R.BQ_TcArg, R.BQ_TcArg -> true
+  | R.BQ_Meta t1, R.BQ_Meta t2 -> eq_tm t1 t2
   | _ -> false

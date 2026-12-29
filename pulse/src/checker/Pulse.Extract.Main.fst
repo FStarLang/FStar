@@ -404,7 +404,7 @@ and erase_ghost_subterms_branch (g:env) (b:branch) : T.Tac branch =
   let body = Pulse.Checker.Match.close_st_term_bs body bs in
   { pat; e=body; norw }
 
-let extract_dv_binder (b:Pulse.Syntax.Base.binder) (q:option Pulse.Syntax.Base.qualifier)
+let extract_dv_binder (b:Pulse.Syntax.Base.binder) (q:R.bqualv)
   : T.Tac R.binder =
   R.pack_binder {
     sort = b.binder_ty;
@@ -416,13 +416,14 @@ let extract_dv_binder (b:Pulse.Syntax.Base.binder) (q:option Pulse.Syntax.Base.q
         b.binder_ppname.name;
     attrs = b.binder_attrs;
     qual = (match q with
-      | Some Implicit -> R.BQ_Implicit
+      | R.BQ_Implicit -> R.BQ_Implicit
 
       (* This translation does not really have to respect implicit/explicit args,
       as that is irrelevant for extraction. We just make these explicit too. *)
-      | Some TcArg -> R.BQ_Explicit
-      | Some (Meta t) -> R.BQ_Explicit
-      | None -> R.BQ_Explicit);
+      | R.BQ_TcArg
+      | R.BQ_Meta _
+      | R.BQ_Equality
+      | R.BQ_Explicit -> R.BQ_Explicit);
   }
 
 let rec extract_dv_pattern g (p:Pulse.Syntax.Base.pattern) :
@@ -503,7 +504,7 @@ let rec extract_dv g (p:st_term) : T.Tac R.term =
     | Tm_ST { t } -> ECL.mk_meta_monadic t
 
     | Tm_Bind { binder; head; body } ->
-      let b' = extract_dv_binder binder None in
+      let b' = extract_dv_binder binder R.BQ_Explicit in
       let e1 = extract_dv g head in
       let g, x = extend_env'_binder g binder in
       let body = extract_dv g (open_st_term_nv body x) in
@@ -516,7 +517,7 @@ let rec extract_dv g (p:st_term) : T.Tac R.term =
         ECL.mk_let b' e1 (close_term body x._2)
 
     | Tm_TotBind { binder; head; body } ->
-      let b' = extract_dv_binder binder None in
+      let b' = extract_dv_binder binder R.BQ_Explicit in
       let e1 = ECL.mk_return head in
       let g, x = extend_env'_binder g binder in
       let e2 = extract_dv g (open_st_term_nv body x) in
@@ -545,7 +546,7 @@ let rec extract_dv g (p:st_term) : T.Tac R.term =
            mk_abs (unit_binder "while_body") body, R.Q_Explicit])
 
     | Tm_WithLocal { binder; initializer; body } ->
-      let b' = extract_dv_binder binder None in
+      let b' = extract_dv_binder binder R.BQ_Explicit in
       let allocator =
         match initializer with
         | Some initializer -> R.mk_app (R.pack_ln (R.Tv_UInst (R.pack_fv ["Pulse"; "Lib"; "Reference"; "alloc"]) [u0]))
@@ -558,7 +559,7 @@ let rec extract_dv g (p:st_term) : T.Tac R.term =
       ECL.mk_let b' allocator (close_term body x._2)
 
     | Tm_WithLocalArray { binder; initializer; length; body } ->
-      let b' = extract_dv_binder binder None in
+      let b' = extract_dv_binder binder R.BQ_Explicit in
       //
       // Slice library doesn't have an alloc
       //

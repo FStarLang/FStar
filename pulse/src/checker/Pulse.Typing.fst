@@ -50,32 +50,32 @@ let tm_prop = RU.set_range (R.pack_ln (R.Tv_FVar (R.pack_fv R.prop_qn))) range_0
 
 let mk_erased (u:universe) (t:term) : term =
   let hd = tm_uinst (as_fv erased_lid) [u] in
-  tm_pureapp hd None t
+  tm_pureapp hd R.Q_Explicit t
 
 let mk_reveal (u:universe) (t:term) (e:term) : term =
   let hd = tm_uinst (as_fv reveal_lid) [u] in
-  let hd = tm_pureapp hd (Some Implicit) t in
-  tm_pureapp hd None e
+  let hd = tm_pureapp hd R.Q_Implicit t in
+  tm_pureapp hd R.Q_Explicit e
 
 let mk_hide (u:universe) (t:term) (e:term) : term =
   let hd = tm_uinst (as_fv hide_lid) [u] in
-  let hd = tm_pureapp hd (Some Implicit) t in
-  tm_pureapp hd None e
+  let hd = tm_pureapp hd R.Q_Implicit t in
+  tm_pureapp hd R.Q_Explicit e
 
 let mk_eq2 (u:universe)
            (t:term)
            (e0 e1:term)
   : term
   = tm_pureapp
-         (tm_pureapp (tm_pureapp (tm_uinst (as_fv R.eq2_qn) [u]) (Some Implicit) t)
-                     None e0) None e1
+         (tm_pureapp (tm_pureapp (tm_uinst (as_fv R.eq2_qn) [u]) R.Q_Implicit t)
+                     R.Q_Explicit e0) R.Q_Explicit e1
 
 let mk_sq_eq2 (u:universe)
               (t:term)
               (e0 e1:term) 
   : term
   = let eq = mk_eq2 u t e0 e1 in
-    (tm_pureapp (tm_fvar (as_fv R.squash_qn)) None eq)
+    (tm_pureapp (tm_fvar (as_fv R.squash_qn)) R.Q_Explicit eq)
 
 (* Erases from a pattern everything that may refer to the variables the
    pattern itself binds, namely the sorts of its variables and its dot
@@ -136,19 +136,19 @@ let mk_sq_rewrites_to_p u t x y =
   mk_squash (R.mk_app hd args)
 
 
-let mk_ref (t:term) : term = tm_pureapp (tm_uinst (as_fv ref_lid) [u0]) None t
+let mk_ref (t:term) : term = tm_pureapp (tm_uinst (as_fv ref_lid) [u0]) R.Q_Explicit t
 
 let mk_pts_to (ty:term) (r:term) (v:term) : term =
   let t = tm_uinst (as_fv pts_to_lid) [u0] in
-  let t = tm_pureapp t (Some Implicit) ty in
-  let t = tm_pureapp t None r in
-  let t = tm_pureapp t (Some Implicit) tm_full_perm in
-  tm_pureapp t None v
+  let t = tm_pureapp t R.Q_Implicit ty in
+  let t = tm_pureapp t R.Q_Explicit r in
+  let t = tm_pureapp t R.Q_Implicit tm_full_perm in
+  tm_pureapp t R.Q_Explicit v
 
 let mk_pts_to_uninit (ty:term) (r:term) : term =
   let t = tm_uinst (as_fv pts_to_uninit_lid) [u0] in
-  let t = tm_pureapp t (Some Implicit) ty in
-  let t = tm_pureapp t None r in
+  let t = tm_pureapp t R.Q_Implicit ty in
+  let t = tm_pureapp t R.Q_Explicit r in
   t
 
 let comp_return (c:ctag) (use_eq:bool) (u:universe) (t:term) (e:term) (post:term) (x:var)
@@ -304,7 +304,7 @@ let st_equiv_pre (c1 c2:comp_st)
 let non_informative_class (u:universe) (t:term)
   : term
   = tm_pureapp (tm_uinst (as_fv non_informative_lid) [u])
-               None
+               R.Q_Explicit
                t
 
 let elim_exists_post (u:universe) (t:term) (p:term) (x:nvar)
@@ -400,28 +400,28 @@ let comp_while u_meas ty_meas (x:nvar) (inv:term) (post_cond:term) (div:bool)
 
 let mk_tuple2 (u1 u2:universe) (t1 t2:term) : term =
   tm_pureapp (tm_pureapp (tm_uinst (as_fv tuple2_lid) [u1; u2])
-                         None
+                         R.Q_Explicit
                          t1)
-             None t2
+             R.Q_Explicit t2
 
 let mk_fst (u1 u2:universe) (a1 a2 e:term) : term =
-  tm_pureapp (tm_pureapp (tm_pureapp (tm_uinst (as_fv fst_lid) [u1; u2]) (Some Implicit) a1)
-                         (Some Implicit) a2)
-             None
+  tm_pureapp (tm_pureapp (tm_pureapp (tm_uinst (as_fv fst_lid) [u1; u2]) R.Q_Implicit a1)
+                         R.Q_Implicit a2)
+             R.Q_Explicit
              e
 
 let mk_snd (u1 u2:universe) (a1 a2 e:term) : term =
-  tm_pureapp (tm_pureapp (tm_pureapp (tm_uinst (as_fv snd_lid) [u1; u2]) (Some Implicit) a1)
-                         (Some Implicit) a2)
-             None
+  tm_pureapp (tm_pureapp (tm_pureapp (tm_uinst (as_fv snd_lid) [u1; u2]) R.Q_Implicit a1)
+                         R.Q_Implicit a2)
+             R.Q_Explicit
              e
 
 let mk_mktuple2 (u1 u2:universe) (a1 a2 v1 v2:term) : term =
   tm_pureapp (tm_pureapp (tm_pureapp (tm_pureapp (tm_uinst (as_fv mktuple2_lid) [u1; u2])
-                                                  (Some Implicit) a1)
-                                     (Some Implicit) a2)
-                         None v1)
-             None v2
+                                                  R.Q_Implicit a1)
+                                     R.Q_Implicit a2)
+                         R.Q_Explicit v1)
+             R.Q_Explicit v2
 
 let par_post (uL uR:universe) (aL aR postL postR:term) (x:var) : term =
   let x_tm = term_of_no_name_var x in
@@ -465,46 +465,46 @@ let comp_withlocal_body (r:var) (init_t:term) (init:option term) (c:comp{C_ST? c
   }
 
 let mk_array (a:term) : term =
-  tm_pureapp (tm_uinst (as_fv array_lid) [u0]) None a
+  tm_pureapp (tm_uinst (as_fv array_lid) [u0]) R.Q_Explicit a
 
 let mk_array_length (a:term) (arr:term) : term =
   let t = tm_uinst (as_fv array_length_lid) [u0] in
-  let t = tm_pureapp t (Some Implicit) a in
-  tm_pureapp t None arr
+  let t = tm_pureapp t R.Q_Implicit a in
+  tm_pureapp t R.Q_Explicit arr
 
 let mk_array_pts_to (a:term) (arr:term) (v:term) : term =
   let t = tm_uinst (as_fv array_pts_to_lid) [u0] in
-  let t = tm_pureapp t (Some Implicit) a in
-  let t = tm_pureapp t None arr in
-  let t = tm_pureapp t (Some Implicit) tm_full_perm in
-  tm_pureapp t None v
+  let t = tm_pureapp t R.Q_Implicit a in
+  let t = tm_pureapp t R.Q_Explicit arr in
+  let t = tm_pureapp t R.Q_Implicit tm_full_perm in
+  tm_pureapp t R.Q_Explicit v
 
 let mk_array_pts_to_uninit (a:term) (arr:term) (len:term) : term =
   let t = tm_uinst (as_fv array_pts_to_uninit_lid) [u0] in
-  let t = tm_pureapp t (Some Implicit) a in
-  let t = tm_pureapp t None arr in
-  tm_pureapp t None len
+  let t = tm_pureapp t R.Q_Implicit a in
+  let t = tm_pureapp t R.Q_Explicit arr in
+  tm_pureapp t R.Q_Explicit len
 
 let mk_array_pts_to_uninit_post (a:term) (arr:term) : term =
   let t = tm_uinst (as_fv array_pts_to_uninit_post_lid) [u0] in
-  let t = tm_pureapp t (Some Implicit) a in
-  let t = tm_pureapp t None arr in
+  let t = tm_pureapp t R.Q_Implicit a in
+  let t = tm_pureapp t R.Q_Explicit arr in
   t
 
 // let mk_array_is_full (a:term) (arr:term) : term =
 //   let t = tm_uinst (as_fv array_is_full_lid) [u0] in
-//   let t = tm_pureapp t (Some Implicit) a in
-//   tm_pureapp t None arr
+//   let t = tm_pureapp t R.Q_Implicit a in
+//   tm_pureapp t R.Q_Explicit arr
 
 let mk_seq_create (u:universe) (a:term) (len:term) (v:term) : term =
   let t = tm_uinst (as_fv seq_create_lid) [u] in
-  let t = tm_pureapp t (Some Implicit) a in
-  let t = tm_pureapp t None len in
-  tm_pureapp t None v
+  let t = tm_pureapp t R.Q_Implicit a in
+  let t = tm_pureapp t R.Q_Explicit len in
+  tm_pureapp t R.Q_Explicit v
 
 let mk_szv (n:term) : term =
   let t = tm_fvar (as_fv szv_lid) in
-  tm_pureapp t None n
+  tm_pureapp t R.Q_Explicit n
 
 let comp_withlocal_array_body_pre (pre:slprop) (a:term) (arr:term) (init:option term) (len:term) : slprop =
   let arr_pre =
@@ -516,7 +516,7 @@ let comp_withlocal_array_body_pre (pre:slprop) (a:term) (arr:term) (init:option 
 
 let mk_seq (u:universe) (a:term) : term =
   let t = tm_uinst (as_fv seq_lid) [u] in
-  tm_pureapp t None a
+  tm_pureapp t R.Q_Explicit a
 
 let withlocal_array_post (a:term) (arr:term) (init: option term) : term =
   mk_array_pts_to_uninit_post a arr

@@ -78,26 +78,26 @@ let tm_let (t e1 e2:term) rng : term =
                                  e2))
            rng
 
-let tm_pureapp (head:term) (q:option qualifier) (arg:term) : term =
-  set_range (R.mk_app head [(arg, elab_qual_for_application q)])
+let tm_pureapp (head:term) (q:R.aqualv) (arg:term) : term =
+  set_range (R.mk_app head [(arg, q)])
             (union_ranges (range_of_term head) (range_of_term arg))
 
-let tm_pureabs (ppname:R.ppname_t) (ty : term) (q : option qualifier) (body:term) rng : term =
+let tm_pureabs (ppname:R.ppname_t) (ty : term) (q : R.bqualv) (body:term) rng : term =
   let open R in
   let open T in
   let b : T.binder = {
       uniq = 0;
       ppname = ppname;
       sort = ty;
-      qual = elab_qual q;
+      qual = q;
       attrs = [];
   }
   in
   let r = pack (Tv_Abs b body) in
   set_range r rng
 
-let tm_arrow (b:binder) (q:option qualifier) (c:comp) : term =
-  set_range (mk_arrow_with_name b.binder_ppname.name (b.binder_ty, elab_qual q)
+let tm_arrow (b:binder) (q:R.bqualv) (c:comp) : term =
+  set_range (mk_arrow_with_name b.binder_ppname.name (b.binder_ty, q)
                                                      (elab_comp c))
             (union_ranges (range_of_term b.binder_ty) (range_of_comp c))
 
@@ -142,21 +142,9 @@ let is_fvar (t:term) : option (R.name & list universe) =
   | Tv_UInst fv us -> Some (inspect_fv fv, us)
   | _ -> None
 
-let readback_qual = function
-  | R.BQ_Implicit -> Some Implicit
-  | R.BQ_Meta t -> Some (Meta t)
-  | R.BQ_TcArg -> Some TcArg
-  | R.BQ_Explicit
-  | R.BQ_Equality -> None
-
-let readback_arg_qual = function
-  | R.Q_Implicit -> Some Implicit
-  | R.Q_Explicit -> None
-
-let is_pure_app (t:term) : option (term & option qualifier & term) =
+let is_pure_app (t:term) : option (term & R.aqualv & term) =
   match R.inspect_ln t with
   | R.Tv_App hd (arg, q) ->
-    let q = readback_arg_qual q in
     Some (hd, q, arg)
   | _ -> None
 
@@ -166,10 +154,10 @@ let leftmost_head (t:term) : option term =
 
 let is_fvar_app (t:term) : option (R.name &
                                    list universe &
-                                   option qualifier &
+                                   R.aqualv &
                                    option term) =
   match is_fvar t with
-  | Some (l, us) -> Some (l, us, None, None)
+  | Some (l, us) -> Some (l, us, R.Q_Explicit, None)
   | None ->
     match is_pure_app t with
     | Some (head, q, arg) ->
@@ -178,11 +166,10 @@ let is_fvar_app (t:term) : option (R.name &
        | None -> None)
     | _ -> None
 
-let is_arrow (t:term) : option (binder & option qualifier & comp) =
+let is_arrow (t:term) : option (binder & R.bqualv & comp) =
   match R.inspect_ln_unascribe t with
   | R.Tv_Arrow b c -> (
     let {ppname;qual;sort} = R.inspect_binder b in
-    let q = readback_qual qual in
     let c_view = R.inspect_comp c in
     let ret (c_t:R.typ) =
       let binder_ty = sort in
@@ -193,7 +180,7 @@ let is_arrow (t:term) : option (binder & option qualifier & comp) =
       Some (mk_binder_ppname
               binder_ty
               (mk_ppname ppname (T.range_of_term t)),
-              q,
+              qual,
               c)
     in
     (* NB: this covers a [Tot] with a [decreases] too. *)
@@ -204,11 +191,11 @@ let is_arrow (t:term) : option (binder & option qualifier & comp) =
 // TODO: write it better, with pattern matching on reflection syntax
 let is_eq2 (t:term) : option (term & term & term) =
   match is_pure_app t with
-  | Some (head, None, a2) ->
+  | Some (head, R.Q_Explicit, a2) ->
     (match is_pure_app head with
-     | Some (head, None, a1) ->
+     | Some (head, R.Q_Explicit, a1) ->
        (match is_pure_app head with
-        | Some (head, Some Implicit, ty) ->
+        | Some (head, R.Q_Implicit, ty) ->
           (match is_fvar head with
            | Some (l, _) ->
              if l = ["Pulse"; "Steel"; "Wrapper"; "eq2_prop"] ||
@@ -222,9 +209,9 @@ let is_eq2 (t:term) : option (term & term & term) =
 
 let unreveal (t:term) : option term =
   match is_pure_app t with
-  | Some (head, None, arg) ->
+  | Some (head, R.Q_Explicit, arg) ->
     (match is_pure_app head with
-     | Some (head, Some Implicit, _) ->
+     | Some (head, R.Q_Implicit, _) ->
        (match is_fvar head with
         | Some (l, _) ->
           if l = ["FStar"; "Ghost"; "reveal"]
@@ -242,13 +229,13 @@ let is_arrow_tm_arrow (t:term)
 
 let is_fvar_app_tm_app (t:term)
   : Lemma (requires Some? (is_fvar_app t))
-          (ensures (let Some (l, us, q_opt, arg_opt) = is_fvar_app t in
+          (ensures (let Some (l, us, q, arg_opt) = is_fvar_app t in
                     match us, arg_opt with
                     | [], None -> t == tm_fvar (as_fv l)
-                    | [], Some arg -> t == tm_pureapp (tm_fvar (as_fv l)) q_opt arg
+                    | [], Some arg -> t == tm_pureapp (tm_fvar (as_fv l)) q arg
                     | us, None -> t == tm_uinst (as_fv l) us
                     | us, Some arg ->
-                      t == tm_pureapp (tm_uinst (as_fv l) us) q_opt arg)) =
+                      t == tm_pureapp (tm_uinst (as_fv l) us) q arg)) =
   admit ()
 
 let is_squash (t: typ) : option typ =
@@ -260,7 +247,7 @@ let is_squash (t: typ) : option typ =
   | _ -> None
 
 let mk_squash (t:term) : term =
-  tm_pureapp (tm_fvar (as_fv R.squash_qn)) None t
+  tm_pureapp (tm_fvar (as_fv R.squash_qn)) R.Q_Explicit t
 
 //
 // A separation logic specific view of pure F* terms

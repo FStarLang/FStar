@@ -39,7 +39,7 @@ module PCP = Pulse.Checker.Pure
 open Pulse.Checker.ImpureSpec
 open Pulse.Show
 
-let rec mk_abs (g:env) (qbs:list (option qualifier & binder & bv) { Cons? qbs }) (body:st_term) (comp:comp)
+let rec mk_abs (g:env) (qbs:list (R.bqualv & binder & bv) { Cons? qbs }) (body:st_term) (comp:comp)
 : T.Tac (t:st_term {Tm_Abs? t.term})
 =
   let with_range (s:st_term') (r:range) : st_term =
@@ -67,7 +67,7 @@ let debug_abs g (s: unit -> T.Tac string) : T.Tac unit =
 
 (* Infers the the type of the binders from the specification alone, not the body *)
 
-let rec exists_as_binders (g: env) (t: slprop) : T.Tac (env & list (var & binder & option qualifier) & slprop) =
+let rec exists_as_binders (g: env) (t: slprop) : T.Tac (env & list (var & binder & R.bqualv) & slprop) =
   match inspect_term t with
   | Tm_Star t s ->
     let g, bs1, t = exists_as_binders g t in
@@ -80,7 +80,7 @@ let rec exists_as_binders (g: env) (t: slprop) : T.Tac (env & list (var & binder
     let g = push_binding g x (fst px) x_ty in
     let t = open_term' t (mk_reveal u b.binder_ty (term_of_nvar px)) 0 in
     let g, bs, t = exists_as_binders g t in
-    g, (x, { b with binder_ty = x_ty }, Some Implicit) :: bs, t
+    g, (x, { b with binder_ty = x_ty }, R.BQ_Implicit) :: bs, t
   | Tm_WithPure p n t ->
     let x = fresh g in
     let px = n, x in
@@ -88,7 +88,7 @@ let rec exists_as_binders (g: env) (t: slprop) : T.Tac (env & list (var & binder
     let g = push_binding g x (fst px) x_ty in
     let t = open_term_nv t px in
     let g, bs, t = exists_as_binders g t in
-    g, (x, { binder_ty = x_ty; binder_ppname = n; binder_attrs = [] }, Some Implicit) :: bs, t
+    g, (x, { binder_ty = x_ty; binder_ppname = n; binder_attrs = [] }, R.BQ_Implicit) :: bs, t
   | _ ->
     g, [], t
 
@@ -99,14 +99,14 @@ let tc_term_elab_with_type_twice g t ty =
   let ty, eff = tc_term_elab_with_type g t ty in
   ty, eff
 
-let preproc_ascription (g: env) (c: comp) : T.Tac (env & list (var & binder & option qualifier) & comp) =
+let preproc_ascription (g: env) (c: comp) : T.Tac (env & list (var & binder & R.bqualv) & comp) =
   let preproc_inames is : T.Tac R.term =
     let is, _ = tc_term_elab_with_type g is tm_inames in
     let is = T.norm_well_typed_term (elab_env g)
       [primops; iota; zeta; delta_attr ["Pulse.Lib.Core.unfold_check_opens"]]
       is in
     is in
-  let preproc_stcomp (c: st_comp) : T.Tac (env & list (var & binder & option qualifier) & st_comp) = 
+  let preproc_stcomp (c: st_comp) : T.Tac (env & list (var & binder & R.bqualv) & st_comp) = 
     let {u;res;pre;post} = c in
     let res, u = tc_type_elab g res in
     let g, bs, pre =
@@ -150,7 +150,7 @@ let preproc_ascription (g: env) (c: comp) : T.Tac (env & list (var & binder & op
     in
     g, bs, (if C_ST_Exn? c then C_ST_Exn exn r s else C_STDiv_Exn exn r s)
 
-let rec tm_abs_binders (bs: list (var & binder & option qualifier)) (t: st_term) : t':st_term { Cons? bs ==> Tm_Abs? t'.term } =
+let rec tm_abs_binders (bs: list (var & binder & R.bqualv)) (t: st_term) : t':st_term { Cons? bs ==> Tm_Abs? t'.term } =
   match bs with
   | [] -> t
   | (x, b, q) :: bs ->
@@ -158,13 +158,13 @@ let rec tm_abs_binders (bs: list (var & binder & option qualifier)) (t: st_term)
     let t = close_st_term t x in
     PSB.with_range (Tm_Abs { b; q; ascription = empty_ascription; body = t }) t.range
 
-let rec tm_arrow_binders (bs: list (var & binder & option qualifier)) (t: term) : term =
+let rec tm_arrow_binders (bs: list (var & binder & R.bqualv)) (t: term) : term =
   match bs with
   | [] -> t
   | (x, b, q) :: bs ->
     let t = tm_arrow_binders bs t in
     let t = close_term t x in
-    Pulse.Reflection.Util.mk_arrow_with_name b.binder_ppname.name (b.binder_ty, elab_qual q) t
+    Pulse.Reflection.Util.mk_arrow_with_name b.binder_ppname.name (b.binder_ty, q) t
 
 let rec arrow_of_abs (env:_) (prog:st_term { Tm_Abs? prog.term })
   : T.Tac (term & t:st_term { Tm_Abs? t.term })
@@ -229,13 +229,14 @@ let rec arrow_of_abs (env:_) (prog:st_term { Tm_Abs? prog.term })
       )
     )
 
-let qualifier_compat g r (q:option qualifier) (q':T.bqualv) : T.Tac unit =
+let qualifier_compat g r (q q':R.bqualv) : T.Tac unit =
   match q, q' with
-  | None, T.BQ_Explicit -> ()
-  | Some Implicit, T.BQ_Implicit
-  | Some Implicit, T.BQ_Meta _ -> ()
-  | Some TcArg, T.BQ_TcArg -> ()
-  | Some (Meta _), T.BQ_Meta _ -> ()
+  | R.BQ_Explicit, R.BQ_Explicit
+  | R.BQ_Equality, R.BQ_Equality
+  | R.BQ_Implicit, R.BQ_Implicit
+  | R.BQ_Implicit, R.BQ_Meta _
+  | R.BQ_TcArg, R.BQ_TcArg
+  | R.BQ_Meta _, R.BQ_Meta _ -> ()
   | _ -> Env.fail g (Some r) "Unexpected binder qualifier"
 
 // let check_qual g (q:T.bqualv) : T.Tac T.bqualv =
@@ -245,9 +246,9 @@ let qualifier_compat g r (q:option qualifier) (q':T.bqualv) : T.Tac unit =
 //     (* FIXME *)
 //     T.BQ_Meta t
 //   | q -> q
-let check_qual g (q:qualifier) : T.Tac qualifier =
+let check_qual g (q:R.bqualv) : T.Tac R.bqualv =
   match q with
-  | Meta t ->
+  | R.BQ_Meta t ->
     let ty = (`(unit -> T.Tac unit)) in
     // let t = T.pack (T.Tv_AscribedT t ty None false) in
     let t =
@@ -261,7 +262,7 @@ let check_qual g (q:qualifier) : T.Tac qualifier =
         T.log_issues iss;
         T.fail ("check_qual: failed to elaborate term " ^ show t)
     in
-    Meta t
+    R.BQ_Meta t
   | q -> q
 
 let rec rebuild_abs (g:env) (t:st_term) (annot:T.term)
@@ -461,7 +462,7 @@ let rec check_abs_core
   let range = t.range in
   match t.term with  
   | Tm_Abs { b = {binder_ty=t;binder_ppname=ppname;binder_attrs}; q=qual; ascription=asc; body } -> //pre=pre_hint; body; ret_ty; post=post_hint_body } ->
-    let qual = T.map_opt (check_qual g) qual in
+    let qual = check_qual g qual in
     (*  (fun (x:t) -> {pre_hint} body : t { post_hint } *)
     let (| t, _ |) = compute_tot_term_type g t in //elaborate it first
     let u = universe_of_well_typed_term g t in //then check that its universe ... We could collapse the two calls

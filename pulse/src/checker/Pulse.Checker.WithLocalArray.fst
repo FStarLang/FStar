@@ -22,6 +22,7 @@ open Pulse.Checker.Pure
 open Pulse.Checker.Base
 
 module T = FStar.Tactics.V2
+module R = FStar.Reflection.V2
 module P = Pulse.Syntax.Printer
 module RU = Pulse.Reflection.Util
 
@@ -52,7 +53,7 @@ let extend_post_hint
 
 let is_annotated_type_array (t:term) : option term =
   match is_pure_app t with
-  | Some (head, None, a) ->
+  | Some (head, R.Q_Explicit, a) ->
     (match is_fvar head with
      | Some (l, _) ->
        if l = RU.array_lid

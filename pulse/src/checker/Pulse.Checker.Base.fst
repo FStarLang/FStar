@@ -878,7 +878,7 @@ let hoist_st_lambda
       let g, b, x, t = bind_st_term g
         (mk_term (Tm_Abs {
           b = null_binder tm_unit;
-          q = None;
+          q = R.BQ_Explicit;
           ascription = {
             annotated = Some (C_Tot bv.sort);
             elaborated = None;
@@ -890,7 +890,7 @@ let hoist_st_lambda
           binder = mk_binder n arg.range tm_unknown;
           head = mk_term (Tm_Abs {
             b = null_binder tm_unit;
-            q = None;
+            q = R.BQ_Explicit;
             ascription = {
               annotated = Some (C_Tot bv.sort);
               elaborated = None;
