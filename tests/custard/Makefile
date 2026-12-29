@@ -111,6 +111,10 @@ FLAGS_SpecArgNorm = --custard_norm_budget 20000
 # runtime [n], so it is [any] here.
 CUSTARD_TESTS += SpecArgNormKept
 FLAGS_SpecArgNormKept = --custard_norm_budget 20000 --warn_error -367
+# Nor is an [erased] field of an informative record, nor an argument reduced by
+# [@@normalize_for_extraction], with or without NBE.
+CUSTARD_TESTS += SpecArgNormUnfold
+FLAGS_SpecArgNormUnfold = --custard_norm_budget 20000
 NOGREP_NormForExtraction += "type normForExtraction_ast"
 CUSTARD_TESTS += Mymon
 CUSTARD_TESTS += Reify

@@ -12,7 +12,7 @@
   - Current context:
       emp
   - In typing environment:
-      __#40 : squash (__ == my_intro l_False)
+      __#49 : squash (__ == my_intro l_False)
       __#39 :
         ghost fn
           requires pure l_False

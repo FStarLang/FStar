@@ -527,6 +527,7 @@ let rec translate (cfg:config) (bs:list t) (e:term) : ML t =
         mk_t (Constant Unit)
 
       | _ ->
+        let args = erase_spec_args cfg.core_cfg head args in
         let args = maybe_erase_erasable_args cfg.core_cfg head args in
         debug (fun () -> Format.print2 "Application: %s @ %s\n" (show head) (show args));
         iapp cfg (translate cfg bs head) (List.map (fun x -> (translate cfg bs (fst x), snd x)) args) // Zoe : TODO avoid translation pass for args
@@ -914,6 +915,12 @@ and iapp (cfg : config) (f:t) (args:args) : ML t =
     | _ ->      failwith ("NBE ill-typed application Const_set_range_of: " ^ t_to_string f)
     end
 
+  | Constant Unit
+      when (Cfg.cfg_env cfg.core_cfg).erase_erasable_args
+           || cfg.core_cfg.steps.for_extraction ->
+    (* [f] is an erased function (see [erase_spec_args]), so its result is
+       erased as well. *)
+    f
   | _ ->
     failwith ("NBE ill-typed application: " ^ t_to_string f)
 
