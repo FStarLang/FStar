@@ -20,8 +20,8 @@ module FStar.Range
    has a filename, a start position (line+col), and an end position.
 
    We do not fully expose this type, but [explode] below allows inspecting it,
-   and [mk_range] to construct it. This type is realized in the compiler as
-   [FStarC.Range.Type.range], so that ranges are the same type everywhere.
+   and [mk_range] to construct it. The compiler uses this same type for
+   its own ranges, as [FStarC.Range.Type.range].
 
    Note: [range] used to be a *sealed* type, which made all its values provably
    equal and hence made total range-inspecting functions (like [range_of]) sound.

@@ -18,7 +18,9 @@
 *)
 module FStarC.Range.Ops
 friend FStarC.Range.Type
+friend FStar.Range
 
+open FStar.Range
 open FStarC.Range.Type
 open FStarC.Class.Show
 open FStarC.Class.PP
@@ -44,18 +46,8 @@ instance ord_pos : ord pos = {
   cmp = compare_pos;
 }
 
-let union_rng r1 r2 =
-  if r1.file_name <> r2.file_name
-  then r2
-  else
-    let start_pos = min r1.start_pos r2.start_pos in
-    let end_pos   = max r1.end_pos   r2.end_pos in
-    mk_rng r1.file_name start_pos end_pos
-
-let union_ranges r1 r2 = {
-  def_range=union_rng r1.def_range r2.def_range;
-  use_range=union_rng r1.use_range r2.use_range
-}
+let union_rng = FStar.Range.union_rng
+let union_ranges = FStar.Range.join_range
 
 (* is r1 included in r2? *)
 let rng_included r1 r2 =

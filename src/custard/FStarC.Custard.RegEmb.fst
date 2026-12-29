@@ -352,8 +352,7 @@ let whnf (st:Extract.state) (t:typ) : ML typ =
     match head_lid t with
     | None -> t
     (* Stop at a type the table knows.  Unfolding is a means of *reaching* one
-       of those, and going past it loses: [range] is an abbreviation of
-       [FStarC.Range.Type.range], which nothing has an embedding for. *)
+       of those, and going past it would lose it. *)
     | Some l when Some? (find_embedding l) -> t
     | Some l ->
       Extract.ensure_lid_available st l;
