@@ -309,6 +309,13 @@ Guidelines for the changelog:
     `Pulse.Lib.Swap`, so a karamel `-bundle` that lists the modules to include
     may also need `Pulse.Lib.Swap` and `Pulse.Lib.Indexable`.
 
+  * `Pulse.Lib.InsertionSort.insertion_sort` sorts any `indexable` container
+    instead of only arrays, and its postcondition gives the length.
+
+  * New `Pulse.Lib.BinaryHeap`: in-place `push` and `pop` for a min-heap in the
+    first elements of any `indexable` container.  `Pulse.Lib.PriorityQueue` uses
+    it, and `extract_min` no longer requires `SizeT.fits (2 * n + 2)`.
+
   * `Pulse.Lib.ArrayPtr` works on OCaml and F#, as an array and an offset, and
     so does splitting a `Pulse.Lib.Slice`, which used to fail at run time.
     New `ArrayPtr.from_array_range` and `to_array_range` convert between a

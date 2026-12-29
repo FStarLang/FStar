@@ -36,7 +36,7 @@ module SZ = FStar.SizeT
 
    [read] and [write] do not check bounds. *)
 [@@fundeps [1]; pulse_unfold]
-class indexable (c:Type0) (t:Type0) = {
+class indexable (c:Type0) (t:Type u#a) = {
   [@@@tcinstance]
   points_to : has_pts_to c (Seq.seq t);
 
@@ -158,7 +158,7 @@ fn range_write (#c #t:Type0) {| indexable c t |} (a:c) (i:SZ.t) (x:t)
 }
 
 inline_for_extraction noextract
-fn array_read (#t:Type0) (a:array t) (i:SZ.t)
+fn array_read u#a (#t:Type u#a) (a:array t) (i:SZ.t)
   (#p:perm) (#s:erased (Seq.seq t) { SZ.v i < Seq.length s })
   requires A.pts_to a #p s
   returns x:t
@@ -168,7 +168,7 @@ fn array_read (#t:Type0) (a:array t) (i:SZ.t)
 }
 
 inline_for_extraction noextract
-fn array_write (#t:Type0) (a:array t) (i:SZ.t) (x:t)
+fn array_write u#a (#t:Type u#a) (a:array t) (i:SZ.t) (x:t)
   (#s:erased (Seq.seq t) { SZ.v i < Seq.length s })
   requires A.pts_to a s
   ensures A.pts_to a (Seq.upd s (SZ.v i) x)
@@ -177,7 +177,7 @@ fn array_write (#t:Type0) (a:array t) (i:SZ.t) (x:t)
 }
 
 [@@pulse_unfold]
-instance indexable_array (t:Type0) : indexable (array t) t = {
+instance indexable_array (t:Type u#a) : indexable (array t) t = {
   points_to = A.has_pts_to_array t;
   read = array_read;
   write = array_write;

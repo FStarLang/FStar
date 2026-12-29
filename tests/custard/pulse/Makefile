@@ -371,6 +371,15 @@ CNOGREP_PulseSort += "Pulse_Lib_Indexable_"
 OCAML_TESTS += PulseSort
 KRML_TESTS += PulseSort
 
+# Pulse.Lib.InsertionSort and Pulse.Lib.BinaryHeap over several containers, and
+# Pulse.Lib.PriorityQueue: as in PulseSort, no dictionary is left.
+C_TESTS += PulseHeap
+CNOGREP_PulseHeap += "Mktotal_order"
+CNOGREP_PulseHeap += "Mkindexable"
+CNOGREP_PulseHeap += "Pulse_Lib_Indexable_"
+OCAML_TESTS += PulseHeap
+KRML_TESTS += PulseHeap
+
 # Pulse.Lib.ArrayPtr is a raw pointer on C, and an array and an offset on OCaml
 # and F#.  PulseSlice splits a slice and PulseBlit copies between pointers.
 C_TESTS += PulseSubarray
