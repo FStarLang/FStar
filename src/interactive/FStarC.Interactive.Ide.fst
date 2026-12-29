@@ -113,14 +113,15 @@ let run_repl_transaction st push_kind must_rollback task =
     | _ -> st.repl_curmod, env, false, [] in
 
   let env, name_events = finish_name_tracking env in //  …end name tracking
-  let st =
+  // Recording module completions can fail if the include path has changed.
+  let committed =
     if success then
       let st = { st with repl_env = env; repl_curmod = curmod; repl_lang=List.rev lds@st.repl_lang } in
-      commit_name_tracking st name_events
-    else
-      pop_repl "run_repl_transaction" st in
-
-  (success, st)
+      with_captured_errors env Util.sigint_raise (fun _ -> Some (commit_name_tracking st name_events))
+    else None in
+  match committed with
+  | Some st when check_success () -> true, st
+  | _ -> false, pop_repl "run_repl_transaction" st
 
 (* Whether a dependency on the stack is the one now requested, timestamps
    included.  Only the load tasks are compared: the tasks here are all

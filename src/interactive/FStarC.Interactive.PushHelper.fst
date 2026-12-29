@@ -210,7 +210,13 @@ let run_repl_task (repl_fname:string) (curmod: optmod_t) (env: env_t) (task: rep
     let is_interface = FStarC.Parser.Dep.is_interface repl_fname in
     let o, e, langs, filenames = 
       if FStarC.Parser.Dep.fly_deps_enabled()
-      then load_fly_deps_and_tc_one_fragment repl_fname is_interface curmod env frag
+      then
+        // copy_deps shares the file map across pops. On a new header, resolve
+        // dependencies from the same include scan as module completion.
+        let env =
+          if None? curmod then TcEnv.set_dep_graph env (Parser.Dep.empty_deps [repl_fname])
+          else env in
+        load_fly_deps_and_tc_one_fragment repl_fname is_interface curmod env frag
       else let o, e, langs = tc_one_fragment is_interface curmod env frag in
            o, e, langs, []
     in
