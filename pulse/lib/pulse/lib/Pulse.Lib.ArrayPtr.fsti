@@ -107,6 +107,23 @@ val to_array (#t: Type) (s: ptr t) (a: array t) (#p: perm) (#v: Seq.seq t) : stt
     (pts_to s #p v ** is_from_array s (Seq.length v) a)
     (fun _ -> A.pts_to a #p v)
 
+(* A pointer to the part of [a] that starts at index [i] *)
+val is_from_array_range (#t: Type) ([@@@mkey]s: ptr t) (a: A.array t) (i: nat) : slprop
+
+fn from_array_range (#t: Type) (a: A.array t) (i: SZ.t)
+  (#j: erased nat) (#p: perm) (#v: erased (Seq.seq t))
+  requires A.pts_to_range a (SZ.v i) j #p v
+  returns s: ptr t
+  ensures pts_to s #p v
+  ensures is_from_array_range s a (SZ.v i)
+
+ghost
+fn to_array_range (#t: Type) (s: ptr t) (a: A.array t)
+  (#i: nat) (#p: perm) (#v: Seq.seq t)
+  requires pts_to s #p v
+  requires is_from_array_range s a i
+  ensures A.pts_to_range a i (i + Seq.length v) #p v
+
 val is_from_ref (#t: Type) ([@@@mkey]s: ptr t) (a: ref t) : slprop
 
 val from_ref (#t: Type) (a: ref t) (#p: perm) (#v: Ghost.erased (t)) : stt (ptr t)

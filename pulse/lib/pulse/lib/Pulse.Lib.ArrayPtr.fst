@@ -14,6 +14,9 @@
    limitations under the License.
 *)
 
+(* On C and Rust, Custard compiles this module to raw pointers and never looks
+   at these definitions. OCaml and F# have no interior pointers, so there a
+   [ptr] really is an array and an offset. *)
 module Pulse.Lib.ArrayPtr
 open FStar.Tactics.V2
 open Pulse.Lib.Pervasives
@@ -126,6 +129,41 @@ fn to_array (#t: Type) (s: ptr t) (a: array t) (#p: perm) (#v: Seq.seq t)
     rewrite (A.pts_to_range s.base (SZ.v s.offset) (SZ.v s.offset + Seq.length v) #p v)
         as (A.pts_to_range a 0 (A.length a) #p v);
     A.pts_to_range_elim a _ _;
+}
+
+let is_from_array_range s a i =
+  pure (s.base == a /\ SZ.v s.offset == i)
+
+fn from_array_range (#t: Type) (a: A.array t) (i: SZ.t)
+  (#j: erased nat) (#p: perm) (#v: erased (Seq.seq t))
+  requires A.pts_to_range a (SZ.v i) j #p v
+  returns s: ptr t
+  ensures pts_to s #p v
+  ensures is_from_array_range s a (SZ.v i)
+{
+  A.pts_to_range_prop a;
+  let res = {
+    base = a;
+    offset = i;
+  };
+  fold (is_from_array_range res a (SZ.v i));
+  rewrite (A.pts_to_range a (SZ.v i) j #p v)
+       as (A.pts_to_range res.base (SZ.v res.offset) (SZ.v res.offset + Seq.length v) #p v);
+  fold (pts_to res #p v);
+  res
+}
+
+ghost
+fn to_array_range (#t: Type) (s: ptr t) (a: A.array t)
+  (#i: nat) (#p: perm) (#v: Seq.seq t)
+  requires pts_to s #p v
+  requires is_from_array_range s a i
+  ensures A.pts_to_range a i (i + Seq.length v) #p v
+{
+  unfold (is_from_array_range s a i);
+  unfold (pts_to s #p v);
+  rewrite (A.pts_to_range s.base (SZ.v s.offset) (SZ.v s.offset + Seq.length v) #p v)
+       as (A.pts_to_range a i (i + Seq.length v) #p v)
 }
 
 let is_from_ref #t s a = rewrites_to s.base (to_array_ghost a) ** pure (s.offset == 0sz /\ A.length (to_array_ghost a) == 1)

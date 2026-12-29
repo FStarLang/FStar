@@ -294,7 +294,7 @@ Guidelines for the changelog:
     `same_sz`.
 
   * New `Pulse.Lib.Indexable`: a type class of containers with random access,
-    with instances for arrays, slices and vectors.  `Pulse.Lib.Sort.Merge.sort`
+    with instances for arrays, array pointers, slices and vectors.  `Pulse.Lib.Sort.Merge.sort`
     and `Pulse.Lib.Swap.swap` are written once for all of them, and Custard
     specializes them to each container.
 
@@ -303,6 +303,11 @@ Guidelines for the changelog:
     `Pulse.Lib.Swap.Slice` keep their interfaces but now call
     `Pulse.Lib.Swap`, so a karamel `-bundle` that lists the modules to include
     may also need `Pulse.Lib.Swap` and `Pulse.Lib.Indexable`.
+
+  * `Pulse.Lib.ArrayPtr` works on OCaml and F#, as an array and an offset, and
+    so does splitting a `Pulse.Lib.Slice`, which used to fail at run time.
+    New `ArrayPtr.from_array_range` and `to_array_range` convert between a
+    `pts_to_range` and a pointer to that part of the array.
 
   * New `Pulse.Lib.Atomic` (issue #4671): sequentially consistent atomic
     cells over `bool`, `UInt8`..`UInt64`, `Int8`..`Int64` and `SizeT`, with

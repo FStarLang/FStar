@@ -758,7 +758,15 @@ let pulse_rule (ns : list string) (id : string) : ML (option rule) =
     | a :: _ -> a.ty
     | _ -> TAny in
   let c_only = Options.codegen () = Some Options.C in
+  (* A pointer into an array: a raw pointer on the backends that have those.
+     On OCaml and F# there is no rule for [Pulse.Lib.ArrayPtr], so its
+     implementation, an array and an offset, is compiled like any module. *)
+  let raw_pointers =
+    match Options.codegen () with
+    | Some Options.OCaml | Some Options.FSharp -> false
+    | _ -> true in
   match ns, id with
+  | ["Pulse"; "Lib"; "ArrayPtr"], _ when not raw_pointers -> None
   (* Types.  Every one of them is a pointer. *)
   | ["Pulse"; "Lib"; "Vec"], "vec"
   | ["Pulse"; "Lib"; "Array"; "Core"], "array"
@@ -871,6 +879,7 @@ let pulse_rule (ns : list string) (id : string) : ML (option rule) =
     Some (buf_prim 2 BufRead E_Impure elt_of_arg (fun args -> args))
   | ["Pulse"; "Lib"; "ArrayPtr"], "op_Dot_Lparen_Rparen_Less_Minus" ->
     Some (buf_prim 3 BufWrite E_Impure unit_ty (fun args -> args))
+  | ["Pulse"; "Lib"; "ArrayPtr"], "from_array_range"
   | ["Pulse"; "Lib"; "ArrayPtr"], "split" ->
     Some (buf_prim 2 BufSub E_Pure self (fun args -> args))
   | ["Pulse"; "Lib"; "ArrayPtr"], "as_ref"

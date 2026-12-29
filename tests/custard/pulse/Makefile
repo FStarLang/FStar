@@ -370,6 +370,15 @@ CNOGREP_PulseSort += "Mkindexable"
 CNOGREP_PulseSort += "Pulse_Lib_Indexable_"
 OCAML_TESTS += PulseSort
 KRML_TESTS += PulseSort
+
+# Pulse.Lib.ArrayPtr is a raw pointer on C, and an array and an offset on OCaml
+# and F#.  PulseSlice splits a slice and PulseBlit copies between pointers.
+C_TESTS += PulseSubarray
+CGREP_PulseSubarray += "(a + 1)"
+CNOGREP_PulseSubarray += "offset"
+KRML_TESTS += PulseSubarray
+OCAML_RUN_TESTS += PulseSubarray PulseSlice PulseBlit PulseSort
+FS_TESTS += PulseSubarray
 C_TESTS += CborBoundarySlice
 # Section 30: a maker that returns a one-field record collapses to a function
 # returning a function pointer, and its callers must stay saturated.
@@ -729,6 +738,25 @@ $(OUTPUT_DIR)/%.mlchecked: $(OUTPUT_DIR)/%.custard.ml
 	$(Q)cd $(OUTPUT_DIR)/$*_ml && $(abspath $(FSTAR_EXE)) --ocamlopt $*.ml -o $*.exe
 	$(Q)touch $@
 
+$(OUTPUT_DIR)/%.mlran: $(OUTPUT_DIR)/%.mlchecked
+	$(call msg, "RUN-ML", $(basename $(notdir $@)))
+	$(Q)$(OUTPUT_DIR)/$*_ml/$*.exe
+	$(Q)touch $@
+
+# As in ../Makefile.
+$(OUTPUT_DIR)/%.fsran: $(CACHE_DIR)/%.fst.checked $(FSTAR_EXE)
+	$(call msg, "RUN-FS", $(basename $(notdir $@)))
+	$(Q)mkdir -p $(OUTPUT_DIR)/fs/$*
+	$(Q)$(FSTAR) --codegen FSharp $(WARN_ANY) $(FLAGS_$*) \
+	  --custard_main $*.main $*.fst -o $(OUTPUT_DIR)/fs/$*/$*.fs
+	$(Q)cd $(OUTPUT_DIR)/fs/$* && \
+	  DOTNET_CLI_TELEMETRY_OPTOUT=1 DOTNET_NOLOGO=1 \
+	  $(DOTNET) build -c Release -v quiet --nologo >build.log 2>&1 \
+	    || { echo "ERROR: $* does not compile as F#"; cat build.log; exit 1; }
+	$(Q)cd $(OUTPUT_DIR)/fs/$* && DOTNET_NOLOGO=1 \
+	  $(DOTNET) bin/Release/net10.0/$*.dll
+	$(Q)touch $@
+
 $(OUTPUT_DIR)/%.custard.krml: $(CACHE_DIR)/%.fst.checked $(FSTAR_EXE)
 	$(call msg, "CUSTARD-KRML", $(basename $(notdir $@)))
 	$(Q)mkdir -p $(OUTPUT_DIR)
@@ -928,7 +956,7 @@ $(OUTPUT_DIR)/UnitFnValue.kept: $(OUTPUT_DIR)/UnitFnValue.cexe
 	  || { echo "ERROR: krml dropped UnitFnValue.test"; exit 1; }
 	$(Q)touch $@
 
-ALL_TEST_NAMES := $(GREP_TESTS) $(OCAML_TESTS) $(C_TESTS) \
+ALL_TEST_NAMES := $(GREP_TESTS) $(OCAML_TESTS) $(OCAML_RUN_TESTS) $(FS_TESTS) $(C_TESTS) \
                   $(KRML_TESTS) $(RUST_TESTS) $(REJECT_TESTS) $(CHERRY_TESTS)
 
 # Section 35.3.  A setting whose name matches no registered test.
@@ -955,6 +983,11 @@ all: check-settings
 all: $(OUTPUT_DIR)/PulseSpecRoot.specroot
 all: $(addprefix $(OUTPUT_DIR)/, $(addsuffix .grepped, $(GREP_TESTS)))
 all: $(addprefix $(OUTPUT_DIR)/, $(addsuffix .mlchecked, $(OCAML_TESTS)))
+all: $(addprefix $(OUTPUT_DIR)/, $(addsuffix .mlran, $(OCAML_RUN_TESTS)))
+DOTNET ?= dotnet
+ifneq ($(filter 1%,$(shell $(DOTNET) --list-sdks 2>/dev/null)),)
+all: $(addprefix $(OUTPUT_DIR)/, $(addsuffix .fsran, $(FS_TESTS)))
+endif
 all: $(addprefix $(OUTPUT_DIR)/, $(addsuffix .dcran, $(C_TESTS)))
 
 ifneq ($(KRML_FOUND),)
