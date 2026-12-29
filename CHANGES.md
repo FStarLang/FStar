@@ -756,10 +756,10 @@ Guidelines for the changelog:
 ## Libraries
 
   * On OCaml, `bit_eq` in `FStar.Float64` and `FStar.Float32` now holds for
-    any two NaNs and `to_string` prints every NaN as `nan`, as Cherry
-    already does. The sign and payload of a NaN result depend on how
-    ocamlopt orders the operands, so code that compared NaN bits could see
-    two values F* proves equal as different (#5035).
+    any two NaNs and `to_string` prints every NaN as `nan`. The sign and
+    payload of a NaN result depend on how ocamlopt orders the operands, so
+    code that compared NaN bits could see two values F* proves equal as
+    different (#5035).
 
 # Version 0.9.7.0
 
