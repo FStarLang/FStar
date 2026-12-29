@@ -416,13 +416,13 @@ let extract_dv_binder (b:Pulse.Syntax.Base.binder) (q:option Pulse.Syntax.Base.q
         b.binder_ppname.name;
     attrs = b.binder_attrs;
     qual = (match q with
-      | Some Implicit -> R.Q_Implicit
+      | Some Implicit -> R.BQ_Implicit
 
       (* This translation does not really have to respect implicit/explicit args,
       as that is irrelevant for extraction. We just make these explicit too. *)
-      | Some TcArg -> R.Q_Explicit
-      | Some (Meta t) -> R.Q_Explicit
-      | None -> R.Q_Explicit);
+      | Some TcArg -> R.BQ_Explicit
+      | Some (Meta t) -> R.BQ_Explicit
+      | None -> R.BQ_Explicit);
   }
 
 let rec extract_dv_pattern g (p:Pulse.Syntax.Base.pattern) :
@@ -473,7 +473,7 @@ let unit_binder (ppname: string) =
     sort = ECL.unit_ty;
     ppname = Sealed.seal ppname;
     attrs = [];
-    qual = R.Q_Explicit;
+    qual = R.BQ_Explicit;
   }
 
 let small_type0 = tm_constant R.C_Unit
@@ -613,7 +613,7 @@ let rec extract_dv g (p:st_term) : T.Tac R.term =
           R.pack_ln (R.Tv_Abs (R.pack_binder {
             sort = R.mk_app (R.pack_ln (R.Tv_UInst (R.pack_fv ["Pulse"; "Lib"; "Dv"; "goto_label"]) [post.u]))
               [post.res, R.Q_Explicit];
-            qual = R.Q_Explicit;
+            qual = R.BQ_Explicit;
             attrs = [];
             ppname = lbl.name;
           }) (close_term body x)), R.Q_Explicit;
@@ -622,7 +622,7 @@ let rec extract_dv g (p:st_term) : T.Tac R.term =
     | Tm_Defer { handler_pre; handler; body } ->
       let body = extract_dv g body in
       let handler = extract_dv g handler in
-      let b = R.pack_binder { sort = ECL.unit_ty; ppname = T.seal "_"; attrs = []; qual = R.Q_Explicit } in
+      let b = R.pack_binder { sort = ECL.unit_ty; ppname = T.seal "_"; attrs = []; qual = R.BQ_Explicit } in
       ECL.mk_let b body handler
 
   end

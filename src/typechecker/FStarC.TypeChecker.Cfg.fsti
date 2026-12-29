@@ -176,3 +176,6 @@ val config: list step -> Env.env -> ML cfg
 val should_reduce_local_let : cfg -> letbinding -> ML bool
 
 val translate_norm_steps: list NormSteps.norm_step -> ML (list Env.step)
+
+(* Env.erase_erasable_args, if this configuration asks for it. *)
+val maybe_erase_erasable_args : cfg -> head:term -> args -> ML args

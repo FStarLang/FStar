@@ -218,7 +218,6 @@ and compare_argv (b1 b2 : Ghost.erased term) // termination bounds
     assert (t1 << a1);
     assert (t2 << a2);
     match q1, q2 with
-    (* We should never see Q_Meta here *)
     | Q_Implicit, Q_Explicit -> Lt
     | Q_Explicit, Q_Implicit -> Gt
     | _, _ ->

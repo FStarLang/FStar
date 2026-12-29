@@ -92,15 +92,15 @@ let rec faithful (t:term) : prop =
      /\ optP t faithful tacopt
 
 and faithful_arg (a : argv) : prop =
-  faithful (fst a) /\ faithful_qual (snd a)
+  faithful (fst a)
 
-and faithful_qual (q:aqualv) : prop =
+and faithful_qual (q:bqualv) : prop =
   match q with
-  | Q_Implicit -> True
-  | Q_Explicit -> True
-  | Q_Equality -> True
-  | Q_Meta m -> faithful m
-  | Q_TcArg -> True
+  | BQ_Implicit -> True
+  | BQ_Explicit -> True
+  | BQ_Equality -> True
+  | BQ_Meta m -> faithful m
+  | BQ_TcArg -> True
 
 and faithful_binder (b:binder) : prop =
   match inspect_binder b with

@@ -52,12 +52,12 @@ let db_to_string bv : ML string = (string_of_id bv.ppname) ^ "@" ^ show bv.index
 let filter_imp aq : ML bool =
    (* keep typeclass args *)
    match aq with
-   | Some TcArg -> true
-   | Some (Implicit _)
-   | Some (Meta _) -> false
+   | BQ_TcArg -> true
+   | BQ_Implicit
+   | BQ_Meta _ -> false
    | _ -> true
 let filter_imp_args (args:Syntax.args) : ML Syntax.args =
-  args |> List.filter (function (_, None) -> true | (_, Some a) -> not a.aqual_implicit)
+  args |> List.filter (fun (_, q) -> Q_Explicit? q)
 let filter_imp_binders bs : ML binders =
   bs |> List.filter (fun b -> b.binder_qual |> filter_imp)
 
@@ -245,17 +245,16 @@ let binder_to_string b : ML string =
 
 let aqual_to_string (q:aqual) : ML string =
   match q with
-  | Some { aqual_implicit=true } -> "#"
-  | _ -> ""
+  | Q_Implicit -> "#"
+  | Q_Explicit -> ""
 
 let bqual_to_string' (s:string) (b:bqual) : ML string =
   match b with
-  | Some (Implicit false) -> "#" ^ s
-  | Some (Implicit true) -> "#." ^ s
-  | Some Equality -> "$" ^ s
-  | Some TcArg -> "{|" ^ s ^ "|}"
-  | Some (Meta t) -> "#[" ^ term_to_string t ^ "]" ^ s
-  | None -> s
+  | BQ_Implicit -> "#" ^ s
+  | BQ_Equality -> "$" ^ s
+  | BQ_TcArg -> "{|" ^ s ^ "|}"
+  | BQ_Meta t -> "#[" ^ term_to_string t ^ "]" ^ s
+  | BQ_Explicit -> s
 
 let bqual_to_string (q:bqual) : ML string =
   bqual_to_string' "" q
@@ -338,7 +337,7 @@ instance showable_ctx_uvar_meta = {
           | Ctx_uvar_meta_tac r -> "Ctx_uvar_meta_tac " ^ show r
           | Ctx_uvar_meta_tc _ -> "Ctx_uvar_meta_tc");
 }
-instance showable_bqual   = { show = (fun b -> bqual_to_string (Some b)); } // really silly but OK
+instance showable_bqual   = { show = bqual_to_string; }
 instance showable_aqual   = { show = aqual_to_string; }
 
 let tscheme_to_string ts : ML string =

@@ -74,7 +74,7 @@ let no_inst env = {env with Env.instantiate_imp=false}
 let is_squash_typ = Termination.is_squash_typ
 
 let is_eq = function
-    | Some Equality -> true
+    | BQ_Equality -> true
     | _ -> false
 let steps env = [Env.Beta; Env.Eager_unfolding; Env.NoFullNorm; Env.Exclude Env.Zeta]
 let norm   env t : ML _ = N.normalize (steps env) env t
@@ -130,20 +130,11 @@ let bound_of_flex (require_ground:bool) (ds : TcComm.deferred) (t : term) : ML (
    the user is expected to write f #a to apply f, matching the
    implicit qualifier at the binding site.
 
-   However, users do not provide the attributes of the
-   binding site at the application site. NEVERTHELESS, we do
-   internally add the attributes in the application node, and
-   as we sometimes re-check terms, aq could contain attributes.
-   These should just be ignored and replaced by those of b.
-
-   So, this function checks that the implicit flags match and takes
-   the attributes from the binding site, i.e., expected_aq.
+   Returns the qualifier to use for the argument.
 *)
 let check_expected_aqual_for_binder (aq:aqual) (b:binder) (pos:Range.t) : ML aqual =
   let expected_aq = U.aqual_of_binder b in
-  // All we check is that the "plicity" matches, and
-  // keep attributes of the binder.
-  let is_imp (a:aqual) : bool = match a with | Some a -> a.aqual_implicit | _ -> false in
+  let is_imp = S.is_aqual_implicit in
   if is_imp aq <> is_imp expected_aq then begin
     let open FStarC.Pprint in
     let open FStarC.Errors.Msg in
@@ -366,7 +357,7 @@ let rec get_pat_vars' all (andlist : bool) (pats:term) : ML (FlatSet.t bv) =
       then from_list all
       else empty ()
 
-  | Tm_fvar fv, [(_, Some ({ aqual_implicit = true })); (hd, None); (tl, None)] when fv_eq_lid fv Const.cons_lid ->
+  | Tm_fvar fv, [(_, Q_Implicit); (hd, Q_Explicit); (tl, Q_Explicit)] when fv_eq_lid fv Const.cons_lid ->
       (* The head is not under the scope of the SMTPatOr, consider
         * SMTPatOr [ [SMTPat p1; SMTPat p2] ; ... ]
         * we should take the union of fv(p1) and fv(p2) *)
@@ -377,10 +368,10 @@ let rec get_pat_vars' all (andlist : bool) (pats:term) : ML (FlatSet.t bv) =
       then inter hdvs tlvs
       else union hdvs tlvs
 
-  | Tm_fvar fv, [(_, Some ({ aqual_implicit = true })); (pat, None)] when fv_eq_lid fv Const.smtpat_lid ->
+  | Tm_fvar fv, [(_, Q_Implicit); (pat, Q_Explicit)] when fv_eq_lid fv Const.smtpat_lid ->
       Free.names pat
 
-  | Tm_fvar fv, [(subpats, None)] when fv_eq_lid fv Const.smtpatOr_lid ->
+  | Tm_fvar fv, [(subpats, Q_Explicit)] when fv_eq_lid fv Const.smtpatOr_lid ->
       get_pat_vars' all true subpats
 
   | _ -> empty ()
@@ -410,7 +401,7 @@ let check_no_smt_theory_symbols (en:env) (t:term) : ML unit =
     | Tm_fvar fv, [_; (hd, _); (tl, _)] when fv_eq_lid fv Const.cons_lid ->
       pat_terms hd @ pat_terms tl
     | Tm_fvar fv, [_; (pat, _)] when fv_eq_lid fv Const.smtpat_lid -> [pat]
-    | Tm_fvar fv, [(subpats, None)] when fv_eq_lid fv Const.smtpatOr_lid ->
+    | Tm_fvar fv, [(subpats, Q_Explicit)] when fv_eq_lid fv Const.smtpatOr_lid ->
       pat_terms subpats
     | _ -> []  //TODO: should this be a hard error?
   in
@@ -870,11 +861,11 @@ and tc_maybe_toplevel_term env (e:term) : ML (term                  (* type-chec
         let head = S.mk_Tm_app lhead [a1; a2] (Range.union_ranges lhead.pos (fst a1).pos) in
         ordinary head rest
 
-      | Tm_constant Const_range_of, [(e, None)] ->
+      | Tm_constant Const_range_of, [(e, Q_Explicit)] ->
         let e, c, g = tc_term (fst <| Env.clear_expected_typ env) e in
-        Inl (S.mk_Tm_app lhead [(e, None)] top.pos, (mk_Total (tabbrev Const.range_lid)), g)
+        Inl (S.mk_Tm_app lhead [(e, Q_Explicit)] top.pos, (mk_Total (tabbrev Const.range_lid)), g)
 
-      | Tm_constant Const_set_range_of, (t, None)::(r, None)::[] ->
+      | Tm_constant Const_set_range_of, (t, Q_Explicit)::(r, Q_Explicit)::[] ->
         let env' = Env.set_expected_typ env (tabbrev Const.range_lid) in
         let er, _, gr = tc_term env' r in
         let t, tt, gt = tc_term env t in
@@ -886,7 +877,7 @@ and tc_maybe_toplevel_term env (e:term) : ML (term                  (* type-chec
         raise_error e Errors.Fatal_IllAppliedConstant (Format.fmt1 "Ill-applied constant %s" (show top))
 
       | Tm_constant (Const_reify _), [(e, aqual)] ->
-        if Some? aqual
+        if Q_Implicit? aqual
         then Errors.log_issue e
                Errors.Warning_IrrelevantQualifierOnArgumentToReify
                 "Qualifier on argument to reify is irrelevant and will be ignored";
@@ -933,7 +924,7 @@ and tc_maybe_toplevel_term env (e:term) : ML (term                  (* type-chec
         Inl (e, c, msum [g; g_c; g_pre; g'])
 
       | Tm_constant (Const_reflect l), [(e, aqual)] ->
-        if Some? aqual then
+        if Q_Implicit? aqual then
           Errors.log_issue e
             Errors.Warning_IrrelevantQualifierOnArgumentToReflect
              "Qualifier on argument to reflect is irrelevant and will be ignored";
@@ -1046,7 +1037,7 @@ and tc_maybe_toplevel_term env (e:term) : ML (term                  (* type-chec
             let projname = mk_field_projector_name_from_ident constrname i in
             let qual = if rdc.is_record then Some (Record_projector (constrname, i)) else None in
             let candidate = S.fvar (Ident.set_lid_range projname x.pos) qual in
-            S.mk_Tm_app candidate [(x, None)] x.pos
+            S.mk_Tm_app candidate [(x, Q_Explicit)] x.pos
         in
         let args =
             TcUtil.make_record_fields_in_order env uc topt
@@ -1067,7 +1058,7 @@ and tc_maybe_toplevel_term env (e:term) : ML (term                  (* type-chec
         let term = S.mk_Tm_app term (List.map (fun (a, is_imp) -> a, as_aqual_implicit is_imp) args) top.pos in
         Inl (tc_term env term)
 
-      | Tm_fvar {fv_name=field_name; fv_qual=Some (Unresolved_projector candidate)}, (e, None)::rest ->
+      | Tm_fvar {fv_name=field_name; fv_qual=Some (Unresolved_projector candidate)}, (e, Q_Explicit)::rest ->
         (* ToSyntax left an unresolved projector, we have to use type info to disambiguate *)
         let proceed_with choice =
           match choice with
@@ -1077,7 +1068,7 @@ and tc_maybe_toplevel_term env (e:term) : ML (term                  (* type-chec
             ]
           | Some choice ->
             let f = S.fv_to_tm choice in
-            let term = S.mk_Tm_app f ((e, None)::rest) top.pos in
+            let term = S.mk_Tm_app f ((e, Q_Explicit)::rest) top.pos in
             Inl (tc_term env term)
         in
         //We have e.f, use the type of e to disambiguate.
@@ -1125,7 +1116,7 @@ and tc_maybe_toplevel_term env (e:term) : ML (term                  (* type-chec
                  those are checked again. *)
               match (SS.compress (fst (U.head_and_args_full e))).n with
               | Tm_fvar {fv_qual=Some (Unresolved_projector _)} when env.instantiate_imp ->
-                Inr (S.fv_to_tm choice, (e, None)::rest, Some checked_receiver)
+                Inr (S.fv_to_tm choice, (e, Q_Explicit)::rest, Some checked_receiver)
               | _ -> proceed_with (Some choice)
           )
         | None -> proceed_with candidate
@@ -1145,18 +1136,17 @@ and tc_maybe_toplevel_term env (e:term) : ML (term                  (* type-chec
         then (
           (* An application of synth_by_tactic *)
           match largs with
-          | [(tau, None)]
-          | [(_, Some ({ aqual_implicit = true })); (tau, None)] ->
+          | [(tau, Q_Explicit)]
+          | [(_, Q_Implicit); (tau, Q_Explicit)] ->
             Inl (tc_synth lhead env largs top.pos)
           | _ ->
             (* We have some extra args, move them out of the way *)
             let args1, args2 =
                 match largs with
-                | (tau, None)::rest ->
-                    [(tau, None)], rest
-                | (a, Some aq) :: (tau, None) :: rest
-                  when aq.aqual_implicit ->
-                  [(a, Some aq); (tau, None)], rest
+                | (tau, Q_Explicit)::rest ->
+                    [(tau, Q_Explicit)], rest
+                | (a, Q_Implicit) :: (tau, Q_Explicit) :: rest ->
+                  [(a, Q_Implicit); (tau, Q_Explicit)], rest
                 | _ ->
                     raise_error top Errors.Fatal_SynthByTacticError "synth_by_tactic: bad application"
             in
@@ -1747,9 +1737,9 @@ and elaborated_match_returns (env:env) (c1:comp) (cres:comp) (res_t:typ) (guard_
 and tc_synth head env args rng : ML _ =
     let tau, atyp =
     match args with
-    | (tau, None)::[] ->
+    | (tau, Q_Explicit)::[] ->
         tau, None
-    | (a, Some ({ aqual_implicit = true })) :: (tau, None) :: [] ->
+    | (a, Q_Implicit) :: (tau, Q_Explicit) :: [] ->
         tau, Some a
     | _ ->
         raise_error rng Errors.Fatal_SynthByTacticError "synth_by_tactic: bad application"
@@ -1879,7 +1869,7 @@ and resolve_overloaded_head env (lhead:term) (largs:args) : ML term =
   let explicit_args =
     largs |> List.collect (fun (a, aq) ->
       match aq with
-      | Some {aqual_implicit=true} -> []
+      | Q_Implicit -> []
       | _ -> [a])
   in
   let expected =
@@ -1902,7 +1892,7 @@ and resolve_overloaded_head env (lhead:term) (largs:args) : ML term =
   | [] -> h
   | _ -> S.mk_Tm_uinst h us
 
-and check_instantiated_fvar (env:Env.env) (v:S.var) (q:option S.fv_qual) (e:term) (t0:typ)
+and check_instantiated_fvar (env:Env.env) (v:S.var) (q:option S.fv_qual) (e:term) (t:typ)
   : ML (term & comp & guard_t)
   =
   let is_data_ctor = function
@@ -1914,11 +1904,14 @@ and check_instantiated_fvar (env:Env.env) (v:S.var) (q:option S.fv_qual) (e:term
     raise_error env Errors.Fatal_MissingDataConstructor
                 (Format.fmt1 "Expected a data constructor; got %s" (show v));
 
-  (* remove inaccesible pattern implicits, make them regular implicits *)
-  let t = U.remove_inacc t0 in
-
+  (* Drop the refinements on an arrow type, e.g. (a -> b){phi} becomes a -> b.
+     Pulse relies on this to apply a name of such a type. *)
+  let t =
+    match U.arrow_formals_comp_ln t with
+    | [], _ -> t
+    | bs, c -> S.mk_Tm_arrow bs c t.pos
+  in
   let e, t, implicits = TcUtil.maybe_instantiate env e t in
-//  Format.print3 "Instantiated type of %s from %s to %s\n" (show e) (show t0) (show t);
   let tc =
     if Env.should_verify env
     then Inl t
@@ -2391,7 +2384,7 @@ and tc_abs_check_binders env bs bs_expected use_eq
     | [], [] -> env, [], None, mzero, subst
 
     | [], ({binder_bv=hd_e;binder_qual=q;binder_positivity=pqual;binder_attrs=attrs})::_
-      when Some? q && Implicit? (Some?.v q)
+      when BQ_Implicit? q
         && is_squash_typ env (SS.subst subst hd_e.sort) ->
       (* The abstraction has run out of binders while the expected type still
          asks for a proof-irrelevant implicit one -- which is what a
@@ -2402,7 +2395,7 @@ and tc_abs_check_binders env bs bs_expected use_eq
       let bv = S.new_bv (Some (Ident.range_of_id hd_e.ppname)) (SS.subst subst hd_e.sort) in
       aux (env, subst) [S.mk_binder_with_attrs bv q pqual attrs] bs_expected
 
-    | ({binder_qual=None})::_, ({binder_bv=hd_e;binder_qual=q;binder_positivity=pqual;binder_attrs=attrs})::_
+    | ({binder_qual=BQ_Explicit})::_, ({binder_bv=hd_e;binder_qual=q;binder_positivity=pqual;binder_attrs=attrs})::_
       when S.is_bqual_implicit_or_meta q ->
       (* When an implicit is expected, but the user provided an
        * explicit binder, insert a nameless implicit binder. *)
@@ -3049,14 +3042,14 @@ and check_application_args env head (chead:comp) ghead args expected_topt
            [TcUtil.maybe_instantiate] to finish, which it cannot do when the
            callee's computation type is effectful -- it returns only a type,
            and so would drop the effect. *)
-        | ({binder_bv=x;binder_qual=Some (Implicit _)})::rest, []
+        | ({binder_bv=x;binder_qual=BQ_Implicit})::rest, []
           when is_squash_typ env (SS.subst subst x.sort) ->
           instantiate_one_and_go head.pos (List.hd bs) rest []
 
         (* Expect an implicit but user provided a concrete argument, instantiate the implicit. *)
-        | ({binder_bv=x;binder_qual=Some (Implicit _)})::rest, (_, None)::_
-        | ({binder_bv=x;binder_qual=Some TcArg})::rest, (_, None)::_
-        | ({binder_bv=x;binder_qual=Some (Meta _)})::rest, (_, None)::_
+        | ({binder_bv=x;binder_qual=BQ_Implicit})::rest, (_, Q_Explicit)::_
+        | ({binder_bv=x;binder_qual=BQ_TcArg})::rest, (_, Q_Explicit)::_
+        | ({binder_bv=x;binder_qual=BQ_Meta _})::rest, (_, Q_Explicit)::_
           ->
           (* We compute a range by combining the range of the head
            * and the last argument we checked (if any). This is such that
@@ -3071,10 +3064,10 @@ and check_application_args env head (chead:comp) ghead args expected_topt
           instantiate_one_and_go r (List.hd bs) rest args
 
         (* User provided a _ for a meta arg, keep the meta for the unknown. *)
-        | ({binder_bv=x;binder_qual=Some TcArg;binder_attrs=b_attrs})::rest,
-          ({n = Tm_unknown}, Some {aqual_implicit=true})::rest'
-        | ({binder_bv=x;binder_qual=Some (Meta _);binder_attrs=b_attrs})::rest,
-          ({n = Tm_unknown}, Some {aqual_implicit=true})::rest' ->
+        | ({binder_bv=x;binder_qual=BQ_TcArg;binder_attrs=b_attrs})::rest,
+          ({n = Tm_unknown}, Q_Implicit)::rest'
+        | ({binder_bv=x;binder_qual=BQ_Meta _;binder_attrs=b_attrs})::rest,
+          ({n = Tm_unknown}, Q_Implicit)::rest' ->
           instantiate_one_and_go (pos (fst (List.hd args))) (List.hd bs) rest rest' (* NB: rest' instead of args, we consume the _ *)
 
         | ({binder_bv=x;binder_qual=bqual;binder_attrs=b_attrs})::rest, (e, aq)::rest' -> (* a concrete argument *)
@@ -4956,9 +4949,9 @@ and tc_binder env (b:binder) : ML _ =
     let t, _, g = tc_check_tot_or_gtot_term env x.sort tu None in //ghost effect ok in the types of binders
     let imp, g' =
         match imp with
-        | Some (Meta tau) ->
+        | BQ_Meta tau ->
           let tau, _, g = tc_tactic t_unit t_unit env tau in
-          Some (Meta tau), g
+          BQ_Meta tau, g
         | _ -> imp, mzero
     in
     let g_attrs, attrs = tc_attributes env attrs in

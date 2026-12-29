@@ -247,21 +247,17 @@ and equal_arg (c:bool) arg1 arg2
   let t1, a1 = arg1 in
   let t2, a2 = arg2 in
   equal_term_c c t1 t2 &&
-  equal_opt (equal_arg_qualifier c) a1 a2
+  a1 = a2
 
 and equal_bqual (c:bool) b1 b2
   : ML bool
   =
-  equal_opt (equal_binder_qualifier c) b1 b2
-
-and equal_binder_qualifier (c:bool) b1 b2
-  : ML bool
-  =
   match b1, b2 with
-  | Implicit b1, Implicit b2 -> b1 = b2
-  | Equality, Equality -> true
-  | TcArg, TcArg -> true
-  | Meta t1, Meta t2 -> equal_term_c c t1 t2
+  | BQ_Explicit, BQ_Explicit -> true
+  | BQ_Implicit, BQ_Implicit -> true
+  | BQ_Equality, BQ_Equality -> true
+  | BQ_TcArg, BQ_TcArg -> true
+  | BQ_Meta t1, BQ_Meta t2 -> equal_term_c c t1 t2
   | _ -> false
 
 and equal_branch (c:bool) x1 x2
@@ -362,12 +358,6 @@ and equal_decreases_order (c:bool) d1 d2
     equal_term_c c t1 t2 &&
     equal_term_c c t1' t2'
   | _ -> false
-
-and equal_arg_qualifier (c:bool) a1 a2
-  : ML bool
-  =
-  a1.aqual_implicit = a2.aqual_implicit &&
-  equal_list (equal_term_c c) a1.aqual_attributes a2.aqual_attributes
 
 and equal_lbname (c:bool) l1 l2
   : ML bool

@@ -1453,11 +1453,11 @@ and do_check (g:env) (e:term)
     in
     let hd, args = U.head_and_args_full e in
     match (Subst.compress hd).n, args with
-    | Tm_constant FStarC.Const.Const_range_of, [(e, None)] ->
+    | Tm_constant FStarC.Const.Const_range_of, [(e, Q_Explicit)] ->
       let! eff, _, fe = check_f "range_of argument" g e in
       return (eff, S.t_range, { no_sub_facts () with s_sub = fe.f_term })
 
-    | Tm_constant FStarC.Const.Const_set_range_of, [(e, None); (r, None)] ->
+    | Tm_constant FStarC.Const.Const_set_range_of, [(e, Q_Explicit); (r, Q_Explicit)] ->
       let! eff_r, t_r, fr = check_f "set_range_of range" g r in
       check_subtype g (if is_tot_or_ghost_eff eff_r then Some (r, fr.f_sub) else None) t_r S.t_range ;!
       let! eff_e, t_e, fe = check_f "set_range_of argument" g e in
@@ -1493,7 +1493,7 @@ and do_check (g:env) (e:term)
       with_context "operator arg1" None (fun _ -> check_subtype g (Some (t1, f1.f_sub)) t_t1 x.binder_bv.sort) ;!
       let s1 = Subst.subst [NT(x.binder_bv, t1)] s1 in
       let! y, eff_arr2, s2 = is_arrow g s1 in
-      let guard_formula = VCUtil.short_circuit hd [(t1, None)] in
+      let guard_formula = VCUtil.short_circuit hd [(t1, Q_Explicit)] in
       let g' =
         match guard_formula with
         | CommonBase.Trivial -> g
@@ -1515,7 +1515,7 @@ and do_check (g:env) (e:term)
       return (eff, Subst.subst [NT(y.binder_bv, t2)] s2,
               { no_sub_facts () with s_sub = facts_concat [f1.f_term; f2] })
 
-    | _, [(t, Some ({ aqual_implicit = true })); (tau, None)]
+    | _, [(t, Q_Implicit); (tau, Q_Explicit)]
         when U.is_synth_by_tactic hd ->
       (* [synth_by_tactic #t tau] is left for Core by [TcTerm.tc_synth]
          when [t] is a proof goal: its tactic is to prove that goal, here,
@@ -1719,14 +1719,14 @@ and check_against_typ_synth (g:env) (e:term) (t:typ)
         let rec conjuncts (phi:term) : ML (list term) =
           let hd, args = U.head_and_args_full (U.unmeta phi) in
           match (U.un_uinst hd).n, args with
-          | Tm_fvar fv, [(p, None); (q, None)] when S.fv_eq_lid fv PC.and_lid ->
+          | Tm_fvar fv, [(p, Q_Explicit); (q, Q_Explicit)] when S.fv_eq_lid fv PC.and_lid ->
             conjuncts p @ conjuncts q
           | _ -> [phi]
         in
         let is_self_eq (phi:term) : ML bool =
           let hd, args = U.head_and_args_full (U.unmeta phi) in
           match (U.un_uinst hd).n, args with
-          | Tm_fvar fv, [_; (l, None); (r, None)] when S.fv_eq_lid fv PC.eq2_lid ->
+          | Tm_fvar fv, [_; (l, Q_Explicit); (r, Q_Explicit)] when S.fv_eq_lid fv PC.eq2_lid ->
             (match (Subst.compress l).n with
              | Tm_name y ->
                S.bv_eq x y &&

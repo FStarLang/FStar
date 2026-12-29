@@ -117,7 +117,7 @@ val inspect_pack_sigelt (sev:sigelt_view { ~ (Unk? sev) }) : Lemma (inspect_sige
 
 val simple_binder_defn (b:binder) :
   Lemma (binder_is_simple b <==>
-          Q_Explicit? (inspect_binder b).qual /\ Nil? (inspect_binder b).attrs)
+          BQ_Explicit? (inspect_binder b).qual /\ Nil? (inspect_binder b).attrs)
         [SMTPat (binder_is_simple b)]
 
 (** These are equivalent to [String.concat "."], [String.split ['.']]

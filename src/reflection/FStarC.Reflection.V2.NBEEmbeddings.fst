@@ -149,19 +149,11 @@ let e_aqualv =
         match q with
         | Data.Q_Explicit -> mkConstruct ref_Q_Explicit.fv [] []
         | Data.Q_Implicit -> mkConstruct ref_Q_Implicit.fv [] []
-        | Data.Q_Meta t   -> mkConstruct ref_Q_Meta.fv [] [as_arg (embed e_term cb t)]
-        | Data.Q_Equality -> mkConstruct ref_Q_Equality.fv [] []
-        | Data.Q_TcArg    -> mkConstruct ref_Q_TcArg.fv [] []
     in
     let unembed_aqualv cb (t : t) : ML (option aqualv) =
         match t.nbe_t with
         | Construct (fv, [], []) when S.fv_eq_lid fv ref_Q_Explicit.lid -> Some Data.Q_Explicit
         | Construct (fv, [], []) when S.fv_eq_lid fv ref_Q_Implicit.lid -> Some Data.Q_Implicit
-        | Construct (fv, [], []) when S.fv_eq_lid fv ref_Q_Equality.lid -> Some Data.Q_Equality
-        | Construct (fv, [], []) when S.fv_eq_lid fv ref_Q_TcArg.lid -> Some Data.Q_TcArg
-        | Construct (fv, [], [(t, _)]) when S.fv_eq_lid fv ref_Q_Meta.lid ->
-            Option.bind (unembed e_term cb t) (fun t ->
-            Some (Data.Q_Meta t))
 
         | _ ->
             Err.log_issue0 Err.Warning_NotEmbedded (Format.fmt1 "Not an embedded aqualv: %s" (t_to_string t));
@@ -170,6 +162,33 @@ let e_aqualv =
     mk_emb embed_aqualv unembed_aqualv
         (fun () -> mkConstruct fstar_refl_aqualv_fv [] [])
         (fun () -> fv_as_emb_typ fstar_refl_aqualv_fv)
+
+let e_bqualv =
+    let embed_bqualv cb (q : bqualv) : ML t =
+        match q with
+        | Data.BQ_Explicit -> mkConstruct ref_BQ_Explicit.fv [] []
+        | Data.BQ_Implicit -> mkConstruct ref_BQ_Implicit.fv [] []
+        | Data.BQ_Meta t   -> mkConstruct ref_BQ_Meta.fv [] [as_arg (embed e_term cb t)]
+        | Data.BQ_Equality -> mkConstruct ref_BQ_Equality.fv [] []
+        | Data.BQ_TcArg    -> mkConstruct ref_BQ_TcArg.fv [] []
+    in
+    let unembed_bqualv cb (t : t) : ML (option bqualv) =
+        match t.nbe_t with
+        | Construct (fv, [], []) when S.fv_eq_lid fv ref_BQ_Explicit.lid -> Some Data.BQ_Explicit
+        | Construct (fv, [], []) when S.fv_eq_lid fv ref_BQ_Implicit.lid -> Some Data.BQ_Implicit
+        | Construct (fv, [], []) when S.fv_eq_lid fv ref_BQ_Equality.lid -> Some Data.BQ_Equality
+        | Construct (fv, [], []) when S.fv_eq_lid fv ref_BQ_TcArg.lid -> Some Data.BQ_TcArg
+        | Construct (fv, [], [(t, _)]) when S.fv_eq_lid fv ref_BQ_Meta.lid ->
+            Option.bind (unembed e_term cb t) (fun t ->
+            Some (Data.BQ_Meta t))
+
+        | _ ->
+            Err.log_issue0 Err.Warning_NotEmbedded (Format.fmt1 "Not an embedded bqualv: %s" (t_to_string t));
+            None
+    in
+    mk_emb embed_bqualv unembed_bqualv
+        (fun () -> mkConstruct fstar_refl_bqualv_fv [] [])
+        (fun () -> fv_as_emb_typ fstar_refl_bqualv_fv)
 
 let e_binders = e_list e_binder
 
@@ -758,7 +777,7 @@ let e_binder_view =
   let embed_binder_view cb (bview:binder_view) : ML t =
     mkConstruct ref_Mk_binder_view.fv [] [
       as_arg (embed e_term cb bview.sort);
-      as_arg (embed e_aqualv cb bview.qual);
+      as_arg (embed e_bqualv cb bview.qual);
       as_arg (embed e_attributes cb bview.attrs);
       as_arg (embed e_ppname cb bview.ppname);
     ] in
@@ -768,7 +787,7 @@ let e_binder_view =
     | Construct (fv, _, [(ppname, _); (attrs, _); (q, _); (sort, _)])
       when S.fv_eq_lid fv ref_Mk_binder_view.lid ->
       Option.bind (unembed e_term cb sort) (fun sort ->
-      Option.bind (unembed e_aqualv cb q) (fun q ->
+      Option.bind (unembed e_bqualv cb q) (fun q ->
       Option.bind (unembed e_attributes cb attrs) (fun attrs ->
       Option.bind (unembed e_ppname cb ppname) (fun ppname ->
       let r : binder_view = {ppname=ppname; qual=q; attrs=attrs; sort=sort} in

@@ -43,6 +43,7 @@ val e_term_aq       : antiquotations -> embedding term
 (* not instance *) val e_term          : embedding term
 
 instance val e_aqualv        : embedding aqualv
+instance val e_bqualv        : embedding bqualv
 instance val e_binders       : embedding binders
 instance val e_universe_view : embedding universe_view
 instance val e_vconst        : embedding vconst

@@ -42,7 +42,6 @@ val subst:              list subst_elt -> term -> ML term
 val set_use_range: Range.Type.range -> term -> ML term
 val subst_comp:         list subst_elt -> comp -> ML comp
 val subst_bqual:        list subst_elt -> bqual -> ML bqual
-val subst_aqual:        list subst_elt -> aqual -> ML aqual
 val subst_ascription:   list subst_elt -> ascription -> ML ascription
 val subst_decreasing_order:
                         list subst_elt -> decreases_order -> ML decreases_order

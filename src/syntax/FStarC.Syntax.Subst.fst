@@ -274,13 +274,8 @@ let subst_flags' s flags : ML _ =
 
 let subst_bqual' s i =
   match i with
-  | Some (Meta t) -> Some (Meta (subst' s t))
+  | BQ_Meta t -> BQ_Meta (subst' s t)
   | _ -> i
-
-let subst_aqual' s (i:aqual) : ML aqual =
-  match i with
-  | None -> None
-  | Some a -> Some ({a with aqual_attributes = List.map (subst' s) a.aqual_attributes })
 
 let subst_comp_typ' s t : ML _ =
   match s with
@@ -597,7 +592,6 @@ let subst s t : ML _ = subst' { subst_lists = [s]; subst_shift = 0; subst_use_ra
 let set_use_range r t : ML _ = subst' { subst_lists = []; subst_shift = 0; subst_use_range = SomeUseRange (Range.set_def_range r (Range.use_range r)) } t
 let subst_comp s t : ML _ = subst_comp' { subst_lists = [s]; subst_shift = 0; subst_use_range = NoUseRange } t
 let subst_bqual s imp : ML _ = subst_bqual' { subst_lists = [s]; subst_shift = 0; subst_use_range = NoUseRange } imp
-let subst_aqual s imp : ML _ = subst_aqual' { subst_lists = [s]; subst_shift = 0; subst_use_range = NoUseRange } imp
 let subst_ascription s (asc:ascription) : ML _ = subst_ascription' { subst_lists = [s]; subst_shift = 0; subst_use_range = NoUseRange } asc
 let subst_decreasing_order s dec : ML _ = subst_dec_order' { subst_lists = [s]; subst_shift = 0; subst_use_range = NoUseRange } dec
 let subst_residual_comp s rc : ML _ =

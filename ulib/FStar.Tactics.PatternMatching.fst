@@ -719,7 +719,7 @@ let rec hoist_and_apply (head:term) (arg_terms:list term) (hoisted_args:list arg
       ppname = seal ("x" ^ string_of_int n);
       sort = pack Tv_Unknown;
       uniq = fresh ();
-      qual = Q_Explicit;
+      qual = BQ_Explicit;
       attrs = [] ;
     }
     in

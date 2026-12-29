@@ -143,15 +143,20 @@ let is_fvar (t:term) : option (R.name & list universe) =
   | _ -> None
 
 let readback_qual = function
+  | R.BQ_Implicit -> Some Implicit
+  | R.BQ_Meta t -> Some (Meta t)
+  | R.BQ_TcArg -> Some TcArg
+  | R.BQ_Explicit
+  | R.BQ_Equality -> None
+
+let readback_arg_qual = function
   | R.Q_Implicit -> Some Implicit
-  | R.Q_Meta t -> Some (Meta t)
-  | R.Q_TcArg -> Some TcArg
-  | _ -> None
+  | R.Q_Explicit -> None
 
 let is_pure_app (t:term) : option (term & option qualifier & term) =
   match R.inspect_ln t with
   | R.Tv_App hd (arg, q) ->
-    let q = readback_qual q in
+    let q = readback_arg_qual q in
     Some (hd, q, arg)
   | _ -> None
 
@@ -310,13 +315,13 @@ let pack_term_view (top:term_view) (r:range)
     | Tm_ExistsSL u b body
     | Tm_ForallSL u b body ->
       let t = wr b.binder_ty b.binder_ppname.range in
-      let abs = mk_abs_with_name_and_range b.binder_ppname.name b.binder_ppname.range t R.Q_Explicit body in
+      let abs = mk_abs_with_name_and_range b.binder_ppname.name b.binder_ppname.range t R.BQ_Explicit body in
       if Tm_ExistsSL? top
       then w (mk_exists u t abs)
       else w (mk_forall u t abs)
 
     | Tm_WithPure pred n body ->
-      let abs = mk_abs_with_name n.name (mk_squash pred) R.Q_Explicit body in
+      let abs = mk_abs_with_name n.name (mk_squash pred) R.BQ_Explicit body in
       w (mk_with_pure pred abs)
 
     | Tm_Inames ->

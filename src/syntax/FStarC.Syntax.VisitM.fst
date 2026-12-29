@@ -43,15 +43,9 @@ let novfs (#m:Type->Type) {| monad m |} : lvm m = {
   proc_quotes     = false;
 }
 
-let f_aqual #m {|_ : lvm m|} aq : ML (m _) =
-  let  {aqual_implicit=i; aqual_attributes=attrs} = aq in
-  let! attrs = mapM f_term attrs in
-  return {aqual_implicit=i; aqual_attributes=attrs}
-
 let on_sub_arg #m {|_ : lvm m|} (a : arg) : ML (m arg) =
   let  (t, q) = a in
   let! t = t |> f_term in
-  let! q = q |> map_optM f_aqual in
   return (t, q)
 
 let on_sub_tscheme #m {| monad m |} {|_ : lvm m|}  (ts : tscheme) : ML (m tscheme) =
@@ -204,8 +198,10 @@ let on_sub_binding_bv #m {|d : lvm m |} (x : bv) : ML (m bv) =
 
 let on_sub_binder #m {|d : lvm m |} (b : binder) : ML (m binder) =
   let! binder_bv = b.binder_bv |> f_binding_bv in
-  let! binder_qual = b.binder_qual |> map_optM (function Meta t -> Meta <$> f_term t
-                                                       | q -> return q) in
+  let! binder_qual =
+    match b.binder_qual with
+    | BQ_Meta t -> BQ_Meta <$> f_term t
+    | q -> return q in
   let binder_positivity = b.binder_positivity in
   let! binder_attrs = b.binder_attrs |> mapM f_term in
   return <| {

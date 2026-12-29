@@ -26,7 +26,7 @@ let thunk (t:term) : term =
   let open FStar.Reflection.V2 in
   let b : binder = pack_binder {
     sort = (`unit);
-    qual = Q_Explicit;
+    qual = BQ_Explicit;
     attrs = [];
     ppname = seal "_";
   }

@@ -58,12 +58,12 @@ let db_to_string bv : ML string = (string_of_id bv.ppname) ^ "@" ^ show bv.index
 let filter_imp aq : ML bool =
    (* keep typeclass args *)
    match aq with
-   | Some TcArg -> true
-   | Some (Implicit _)
-   | Some (Meta _) -> false
+   | BQ_TcArg -> true
+   | BQ_Implicit
+   | BQ_Meta _ -> false
    | _ -> true
 let filter_imp_args args : ML (list arg) =
-  args |> List.filter (function (_, None) -> true | (_, Some a) -> not a.aqual_implicit)
+  args |> List.filter (fun (_, q) -> Q_Explicit? q)
 let filter_imp_binders bs : ML (list binder) =
   bs |> List.filter (fun b -> b.binder_qual |> filter_imp)
 
@@ -367,16 +367,15 @@ and binder_attrs_to_string (l:list term) : ML string = match l with
     | tms -> Format.fmt1 "[@@@ %s]" (List.map (fun t -> paren (term_to_string t)) tms |> String.concat "; ")
 
 and bqual_to_string' s (q:bqual) : ML string = match q with
-  | Some (Implicit false) -> "#" ^ s
-  | Some (Implicit true) -> "#." ^ s
-  | Some Equality -> "$" ^ s
-  | Some TcArg -> "{|" ^ s ^ "|}"
-  | Some (Meta t) -> "#[" ^ term_to_string t ^ "]" ^ s
-  | None -> s
+  | BQ_Implicit -> "#" ^ s
+  | BQ_Equality -> "$" ^ s
+  | BQ_TcArg -> "{|" ^ s ^ "|}"
+  | BQ_Meta t -> "#[" ^ term_to_string t ^ "]" ^ s
+  | BQ_Explicit -> s
 
 and aqual_to_string' s (q:aqual) : ML string = match q with
-  | Some { aqual_implicit=true } -> "#" ^ s
-  | _ -> s
+  | Q_Implicit -> "#" ^ s
+  | Q_Explicit -> s
   
 and binder_to_string' is_arrow b : ML string =
     let attrs = binder_attrs_to_string b.binder_attrs in

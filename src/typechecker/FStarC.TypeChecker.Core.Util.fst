@@ -167,12 +167,12 @@ let rec is_arrow (g:env) (t:term)
 let check_arg_qual (a:aqual) (b:bqual)
   : result unit
   = match b with
-    | Some (Implicit _)
-    | Some TcArg
-    | Some (Meta _) ->
+    | BQ_Implicit
+    | BQ_TcArg
+    | BQ_Meta _ ->
       begin
       match a with
-      | Some ({aqual_implicit=true}) ->
+      | Q_Implicit ->
         return ()
       | _ ->
         fail_str "missing arg qualifier implicit"
@@ -181,7 +181,7 @@ let check_arg_qual (a:aqual) (b:bqual)
     | _ ->
       begin
       match a with
-      | Some ({aqual_implicit=true}) ->
+      | Q_Implicit ->
         fail_str "extra arg qualifier implicit"
       | _ -> return ()
       end
@@ -195,18 +195,8 @@ let check_bqual (b0 b1:bqual)
 let check_aqual (a0 a1:aqual)
   : ML (result unit)
   = match a0, a1 with
-    | None, None -> return ()
-    | Some ({aqual_implicit=b0}), Some ({aqual_implicit=b1}) ->
-      if b0 = b1
-      then return ()
-      else
-        fail [
-          text "Unequal arg qualifiers: lhs implicit="
-          ^^ pp b0 ^/^ text "and rhs implicit=" ^^ pp b1
-        ]
-    | None, Some { aqual_implicit=false }
-    | Some { aqual_implicit=false }, None ->
-      return ()
+    | Q_Explicit, Q_Explicit
+    | Q_Implicit, Q_Implicit -> return ()
     | _ ->
       fail [
         text "Unequal arg qualifiers: lhs" ^/^ fquotes (pp a0)

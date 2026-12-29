@@ -128,6 +128,8 @@ let fstar_refl_ctx_uvar_and_subst_fv  = mk_refl_types_lid_as_fv   "ctx_uvar_and_
 (* auxiliary types *)
 let fstar_refl_aqualv           = mk_refl_data_lid_as_term "aqualv"
 let fstar_refl_aqualv_fv        = mk_refl_data_lid_as_fv   "aqualv"
+let fstar_refl_bqualv           = mk_refl_data_lid_as_term "bqualv"
+let fstar_refl_bqualv_fv        = mk_refl_data_lid_as_fv   "bqualv"
 let fstar_refl_comp_view        = mk_refl_data_lid_as_term "comp_view"
 let fstar_refl_comp_view_fv     = mk_refl_data_lid_as_fv   "comp_view"
 let fstar_refl_cflag            = mk_refl_data_lid_as_term "cflag"
@@ -236,9 +238,11 @@ let ref_Mk_lb =
 (* quals *)
 let ref_Q_Explicit  = fstar_refl_data_const "Q_Explicit"
 let ref_Q_Implicit  = fstar_refl_data_const "Q_Implicit"
-let ref_Q_Equality  = fstar_refl_data_const "Q_Equality"
-let ref_Q_Meta      = fstar_refl_data_const "Q_Meta"
-let ref_Q_TcArg     = fstar_refl_data_const "Q_TcArg"
+let ref_BQ_Explicit = fstar_refl_data_const "BQ_Explicit"
+let ref_BQ_Implicit = fstar_refl_data_const "BQ_Implicit"
+let ref_BQ_Equality = fstar_refl_data_const "BQ_Equality"
+let ref_BQ_Meta     = fstar_refl_data_const "BQ_Meta"
+let ref_BQ_TcArg    = fstar_refl_data_const "BQ_TcArg"
 
 (* subst_elt *)
 let ref_DB          = fstar_syntax_syntax_const ["DB"]

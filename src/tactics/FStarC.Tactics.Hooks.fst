@@ -115,7 +115,7 @@ let by_tactic_interp (pol:pol) (e:Env.env) (t:term) : ML tres =
     match (U.un_uinst hd).n, args with
 
     // with_tactic marker
-    | Tm_fvar fv, [(tactic, None); (assertion, None)]
+    | Tm_fvar fv, [(tactic, Q_Explicit); (assertion, Q_Explicit)]
             when S.fv_eq_lid fv PC.by_tactic_lid ->
         begin match pol with
         | StrictlyPositive
@@ -134,7 +134,7 @@ let by_tactic_interp (pol:pol) (e:Env.env) (t:term) : ML tres =
 
     // spinoff marker: simply spin off a query independently.
     // So, equivalent to `with_tactic idtac` without importing the (somewhat heavy) tactics module
-    | Tm_fvar fv, [(assertion, None)]
+    | Tm_fvar fv, [(assertion, Q_Explicit)]
             when S.fv_eq_lid fv PC.spinoff_lid ->
         begin  match pol with
         | StrictlyPositive
@@ -153,7 +153,7 @@ let by_tactic_interp (pol:pol) (e:Env.env) (t:term) : ML tres =
         end
 
     // rewrite_with_tactic marker
-    | Tm_fvar fv, [(tactic, None); (typ, Some ({ aqual_implicit = true } )); (tm, None)]
+    | Tm_fvar fv, [(tactic, Q_Explicit); (typ, Q_Implicit); (tm, Q_Explicit)]
             when S.fv_eq_lid fv PC.rewrite_by_tactic_lid ->
 
         // Create a new uvar that must be equal to the initial term
@@ -265,7 +265,7 @@ let rec traverse (f: pol -> Env.env -> term -> ML tres) (pol:pol) (e:Env.env) (t
                 let r1 = List.fold_right (fun (a, q) r ->
                                               let r' =
                                                 match q with
-                                                | Some ({ aqual_implicit = true }) -> tpure a
+                                                | Q_Implicit -> tpure a
                                                 | _ -> traverse f pol e a
                                               in
                                               comb2 (fun a args -> (a, q)::args) r' r)

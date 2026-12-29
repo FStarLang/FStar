@@ -298,7 +298,7 @@ let run_all () : ML bool =
       let t1_head = tc "(defn17_0 0)" in
       let arg1 = tc "1" in
       let arg2 = tc "2" in
-      let t1 = S.mk_Tm_app t1_head [(arg1, None); (arg2, None)] t0.pos in
+      let t1 = S.mk_Tm_app t1_head [(arg1, Q_Explicit); (arg2, Q_Explicit)] t0.pos in
       t0, t1
     in
     check_core 17 false false tm1 tm2;

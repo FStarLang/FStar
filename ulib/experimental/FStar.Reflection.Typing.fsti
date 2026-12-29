@@ -147,7 +147,7 @@ let sort_t = FStar.Sealed.Inhabited.sealed tun
 let sort_default : sort_t = FStar.Sealed.Inhabited.seal tun
 let seal_sort x : sort_t = FStar.Sealed.Inhabited.seal x
 
-let mk_binder (pp_name:pp_name_t) (ty:term) (q:aqualv) : binder
+let mk_binder (pp_name:pp_name_t) (ty:term) (q:bqualv) : binder
   = pack_binder
       { ppname = pp_name;
         qual   = q;
@@ -157,7 +157,7 @@ let mk_binder (pp_name:pp_name_t) (ty:term) (q:aqualv) : binder
 let mk_simple_binder (pp_name:pp_name_t) (ty:term) : simple_binder
   = pack_binder
       { ppname = pp_name;
-        qual   = Q_Explicit;
+        qual   = BQ_Explicit;
         attrs  = [];
         sort   = ty}
 
@@ -307,12 +307,12 @@ let var_as_term (v:var) : term_spec = Ts_Var v
 let binder_of_t_q t q = mk_binder pp_name_default t q
 
 (* spec-level smart constructors (return [term_spec]/[comp_spec]) *)
-let mk_abs (ty:term_spec) (qual:aqualv_spec) (t:term_spec) : term_spec = Ts_Abs (Bs ty qual) t
+let mk_abs (ty:term_spec) (qual:bqualv_spec) (t:term_spec) : term_spec = Ts_Abs (Bs ty qual) t
 let mk_total (t:term_spec) : comp_spec = Cs tot_effect_name t []
 let mk_ghost (t:term_spec) : comp_spec = Cs gtot_effect_name t []
-let mk_arrow (ty:term_spec) (qual:aqualv_spec) (t:term_spec) : term_spec =
+let mk_arrow (ty:term_spec) (qual:bqualv_spec) (t:term_spec) : term_spec =
   Ts_Arrow (Bs ty qual) (mk_total t)
-let mk_ghost_arrow (ty:term_spec) (qual:aqualv_spec) (t:term_spec) : term_spec =
+let mk_ghost_arrow (ty:term_spec) (qual:bqualv_spec) (t:term_spec) : term_spec =
   Ts_Arrow (Bs ty qual) (mk_ghost t)
 let bound_var (i:nat) : term_spec = Ts_BVar i
 let mk_let (e1 t1 e2:term_spec) : term_spec =
@@ -420,7 +420,7 @@ let eq2 (u:universe) (t v0 v1:term)
 let b2t_lid : R.name = ["Prims"; "b2t"]
 let b2t_fv : R.fv = R.pack_fv b2t_lid
 (* concrete: only used to specify [fstar_env_fvs] *)
-let b2t_ty : R.term = R.pack_ln (R.Tv_Arrow (mk_binder (seal "x") bool_ty_tm Q_Explicit) (mk_total_tm (tm_type_tm u_zero)))
+let b2t_ty : R.term = R.pack_ln (R.Tv_Arrow (mk_binder (seal "x") bool_ty_tm BQ_Explicit) (mk_total_tm (tm_type_tm u_zero)))
 
 
 
@@ -529,7 +529,7 @@ let mk_comp (c:comp_spec_typ) : comp_spec =
   | E_Total -> mk_total (snd c)
   | E_Ghost -> mk_ghost (snd c)
 
-let mk_arrow_ct (ty:term_spec) (qual:aqualv_spec) (c:comp_spec_typ) : term_spec =
+let mk_arrow_ct (ty:term_spec) (qual:bqualv_spec) (c:comp_spec_typ) : term_spec =
   Ts_Arrow (Bs ty qual) (mk_comp c)
 
 (* spec-level open/close/rename on the [term_spec] typing index *)
@@ -619,7 +619,7 @@ type non_informative : env -> term_spec -> Type0 =
   | Non_informative_total_arrow:
     g:env ->
     t0:term_spec ->
-    q:aqualv_spec ->
+    q:bqualv_spec ->
     t1:term_spec ->
     non_informative g t1 ->
     non_informative g (mk_arrow_ct t0 q (E_Total, t1))
@@ -627,7 +627,7 @@ type non_informative : env -> term_spec -> Type0 =
   | Non_informative_ghost_arrow:
     g:env ->
     t0:term_spec ->
-    q:aqualv_spec ->
+    q:bqualv_spec ->
     t1:term_spec ->
     non_informative g (mk_arrow_ct t0 q (E_Ghost, t1))
 
@@ -723,7 +723,7 @@ type typing : env -> term_spec -> comp_spec_typ -> Type0 =
      body:term_spec { ~(x `Set.mem` freevars_spec body) } ->
      body_c:comp_spec_typ ->
      u:universe_spec ->
-     q:aqualv_spec ->
+     q:bqualv_spec ->
      ty_eff:tot_or_ghost ->
      typing g (denote_term ty) (ty_eff, tm_type u) ->
      typing (extend_env g x ty) (open_term_spec' body x) body_c ->
@@ -741,7 +741,7 @@ type typing : env -> term_spec -> comp_spec_typ -> Type0 =
      eff:tot_or_ghost ->
      typing g e1 (eff, Ts_Arrow x (mk_comp (eff, t))) ->
      typing g e2 (eff, Bs?.sort x) ->
-     typing g (Ts_App e1 e2 (Bs?.qual x))
+     typing g (Ts_App e1 e2 (aqual_spec_of_bqual_spec (Bs?.qual x)))
               (eff, open_with_spec' t e2)
 
   | T_Let:
@@ -763,7 +763,7 @@ type typing : env -> term_spec -> comp_spec_typ -> Type0 =
      t2:term_spec { ~(x `Set.mem` freevars_spec t2) } ->
      u1:universe_spec ->
      u2:universe_spec ->
-     q:aqualv_spec ->
+     q:bqualv_spec ->
      eff:tot_or_ghost ->
      t1_eff:tot_or_ghost ->
      t2_eff:tot_or_ghost ->
@@ -871,10 +871,10 @@ and related : env -> term_spec -> relation -> term_spec -> Type0 =
   | Rel_beta:
     g:env ->
     t:term_spec ->
-    q:aqualv_spec ->
+    q:bqualv_spec ->
     e:term_spec { ln_spec' e 0 } ->
     arg:term_spec { ln_spec arg } ->
-    related g (Ts_App (mk_abs t q e) arg q)
+    related g (Ts_App (mk_abs t q e) arg (aqual_spec_of_bqual_spec q))
             R_Eq
             (subst_term_spec e [ DTs 0 arg ])
 
@@ -904,7 +904,7 @@ and related : env -> term_spec -> relation -> term_spec -> Type0 =
     g:env ->
     t1:term ->
     t2:term ->
-    q:aqualv_spec ->
+    q:bqualv_spec ->
     c1:comp_spec_typ ->
     c2:comp_spec_typ ->
     rel:relation ->
@@ -923,7 +923,7 @@ and related : env -> term_spec -> relation -> term_spec -> Type0 =
     g:env ->
     t1:term ->
     t2:term ->
-    q:aqualv_spec ->
+    q:bqualv_spec ->
     e1:term_spec ->
     e2:term_spec ->
     x:var{
@@ -1078,7 +1078,7 @@ val type_correctness (g:R.env) (e:term_spec) (c:comp_spec_typ) (_:typing g e c)
   : GTot (u:universe_spec & typing g (snd c) (E_Total, tm_type u))
 
 // this also requires x to be not in freevars e1 `Set.union` freevars e2
-val equiv_arrow (#g:R.env) (#e1 #e2:term_spec) (ty:R.typ) (q:aqualv_spec)
+val equiv_arrow (#g:R.env) (#e1 #e2:term_spec) (ty:R.typ) (q:bqualv_spec)
   (x:var { None? (lookup_bvar g x) })
   (eq:equiv (extend_env g x ty)
             (subst_term_spec e1 (open_with_var_spec x 0))
@@ -1088,7 +1088,7 @@ val equiv_arrow (#g:R.env) (#e1 #e2:term_spec) (ty:R.typ) (q:aqualv_spec)
 
 
 // the proof for this requires e1 and e2 to be ln
-val equiv_abs_close (#g:R.env) (#e1 #e2:term_spec) (ty:R.typ) (q:aqualv_spec)
+val equiv_abs_close (#g:R.env) (#e1 #e2:term_spec) (ty:R.typ) (q:bqualv_spec)
   (x:var{None? (lookup_bvar g x)})
   (eq:equiv (extend_env g x ty) e1 e2)
   : GTot (equiv g (mk_abs (denote_term ty) q (subst_term_spec e1 [ NDs x 0 ]))

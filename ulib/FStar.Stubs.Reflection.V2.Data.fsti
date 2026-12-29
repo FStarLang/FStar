@@ -93,13 +93,22 @@ type pattern =
 
 type branch = pattern & term  // | pattern -> term
 
-noeq
+(* Qualifier of an argument in an application. *)
 type aqualv =
   | Q_Implicit
   | Q_Explicit
-  | Q_Equality
-  | Q_Meta of term
-  | Q_TcArg (* a typeclass argument, resolved by typeclass resolution *)
+
+(* Qualifier of a binder. See [aqual_of_bqual] in FStar.Reflection.V2.Derived
+for the qualifier an argument for such a binder carries. *)
+[@@plugin] (* Only for stage 0, which has no built-in embedding for this type.
+              Remove after the next bump. *)
+noeq
+type bqualv =
+  | BQ_Implicit
+  | BQ_Explicit
+  | BQ_Equality
+  | BQ_Meta of term (* an implicit, resolved by running the given tactic *)
+  | BQ_TcArg (* a typeclass argument, resolved by typeclass resolution *)
 
 type argv = term & aqualv
 
@@ -124,7 +133,7 @@ a sealed name. *)
 noeq
 type binder_view = {
   sort   : typ;
-  qual   : aqualv;
+  qual   : bqualv;
   attrs  : list term;
   ppname : ppname_t;
 }

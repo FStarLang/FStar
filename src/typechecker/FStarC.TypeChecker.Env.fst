@@ -983,6 +983,41 @@ let num_datacon_non_injective_ty_params env lid : ML _ =
       if injective_type_params then Some 0 else Some num_ty_params
     | _ -> None
 
+let erase_erasable_args env (head:term) (args:S.args) : ML S.args =
+  (* This runs on every application when extracting, so the type is traversed
+     as is, without instantiating its universes or opening its binders. *)
+  let declared_type lid : ML (option typ) =
+    match lookup_qname env lid with
+    | Some (Inl (_, t), _)
+    | Some (Inr ({sigel = Sig_datacon {t}}, _), _)
+    | Some (Inr ({sigel = Sig_declare_typ {t}}, _), _) -> Some t
+    | Some (Inr ({sigel = Sig_let {lbs=(_, lbs)}}, _), _) ->
+      BU.find_map lbs (fun lb ->
+        match lb.lbname with
+        | Inr fv when fv_eq_lid fv lid -> Some lb.lbtyp
+        | _ -> None)
+    | _ -> None
+  in
+  let rec aux (t:typ) (args:S.args) : ML S.args =
+    match args with
+    | [] -> []
+    | (a, aq)::rest ->
+      match (SS.compress t).n with
+      | Tm_arrow {b; comp} ->
+        let a = if U.has_attribute b.binder_attrs Const.erasable_attr then U.exp_unit else a in
+        (a, aq) :: aux (U.comp_result comp) rest
+      | Tm_refine {b} -> aux b.sort args
+      | Tm_meta {tm=t}
+      | Tm_ascribed {tm=t} -> aux t args
+      | _ -> args
+  in
+  match (U.un_uinst head).n with
+  | Tm_fvar fv ->
+    (match declared_type fv.fv_name with
+     | Some t -> aux t args
+     | None -> args)
+  | _ -> args
+
 let num_datacon_ty_params env lid : ML _ =
   match lookup_qname env lid with
     | Some (Inr ({ sigel = Sig_datacon {num_ty_params} }, _), _) -> Some num_ty_params
@@ -2190,7 +2225,7 @@ let uvar_meta_for_binder (env:env) (b:binder) : ML (option ctx_uvar_meta_t & boo
     match b.binder_qual with
     | _ when U.is_tc_bqual b.binder_qual ->
       Some (Ctx_uvar_meta_tc (tc_scope_of env))
-    | Some (Meta tau) ->
+    | BQ_Meta tau ->
       (* Meta qualifier (e.g typeclass constraints) *)
       Some (Ctx_uvar_meta_tac tau)
     | _ ->
@@ -2203,7 +2238,7 @@ let uvar_meta_for_binder (env:env) (b:binder) : ML (option ctx_uvar_meta_t & boo
         let hd, args = U.head_and_args_full t in
         let hd = U.un_uinst hd in
         match (SS.compress hd).n, args with
-        | Tm_fvar fv, [(_, Some ({aqual_implicit = true})); (a, None)]
+        | Tm_fvar fv, [(_, Q_Implicit); (a, Q_Explicit)]
           when S.fv_eq_lid fv Const.unification_tag_lid ->
           Some a
         | _ -> None

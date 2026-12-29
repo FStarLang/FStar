@@ -7,7 +7,7 @@ let _ = assert True by begin
     uniq = 0;
     ppname = Sealed.seal "xyz";
     sort = (`int);
-    qual = Q_Equality;
+    qual = BQ_Equality;
     attrs = [];
   }
   in

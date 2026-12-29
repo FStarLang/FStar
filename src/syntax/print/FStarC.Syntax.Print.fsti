@@ -29,7 +29,7 @@ val term_to_doc'          : DsEnv.env -> term -> ML Pprint.document
 val comp_to_doc'          : DsEnv.env -> comp -> ML Pprint.document
 val sigelt_to_doc'        : DsEnv.env -> sigelt -> ML Pprint.document
 
-(* Prints sugar, 'Implicit _' prints as '#', etc *)
+(* Prints sugar, 'Implicit' prints as '#', etc *)
 val bqual_to_string       : bqual -> ML string
 
 (* Use the instances if possible! *)
@@ -52,7 +52,7 @@ instance val showable_letbinding : showable letbinding
 instance val showable_modul      : showable modul
 instance val showable_metadata  : showable metadata
 instance val showable_ctx_uvar_meta : showable ctx_uvar_meta_t
-instance val showable_bqual     : showable binder_qualifier
+instance val showable_bqual     : showable bqual
 instance val showable_aqual     : showable aqual
 
 (* Prints as <u1,..,un>ty instead of a pair. *)

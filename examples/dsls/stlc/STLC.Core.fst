@@ -455,7 +455,7 @@ let rec elab_ty_soundness (g:RT.fstar_top_env)
                (denote_term (elab_ty t))
                (RT.tm_type RT.(u_max Us_Zero Us_Zero))
             =  RT.T_Arrow _ x (elab_ty t1) (denote_term (elab_ty t2)) 
-                          _ _ Qs_Explicit T.E_Total _ _ t1_ok t2_ok
+                          _ _ BQs_Explicit T.E_Total _ _ t1_ok t2_ok
       in
       RT.simplify_umax arr_max
 
@@ -516,7 +516,7 @@ let rec soundness (#sg:stlc_env)
                    (denote_term (elab_exp e))
                    (T.E_Total, denote_term (elab_ty t'))
                    _
-                   Qs_Explicit
+                   BQs_Explicit
                    _
                    (elab_ty_soundness g sg t)
                    de
@@ -526,7 +526,7 @@ let rec soundness (#sg:stlc_env)
       let dt1 
         : RT.tot_typing (extend_env_l g sg)
                         (denote_term (elab_exp e1))
-                        (RT.mk_arrow_ct (denote_term (elab_ty t)) Qs_Explicit
+                        (RT.mk_arrow_ct (denote_term (elab_ty t)) BQs_Explicit
                                         (T.E_Total, denote_term (elab_ty t')))
         = soundness d1 g
       in

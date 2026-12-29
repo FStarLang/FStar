@@ -135,11 +135,6 @@ let e_aqualv =
       match q with
       | Data.Q_Explicit -> ref_Q_Explicit.t
       | Data.Q_Implicit -> ref_Q_Implicit.t
-      | Data.Q_Equality -> ref_Q_Equality.t
-      | Data.Q_Meta t ->
-          S.mk_Tm_app ref_Q_Meta.t [S.as_arg (embed #_ #e_term rng t)]
-                      Range.dummyRange
-      | Data.Q_TcArg -> ref_Q_TcArg.t
       in { r with pos = rng }
     in
     let unembed_aqualv (t : term) : ML (option aqualv) =
@@ -147,12 +142,34 @@ let e_aqualv =
       match () with
       | _ when S.fv_eq_lid fv ref_Q_Explicit.lid -> run args (pure Data.Q_Explicit)
       | _ when S.fv_eq_lid fv ref_Q_Implicit.lid -> run args (pure Data.Q_Implicit)
-      | _ when S.fv_eq_lid fv ref_Q_Equality.lid -> run args (pure Data.Q_Equality)
-      | _ when S.fv_eq_lid fv ref_Q_Meta.lid -> run args (Data.Q_Meta <$$> e_term)
-      | _ when S.fv_eq_lid fv ref_Q_TcArg.lid -> run args (pure Data.Q_TcArg)
       | _ -> None
     in
     mk_emb embed_aqualv unembed_aqualv fstar_refl_aqualv_fv
+
+let e_bqualv =
+    let embed_bqualv (rng:Range.t) (q : bqualv) : ML term =
+      let r =
+      match q with
+      | Data.BQ_Explicit -> ref_BQ_Explicit.t
+      | Data.BQ_Implicit -> ref_BQ_Implicit.t
+      | Data.BQ_Equality -> ref_BQ_Equality.t
+      | Data.BQ_Meta t ->
+          S.mk_Tm_app ref_BQ_Meta.t [S.as_arg (embed #_ #e_term rng t)]
+                      Range.dummyRange
+      | Data.BQ_TcArg -> ref_BQ_TcArg.t
+      in { r with pos = rng }
+    in
+    let unembed_bqualv (t : term) : ML (option bqualv) =
+      let? fv, args = head_fv_and_args t in
+      match () with
+      | _ when S.fv_eq_lid fv ref_BQ_Explicit.lid -> run args (pure Data.BQ_Explicit)
+      | _ when S.fv_eq_lid fv ref_BQ_Implicit.lid -> run args (pure Data.BQ_Implicit)
+      | _ when S.fv_eq_lid fv ref_BQ_Equality.lid -> run args (pure Data.BQ_Equality)
+      | _ when S.fv_eq_lid fv ref_BQ_Meta.lid -> run args (Data.BQ_Meta <$$> e_term)
+      | _ when S.fv_eq_lid fv ref_BQ_TcArg.lid -> run args (pure Data.BQ_TcArg)
+      | _ -> None
+    in
+    mk_emb embed_bqualv unembed_bqualv fstar_refl_bqualv_fv
 
 let e_binders = e_list e_binder
 
@@ -582,7 +599,7 @@ let e_binder_view =
     let? fv, args = head_fv_and_args t in
     match () with
     | _ when S.fv_eq_lid fv ref_Mk_binder_view.lid ->
-      run args (Mkbinder_view <$$> e_term <**> e_aqualv <**> e_list e_term <**> e_ppname)
+      run args (Mkbinder_view <$$> e_term <**> e_bqualv <**> e_list e_term <**> e_ppname)
     | _ -> None
   in
   mk_emb embed_binder_view unembed_binder_view fstar_refl_binder_view_fv

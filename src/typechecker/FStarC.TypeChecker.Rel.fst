@@ -989,7 +989,7 @@ let rec has_uvar_needing_congruence env (t:term) : ML bool =
     has_uvar_needing_congruence env hd
     || args |> List.existsb (fun (a, q) ->
          (match q with
-          | Some ({ aqual_implicit = true }) when hd_interpreted -> false
+          | Q_Implicit when hd_interpreted -> false
           | _ -> has_uvar_needing_congruence env a))
   | _ -> not (Setlike.is_empty (Free.uvars t))
 
@@ -1272,7 +1272,44 @@ let name_exists_in_binders x bs : ML _
   =
     BU.for_some (fun ({binder_bv=y}) -> S.bv_eq x y) bs
 
-let pat_vars env ctx args : ML (option binders) =
+(* [with_formal_attrs env t bs]: the binders [bs], carrying the attributes and
+   positivity of the corresponding formals of [t]. *)
+let with_formal_attrs env (t:typ) (bs:binders) : ML binders =
+    (* Usually there are no attributes at all, so look for one before paying
+       for opening [t]. *)
+    let rec may_have_attrs (t:typ) (bs:binders) : ML bool =
+      match bs with
+      | [] -> false
+      | _::bs' ->
+        match (SS.compress t).n with
+        | Tm_arrow {b; comp} ->
+          Cons? b.binder_attrs || Some? b.binder_positivity || may_have_attrs (U.comp_result comp) bs'
+        | Tm_refine {b} -> may_have_attrs b.sort bs
+        | _ -> true
+    in
+    let rec aux (out:binders) (formals:binders) (t_res:typ) (bs:binders) : ML binders =
+      match formals, bs with
+      | _, [] -> List.rev out
+      | fml::formals, b::bs ->
+        let subst = [NT (fml.binder_bv, S.bv_to_name b.binder_bv)] in
+        aux ({ b with binder_positivity = fml.binder_positivity
+                    ; binder_attrs = fml.binder_attrs } :: out)
+            (SS.subst_binders subst formals)
+            (SS.subst subst t_res)
+            bs
+      | [], _ ->
+        match U.arrow_formals (N.unfold_whnf env t_res) with
+        | [], _ -> List.rev_append out bs
+        | formals, t_res -> aux out formals t_res bs
+    in
+    if may_have_attrs t bs
+    then let formals, t_res = U.arrow_formals t in
+         aux [] formals t_res bs
+    else bs
+
+(* If [args], the arguments of a uvar of type [t] in context [ctx], are distinct
+   names, returns them as binders. *)
+let pat_vars env ctx (t:typ) args : ML (option binders) =
     let rec aux seen args : ML _ =
       match args with
       | [] -> Some (List.rev seen)
@@ -1283,12 +1320,12 @@ let pat_vars env ctx args : ML (option binders) =
           if name_exists_in_binders a seen
           || name_exists_in_binders a ctx
           then None
-          else let bq, attrs = U.bqual_and_attrs_of_aqual i in
-               let pq, attrs = U.parse_positivity_attributes attrs in
-               aux ((S.mk_binder_with_attrs a bq pq attrs)::seen) args
+          else aux ((S.mk_binder_with_attrs a (U.bqual_of_aqual i) None [])::seen) args
         | _ -> None
     in
-    aux [] args
+    match aux [] args with
+    | None -> None
+    | Some bs -> Some (with_formal_attrs env t bs)
 
 (* ------------------------------------------------ *)
 (* </variable ops>                                  *)
@@ -1747,10 +1784,9 @@ let quasi_pattern env (f:flex_t) : ML (option (binders & typ)) =
                         let subst = [NT(formal, S.bv_to_name x)] in
                         let formals = SS.subst_binders subst formals in
                         let t_res = SS.subst subst t_res in
-                        let q, _ = U.bqual_and_attrs_of_aqual a_imp in
                         aux ((S.mk_binder_with_attrs
                                ({x with sort=formal.sort})
-                               q
+                               (U.bqual_of_aqual a_imp)
                                fml.binder_positivity
                                fml.binder_attrs) :: pat_binders) formals t_res args
             | _ -> //it's not a name, so it can't be included in the patterns
@@ -1900,7 +1936,7 @@ type reveal_hide_t =
 
 let payload_of_hide_reveal h args : ML (option (universe & typ & term)) =
   match h.n, args with
-  | Tm_uinst(_, [u]), [(ty, Some ({ aqual_implicit = true })); (t, _)] ->
+  | Tm_uinst(_, [u]), [(ty, Q_Implicit); (t, _)] ->
     Some (u, ty, t)
   | _ -> None
 
@@ -2807,13 +2843,9 @@ let rec solve_t_flex_rigid_eq (orig:prob) (wl:worklist) (lhs:(flex_t & (subst_ts
               BU.for_all (fun arg -> bv_not_free_in x (fst arg)) args
           in
           let binder_matches_aqual b aq =
-            match b.binder_qual, aq with
-            | None, None -> true
-            | Some (Implicit _), Some a ->
-              a.aqual_implicit &&
-              U.eqlist (fun x y -> TEQ.eq_tm env x y = TEQ.Equal)
-                       b.binder_attrs
-                       a.aqual_attributes
+            match b.binder_qual with
+            | BQ_Explicit -> not (S.is_aqual_implicit aq)
+            | BQ_Implicit -> S.is_aqual_implicit aq
             | _ -> false
           in
           let rhs_hd, rhs_args = U.head_and_args_full rhs in
@@ -3196,7 +3228,7 @@ let rec solve_t_flex_rigid_eq (orig:prob) (wl:worklist) (lhs:(flex_t & (subst_ts
       in
       let Flex (_t1, ctx_uv, args_lhs) = lhs in
       let env = p_env wl orig in
-      match pat_vars env ctx_uv.ctx_uvar_binders args_lhs with
+      match pat_vars env ctx_uv.ctx_uvar_binders (U.ctx_uvar_typ ctx_uv) args_lhs with
       | Some lhs_binders -> //Pattern
         if !dbg_Rel then
           Format.print_string "it's a pattern\n";
@@ -3703,7 +3735,7 @@ let solve_t'_aux (problem:tprob) (wl:worklist) : ML solution =
               let mk_sub_probs wl =
                    let argp =
                        if need_unif
-                       then List.zip ((head1, None)::args1) ((head2, None)::args2)
+                       then List.zip ((head1, Q_Explicit)::args1) ((head2, Q_Explicit)::args2)
                        else List.zip args1 args2
                    in
                    let subprobs, wl =
@@ -3775,13 +3807,13 @@ let solve_t'_aux (problem:tprob) (wl:worklist) : ML solution =
                 match is_reveal_or_hide t1, is_reveal_or_hide t2 with
                 // reveal ?u =?= reveal t   ~~>   ?u =?= hide (reveal t)
                 | Some (Reveal (u, ty, lhs)), Some (Reveal _) when is_flex lhs ->
-                  let rhs = mk_fv_app env PC.hide u [(ty, S.as_aqual_implicit true); (t2, None)] t2.pos in
+                  let rhs = mk_fv_app env PC.hide u [(ty, S.Q_Implicit); (t2, Q_Explicit)] t2.pos in
                   let torig' = { torig with lhs; rhs } in
                   (if !dbg_Rel then Format.print1 "reveal-reveal heuristic: %s\n" (prob_to_string env (TProb torig')));
                   solve_t torig' wl
                 // reveal t =?= reveal ?u   ~~>   hide (reveal t) =?= ?u
                 | Some (Reveal _), Some (Reveal (u, ty, rhs)) when is_flex rhs ->
-                  let lhs = mk_fv_app env PC.hide u [(ty, S.as_aqual_implicit true); (t1, None)] t1.pos in
+                  let lhs = mk_fv_app env PC.hide u [(ty, S.Q_Implicit); (t1, Q_Explicit)] t1.pos in
                   let torig' = { torig with lhs; rhs } in
                   (if !dbg_Rel then Format.print1 "reveal-reveal heuristic: %s\n" (prob_to_string env (TProb torig')));
                   solve_t torig' wl
@@ -4064,28 +4096,28 @@ let solve_t'_aux (problem:tprob) (wl:worklist) : ML solution =
                 | Some (Reveal (u, ty, lhs)), None when is_flex lhs ->
                   // reveal (?u _) / _
                   //add hide to rhs and simplify lhs
-                  let rhs = mk_fv_app PC.hide u [(ty, S.as_aqual_implicit true); (t2, None)] t2.pos in
+                  let rhs = mk_fv_app PC.hide u [(ty, S.Q_Implicit); (t2, Q_Explicit)] t2.pos in
                   Some (lhs, rhs)
 
                 | Some (Hide _), Some (Reveal (u, ty, rhs))
                 | None,          Some (Reveal (u, ty, rhs)) when is_flex rhs ->
                   // _ / reveal (?u _)
                   //add hide to lhs and simplify rhs
-                  let lhs = mk_fv_app PC.hide u [(ty, S.as_aqual_implicit true); (t1, None)] t1.pos in
+                  let lhs = mk_fv_app PC.hide u [(ty, S.Q_Implicit); (t1, Q_Explicit)] t1.pos in
                   Some (lhs, rhs)
 
                 | Some (Hide (u, ty, lhs)), Some (Reveal _)
                 | Some (Hide (u, ty, lhs)), None ->
                   // hide _ / _
                   //add reveal to rhs and simplify lhs
-                  let rhs = mk_fv_app PC.reveal u [(ty,S.as_aqual_implicit true); (t2, None)] t2.pos in
+                  let rhs = mk_fv_app PC.reveal u [(ty,S.Q_Implicit); (t2, Q_Explicit)] t2.pos in
                   Some (lhs, rhs)
 
                 | Some (Reveal _), Some (Hide (u, ty, rhs))
                 | None,            Some (Hide (u, ty, rhs)) ->
                   // _ / hide _
                   //add reveal to lhs and simplify rhs
-                  let lhs = mk_fv_app PC.reveal u [(ty,S.as_aqual_implicit true); (t1, None)] t1.pos in
+                  let lhs = mk_fv_app PC.reveal u [(ty,S.Q_Implicit); (t1, Q_Explicit)] t1.pos in
                   Some (lhs, rhs)
 
                 | _ -> None

@@ -248,7 +248,7 @@ let tc_inductive env ses quals attrs lids =
 let proc_check_with (attrs:list attribute) (kont : unit -> ML 'a) : ML 'a =
   match U.get_attribute PC.check_with_lid attrs with
   | None -> kont ()
-  | Some [(a, None)] ->
+  | Some [(a, Q_Explicit)] ->
     match EMB.unembed a EMB.id_norm_cb with
     | None -> failwith "nah"
     | Some vcfg ->

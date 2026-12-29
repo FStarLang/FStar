@@ -176,9 +176,7 @@ let rec pat_bindings_ty (g: env) (p: R.pattern) (ty: typ) (bs: list (nvar & typ)
           | [] -> g, bs, [], params, args, irref
           | cb::cbs ->
             let cb = R.inspect_binder cb in
-            let q = match cb.qual with
-                    | R.Q_Meta _ | R.Q_TcArg -> R.Q_Implicit
-                    | q -> q in
+            let q = R.aqual_of_bqual cb.qual in
             match params with
             | par::params ->
               (* An inductive parameter: its value is fixed by the scrutinee's
@@ -562,13 +560,8 @@ let combinator_head_fv (t: term) : option R.fv =
   | R.Tv_UInst fv _ -> Some fv
   | _ -> None
 
-let is_explicit_aqual (q:R.aqualv) : bool =
-  match q with
-  | R.Q_Explicit -> true
-  | _ -> false
-
 let is_explicit_binder (b:R.binder) : bool =
-  is_explicit_aqual (R.inspect_binder b).qual
+  R.BQ_Explicit? (R.inspect_binder b).qual
 
 (* Classify each applied argument by the corresponding binder of the head's
    type. The result list has the same length as `args`. Implicit arguments are
@@ -581,7 +574,7 @@ let rec align_preds (bs_exp: list R.binder) (args: list T.argv) : list (option (
   match args with
   | [] -> []
   | (_, q) :: args' ->
-    if is_explicit_aqual q then
+    if R.Q_Explicit? q then
       match bs_exp with
       | [] -> None :: align_preds [] args'
       | b :: bs_exp' -> binder_is_pred b :: align_preds bs_exp' args'

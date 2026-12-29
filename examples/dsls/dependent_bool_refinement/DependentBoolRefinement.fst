@@ -656,7 +656,7 @@ let elab_open_commute (e:src_exp) (x:var)
 
 let denote_b2t_ty ()
   : Lemma (denote_term b2t_ty ==
-           RT.mk_arrow_ct RT.bool_ty Qs_Explicit (T.E_Total, RT.tm_type Us_Zero))
+           RT.mk_arrow_ct RT.bool_ty BQs_Explicit (T.E_Total, RT.tm_type Us_Zero))
   = denote_pack_arrow (RT.mk_simple_binder RT.pp_name_default RT.bool_ty_tm)
                       (RT.mk_total_tm (RT.tm_type_tm RT.u_zero));
     denote_pack_type RT.u_zero;
@@ -668,7 +668,7 @@ let b2t_typing (g:fstar_env) (t:R.term) (dt:RT.tot_typing g (denote_term t) RT.b
     denote_pack_fvar b2t_fv;
     denote_b2t_ty ();
     let bt : RT.tot_typing g (denote_term (R.pack_ln (R.Tv_FVar b2t_fv)))
-                             (RT.mk_arrow_ct RT.bool_ty Qs_Explicit (T.E_Total, RT.tm_type Us_Zero))
+                             (RT.mk_arrow_ct RT.bool_ty BQs_Explicit (T.E_Total, RT.tm_type Us_Zero))
            = RT.T_FVar g b2t_fv in
     let app_ty = RT.T_App _ _ _ _ (RT.tm_type Us_Zero) _ bt dt in
     app_ty
@@ -693,7 +693,7 @@ let subtyping_soundness #f (#sg:src_env) (#t0 #t1:src_ty) (ds:sub_typing f sg t0
 
 #pop-options
 
-#push-options "--fuel 8 --ifuel 2"
+#push-options "--fuel 8 --ifuel 2 --z3rlimit_factor 2"
 let rec elab_close_commute' (n:nat) (e:src_exp) (x:var)
   : Lemma (ensures
               subst_term_spec (denote_term (elab_exp e)) [ NDs x n ] ==
@@ -836,7 +836,7 @@ let rec soundness (#f:fstar_top_env)
                    (denote_term (elab_exp e))
                    (T.E_Total, denote_term (elab_ty t'))
                    _
-                   Qs_Explicit
+                   BQs_Explicit
                    _
                    dt
                    de
@@ -863,7 +863,7 @@ let rec soundness (#f:fstar_top_env)
       let dt1 
         : RT.tot_typing (extend_env_l f sg)
                         (denote_term (elab_exp e1))
-                        (RT.mk_arrow_ct (denote_term (elab_ty t)) Qs_Explicit
+                        (RT.mk_arrow_ct (denote_term (elab_ty t)) BQs_Explicit
                                         (T.E_Total, denote_term (elab_ty t')))
         = soundness d1
       in
@@ -908,7 +908,7 @@ and src_ty_ok_soundness (#f:fstar_top_env)
      let arr_max
        : RT.tot_typing (extend_env_l f sg) (denote_term (elab_ty (TArrow t1 t2)))
                        (RT.tm_type RT.(u_max Us_Zero Us_Zero))
-       = RT.T_Arrow _ x (elab_ty t1) (denote_term (elab_ty t2)) _ _ Qs_Explicit T.E_Total _ _ t1_ok t2_ok in
+       = RT.T_Arrow _ x (elab_ty t1) (denote_term (elab_ty t2)) _ _ BQs_Explicit T.E_Total _ _ t1_ok t2_ok in
      RT.simplify_umax arr_max
 
    | OK_TRefine _ e x de ->

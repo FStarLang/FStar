@@ -68,7 +68,7 @@ let read_postprocess_with_attr (env:Env.env) (ats:list attribute)
   let get1 ats lid =
     match U.extract_attr' lid ats with
     | None -> ats, None
-    | Some (ats, [tau, None]) ->
+    | Some (ats, [tau, Q_Explicit]) ->
       ats, Some tau
     | Some (ats, args) ->
       Errors.log_issue env Errors.Warning_UnrecognizedAttribute [
@@ -162,7 +162,7 @@ let erase_synthesized_proofs (env:Env.env) (e:term) : ML term =
     match t.n with
     | Tm_app _ ->
       (match U.head_and_args_full t with
-       | hd, [(typ, Some ({ aqual_implicit = true })); (_, None)]
+       | hd, [(typ, Q_Implicit); (_, Q_Explicit)]
            when U.is_synth_by_tactic hd
              && Some? (VCUtil.synth_proof_goal env typ) ->
          { U.exp_unit with pos = t.pos }
@@ -230,7 +230,7 @@ let preprocess (env:env) (r:Range.t) (se:sigelt) (lbs:list letbinding) : ML (sig
   let attrs, pre_tau =
     match U.extract_attr' PC.preprocess_with se.sigattrs with
     | None -> se.sigattrs, None
-    | Some (ats, [tau, None]) -> ats, Some tau
+    | Some (ats, [tau, Q_Explicit]) -> ats, Some tau
     | Some (ats, args) ->
       Errors.log_issue r Errors.Warning_UnrecognizedAttribute "Ill-formed application of `preprocess_with`";
       se.sigattrs, None

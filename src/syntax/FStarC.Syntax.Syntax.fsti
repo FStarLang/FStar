@@ -468,17 +468,18 @@ and binding =
   | Binding_univ     of univ_name
 and tscheme = list univ_name & typ
 and gamma = list binding
-and binder_qualifier =
-  | Implicit of bool //boolean marks an inaccessible implicit argument of a data constructor
-  | Meta of term     //meta-argument that specifies a tactic term
-  | Equality
-  | TcArg            //typeclass argument, solved by instance resolution
-and bqual = option binder_qualifier
-and arg_qualifier = {
-  aqual_implicit : bool;
-  aqual_attributes : list attribute
-}
-and aqual = option arg_qualifier
+(* Qualifier of a binder, in an arrow or an abstraction. *)
+and bqual =
+  | BQ_Explicit
+  | BQ_Implicit
+  | BQ_Meta of term     //meta-argument that specifies a tactic term
+  | BQ_Equality
+  | BQ_TcArg            //typeclass argument, solved by instance resolution
+(* Qualifier of an argument in an application. How an implicit argument
+   was solved for is a property of the binder, see [U.aqual_of_binder]. *)
+and aqual =
+  | Q_Explicit
+  | Q_Implicit
 
 type pragma =
   | ShowOptions
@@ -817,7 +818,6 @@ val binders_of_list:      list bv -> ML binders
 val binders_of_freenames: freenames -> ML binders
 val null_binder:    term -> ML binder
 val as_arg:         term -> arg
-val imp_tag:        binder_qualifier
 val iarg:           term -> arg
 val is_null_bv:     bv -> bool
 val is_null_binder: binder -> bool

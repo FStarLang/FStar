@@ -183,7 +183,7 @@ let destruct_eq' (typ : typ)  : ML (option (term & term)) =
     an aggressive unmeta before calling it. *)
     let typ = U.unmeta typ in
     match destruct_typ_as_formula typ with
-    | Some (BaseConn(l, [_; (e1, None); (e2, None)]))
+    | Some (BaseConn(l, [_; (e1, Q_Explicit); (e2, Q_Explicit)]))
       when Ident.lid_equals l PC.eq2_lid
       ||   Ident.lid_equals l PC.c_eq2_lid
       ->
@@ -195,7 +195,7 @@ let destruct_eq' (typ : typ)  : ML (option (term & term)) =
         begin
         let hd, args = U.head_and_args_full t in
         match (SS.compress hd).n, args with
-        | Tm_fvar fv, [(_, Some ({ aqual_implicit = true })); (e1, None); (e2, None)] when S.fv_eq_lid fv PC.op_Eq ->
+        | Tm_fvar fv, [(_, Q_Implicit); (e1, Q_Explicit); (e2, Q_Explicit)] when S.fv_eq_lid fv PC.op_Eq ->
             Some (e1, e2)
         | _ -> None
         end
@@ -1257,7 +1257,7 @@ let t_apply_lemma (noinst:bool) (noinst_lhs:bool)
     let bs, pre_binder =
       match List.rev bs with
       | b::rev_rest when (match b.binder_qual with
-                          | Some (Implicit _) -> true
+                          | BQ_Implicit -> true
                           | _ -> false) ->
         (match U.un_squash b.binder_bv.sort with
          | Some p -> List.rev rev_rest, Some p
@@ -2123,7 +2123,7 @@ let t_destruct (s_tm : term) : ML (tac (list (fv & int))) = wrap_err "destruct" 
                         failwhen (not (U.is_total_comp comp)) "not total?" ;!
                         let mk_pat p = { v = p; p = s_tm.pos } in
                         (* TODO: This is silly, why don't we just keep aq in the Pat_cons? *)
-                        let is_imp = function | Some (Implicit _) -> true
+                        let is_imp = function | BQ_Implicit -> true
                                               | _ -> false
                         in
                         let a_ps, a_is = List.splitAt nparam args in

@@ -108,12 +108,12 @@ let generate_up (nm:string) () : Tac unit =
 let make_implicits (bs : binders) : binders =
   bs |> List.Tot.map (fun b ->
     match b.qual with
-    | Q_Explicit -> { b with qual = Q_Implicit }
+    | BQ_Explicit -> { b with qual = BQ_Implicit }
     | _ -> b
   )
 
 let binder_to_argv (b:binder) : argv =
-  (binder_to_term b, b.qual)
+  (binder_to_term b, aqual_of_bqual b.qual)
 
 let generate_all (nm:name) (params:binders) (ctors : list ctor) : Tac decls =
   let params_i = make_implicits params in

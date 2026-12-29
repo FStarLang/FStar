@@ -43,6 +43,7 @@ instance val tac_showable_ppname : tac_showable ppname
 instance val tac_showable_ctag : tac_showable ctag
 instance val tac_showable_term : tac_showable term
 instance val tac_showable_aqualv : tac_showable aqualv
+instance val tac_showable_bqualv : tac_showable bqualv
 instance val tac_showable_st_term : tac_showable st_term
 instance val tac_showable_universe : tac_showable universe
 instance val tac_showable_comp : tac_showable comp

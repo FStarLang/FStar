@@ -39,7 +39,7 @@ let return_post_with_eq (u:universe) (a:term) (e:term) (p:term) (x:var) : GTot t
   let eq2_tm = mk_eq2 u a x_tm e in
   let p_app_x = pack_ln (Tv_App p (x_tm, Q_Explicit)) in  
   let star_tm = mk_star p_app_x (mk_pure eq2_tm) in
-  mk_abs a Q_Explicit (close_var_tm star_tm x)
+  mk_abs a BQ_Explicit (close_var_tm star_tm x)
 
 let return_stt_comp (u:universe) (a:term) (e:term) (p:term) (x:var) : GTot term =
   mk_stt_comp u a
@@ -55,7 +55,7 @@ val return_stt_typing
   (x:var{None? (RT.lookup_bvar g x)})
   (a_typing:rt_tot_typing g a (pack_ln (Tv_Type u)))
   (e_typing:rt_tot_typing g e a)
-  (p_typing:rt_tot_typing g p (mk_arrow (a, Q_Explicit) slprop_tm))
+  (p_typing:rt_tot_typing g p (mk_arrow (a, BQ_Explicit) slprop_tm))
 
   : GTot (rt_tot_typing g
             (mk_stt_return u a e p)
@@ -72,7 +72,7 @@ val return_stt_noeq_typing
   (#p:term)
   (a_typing:rt_tot_typing g a (pack_ln (Tv_Type u)))
   (x_typing:rt_tot_typing g x a)
-  (p_typing:rt_tot_typing g p (mk_arrow (a, Q_Explicit) slprop_tm))
+  (p_typing:rt_tot_typing g p (mk_arrow (a, BQ_Explicit) slprop_tm))
 
   : GTot (rt_tot_typing g
             (mk_stt_return_noeq u a x p)
@@ -93,7 +93,7 @@ val return_stt_atomic_typing
   (x:var{None? (RT.lookup_bvar g x)})
   (a_typing:rt_tot_typing g a (pack_ln (Tv_Type u)))
   (e_typing:rt_tot_typing g e a)
-  (p_typing:rt_tot_typing g p (mk_arrow (a, Q_Explicit) slprop_tm))
+  (p_typing:rt_tot_typing g p (mk_arrow (a, BQ_Explicit) slprop_tm))
 
   : GTot (rt_tot_typing g
             (mk_stt_atomic_return u a e p)
@@ -110,7 +110,7 @@ val return_stt_atomic_noeq_typing
   (#p:term)
   (a_typing:rt_tot_typing g a (pack_ln (Tv_Type u)))
   (x_typing:rt_tot_typing g x a)
-  (p_typing:rt_tot_typing g p (mk_arrow (a, Q_Explicit) slprop_tm))
+  (p_typing:rt_tot_typing g p (mk_arrow (a, BQ_Explicit) slprop_tm))
 
   : GTot (rt_tot_typing g
             (mk_stt_atomic_return_noeq u a x p)
@@ -130,7 +130,7 @@ val return_stt_ghost_typing
   (x:var{None? (RT.lookup_bvar g x)})
   (a_typing:rt_tot_typing g a (pack_ln (Tv_Type u)))
   (e_typing:rt_ghost_typing g e a)
-  (p_typing:rt_tot_typing g p (mk_arrow (a, Q_Explicit) slprop_tm))
+  (p_typing:rt_tot_typing g p (mk_arrow (a, BQ_Explicit) slprop_tm))
 
   : GTot (rt_tot_typing g
             (mk_stt_ghost_return u a e p)
@@ -147,7 +147,7 @@ val return_stt_ghost_noeq_typing
   (#p:term)
   (a_typing:rt_tot_typing g a (pack_ln (Tv_Type u)))
   (x_typing:rt_ghost_typing g x a)
-  (p_typing:rt_tot_typing g p (mk_arrow (a, Q_Explicit) slprop_tm))
+  (p_typing:rt_tot_typing g p (mk_arrow (a, BQ_Explicit) slprop_tm))
 
   : GTot (rt_tot_typing g
             (mk_stt_ghost_return_noeq u a x p)
@@ -170,7 +170,7 @@ val exists_inversion
               slprop_tm)
   : GTot (rt_tot_typing g
             p
-            (mk_arrow (a, Q_Explicit) slprop_tm))
+            (mk_arrow (a, BQ_Explicit) slprop_tm))
 
 (*
 
@@ -189,7 +189,7 @@ let elim_exists_post_body (u:universe) (a:term) (p:term) (x:var) =
 
 let elim_exists_post (u:universe) (a:term) (p:term) (x:var) =
   let erased_a = mk_erased u a in
-  mk_abs erased_a Q_Explicit (elim_exists_post_body u a p x)
+  mk_abs erased_a BQ_Explicit (elim_exists_post_body u a p x)
 
 val elim_exists_typing
   (#g:env)
@@ -198,7 +198,7 @@ val elim_exists_typing
   (#p:term)
   (x:var{None? (RT.lookup_bvar g x)})
   (a_typing:rt_tot_typing g a (pack_ln (Tv_Type u)))
-  (p_typing:rt_tot_typing g p (mk_arrow (a, Q_Explicit) slprop_tm))
+  (p_typing:rt_tot_typing g p (mk_arrow (a, BQ_Explicit) slprop_tm))
   : GTot (rt_tot_typing g
             (mk_elim_exists u a p)
             (mk_stt_ghost_comp
@@ -224,13 +224,13 @@ val intro_exists_typing
   (#p:term)
   (#e:term)
   (a_typing:rt_tot_typing g a (pack_ln (Tv_Type u)))
-  (p_typing:rt_tot_typing g p (mk_arrow (a, Q_Explicit) slprop_tm))
+  (p_typing:rt_tot_typing g p (mk_arrow (a, BQ_Explicit) slprop_tm))
   (e_typing:rt_ghost_typing g e a)
   : GTot (rt_tot_typing g
             (mk_intro_exists u a p e)
             (mk_stt_ghost_comp uzero unit_tm tm_emp_inames
                (pack_ln (Tv_App p (e, Q_Explicit)))
-               (mk_abs unit_tm Q_Explicit (mk_exists u a p))))
+               (mk_abs unit_tm BQ_Explicit (mk_exists u a p))))
 
 (*
 
@@ -250,7 +250,7 @@ val stt_admit_typing
   (#q:term)
   (a_typing:rt_tot_typing g a (pack_ln (Tv_Type u)))
   (p_typing:rt_tot_typing g p slprop_tm)
-  (q_typing:rt_tot_typing g q (mk_arrow (a, Q_Explicit) slprop_tm))
+  (q_typing:rt_tot_typing g q (mk_arrow (a, BQ_Explicit) slprop_tm))
 
   : GTot (rt_tot_typing g
             (mk_stt_admit u a p q)
@@ -264,7 +264,7 @@ val stt_atomic_admit_typing
   (#q:term)
   (a_typing:rt_tot_typing g a (pack_ln (Tv_Type u)))
   (p_typing:rt_tot_typing g p slprop_tm)
-  (q_typing:rt_tot_typing g q (mk_arrow (a, Q_Explicit) slprop_tm))
+  (q_typing:rt_tot_typing g q (mk_arrow (a, BQ_Explicit) slprop_tm))
 
   : GTot (rt_tot_typing g
             (mk_stt_atomic_admit u a p q)
@@ -278,7 +278,7 @@ val stt_ghost_admit_typing
   (#q:term)
   (a_typing:rt_tot_typing g a (pack_ln (Tv_Type u)))
   (p_typing:rt_tot_typing g p slprop_tm)
-  (q_typing:rt_tot_typing g q (mk_arrow (a, Q_Explicit) slprop_tm))
+  (q_typing:rt_tot_typing g q (mk_arrow (a, BQ_Explicit) slprop_tm))
 
   : GTot (rt_tot_typing g
             (mk_stt_ghost_admit u a p q)
@@ -299,7 +299,7 @@ val rewrite_typing
               unit_tm
               tm_emp_inames
               p
-              (mk_abs unit_tm Q_Explicit q)))
+              (mk_abs unit_tm BQ_Explicit q)))
 
 // mk_star pre (mk_pts_to a (bound_var 0) tm_full_perm init
 let with_local_body_pre (pre:term) (a:term) (x:term) (init:term) : term =
@@ -314,12 +314,12 @@ let with_local_body_post_body (post:term) (a:term) (x:term) : term =
   // exists_ (R.pts_to r full_perm)
   let exists_tm =
     mk_exists (pack_universe Uv_Zero) a
-      (mk_abs a Q_Explicit
+      (mk_abs a BQ_Explicit
          (mk_pts_to a x tm_full_perm (bound_var 0))) in
   mk_star post exists_tm
 
 let with_local_body_post (post:term) (a:term) (ret_t:term) (x:term) : term =
-  mk_abs ret_t Q_Explicit (with_local_body_post_body post a x)
+  mk_abs ret_t BQ_Explicit (with_local_body_post_body post a x)
 
 val with_local_typing
   (#g:env)
@@ -335,17 +335,17 @@ val with_local_typing
   (init_typing:rt_tot_typing g init a)
   (pre_typing:rt_tot_typing g pre slprop_tm)
   (ret_t_typing:rt_tot_typing g ret_t (pack_ln (Tv_Type u)))
-  (post_typing:rt_tot_typing g (mk_abs ret_t Q_Explicit post)
-                               (mk_arrow (ret_t, Q_Explicit) slprop_tm))
+  (post_typing:rt_tot_typing g (mk_abs ret_t BQ_Explicit post)
+                               (mk_arrow (ret_t, BQ_Explicit) slprop_tm))
   (body_typing:rt_tot_typing (RT.extend_env g x (mk_ref a)) 
                  body
                  (mk_stt_comp u ret_t
                     (with_local_body_pre pre a (var_as_term_c x) init)
                     (with_local_body_post post a ret_t (var_as_term_c x))))
 
-  : GTot (rt_tot_typing g (mk_withlocal u a init pre ret_t (mk_abs ret_t Q_Explicit post)
-                                                           (mk_abs (mk_ref a) Q_Explicit (RT.close_term body x)))
-                          (mk_stt_comp u ret_t pre (mk_abs ret_t Q_Explicit post)))
+  : GTot (rt_tot_typing g (mk_withlocal u a init pre ret_t (mk_abs ret_t BQ_Explicit post)
+                                                           (mk_abs (mk_ref a) BQ_Explicit (RT.close_term body x)))
+                          (mk_stt_comp u ret_t pre (mk_abs ret_t BQ_Explicit post)))
 
 let with_localarray_body_pre (pre:term) (a:term) (arr:term) (init:term) (len:term) : term =
   let pts_to : term =
@@ -366,7 +366,7 @@ let with_localarray_body_post_body (post:term) (a:term) (arr:term) : term =
   mk_star post uninit_post
 
 let with_localarray_body_post (post:term) (a:term) (ret_t:term) (arr:term) : term =
-  mk_abs ret_t Q_Explicit (with_localarray_body_post_body post a arr)
+  mk_abs ret_t BQ_Explicit (with_localarray_body_post_body post a arr)
 
 val with_localarray_typing
   (#g:env)
@@ -384,12 +384,12 @@ val with_localarray_typing
   (len_typing:rt_tot_typing g len szt_tm)
   (pre_typing:rt_tot_typing g pre slprop_tm)
   (ret_t_typing:rt_tot_typing g ret_t (pack_ln (Tv_Type u)))
-  (post_typing:rt_tot_typing g (mk_abs ret_t Q_Explicit post) (mk_arrow (ret_t, Q_Explicit) slprop_tm))
+  (post_typing:rt_tot_typing g (mk_abs ret_t BQ_Explicit post) (mk_arrow (ret_t, BQ_Explicit) slprop_tm))
   (body_typing:rt_tot_typing (RT.extend_env g x (mk_array a))
                              body
                              (mk_stt_comp u ret_t
                                 (with_localarray_body_pre pre a (var_as_term_c x) init len)
                                 (with_localarray_body_post post a ret_t (var_as_term_c x))))
-  : GTot (rt_tot_typing g (mk_withlocalarray u a init len pre ret_t (mk_abs ret_t Q_Explicit post)
-                                                                    (mk_abs (mk_array a) Q_Explicit (RT.close_term body x)))
-                          (mk_stt_comp u ret_t pre (mk_abs ret_t Q_Explicit post)))
+  : GTot (rt_tot_typing g (mk_withlocalarray u a init len pre ret_t (mk_abs ret_t BQ_Explicit post)
+                                                                    (mk_abs (mk_array a) BQ_Explicit (RT.close_term body x)))
+                          (mk_stt_comp u ret_t pre (mk_abs ret_t BQ_Explicit post)))

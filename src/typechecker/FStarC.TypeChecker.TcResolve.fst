@@ -397,8 +397,8 @@ and try_instance (gs:gst) (st:st) (goal:typ) (inst:term) (t:typ) : ML result =
     let subgoals =
       List.zip bs uvs |> List.filter (fun (b, _) ->
         U.is_tc_bqual b.binder_qual ||
-        (None? b.binder_qual && is_subgoal_typ env b.binder_bv.sort) ||
-        ((match b.binder_qual with Some (Implicit _) -> true | _ -> false) && is_unit_or_squash b.binder_bv.sort))
+        (BQ_Explicit? b.binder_qual && is_subgoal_typ env b.binder_bv.sort) ||
+        ((match b.binder_qual with BQ_Implicit -> true | _ -> false) && is_unit_or_squash b.binder_bv.sort))
       |> List.map snd
     in
     (* Solve the subgoals whose type is closed first: solving one may close

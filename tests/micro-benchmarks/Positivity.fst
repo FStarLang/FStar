@@ -475,3 +475,37 @@ val test_unused_3 ( a:Type) : eqtype
 [@@expect_failure]
 type use_unused_3 = 
   | MkUseUnused3: test_unused_3 use_unused_3 -> use_unused_3
+
+// The head of the application can be a local name, bound either outside or
+// inside of the type being checked
+noeq
+type use_unused_param (f: (([@@@unused] a:Type) -> Type)) =
+  | MkUseUnusedParam: (f (use_unused_param f) -> nat) -> use_unused_param f
+
+noeq
+type use_unused_local =
+  | MkUseUnusedLocal: (squash (forall (f:(([@@@unused] a:Type0) -> Type0)). f use_unused_local == nat) -> nat) -> use_unused_local
+
+[@@expect_failure]
+noeq
+type use_not_unused_local =
+  | MkUseNotUnusedLocal: (squash (forall (f:(Type0 -> Type0)). f use_not_unused_local == nat) -> nat) -> use_not_unused_local
+
+// or have a type that must be unfolded to find the binder
+let unused_fun = (([@@@unused] a:Type0) -> Type0)
+assume
+val test_unused_4 : unused_fun
+noeq
+type use_unused_4 =
+  | MkUseUnused4: (test_unused_4 use_unused_4 -> nat) -> use_unused_4
+
+// Only the marked argument may mention the type
+assume
+val test_unused_5 ([@@@unused] a:Type0) (b:Type0) : Type0
+noeq
+type use_unused_5 =
+  | MkUseUnused5: (test_unused_5 use_unused_5 nat -> nat) -> use_unused_5
+[@@expect_failure]
+noeq
+type use_unused_5' =
+  | MkUseUnused5': (test_unused_5 nat use_unused_5' -> nat) -> use_unused_5'

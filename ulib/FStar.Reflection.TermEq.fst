@@ -303,6 +303,7 @@ let ctxu_cmp _ _ = Unknown
 
 let teq   (x y : term)     : prop = denote_term x == denote_term y
 let aqeq  (q1 q2 : aqualv) : prop = denote_aqualv q1 == denote_aqualv q2
+let bqeq  (q1 q2 : bqualv) : prop = denote_bqualv q1 == denote_bqualv q2
 let argeq (a1 a2 : argv)   : prop =
   denote_term (fst a1) == denote_term (fst a2)
   /\ denote_aqualv (snd a1) == denote_aqualv (snd a2)
@@ -544,7 +545,7 @@ let denote_Unknown (t:term)
 
 let denote_binder_eq (b:binder)
   : Lemma (denote_binder b ==
-           Bs (denote_term (inspect_binder b).sort) (denote_aqualv (inspect_binder b).qual)) = ()
+           Bs (denote_term (inspect_binder b).sort) (denote_bqualv (inspect_binder b).qual)) = ()
 
 let denote_comp_eq (c:comp) (eff:name) (res:term) (flags:list cflag) (seff:name)
   : Lemma (requires inspect_comp c ==
@@ -655,17 +656,31 @@ let pat_head_lemma (p:pattern)
 
 let qs_head (s:aqualv_spec) : GTot nat =
   match s with
-  | Qs_Implicit -> 0 | Qs_Explicit -> 1 | Qs_Equality -> 2 | Qs_Meta _ -> 3 | Qs_TcArg -> 4
+  | Qs_Implicit -> 0 | Qs_Explicit -> 1
 
 let qv_head (q:aqualv) : GTot nat =
   match q with
-  | Q_Implicit -> 0 | Q_Explicit -> 1 | Q_Equality -> 2 | Q_Meta _ -> 3 | Q_TcArg -> 4
+  | Q_Implicit -> 0 | Q_Explicit -> 1
 
 let aqual_head_lemma (q:aqualv)
   : Lemma (qs_head (denote_aqualv q) == qv_head q)
           [SMTPat (denote_aqualv q)]
   = match q with
-    | Q_Implicit | Q_Explicit | Q_Equality | Q_Meta _ | Q_TcArg -> ()
+    | Q_Implicit | Q_Explicit -> ()
+
+let bqs_head (s:bqualv_spec) : GTot nat =
+  match s with
+  | BQs_Implicit -> 0 | BQs_Explicit -> 1 | BQs_Equality -> 2 | BQs_Meta _ -> 3 | BQs_TcArg -> 4
+
+let bqv_head (q:bqualv) : GTot nat =
+  match q with
+  | BQ_Implicit -> 0 | BQ_Explicit -> 1 | BQ_Equality -> 2 | BQ_Meta _ -> 3 | BQ_TcArg -> 4
+
+let bqual_head_lemma (q:bqualv)
+  : Lemma (bqs_head (denote_bqualv q) == bqv_head q)
+          [SMTPat (denote_bqualv q)]
+  = match q with
+    | BQ_Implicit | BQ_Explicit | BQ_Equality | BQ_Meta _ | BQ_TcArg -> ()
 
 (* -------------------------------------------------------------------- *)
 (* The mutual term comparator, now over denotational relations. *)
@@ -673,6 +688,7 @@ let aqual_head_lemma (q:aqualv)
 val term_cmp         : comparator_for' teq
 val binder_cmp       : comparator_for' beq
 val aqual_cmp        : comparator_for' aqeq
+val bqual_cmp        : comparator_for' bqeq
 val arg_cmp          : comparator_for' argeq
 val comp_cmp         : comparator_for' ceq
 val flag_cmp         : comparator_for' feq
@@ -779,9 +795,15 @@ and aqual_cmp a1 a2 =
   match a1, a2 with
   | Q_Implicit, Q_Implicit -> Eq
   | Q_Explicit, Q_Explicit -> Eq
-  | Q_Equality, Q_Equality -> Eq
-  | Q_Meta m1, Q_Meta m2 -> co (term_cmp m1 m2) ()
-  | Q_TcArg, Q_TcArg -> Eq
+  | _ -> Neq
+
+and bqual_cmp b1 b2 =
+  match b1, b2 with
+  | BQ_Implicit, BQ_Implicit -> Eq
+  | BQ_Explicit, BQ_Explicit -> Eq
+  | BQ_Equality, BQ_Equality -> Eq
+  | BQ_Meta m1, BQ_Meta m2 -> co (term_cmp m1 m2) ()
+  | BQ_TcArg, BQ_TcArg -> Eq
   | _ -> Neq
 
 and match_returns_ascription_cmp asc1 asc2 =
@@ -797,7 +819,7 @@ and match_returns_ascription_cmp asc1 asc2 =
 and binder_cmp b1 b2 =
   let bv1 = inspect_binder b1 in
   let bv2 = inspect_binder b2 in
-  co (term_cmp bv1.sort bv2.sort &&& aqual_cmp bv1.qual bv2.qual)
+  co (term_cmp bv1.sort bv2.sort &&& bqual_cmp bv1.qual bv2.qual)
      (denote_binder_eq b1; denote_binder_eq b2)
 
 and comp_cmp c1 c2 =
@@ -1139,8 +1161,7 @@ and faithful_lemma_branches #b (top1 top2 : b)
   defined_list_dec top1 top2 br_cmp brs1 brs2
 
 and faithful_lemma_arg (a1 a2 : argv) : Lemma (requires faithful_arg a1 /\ faithful_arg a2) (ensures defined (arg_cmp a1 a2)) =
-  faithful_lemma (fst a1) (fst a2);
-  (match snd a1, snd a2 with | Q_Meta t1, Q_Meta t2 -> faithful_lemma t1 t2 | _ -> ())
+  faithful_lemma (fst a1) (fst a2)
 
 and faithful_lemma_binder (b1 b2 : binder) : Lemma (requires faithful_binder b1 /\ faithful_binder b2) (ensures defined (binder_cmp b1 b2)) =
   let bv1 = inspect_binder b1 in
@@ -1149,9 +1170,9 @@ and faithful_lemma_binder (b1 b2 : binder) : Lemma (requires faithful_binder b1 
   faithful_lemma bv1.sort bv2.sort;
   ()
 
-and faithful_lemma_qual (q1 q2 : aqualv) : Lemma (requires faithful_qual q1 /\ faithful_qual q2) (ensures defined (aqual_cmp q1 q2)) =
+and faithful_lemma_qual (q1 q2 : bqualv) : Lemma (requires faithful_qual q1 /\ faithful_qual q2) (ensures defined (bqual_cmp q1 q2)) =
   match q1, q2 with
-  | Q_Meta t1, Q_Meta t2 -> faithful_lemma t1 t2
+  | BQ_Meta t1, BQ_Meta t2 -> faithful_lemma t1 t2
   | _ -> ()
 
 and faithful_lemma_attrs_dec #b (top1 top2 : b)

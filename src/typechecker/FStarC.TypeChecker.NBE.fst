@@ -527,24 +527,9 @@ let rec translate (cfg:config) (bs:list t) (e:term) : ML t =
         mk_t (Constant Unit)
 
       | _ ->
-        if (Cfg.cfg_env cfg.core_cfg).erase_erasable_args
-            || cfg.core_cfg.steps.for_extraction
-            || cfg.core_cfg.debug.erase_erasable_args (* for debugging *)
-        then
-          iapp cfg (translate cfg bs head)
-                   (List.map
-                     (fun x ->
-                       if U.aqual_is_erasable (snd x)
-                       then (
-                         debug (fun () -> Format.print1 "Erasing %s\n" (show (fst x)));
-                         mk_t (Constant Unit), snd x
-                       )
-                       else translate cfg bs (fst x), snd x)
-                     args)
-        else (
-          debug (fun () -> Format.print2 "Application: %s @ %s\n" (show head) (show args));
-          iapp cfg (translate cfg bs head) (List.map (fun x -> (translate cfg bs (fst x), snd x)) args) // Zoe : TODO avoid translation pass for args
-        )
+        let args = maybe_erase_erasable_args cfg.core_cfg head args in
+        debug (fun () -> Format.print2 "Application: %s @ %s\n" (show head) (show args));
+        iapp cfg (translate cfg bs head) (List.map (fun x -> (translate cfg bs (fst x), snd x)) args) // Zoe : TODO avoid translation pass for args
       end
 
     | Tm_match {scrutinee=scrut; ret_opt; brs=branches; rc_opt=rc} ->
@@ -617,7 +602,7 @@ let rec translate (cfg:config) (bs:list t) (e:term) : ML t =
           debug (fun () ->
                  Format.print1 "Match args: %s\n"
                             (args
-                             |> List.map (fun (x, q) -> (if Some? q then "#" else "") ^ t_to_string x)
+                             |> List.map (fun (x, q) -> (if Q_Implicit? q then "#" else "") ^ t_to_string x)
                              |> String.concat "; "));
           begin
           match pickBranch cfg scrut branches with
@@ -1176,10 +1161,8 @@ and readback (cfg:config) (x:t) : ML term =
         let binders, accus_rev =
           List.fold_right
             (fun (t, aq) (binders, accus) ->
-              let bqual, battrs = U.bqual_and_attrs_of_aqual aq in
-              let pqual, battrs = U.parse_positivity_attributes battrs in
               let x = S.new_bv None (readback cfg t) in
-              (S.mk_binder_with_attrs x bqual pqual battrs)::binders,
+              (S.mk_binder_with_attrs x (U.bqual_of_aqual aq) None [])::binders,
               (mkAccuVar x, aq) :: accus)
             args
             ([], [])
@@ -1220,9 +1203,7 @@ and readback (cfg:config) (x:t) : ML term =
           (fun (t, q) ->
             let t = readback cfg t in
             let x = S.new_bv None t in
-            let q, attrs = U.bqual_and_attrs_of_aqual q in
-            let pqual, attrs = U.parse_positivity_attributes attrs in
-            S.mk_binder_with_attrs x q pqual attrs)
+            S.mk_binder_with_attrs x (U.bqual_of_aqual q) None [])
           args
       in
       let c = readback_comp cfg c in

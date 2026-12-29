@@ -290,8 +290,8 @@ let lid_as_constr (l:lident) (us:list universe) (args:args) : t =
 let lid_as_typ (l:lident) (us:list universe) (args:args) : t =
     mkFV (lid_as_fv l None) us args
 
-let as_iarg (a:t) : arg = (a, S.as_aqual_implicit true)
-let as_arg (a:t) : arg = (a, None)
+let as_iarg (a:t) : arg = (a, S.Q_Implicit)
+let as_arg (a:t) : arg = (a, Q_Explicit)
 
 //  Non-dependent total arrow
 let make_arrow1 t1 (a:arg) : t =
@@ -675,10 +675,10 @@ let e_list (ea:embedding 'a) =
         lazy_unembed etyp trm (fun trm ->
         match trm.nbe_t with
         | Construct (fv, _, _) when S.fv_eq_lid fv PC.nil_lid -> Some []
-        | Construct (fv, _, [(tl, None); (hd, None); (_, Some ({ aqual_implicit = true }))])
+        | Construct (fv, _, [(tl, Q_Explicit); (hd, Q_Explicit); (_, Q_Implicit)])
           // Zoe: Not sure why this case is need; following Emdeddings.fs
           // GM: Maybe it's not, but I'm unsure on whether we can rely on all these terms being type-correct
-        | Construct (fv, _, [(tl, None); (hd, None)])
+        | Construct (fv, _, [(tl, Q_Explicit); (hd, Q_Explicit)])
             when S.fv_eq_lid fv PC.cons_lid ->
           Option.bind (unembed ea cb hd) (fun hd ->
           Option.bind (un cb tl) (fun tl ->

@@ -113,6 +113,7 @@ let builtin_embeddings : list (Ident.lident & embedding_data) =
 
     (RC.fstar_refl_data_lid "vconst",         rfl "e_vconst");
     (RC.fstar_refl_data_lid "aqualv",         rfl "e_aqualv");
+    (RC.fstar_refl_data_lid "bqualv",         rfl "e_bqualv");
     (RC.fstar_refl_data_lid "pattern",        rfl "e_pattern");
     (RC.fstar_refl_data_lid "namedv_view",    rfl "e_namedv_view");
     (RC.fstar_refl_data_lid "bv_view",        rfl "e_bv_view");
@@ -301,7 +302,7 @@ let signature_of (st:Extract.state) (f:Ident.lident) (tys:list term)
       raise (NoEmbedding (Ident.string_of_lid f ^ " has too few binders"));
     let imps, rest = List.splitAt n bs in
     List.iter2 (fun (b:binder) (_:term) ->
-      if None? b.binder_qual then
+      if BQ_Explicit? b.binder_qual then
         raise (NoEmbedding (Ident.string_of_lid f ^ " does not begin with implicit binders"))) imps tys;
     let tys = instantiate imps rest tys in
     let s = List.map2 (fun (b:binder) (t:term) -> NT (b.binder_bv, t)) imps tys in
@@ -529,7 +530,7 @@ and embed_fun (st:Extract.state) (gty:typ)
     let vs = bs |> List.map (fun (b:binder) -> S.new_bv None b.binder_bv.sort) in
     let p = pat_of (Pat_cons (ctor_fv c, None,
               List.map2 (fun (b:binder) (v:bv) ->
-                (pat_of (Pat_var v), Some? b.binder_qual)) bs vs)) in
+                (pat_of (Pat_var v), not (BQ_Explicit? b.binder_qual))) bs vs)) in
     let args = List.map2 (fun (b:binder) (v:bv) ->
       call (Ident.lid_of_str "FStarC.Syntax.Syntax.as_arg") []
         [call (emb_base "extracted_embed") [b.binder_bv.sort]

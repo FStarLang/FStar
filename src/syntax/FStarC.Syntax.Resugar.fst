@@ -64,13 +64,13 @@ let bv_as_unique_ident (x:S.bv) : ML I.ident =
 Typeclass args are not considered implicit for printing. *)
 let is_imp_bqual a =
   match a with
-  | Some S.TcArg -> false
-  | Some (S.Implicit _)
-  | Some (S.Meta _) -> true
+  | S.BQ_TcArg -> false
+  | S.BQ_Implicit
+  | S.BQ_Meta _ -> true
   | _ -> false
 
 let no_imp_args (args:S.args) : ML S.args =
-  args |> List.filter (function (_, None) -> true | (_, Some arg) -> not (arg.aqual_implicit))
+  args |> List.filter (fun (_, q) -> Q_Explicit? q)
 
 let no_imp_bs bs =
   bs |> List.filter (fun b -> not (is_imp_bqual b.binder_qual))
@@ -279,7 +279,7 @@ let rec __is_list_literal cons_lid nil_lid (t:S.term) : ML (option (list S.term)
   let hd = hd |> U.un_uinst |> SS.compress in
   let args = args |> filter_imp_args in
   match hd.n, args with
-  | Tm_fvar fv, [(hd, None); (tl, None)] when fv_eq_lid fv cons_lid ->
+  | Tm_fvar fv, [(hd, Q_Explicit); (tl, Q_Explicit)] when fv_eq_lid fv cons_lid ->
     let! tl = __is_list_literal cons_lid nil_lid tl in
     return (hd :: tl)
   | Tm_fvar fv, [] when fv_eq_lid fv nil_lid ->
@@ -296,7 +296,7 @@ let can_resugar_machine_integer (hd : S.term) (args : S.args) : ML (option (fv &
     (* [FStar.SizeT.uint_to_t] has a precondition, hence a trailing implicit
        proof argument; match on the explicit arguments only. *)
     match no_imp_args args with
-    | [(a, None)] -> (
+    | [(a, Q_Explicit)] -> (
       match (SS.compress a).n with
       | Tm_constant (Const_int (i, b)) ->
         Some (fv, i, b)
@@ -501,7 +501,7 @@ let rec resugar_term_base' (env: DsEnv.env) (t : S.term) : ML A.term =
       let first_two_explicit args =
         let rec drop_implicits args =
           match args with
-          | (_, Some ({aqual_implicit=true}))::tl -> drop_implicits tl
+          | (_, Q_Implicit)::tl -> drop_implicits tl
           | _ -> args
         in
         match drop_implicits args with
@@ -544,7 +544,7 @@ let rec resugar_term_base' (env: DsEnv.env) (t : S.term) : ML A.term =
       in
       (* We have a projector, applied to at least one argument, and the first argument
       is explicit (so not one of the parameters of the type). In this case we resugar nicely. *)
-      if Some? (is_projector e) && Cons? args && None? (snd (List.hd args)) then
+      if Some? (is_projector e) && Cons? args && S.Q_Explicit? (snd (List.hd args)) then
         let arg1 :: rest_args = args in
         let (_, fi) = Some?.v (is_projector e) in
         let arg = resugar_term' env (fst arg1) in
@@ -1032,12 +1032,12 @@ and resugar_calc (env:DsEnv.env) (t0:S.term) : ML (option A.term) =
   let resugar_calc_finish (t:S.term) : ML (option (S.term & S.term)) =
     let hd, args = U.head_and_args_full t in
     match (SS.compress (U.un_uinst hd)).n, args with
-    | Tm_fvar fv, (_, Some { aqual_implicit = true }) :: // type
-                  (rel, None) ::                         // top relation
-                  (_, Some { aqual_implicit = true }) :: // x
-                  (_, Some { aqual_implicit = true }) :: // y
-                  (_, Some { aqual_implicit = true }) :: // rs
-                  (pf, None) ::                          // pf : unit -> Tot (calc_pack rs x y)
+    | Tm_fvar fv, (_, Q_Implicit) :: // type
+                  (rel, Q_Explicit) ::                         // top relation
+                  (_, Q_Implicit) :: // x
+                  (_, Q_Implicit) :: // y
+                  (_, Q_Implicit) :: // rs
+                  (pf, Q_Explicit) ::                          // pf : unit -> Tot (calc_pack rs x y)
                   _ (* [calc_finish] is a [Lemma] with a precondition, so it also
                        takes a trailing implicit proof argument. *)
         when S.fv_eq_lid fv C.calc_finish_lid ->
@@ -1069,7 +1069,7 @@ and resugar_calc (env:DsEnv.env) (t0:S.term) : ML (option A.term) =
         | Tm_app _ when (let _, args = U.head_and_args_full body in List.length args >= 2) ->
           let e, args = U.head_and_args_full body in
           begin match List.rev args with
-          | (a1, None)::(a2, None)::rest ->
+          | (a1, Q_Explicit)::(a2, Q_Explicit)::rest ->
             if bv_eq_tm b1.binder_bv a2 && bv_eq_tm b2.binder_bv a1 // mind the flip
             then Some <| U.mk_app e (List.rev rest)
             else Some rel
@@ -1087,14 +1087,14 @@ and resugar_calc (env:DsEnv.env) (t0:S.term) : ML (option A.term) =
   let resugar_step (pack:S.term) : ML (option (S.term & S.term & S.term & S.term)) =
     let hd, args = U.head_and_args_full pack in
     match (SS.compress (U.un_uinst hd)).n, args with
-    | Tm_fvar fv, [(_, Some ({ aqual_implicit = true })); // type
-                   (_, Some ({ aqual_implicit = true })); // x
-                   (_, Some ({ aqual_implicit = true })); // y
-                   (rel, None);              // relation
-                   (z, None);                // z, next val
-                   (_, Some ({ aqual_implicit = true })); //rs
-                   (pf, None);               // pf, rest of proof (thunked)
-                   (j, None)]                // justification (thunked)
+    | Tm_fvar fv, [(_, Q_Implicit); // type
+                   (_, Q_Implicit); // x
+                   (_, Q_Implicit); // y
+                   (rel, Q_Explicit);              // relation
+                   (z, Q_Explicit);                // z, next val
+                   (_, Q_Implicit); //rs
+                   (pf, Q_Explicit);               // pf, rest of proof (thunked)
+                   (j, Q_Explicit)]                // justification (thunked)
         when S.fv_eq_lid fv C.calc_step_lid ->
         let pf = U.unthunk pf in
         let j = U.unthunk j in
@@ -1107,8 +1107,8 @@ and resugar_calc (env:DsEnv.env) (t0:S.term) : ML (option A.term) =
   let resugar_init (pack:S.term) : ML (option S.term) =
     let hd, args = U.head_and_args_full pack in
     match (SS.compress (U.un_uinst hd)).n, args with
-    | Tm_fvar fv, [(_, Some ({ aqual_implicit = true })); // type
-                   (x, None)]                // initial value
+    | Tm_fvar fv, [(_, Q_Implicit); // type
+                   (x, Q_Explicit)]                // initial value
         when S.fv_eq_lid fv C.calc_init_lid ->
         Some x
 
@@ -1390,16 +1390,16 @@ and resugar_pat' env (p:S.pat) (branch_bv: FlatSet.t bv) : ML A.pattern =
 (* If resugar_arg_qual returns None, the corresponding binder should *not* be resugared *)
 and resugar_bqual env (q:S.bqual) : ML (option A.arg_qualifier) =
   match q with
-  | None -> None
-  | Some (S.Implicit b) -> Some A.Implicit
-  | Some S.Equality -> Some A.Equality
-  | Some S.TcArg -> Some A.TypeClassArg
-  | Some (S.Meta t) -> Some (A.Meta (resugar_term' env t))
+  | S.BQ_Explicit -> None
+  | S.BQ_Implicit -> Some A.Implicit
+  | S.BQ_Equality -> Some A.Equality
+  | S.BQ_TcArg -> Some A.TypeClassArg
+  | S.BQ_Meta t -> Some (A.Meta (resugar_term' env t))
 
 and resugar_aqual env (q:S.aqual) : ML A.imp =
   match q with
-  | None -> A.Nothing
-  | Some a -> if a.aqual_implicit then A.Hash else A.Nothing
+  | S.Q_Explicit -> A.Nothing
+  | S.Q_Implicit -> A.Hash
 
 let _ = register_pass resugar_term_base'
 

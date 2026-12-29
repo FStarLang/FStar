@@ -450,7 +450,7 @@ let simplify (debug:bool) (env:env_t) (tm:term) : ML term =
                      | _ -> tm
                end
              (* Simplify ∀x. True to True, and ∀x. False to False, if the domain is not empty *)
-             | [(ty, Some ({ aqual_implicit = true })); (t, _)] ->
+             | [(ty, Q_Implicit); (t, _)] ->
                begin match (SS.compress t).n with
                      | Tm_abs {b=_; body} ->
                        (match simp_t body with
@@ -472,7 +472,7 @@ let simplify (debug:bool) (env:env_t) (tm:term) : ML term =
                      | _ -> tm
                end
              (* Simplify ∃x. False to False and ∃x. True to True, if the domain is not empty *)
-             | [(ty, Some ({ aqual_implicit = true })); (t, _)] ->
+             | [(ty, Q_Implicit); (t, _)] ->
                begin match (SS.compress t).n with
                      | Tm_abs {b=_; body} ->
                        (match simp_t body with

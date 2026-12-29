@@ -279,7 +279,7 @@ let app_lid lid (args:list S.term) (r:_)
     let app =
       L.fold_left
         (fun head (arg:S.term) ->
-          S.mk_Tm_app head [(arg, None)] arg.pos)
+          S.mk_Tm_app head [(arg, S.Q_Explicit)] arg.pos)
         head args
     in
     app
@@ -374,7 +374,7 @@ let desugar_slprop_annot (env:env_t) (v:Sugar.slprop) (lit:bool)
   = let! p : S.term = tosyntax env v in
     if lit then
       return (s_term_to_term (U.mk_app (S.tconst (FStarC.Parser.Const.p2l ["Pulse"; "Lib"; "Core"; "literally"]))
-        [p, None]))
+        [p, S.Q_Explicit]))
     else
       return (s_term_to_term p)
 
@@ -1022,7 +1022,7 @@ and desugar_proof_hint_with_binders (env:env_t) (s1:Sugar.stmt) (k:option Sugar.
       let assume_fv = sw_mk_fv assume_lid r in
       let assume_ : term = PSP.tm_fvar assume_fv in
       let! p = desugar_slprop env p in
-      let s1 = swr (PSBuild.tm_st (S.mk_Tm_app (term_to_s_term assume_) [term_to_s_term p, None] r) []) r in
+      let s1 = swr (PSBuild.tm_st (S.mk_Tm_app (term_to_s_term assume_) [term_to_s_term p, S.Q_Explicit] r) []) r in
       let! s2 =
         match k with
         | None -> return (swr (PSBuild.tm_return PSP.tm_unknown false (PSP.wr S.unit_const (seal_rng r))) r)

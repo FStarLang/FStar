@@ -147,8 +147,8 @@ let check_strict_projector (cfg : Cfg.cfg) (hua : fv & universes & args) : ML bo
     let rec check (args : S.args) : ML bool =
       match args with
       | [] -> false
-      | [last, last_q] -> None? last_q && head_of_term_is_evaluated cfg.tcenv last
-      | a::args' -> Some? (snd a) && check args'
+      | [last, last_q] -> Q_Explicit? last_q && head_of_term_is_evaluated cfg.tcenv last
+      | a::args' -> Q_Implicit? (snd a) && check args'
     in
     check a
 
@@ -489,14 +489,6 @@ type stack = list stack_elt
 
 let push_arg (cfg:cfg) (r:Range.t) (env:env) (arg:arg) (st:stack) : ML stack =
   let a, aq = arg in
-  let a =
-    if ((Cfg.cfg_env cfg).erase_erasable_args ||
-        cfg.steps.for_extraction ||
-        cfg.debug.erase_erasable_args)
-       && U.aqual_is_erasable aq
-    then U.exp_unit
-    else a
-  in
   let env =
     match (Subst.compress a).n with
     | Tm_name _
@@ -1106,7 +1098,7 @@ let decide_unfolding cfg stack fv qninfo =
         in
         let ref = S.mk (Tm_constant (Const_reflect (S.lid_of_fv fv)))
                        Range.dummyRange in
-        let stack = push (App (empty_env, ref, None, Range.dummyRange)) stack in
+        let stack = push (App (empty_env, ref, Q_Explicit, Range.dummyRange)) stack in
         Some (None, stack)
 
 (* on_domain_lids are constant, so compute them once *)
@@ -1614,6 +1606,7 @@ let rec norm : cfg -> env -> stack -> term -> ML term =
             (* Recover the whole application spine (head and all arguments); the
                node is now unary, holding a single argument. *)
             let head, args = U.head_and_args_full t in
+            let args = maybe_erase_erasable_args cfg head args in
             (* Each argument is pushed together with the environment it lives
                in: they are usually all under [env], but a scrutinee that we
                have already reduced (see below) is closed. *)
@@ -1816,7 +1809,7 @@ let rec norm : cfg -> env -> stack -> term -> ML term =
             else if cfg.steps.tactics
                     && (U.is_div_effect lb.lbeff || U.is_ndet_effect lb.lbeff)
             then let ffun = S.mk_Tm_abs [S.mk_binder (lb.lbname |> Inl?.v)] body None t.pos in
-                 let stack = (CBVApp (env, ffun, None, t.pos)) :: stack in
+                 let stack = (CBVApp (env, ffun, Q_Explicit, t.pos)) :: stack in
                  log cfg (fun () -> Format.print_string "+++ Evaluating DIV Tm_let\n");
                  norm cfg env stack lb.lbdef
 
@@ -2446,7 +2439,7 @@ and norm_comp : cfg -> env -> comp -> ML comp =
 and norm_binder (cfg:Cfg.cfg) (env:env) (b:binder) : ML binder =
     let x = { b.binder_bv with sort = norm cfg env [] b.binder_bv.sort } in
     let imp = match b.binder_qual with
-              | Some (S.Meta t) -> Some (S.Meta (closure_as_term cfg env t))
+              | S.BQ_Meta t -> S.BQ_Meta (closure_as_term cfg env t)
               | i -> i in
     let attrs = List.map (norm cfg env []) b.binder_attrs in
     S.mk_binder_with_attrs x imp b.binder_positivity attrs
@@ -2704,7 +2697,7 @@ and maybe_simplify_aux (cfg:cfg) (env:env) (stack:stack) (tm:term) : ML (term & 
                      | _ -> tm, false
                end
              (* Simplify ∀x. True to True, and ∀x. False to False, if the domain is not empty *)
-             | [(ty, Some ({ aqual_implicit = true })); (t, _)] ->
+             | [(ty, Q_Implicit); (t, _)] ->
                begin match (SS.compress t).n with
                      | Tm_abs {body} ->
                        (match simp_t body with
@@ -2726,7 +2719,7 @@ and maybe_simplify_aux (cfg:cfg) (env:env) (stack:stack) (tm:term) : ML (term & 
                      | _ -> tm, false
                end
              (* Simplify ∃x. False to False and ∃x. True to True, if the domain is not empty *)
-             | [(ty, Some ({ aqual_implicit = true })); (t, _)] ->
+             | [(ty, Q_Implicit); (t, _)] ->
                begin match (SS.compress t).n with
                      | Tm_abs {body} ->
                        (match simp_t body with

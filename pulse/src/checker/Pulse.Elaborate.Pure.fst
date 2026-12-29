@@ -30,10 +30,10 @@ let (let!) (f:option 'a) (g: 'a -> option 'b) : option 'b =
   | Some x -> g x
 
 let elab_qual = function
-  | None -> R.Q_Explicit
-  | Some Implicit -> R.Q_Implicit
-  | Some TcArg -> R.Q_TcArg
-  | Some (Meta t) -> R.Q_Meta t
+  | None -> R.BQ_Explicit
+  | Some Implicit -> R.BQ_Implicit
+  | Some TcArg -> R.BQ_TcArg
+  | Some (Meta t) -> R.BQ_Meta t
 
 (* When we want to apply a function, where the binder has
 qualifier q, this is the qualifier to set in the application.
@@ -81,34 +81,34 @@ let elab_comp (c:comp)
 
     | C_ST c ->
       let u, res, pre, post = elab_st_comp c in
-      mk_stt_comp u res pre (mk_abs res R.Q_Explicit post)
+      mk_stt_comp u res pre (mk_abs res R.BQ_Explicit post)
 
     | C_STDiv c ->
       let u, res, pre, post = elab_st_comp c in
-      mk_stt_div_comp u res pre (mk_abs res R.Q_Explicit post)
+      mk_stt_div_comp u res pre (mk_abs res R.BQ_Explicit post)
 
     | C_STAtomic inames obs c ->
       let u, res, pre, post = elab_st_comp c in
-      let post = mk_abs res R.Q_Explicit post in
+      let post = mk_abs res R.BQ_Explicit post in
       mk_stt_atomic_comp (elab_observability obs) u res inames pre post
 
     | C_STGhost inames c ->
       let u, res, pre, post = elab_st_comp c in
-      mk_stt_ghost_comp u res inames pre (mk_abs res R.Q_Explicit post)
+      mk_stt_ghost_comp u res inames pre (mk_abs res R.BQ_Explicit post)
 
     // The result and payload types are in Type0, so st_comp.u is not used.
     | C_ST_Exn exn r c ->
       let _, res, pre, post = elab_st_comp c in
-      mk_stt_raises_comp false exn res pre (mk_abs res R.Q_Explicit post) r
+      mk_stt_raises_comp false exn res pre (mk_abs res R.BQ_Explicit post) r
 
     | C_STDiv_Exn exn r c ->
       let _, res, pre, post = elab_st_comp c in
-      mk_stt_raises_comp true exn res pre (mk_abs res R.Q_Explicit post) r
+      mk_stt_raises_comp true exn res pre (mk_abs res R.BQ_Explicit post) r
 
 let elab_stt_equiv (g:R.env) (c:comp{C_ST? c}) (pre:R.term) (post:R.term)
   (eq_pre:RT.equiv g (RTS.denote_term pre) (RTS.denote_term (comp_pre c)))
   (eq_post:RT.equiv g (RTS.denote_term post)
-                      (RTS.denote_term (mk_abs (comp_res c) R.Q_Explicit (comp_post c))))
+                      (RTS.denote_term (mk_abs (comp_res c) R.BQ_Explicit (comp_post c))))
   : RT.equiv g
       (RTS.denote_term (let C_ST {u;res} = c in
        mk_stt_comp u
@@ -125,7 +125,7 @@ let elab_stt_equiv (g:R.env) (c:comp{C_ST? c}) (pre:R.term) (post:R.term)
 let elab_stt_div_equiv (g:R.env) (c:comp{C_STDiv? c}) (pre:R.term) (post:R.term)
   (eq_pre:RT.equiv g (RTS.denote_term pre) (RTS.denote_term (comp_pre c)))
   (eq_post:RT.equiv g (RTS.denote_term post)
-                      (RTS.denote_term (mk_abs (comp_res c) R.Q_Explicit (comp_post c))))
+                      (RTS.denote_term (mk_abs (comp_res c) R.BQ_Explicit (comp_post c))))
   : RT.equiv g
       (RTS.denote_term (let C_STDiv {u;res} = c in
        mk_stt_div_comp u
@@ -141,7 +141,7 @@ let elab_stt_div_equiv (g:R.env) (c:comp{C_STDiv? c}) (pre:R.term) (post:R.term)
 let elab_statomic_equiv (g:R.env) (c:comp{C_STAtomic? c}) (pre:R.term) (post:R.term)
   (eq_pre:RT.equiv g (RTS.denote_term pre) (RTS.denote_term (comp_pre c)))
   (eq_post:RT.equiv g (RTS.denote_term post)
-                    (RTS.denote_term (mk_abs (comp_res c) R.Q_Explicit (comp_post c))))
+                    (RTS.denote_term (mk_abs (comp_res c) R.BQ_Explicit (comp_post c))))
   : RT.equiv g
       (RTS.denote_term (let C_STAtomic inames obs {u;res} = c in
        mk_stt_atomic_comp (elab_observability obs) u
@@ -168,7 +168,7 @@ let elab_statomic_equiv (g:R.env) (c:comp{C_STAtomic? c}) (pre:R.term) (post:R.t
 let elab_stghost_equiv (g:R.env) (c:comp{C_STGhost? c}) (pre:R.term) (post:R.term)
   (eq_pre:RT.equiv g (RTS.denote_term pre) (RTS.denote_term (comp_pre c)))
   (eq_post:RT.equiv g (RTS.denote_term post)
-                    (RTS.denote_term (mk_abs (comp_res c) R.Q_Explicit (comp_post c))))
+                    (RTS.denote_term (mk_abs (comp_res c) R.BQ_Explicit (comp_post c))))
   : RT.equiv g
       (RTS.denote_term (let C_STGhost inames {u;res} = c in
        mk_stt_ghost_comp u
