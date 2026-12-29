@@ -57,6 +57,8 @@ let w_rng (b:SB.t) (r:rng) : ML unit =
   w_int b (int_of_pos (start_of_rng r));
   w_int b (int_of_pos (end_of_rng r))
 
+let w_range (b:SB.t) (r:range) : ML unit = w_rng b (def_range r); w_rng b (use_range r)
+
 let w_constant (b:SB.t) (c:sconst) : ML unit =
   match c with
   | Const_effect -> w_tag b "e"
@@ -74,7 +76,7 @@ let w_constant (b:SB.t) (c:sconst) : ML unit =
   | Const_string (s, _) -> w_tag b "s"; w_str b s
   | Const_range_of -> w_tag b "o"
   | Const_set_range_of -> w_tag b "p"
-  | Const_range r -> w_tag b "g"; w_rng b (def_range r); w_rng b (use_range r)
+  | Const_range r -> w_tag b "g"; w_range b r
   | Const_reify l -> w_tag b "y"; w_opt w_lid b l
   | Const_reflect l -> w_tag b "l"; w_lid b l
 
@@ -99,6 +101,9 @@ let rec w_term (b:SB.t) (t:term) : ML unit =
   | Tm_abs {b=x; body; rc_opt} -> w_tag b "l"; w_binder b x; w_term b body; w_opt w_residual_comp b rc_opt
   | Tm_arrow {b=x; comp=c} -> w_tag b "a"; w_binder b x; w_comp b c
   | Tm_refine {b=x; phi} -> w_tag b "r"; w_term b x.sort; w_term b phi
+  (* The value of [range_of e] is the position of [e]. *)
+  | Tm_app {hd; arg=a} when FStarC.Syntax.Hash.is_range_of hd ->
+    w_tag b "@"; w_term b hd; w_arg b a; w_range b (fst a).pos
   | Tm_app {hd; arg=a} -> w_tag b "@"; w_term b hd; w_arg b a
   | Tm_match {scrutinee; ret_opt; brs; rc_opt} ->
     w_tag b "m";

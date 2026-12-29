@@ -454,7 +454,7 @@ let rec encode_const c env : ML _ =
       let syntax_term = FStarC.ToSyntax.ToSyntax.desugar_machine_integer env.tcenv.dsenv repr base (sw, w) Range.dummyRange in
       encode_term syntax_term env
     | Const_string(s, _) -> Term.boxString <| mk_String_const s, []
-    | Const_range _ -> mk_Range_const (), []
+    | Const_range r -> mk_Range_const r, []
     | Const_effect -> mk_Term_type mk_U_zero, []
     | Const_real r -> boxReal (mkReal r), []
     | c -> failwith (Format.fmt1 "Unhandled constant: %s" (show c))

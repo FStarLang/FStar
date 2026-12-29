@@ -21,7 +21,8 @@ open FStarC.Syntax.Syntax
 
 (* A string that identifies a term: terms with the same key are equal up to
    solved uvars, delayed substitutions, lazy terms, the names of bound
-   variables, ranges and metadata.  Unlike a hash code, distinct terms cannot
+   variables, ranges (except for the ones that [range_of] observes) and
+   metadata.  Unlike a hash code, distinct terms cannot
    collide, so a key can be used where equality of terms is needed but the
    terms themselves cannot be compared, e.g. across modules.
 

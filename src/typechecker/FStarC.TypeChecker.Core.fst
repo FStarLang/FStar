@@ -813,7 +813,10 @@ let rec check_relation' (g:env) (rel:relation) (t0 t1:typ)
         let head_matches = head_matches t0 t1 in
         let head0, args0 = U.leftmost_head_and_args t0 in
         let head1, args1 = U.leftmost_head_and_args t1 in
-        if not (head_matches && List.length args0 = List.length args1)
+        (* The value of [range_of e] depends on the position of [e], so it is not
+           a congruence; [equal_term] has compared the positions already. *)
+        let is_range_of = Hash.is_range_of head0 in
+        if not (head_matches && not is_range_of && List.length args0 = List.length args1)
         then maybe_unfold_and_retry t0 t1
         else (
           (* If we're proving equality, SMT queries are ok, and either head

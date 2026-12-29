@@ -55,3 +55,15 @@ let univ_shared (_:unit) : Type u#(a+1) =
   let rec go (n:nat) : Type u#(a+1) = Type u#a in
   go 0
 let univ_shared_ok () : Lemma (univ u#0 () == univ_shared u#0 ()) = ()
+
+(* [range_of] observes the position of its argument, so these two are not equal. *)
+let range_left () : FStar.Range.range =
+  let rec go (n:nat) : FStar.Range.range = range_of 1 in
+  go 0
+
+let range_right () : FStar.Range.range =
+  let rec go (n:nat) : FStar.Range.range = range_of 1 in
+  go 0
+
+[@@expect_failure [19]]
+let bug_range () : Lemma (range_left () == range_right ()) = ()
