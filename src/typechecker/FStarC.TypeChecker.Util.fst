@@ -283,14 +283,14 @@ let extract_let_rec_annotation env (lb:letbinding) :
           match e.n with
           | Tm_meta {tm=e';meta=m} ->
             let t, e', recheck = aux_lbdef e' in
-            t, { e with n = Tm_meta {tm=e'; meta=m} }, recheck
+            t, S.mk (Tm_meta {tm=e'; meta=m}) e.pos, recheck
 
           | Tm_ascribed {tm=e'; asc=(Inr c, tac_opt, use_eq); eff_opt=lopt} ->
             if U.is_total_comp c
             then let t, lbtyp, recheck = reconcile_let_rec_ascription_and_body_type (U.comp_result c) lbtyp_opt None in
-                 let e = { e with n = Tm_ascribed {tm=e';
-                                                   asc=(Inr (S.mk_Total t), tac_opt, use_eq);
-                                                   eff_opt=lopt} } in
+                 let e = S.mk (Tm_ascribed {tm=e';
+                                            asc=(Inr (S.mk_Total t), tac_opt, use_eq);
+                                            eff_opt=lopt}) e.pos in
                  lbtyp, e, recheck
             else raise_error rng Errors.Fatal_UnexpectedComputationTypeForLetRec [
                      text "Expected a 'let rec' to be annotated with a value type";
@@ -299,7 +299,7 @@ let extract_let_rec_annotation env (lb:letbinding) :
 
           | Tm_ascribed {tm=e'; asc=(Inl t, tac_opt, use_eq); eff_opt=lopt} ->
             let t, lbtyp, recheck = reconcile_let_rec_ascription_and_body_type t lbtyp_opt None in
-            let e = { e with n = Tm_ascribed {tm=e'; asc=(Inl t, tac_opt, use_eq); eff_opt=lopt} } in
+            let e = S.mk (Tm_ascribed {tm=e'; asc=(Inl t, tac_opt, use_eq); eff_opt=lopt}) e.pos in
             lbtyp, e, recheck
 
           | Tm_abs _ ->
@@ -313,7 +313,7 @@ let extract_let_rec_annotation env (lb:letbinding) :
               match body.n with
               | Tm_meta {tm=body; meta=m} ->
                 let t, body', recheck = aux_abs_body body in
-                let body = { body with n = Tm_meta {tm=body'; meta=m} } in
+                let body = S.mk (Tm_meta {tm=body'; meta=m}) body.pos in
                 t, body, recheck
 
               | Tm_ascribed {asc=(Inl t, _, use_eq)} -> //no decreases clause here
@@ -347,9 +347,9 @@ let extract_let_rec_annotation env (lb:letbinding) :
                 then failwith "Impossible"
                 else let subst = U.rename_binders bs' bs in
                      let c = SS.subst_comp subst c in
-                     let body = { body with n = Tm_ascribed {tm=body';
-                                                             asc=(Inr c, tac_opt, use_eq);
-                                                             eff_opt=lopt} } in
+                     let body = S.mk (Tm_ascribed {tm=body';
+                                                      asc=(Inr c, tac_opt, use_eq);
+                                                      eff_opt=lopt}) body.pos in
                      lbtyp, body, recheck
 
               | _ ->

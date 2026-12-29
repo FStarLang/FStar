@@ -303,15 +303,15 @@ let rec traverse (f: pol -> Env.env -> term -> ML tres) (pol:pol) (e:Env.env) (t
             tpure x in
     match r with
     | Unchanged tn' ->
-        f pol e ({ t with n = tn' })
+        f pol e (S.mk tn' t.pos)
 
     | Simplified (tn', gs) ->
-        emit gs (f pol e ({ t with n = tn' }))
+        emit gs (f pol e (S.mk tn' t.pos))
 
     | Dual (tn, tp, gs) ->
-        let rp = f pol e ({ t with n = tp }) in
+        let rp = f pol e (S.mk tp t.pos) in
         let (_, p', gs') = explode rp in
-        Dual ({t with n = tn}, p', gs@gs')
+        Dual (S.mk tn t.pos, p', gs@gs')
 
 let preprocess (env:Env.env) (goal:term)
   : ML (bool & list (Env.env & term & O.optionstate))

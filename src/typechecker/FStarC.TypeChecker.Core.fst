@@ -1600,7 +1600,7 @@ and do_check (g:env) (e:term)
     (* [returns C] is [returns t], where [t] is [C]'s result type, with an
        effect: computation types carry no specification beyond their effect
        and result type. *)
-    let e' = { e with n = Tm_match {scrutinee=sc; ret_opt=Some (as_x, (Inl (U.comp_result c), None, eq)); brs; rc_opt} } in
+    let e' = S.mk (Tm_match {scrutinee=sc; ret_opt=Some (as_x, (Inl (U.comp_result c), None, eq)); brs; rc_opt}) e.pos in
     let! eff, t, sf = do_check g e' in
     let target = comp_eff c in
     let eff = match eff, target with
@@ -2904,9 +2904,9 @@ let check_top_level_letrec' g (lbs:list letbinding)
            its occurrence (see [lookup]). *)
         | Tm_fvar fv ->
           (match name_of fv with
-           | Some x -> { t with n = Tm_name (S.set_range_of_bv x t.pos) }
+           | Some x -> S.mk (Tm_name (S.set_range_of_bv x t.pos)) t.pos
            | None -> t)
-        | Tm_uinst ({n=Tm_name x}, _) -> { t with n = Tm_name (S.set_range_of_bv x t.pos) }
+        | Tm_uinst ({n=Tm_name x}, _) -> S.mk (Tm_name (S.set_range_of_bv x t.pos)) t.pos
         | _ -> t)
     in
     let lbs =
@@ -2962,7 +2962,7 @@ let unrefine_abs_residuals (t:term) : ML term =
       let rc = Some?.v ab.rc_opt in
       let rt = Some?.v rc.residual_typ in
       if not (Tm_refine? (Subst.compress rt).n) || ascribed_a_refinement ab.body then t
-      else { t with n = Tm_abs { ab with rc_opt = Some { rc with residual_typ = Some (U.unrefine rt) } } }
+      else S.mk (Tm_abs { ab with rc_opt = Some { rc with residual_typ = Some (U.unrefine rt) } }) t.pos
     | _ -> t) t
 
 let simplify_steps =

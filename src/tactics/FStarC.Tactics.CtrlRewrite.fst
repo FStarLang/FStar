@@ -348,7 +348,7 @@ and on_subterms
           let bs_orig, t = SS.open_term bs ct.result_typ in
           descend_binders tm [] [] Continue env bs_orig t None
                           (fun bs t _ ->
-                            (U.arrow_ln bs {comp with n = Comp {ct with result_typ=t}}).n)
+                            (U.arrow_ln bs (S.mk_comp' (Comp {ct with result_typ=t}) comp.pos)).n)
         | _ ->
           (* Do nothing (FIXME).
             What should we do for effectful computations? *)
@@ -413,7 +413,7 @@ and on_subterms
        return (tm.n, Continue)
     in
     let! (tmn', flag) = go () in
-    return ({tm with n = tmn'}, flag)
+    return (S.mk tmn' tm.pos, flag)
 
 let do_ctrl_rewrite
     (g0 : goal)
