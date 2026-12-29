@@ -120,3 +120,98 @@ unopteq type higher_unopteq : Type u#1 = | Higher : higher_unopteq -> higher_uno
 [@@expect_failure]
 unopteq type mutual_a = | MA : mutual_b -> mutual_a
 and mutual_b = | MB : mutual_a -> mutual_b
+
+(*
+ * hasEq of an inductive whose soundness condition holds syntactically:
+ * fields of parameter types, of other inductives applied to them, through
+ * abbreviations, and recursive occurrences, directly or nested. These are
+ * discharged without SMT queries, which [--no_smt] checks.
+ *)
+#push-options "--no_smt"
+type he_u (a:Type) = | HeU : x:option a -> y:list a -> he_u a
+
+let he_int = int
+type he_ab = | HeAB : he_int -> he_ab
+
+type he_pr (a:Type) (b:Type) = | HePr : a -> b -> nat -> he_pr a b
+
+type he_tree (a:Type) = | HeLeaf : he_tree a | HeNode : he_tree a -> a -> he_tree a -> he_tree a
+
+type he_rose (a:Type) = | HeRose : a -> list (he_rose a) -> he_rose a
+
+(* Each of these needs its own unfolding. *)
+let he_l1 = list int
+let he_l2 = list he_l1
+let he_l3 = option he_l2
+let he_l4 = list he_l3
+let he_l5 = option he_l4
+let he_l6 = list he_l5
+type he_deep = | HeDeep : he_l6 -> he_deep
+
+(* The hasEq axiom of an unopteq type is about its fields, not its parameters:
+   [hasEq int] does not give [hasEq (he_uo int)]. *)
+unopteq type he_uo (a:Type) = | HeUO : (a -> int) -> he_uo a
+[@@expect_failure]
+type he_uses_uo = | HeUUO : he_uo int -> he_uses_uo
+
+(* Only the axiom F* generated counts, not a user definition of its name. *)
+let he_fun = int -> int
+let he_fun__uu___haseq = ()
+[@@expect_failure]
+type he_uses_fun = | HeUFun : he_fun -> he_uses_fun
+
+(* Mutual and indexed types, whose own occurrences are checked by parameter. *)
+type he_m (a:Type0) = | HeM0 : he_m a | HeM : a -> he_n a -> he_m a
+and he_n (a:Type0) = | HeN0 : he_n a | HeN : he_m a -> he_n a
+type he_vec (a:Type0) : int -> Type0 =
+  | HeVNil : he_vec a 0
+  | HeVCons : #n:int -> a -> he_vec a n -> he_vec a (n + 1)
+
+(* An abbreviation used twice is unfolded once, not once per use. *)
+let he_p0 = int
+let he_p1 = he_p0 & he_p0
+let he_p2 = he_p1 & he_p1
+let he_p3 = he_p2 & he_p2
+let he_p4 = he_p3 & he_p3
+let he_p5 = he_p4 & he_p4
+let he_p6 = he_p5 & he_p5
+let he_p7 = he_p6 & he_p6
+let he_p8 = he_p7 & he_p7
+let he_p9 = he_p8 & he_p8
+let he_p10 = he_p9 & he_p9
+let he_p11 = he_p10 & he_p10
+let he_p12 = he_p11 & he_p11
+let he_p13 = he_p12 & he_p12
+let he_p14 = he_p13 & he_p13
+let he_p15 = he_p14 & he_p14
+let he_p16 = he_p15 & he_p15
+let he_p17 = he_p16 & he_p16
+let he_p18 = he_p17 & he_p17
+let he_p19 = he_p18 & he_p18
+let he_p20 = he_p19 & he_p19
+let he_p21 = he_p20 & he_p20
+let he_p22 = he_p21 & he_p21
+let he_p23 = he_p22 & he_p22
+let he_p24 = he_p23 & he_p23
+type he_wide = | HeWide : he_p24 -> he_wide
+#pop-options
+
+let _ = assert (hasEq (he_u int))
+let _ = assert (hasEq he_ab)
+let _ = assert (hasEq (he_pr bool string))
+let _ = assert (hasEq (he_tree int))
+let _ = assert (hasEq (he_rose int))
+let _ = assert (hasEq he_deep)
+
+(* ... and where it does not: a field of function type, or of a noeq type,
+   and an instance at a type without decidable equality. *)
+[@@expect_failure [19]]
+type he_fn (a:Type) = | HeFn : (a -> a) -> he_fn a
+
+noeq type he_nf = | HeNF : f:(int -> int) -> he_nf
+[@@expect_failure [19]]
+type he_uses_nf = | HeUNF : he_nf -> he_uses_nf
+
+type he_box (a:Type) = | HeBox : a -> he_box a
+[@@expect_failure [19]]
+let _ = assert (hasEq (he_box (int -> int)))

@@ -681,6 +681,7 @@ let tc_decl' env0 se: ML (list sigelt & list sigelt & Env.env) =
 let tc_decl env se: ML (list sigelt & list sigelt & Env.env) =
   FStarC.GenSym.reset_gensym();
   FStarC.TypeChecker.Overload.reset_ambiguity_reports();
+  env.speculation_memo := [];
   let env0 = env in
   let env = Env.set_hint_correlator env se in
   let env =
@@ -1226,11 +1227,6 @@ let tc_partial_modul env modul =
     {modul with declarations=ses}, env
   )
 
-let tc_more_partial_modul env modul decls =
-  let ses, env = tc_decls env decls in
-  let modul = {modul with declarations=modul.declarations@ses} in
-  modul, ses, env
-
 let finish_partial_modul should_pop (loading_from_cache:bool) (en:env) (m:modul) : ML (modul & env) =
   //AR: do we ever call finish_partial_modul for current buffer in the interactive mode?
   if Debug.low () then
@@ -1321,15 +1317,7 @@ let load_checked_module_sigelts (push:bool) (en:env) (m:modul) : ML env =
   let env = List.fold_left (fun env se ->
              if Cons? loaded && List.mem (sigelt_key se) loaded then env else
              //add every sigelt in the environment
-             let env = add_sigelt_to_env env se true in
-             //and then query it back immediately to populate the environment's internal cache
-             //this is important for extraction to work correctly,
-             //in particular, when extracting a module we want the module's internal symbols
-             //that may be marked "abstract" externally to be visible internally
-             //populating the cache enables this behavior, rather indirectly, sadly : (
-             let lids = Util.lids_of_sigelt se in
-             lids |> List.iter (fun lid -> ignore (Env.lookup_sigelt env lid));
-             env)
+             add_sigelt_to_env env se true)
              env
              m.declarations in
   env

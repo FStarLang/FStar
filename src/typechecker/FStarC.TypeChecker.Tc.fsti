@@ -27,7 +27,6 @@ val pop_context: env -> string -> ML env
 val compress_and_norm: env -> typ -> ML (option typ)
 val tc_decls: env -> list sigelt -> ML (list sigelt & env)
 val tc_partial_modul: env -> modul -> ML (modul & env)
-val tc_more_partial_modul: env -> modul -> list sigelt -> ML (modul & list sigelt & env)
 val finish_partial_modul
  (should_pop:bool)
  (loading_from_cache:bool)
