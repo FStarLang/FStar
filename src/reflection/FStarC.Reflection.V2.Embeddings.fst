@@ -63,6 +63,15 @@ let head_fv_and_args (t : term) : ML (option (fv & args)) =
   | Tm_fvar fv -> Some (fv, args)
   | _ -> None
 
+(* The constructors of [bqualv'], [cflag'] and [decreases_order'] take the type
+   of terms as an implicit argument. *)
+let mk_data_app (c : refl_constant) (args : args) (rng : Range.t) : ML term =
+  S.mk_Tm_app c.t (S.iarg fstar_refl_term :: args) rng
+
+let head_fv_and_explicit_args (t : term) : ML (option (fv & args)) =
+  let? fv, args = head_fv_and_args t in
+  Some (fv, List.filter (fun (_, q) -> not (S.is_aqual_implicit q)) args)
+
 let noaqs : antiquotations = (0, [])
 
 (* -------------------------------------------------------------------------------------- *)
@@ -148,19 +157,16 @@ let e_aqualv =
 
 let e_bqualv =
     let embed_bqualv (rng:Range.t) (q : bqualv) : ML term =
-      let r =
       match q with
-      | Data.BQ_Explicit -> ref_BQ_Explicit.t
-      | Data.BQ_Implicit -> ref_BQ_Implicit.t
-      | Data.BQ_Equality -> ref_BQ_Equality.t
+      | Data.BQ_Explicit -> mk_data_app ref_BQ_Explicit [] rng
+      | Data.BQ_Implicit -> mk_data_app ref_BQ_Implicit [] rng
+      | Data.BQ_Equality -> mk_data_app ref_BQ_Equality [] rng
       | Data.BQ_Meta t ->
-          S.mk_Tm_app ref_BQ_Meta.t [S.as_arg (embed #_ #e_term rng t)]
-                      Range.dummyRange
-      | Data.BQ_TcArg -> ref_BQ_TcArg.t
-      in { r with pos = rng }
+          mk_data_app ref_BQ_Meta [S.as_arg (embed #_ #e_term rng t)] rng
+      | Data.BQ_TcArg -> mk_data_app ref_BQ_TcArg [] rng
     in
     let unembed_bqualv (t : term) : ML (option bqualv) =
-      let? fv, args = head_fv_and_args t in
+      let? fv, args = head_fv_and_explicit_args t in
       match () with
       | _ when S.fv_eq_lid fv ref_BQ_Explicit.lid -> run args (pure Data.BQ_Explicit)
       | _ when S.fv_eq_lid fv ref_BQ_Implicit.lid -> run args (pure Data.BQ_Implicit)
@@ -610,15 +616,15 @@ let e_decreases_order =
     let ee (rng:Range.t) (d : RD.decreases_order) : ML term =
         match d with
         | RD.Decreases_lex ts ->
-            S.mk_Tm_app ref_Decreases_lex.t
+            mk_data_app ref_Decreases_lex
                         [S.as_arg (embed #_ #(e_list e_term) rng ts)] rng
         | RD.Decreases_wf rel e ->
-            S.mk_Tm_app ref_Decreases_wf.t
+            mk_data_app ref_Decreases_wf
                         [S.as_arg (embed #_ #e_term rng rel);
                          S.as_arg (embed #_ #e_term rng e)] rng
     in
     let uu (t : term) : ML (option RD.decreases_order) =
-        let? fv, args = head_fv_and_args t in
+        let? fv, args = head_fv_and_explicit_args t in
         match () with
         | _ when S.fv_eq_lid fv ref_Decreases_lex.lid ->
           run args (RD.Decreases_lex <$$> e_list e_term)
@@ -632,12 +638,12 @@ let e_cflag =
     let ee (rng:Range.t) (f : RD.cflag) : ML term =
         match f with
         | RD.SMTPAT t ->
-            S.mk_Tm_app ref_SMTPAT.t [S.as_arg (embed #_ #e_term rng t)] rng
+            mk_data_app ref_SMTPAT [S.as_arg (embed #_ #e_term rng t)] rng
         | RD.DECREASES d ->
-            S.mk_Tm_app ref_DECREASES.t [S.as_arg (embed #_ #e_decreases_order rng d)] rng
+            mk_data_app ref_DECREASES [S.as_arg (embed #_ #e_decreases_order rng d)] rng
     in
     let uu (t : term) : ML (option RD.cflag) =
-        let? fv, args = head_fv_and_args t in
+        let? fv, args = head_fv_and_explicit_args t in
         match () with
         | _ when S.fv_eq_lid fv ref_SMTPAT.lid -> run args (RD.SMTPAT <$$> e_term)
         | _ when S.fv_eq_lid fv ref_DECREASES.lid -> run args (RD.DECREASES <$$> e_decreases_order)

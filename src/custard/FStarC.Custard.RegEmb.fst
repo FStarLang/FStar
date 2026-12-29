@@ -112,7 +112,7 @@ let builtin_embeddings : list (Ident.lident & embedding_data) =
     (RC.fstar_refl_types_lid "universe",           rfl "e_universe");
 
     (RC.fstar_refl_data_lid "vconst",         rfl "e_vconst");
-    (RC.fstar_refl_data_lid "aqualv",         rfl "e_aqualv");
+    (RC.fstar_syntax_data_lid "aqualv",        rfl "e_aqualv");
     (RC.fstar_refl_data_lid "bqualv",         rfl "e_bqualv");
     (RC.fstar_refl_data_lid "pattern",        rfl "e_pattern");
     (RC.fstar_refl_data_lid "namedv_view",    rfl "e_namedv_view");

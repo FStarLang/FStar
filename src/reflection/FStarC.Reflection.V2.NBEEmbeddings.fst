@@ -163,22 +163,26 @@ let e_aqualv =
         (fun () -> mkConstruct fstar_refl_aqualv_fv [] [])
         (fun () -> fv_as_emb_typ fstar_refl_aqualv_fv)
 
+(* The constructors of [bqualv'], [cflag'] and [decreases_order'] take the type
+   of terms as an implicit argument. *)
+let term_iarg : arg = as_iarg (mkFV fstar_refl_term_fv [] [])
+
 let e_bqualv =
     let embed_bqualv cb (q : bqualv) : ML t =
         match q with
-        | Data.BQ_Explicit -> mkConstruct ref_BQ_Explicit.fv [] []
-        | Data.BQ_Implicit -> mkConstruct ref_BQ_Implicit.fv [] []
-        | Data.BQ_Meta t   -> mkConstruct ref_BQ_Meta.fv [] [as_arg (embed e_term cb t)]
-        | Data.BQ_Equality -> mkConstruct ref_BQ_Equality.fv [] []
-        | Data.BQ_TcArg    -> mkConstruct ref_BQ_TcArg.fv [] []
+        | Data.BQ_Explicit -> mkConstruct ref_BQ_Explicit.fv [] [term_iarg]
+        | Data.BQ_Implicit -> mkConstruct ref_BQ_Implicit.fv [] [term_iarg]
+        | Data.BQ_Meta t   -> mkConstruct ref_BQ_Meta.fv [] [term_iarg; as_arg (embed e_term cb t)]
+        | Data.BQ_Equality -> mkConstruct ref_BQ_Equality.fv [] [term_iarg]
+        | Data.BQ_TcArg    -> mkConstruct ref_BQ_TcArg.fv [] [term_iarg]
     in
     let unembed_bqualv cb (t : t) : ML (option bqualv) =
         match t.nbe_t with
-        | Construct (fv, [], []) when S.fv_eq_lid fv ref_BQ_Explicit.lid -> Some Data.BQ_Explicit
-        | Construct (fv, [], []) when S.fv_eq_lid fv ref_BQ_Implicit.lid -> Some Data.BQ_Implicit
-        | Construct (fv, [], []) when S.fv_eq_lid fv ref_BQ_Equality.lid -> Some Data.BQ_Equality
-        | Construct (fv, [], []) when S.fv_eq_lid fv ref_BQ_TcArg.lid -> Some Data.BQ_TcArg
-        | Construct (fv, [], [(t, _)]) when S.fv_eq_lid fv ref_BQ_Meta.lid ->
+        | Construct (fv, [], [_]) when S.fv_eq_lid fv ref_BQ_Explicit.lid -> Some Data.BQ_Explicit
+        | Construct (fv, [], [_]) when S.fv_eq_lid fv ref_BQ_Implicit.lid -> Some Data.BQ_Implicit
+        | Construct (fv, [], [_]) when S.fv_eq_lid fv ref_BQ_Equality.lid -> Some Data.BQ_Equality
+        | Construct (fv, [], [_]) when S.fv_eq_lid fv ref_BQ_TcArg.lid -> Some Data.BQ_TcArg
+        | Construct (fv, [], [(t, _); _]) when S.fv_eq_lid fv ref_BQ_Meta.lid ->
             Option.bind (unembed e_term cb t) (fun t ->
             Some (Data.BQ_Meta t))
 
@@ -805,17 +809,17 @@ let e_decreases_order =
     let ee cb (d : RD.decreases_order) : ML t =
         match d with
         | RD.Decreases_lex ts ->
-            mkConstruct ref_Decreases_lex.fv [] [as_arg (embed (e_list e_term) cb ts)]
+            mkConstruct ref_Decreases_lex.fv [] [term_iarg; as_arg (embed (e_list e_term) cb ts)]
         | RD.Decreases_wf rel e ->
-            mkConstruct ref_Decreases_wf.fv [] [as_arg (embed e_term cb rel); as_arg (embed e_term cb e)]
+            mkConstruct ref_Decreases_wf.fv [] [term_iarg; as_arg (embed e_term cb rel); as_arg (embed e_term cb e)]
     in
     let uu cb (t : t) : ML (option RD.decreases_order) =
         match t.nbe_t with
-        | Construct (fv, _, [(ts, _)]) when S.fv_eq_lid fv ref_Decreases_lex.lid ->
+        | Construct (fv, _, [(ts, _); _]) when S.fv_eq_lid fv ref_Decreases_lex.lid ->
             Option.bind (unembed (e_list e_term) cb ts) (fun ts ->
             Some <| RD.Decreases_lex ts)
 
-        | Construct (fv, _, [(e, _); (rel, _)]) when S.fv_eq_lid fv ref_Decreases_wf.lid ->
+        | Construct (fv, _, [(e, _); (rel, _); _]) when S.fv_eq_lid fv ref_Decreases_wf.lid ->
             Option.bind (unembed e_term cb rel) (fun rel ->
             Option.bind (unembed e_term cb e) (fun e ->
             Some <| RD.Decreases_wf rel e))
@@ -829,15 +833,15 @@ let e_decreases_order =
 let e_cflag =
     let ee cb (f : RD.cflag) : ML t =
         match f with
-        | RD.SMTPAT tm -> mkConstruct ref_SMTPAT.fv [] [as_arg (embed e_term cb tm)]
-        | RD.DECREASES d -> mkConstruct ref_DECREASES.fv [] [as_arg (embed e_decreases_order cb d)]
+        | RD.SMTPAT tm -> mkConstruct ref_SMTPAT.fv [] [term_iarg; as_arg (embed e_term cb tm)]
+        | RD.DECREASES d -> mkConstruct ref_DECREASES.fv [] [term_iarg; as_arg (embed e_decreases_order cb d)]
     in
     let uu cb (t : t) : ML (option RD.cflag) =
         match t.nbe_t with
-        | Construct (fv, _, [(tm, _)]) when S.fv_eq_lid fv ref_SMTPAT.lid ->
+        | Construct (fv, _, [(tm, _); _]) when S.fv_eq_lid fv ref_SMTPAT.lid ->
             Option.bind (unembed e_term cb tm) (fun tm -> Some <| RD.SMTPAT tm)
 
-        | Construct (fv, _, [(d, _)]) when S.fv_eq_lid fv ref_DECREASES.lid ->
+        | Construct (fv, _, [(d, _); _]) when S.fv_eq_lid fv ref_DECREASES.lid ->
             Option.bind (unembed e_decreases_order cb d) (fun d -> Some <| RD.DECREASES d)
 
         | _ ->
