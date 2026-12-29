@@ -71,6 +71,9 @@ let ops = [
   mk_tot_step_1 0 "is_guard" is_guard is_guard;
   mk_tot_step_1 0 "get_label" get_label get_label;
   mk_tot_step_2 0 "set_label" set_label set_label;
+  mk2' 0 (FStarC.Reflection.V2.Constants.fstar_refl_builtins_lid "push_namedv")
+    #RE.e_env #NRE.e_env #RE.e_namedv #NRE.e_namedv #RE.e_env #NRE.e_env
+    (fun e x -> Some (FStarC.Reflection.V2.Builtins.push_namedv e x)) (fun _ _ -> None);
 
   (* Tactic builtin steps *)
 

@@ -79,6 +79,17 @@ let eq_and r (s: unit -> ML eq_result) : ML eq_result =
     then Equal
     else Unknown
 
+let residual_effects_compatible (rc1 rc2 : option residual_comp) : bool =
+    let impure_effect (rc:option residual_comp) =
+      match rc with
+      | Some rc when not (U.is_pure_or_ghost_effect rc.residual_effect) -> Some rc.residual_effect
+      | _ -> None
+    in
+    match impure_effect rc1, impure_effect rc2 with
+    | None, None -> true
+    | Some l1, Some l2 -> lid_equals l1 l2
+    | _ -> false
+
 (* Precondition: terms are well-typed in a common environment, or this can return false positives *)
 let rec eq_tm (env:env_t) (t1:term) (t2:term) : ML eq_result =
     let t1 = canon_app t1 in
@@ -216,10 +227,12 @@ let rec eq_tm (env:env_t) (t1:term) (t2:term) : ML eq_result =
     | Tm_refine {b=t1; phi=phi1}, Tm_refine {b=t2; phi=phi2} ->
       eq_and (eq_tm env t1.sort t2.sort) (fun () -> eq_tm env phi1 phi2)
 
-      (*
-       * AR: ignoring residual comp here, that's an ascription added by the typechecker
-       *     do we care if that's different?
-       *)
+    (* [fun () -> unseal s] is not equal to a pure function, even though the
+       normalizer reduces [unseal s] in its body. *)
+    | Tm_abs {rc_opt=rc1}, Tm_abs {rc_opt=rc2}
+      when not (residual_effects_compatible rc1 rc2) ->
+      Unknown
+
     | Tm_abs {b=b1; body=body1}, Tm_abs {b=b2; body=body2} ->
 
       eq_and (eq_tm env b1.binder_bv.sort b2.binder_bv.sort)

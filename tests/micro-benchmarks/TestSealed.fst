@@ -144,3 +144,28 @@ let _ = assert True by begin
     fail "unseal did not reduce";
   ()
 end
+
+(* The reduction above also fires in the body of an [Nd] lambda, so such a
+   lambda must not be equated with a pure lambda with the same body.
+   Otherwise, as [unseal_thunk (seal 1ul) == unseal_thunk (seal 2ul)] by
+   [sealed_singl], the pure functions returning [1ul] and [2ul] would be
+   equal. *)
+let unseal_thunk (s : sealed UInt32.t) : unit -> Nd UInt32.t = fun () -> FStar.Sealed.unseal s
+let const1 (_:unit) : UInt32.t = 1ul
+
+[@@expect_failure [19]]
+let unseal_thunk_not_pure_norm () : Lemma (unseal_thunk (seal 1ul) == const1) =
+  assert_norm (unseal_thunk (seal 1ul) == const1)
+
+[@@expect_failure [228]]
+let unseal_thunk_not_pure_trefl () : Lemma (unseal_thunk (seal 1ul) == const1) =
+  assert (unseal_thunk (seal 1ul) == const1) by (trefl ())
+
+(* Lambdas of the same effect are still compared by their bodies. *)
+let const1' (_:unit) : UInt32.t = 1ul
+
+let pure_lambdas_norm () : Lemma (const1 == const1') =
+  assert_norm (const1 == const1')
+
+let pure_lambdas_trefl () : Lemma (const1 == const1') =
+  assert (const1 == const1') by (trefl ())
