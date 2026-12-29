@@ -17,9 +17,9 @@
 module Pulse.Lib.Swap.Array
 #lang-pulse
 open Pulse.Lib.Pervasives
-open Pulse.Lib.Indexable
 module SZ = FStar.SizeT
 module A = Pulse.Lib.Array
+module AP = Pulse.Lib.ArrayPtr
 module Swap = Pulse.Lib.Swap
 
 inline_for_extraction noextract [@@noextract_to "krml"]
@@ -43,9 +43,11 @@ fn array_swap
   A.pts_to_range_prop a #(SZ.v lb) #(SZ.v mb);
   A.pts_to_range_prop a #(SZ.v mb) #(SZ.v rb);
   A.pts_to_range_join a (SZ.v lb) (SZ.v mb) (SZ.v rb);
-  array_range_intro a;
-  Swap.swap_range a lb mb rb #Seq.empty #Seq.empty #s1 #s2;
-  array_range_elim a (SZ.v rb);
+  let p = AP.from_array_range a lb;
+  Swap.swap p (mb `SZ.sub` lb) (rb `SZ.sub` lb) #s1 #s2;
+  AP.to_array_range p a;
+  rewrite (A.pts_to_range a (SZ.v lb) (SZ.v lb + Seq.length (Seq.append s2 s1)) (Seq.append s2 s1))
+       as (A.pts_to_range a (SZ.v lb) (SZ.v rb) (Seq.append s2 s1));
   let mb' = lb `SZ.add` (rb `SZ.sub` mb);
   A.pts_to_range_split a (SZ.v lb) (SZ.v mb') (SZ.v rb);
   with s2' s1'. assert (

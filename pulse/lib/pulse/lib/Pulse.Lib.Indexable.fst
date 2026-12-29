@@ -21,110 +21,80 @@ open Pulse.Lib.Pervasives
 open FStar.Tactics.Typeclasses
 module P = Pulse.Class.PtsTo
 module A = Pulse.Lib.Array
+module AP = Pulse.Lib.ArrayPtr
 module S = Pulse.Lib.Slice
 module V = Pulse.Lib.Vec
 module SZ = FStar.SizeT
 
-(* Mutable containers with random access: arrays, slices and vectors. An
-   algorithm written against this class (e.g. Pulse.Lib.Swap.swap,
+(* Mutable containers with random access: arrays, array pointers, slices and
+   vectors. An algorithm written against this class (e.g. Pulse.Lib.Swap.swap,
    Pulse.Lib.Sort.Merge.sort) works for all of them, and Custard specializes it
    to the container at each use, so [read] and [write] are direct accesses.
 
-   [owns a base s] is ownership of a segment of [a] that starts at index [base]
-   and contains [s]. Indices are always those of the whole container. Slices
-   and vectors can only be owned whole, so for them [base] is always 0; an
-   array can be owned in part.
+   To run such an algorithm on a part of an array, take a pointer to that part
+   with [Pulse.Lib.ArrayPtr.from_array_range].
 
-   [read] and [write] do not check bounds. Algorithms are best written with
-   [range] and [range_read]/[range_write] below, which allow restricting
-   attention to a part of the segment. *)
+   [read] and [write] do not check bounds. *)
 [@@fundeps [1]; pulse_unfold]
 class indexable (c:Type0) (t:Type0) = {
   [@@@tcinstance]
   points_to : has_pts_to c (Seq.seq t);
 
-  [@@@pulse_unfold]
-  owns : c -> nat -> Seq.seq t -> slprop;
-
-  length : c -> GTot nat;
-
   [@@@FStar.Attributes.custard_inline]
   read :
     a:c ->
     i:SZ.t ->
-    #base:erased nat ->
-    #s:erased (Seq.seq t) { base <= SZ.v i /\ SZ.v i < base + Seq.length s } ->
+    #p:perm ->
+    #s:erased (Seq.seq t) { SZ.v i < Seq.length s } ->
     stt t
-      (owns a base s)
-      (fun x -> owns a base s ** pure (x == Seq.index s (SZ.v i - base)));
+      (P.pts_to a #p (reveal s))
+      (fun x -> P.pts_to a #p (reveal s) ** pure (x == Seq.index s (SZ.v i)));
 
   [@@@FStar.Attributes.custard_inline]
   write :
     a:c ->
     i:SZ.t ->
     x:t ->
-    #base:erased nat ->
-    #s:erased (Seq.seq t) { base <= SZ.v i /\ SZ.v i < base + Seq.length s } ->
+    #s:erased (Seq.seq t) { SZ.v i < Seq.length s } ->
     stt unit
-      (owns a base s)
-      (fun _ -> owns a base (Seq.upd s (SZ.v i - base) x));
-
-  owns_intro :
-    a:c ->
-    #s:erased (Seq.seq t) ->
-    stt_ghost unit emp_inames
       (P.pts_to a (reveal s))
-      (fun _ -> owns a 0 s ** pure (Seq.length s == length a));
-
-  owns_elim :
-    a:c ->
-    #s:erased (Seq.seq t) { Seq.length s == length a } ->
-    stt_ghost unit emp_inames
-      (owns a 0 s)
-      (fun _ -> P.pts_to a (reveal s));
+      (fun _ -> P.pts_to a (Seq.upd s (SZ.v i) x));
 }
 
-(* Ownership of a segment of [a], with a focus on the part [s] of it, which
-   starts at index [lo]. The parts [p] before and [q] after the focus are owned
-   but not accessed. Moving the focus, with [refocus], is a ghost step. *)
+(* Ownership of [a], with a focus on the part [s] of its contents, which starts
+   at index [lo]. The parts [p] before and [q] after the focus are owned but not
+   accessed. Moving the focus, with [refocus], is a ghost step. *)
 let range (#c #t:Type0) {| indexable c t |}
   ([@@@mkey] a:c) (lo:nat) (p q s:Seq.seq t)
 : slprop
-= exists* (base:nat).
-    owns a base (Seq.append p (Seq.append s q)) **
-    pure (base + Seq.length p == lo)
+= P.pts_to a (Seq.append p (Seq.append s q)) ** pure (Seq.length p == lo)
 
 (** Focus on the whole container *)
 ghost
 fn range_intro (#c #t:Type0) {| indexable c t |} (a:c) (#s:Seq.seq t)
   requires P.pts_to a s
   ensures range a 0 Seq.empty Seq.empty s
-  ensures pure (Seq.length s == length a)
 {
-  owns_intro a #s;
   Seq.append_empty_r s;
   Seq.append_empty_l s;
-  rewrite (owns a 0 s)
-       as (owns a 0 (Seq.append Seq.empty (Seq.append s Seq.empty)));
+  rewrite (P.pts_to a s)
+       as (P.pts_to a (Seq.append Seq.empty (Seq.append s Seq.empty)));
   fold (range a 0 Seq.empty Seq.empty s)
 }
 
 ghost
 fn range_elim (#c #t:Type0) {| indexable c t |} (a:c) (#s:Seq.seq t)
   requires range a 0 Seq.empty Seq.empty s
-  requires pure (Seq.length s == length a)
   ensures P.pts_to a s
 {
   unfold (range a 0 Seq.empty Seq.empty s);
-  with base. assert (owns a base (Seq.append Seq.empty (Seq.append s Seq.empty)));
   Seq.append_empty_r s;
   Seq.append_empty_l s;
-  rewrite (owns a base (Seq.append Seq.empty (Seq.append s Seq.empty)))
-       as (owns a 0 s);
-  owns_elim a #s
+  rewrite (P.pts_to a (Seq.append Seq.empty (Seq.append s Seq.empty)))
+       as (P.pts_to a s)
 }
 
-(** Move the focus: any other way to cut the same segment in three *)
+(** Move the focus: any other way to cut the same contents in three *)
 ghost
 fn refocus (#c #t:Type0) {| indexable c t |} (a:c)
   (#lo:nat) (#p #q #s:Seq.seq t)
@@ -137,9 +107,8 @@ fn refocus (#c #t:Type0) {| indexable c t |} (a:c)
   ensures range a lo' p' q' s'
 {
   unfold (range a lo p q s);
-  with base. assert (owns a base (Seq.append p (Seq.append s q)));
-  rewrite (owns a base (Seq.append p (Seq.append s q)))
-       as (owns a base (Seq.append p' (Seq.append s' q')));
+  rewrite (P.pts_to a (Seq.append p (Seq.append s q)))
+       as (P.pts_to a (Seq.append p' (Seq.append s' q')));
   fold (range a lo' p' q' s')
 }
 
@@ -179,237 +148,115 @@ fn range_write (#c #t:Type0) {| indexable c t |} (a:c) (i:SZ.t) (x:t)
   ensures range a lo p q (Seq.upd s (SZ.v i - lo) x)
 {
   unfold (range a lo p q s);
-  with base. assert (owns a base (Seq.append p (Seq.append s q)));
   write a i x;
   assert pure (Seq.equal
-    (Seq.upd (Seq.append p (Seq.append s q)) (SZ.v i - base) x)
+    (Seq.upd (Seq.append p (Seq.append s q)) (SZ.v i) x)
     (Seq.append p (Seq.append (Seq.upd s (SZ.v i - lo) x) q)));
-  rewrite (owns a base (Seq.upd (Seq.append p (Seq.append s q)) (SZ.v i - base) x))
-       as (owns a base (Seq.append p (Seq.append (Seq.upd s (SZ.v i - lo) x) q)));
+  rewrite (P.pts_to a (Seq.upd (Seq.append p (Seq.append s q)) (SZ.v i) x))
+       as (P.pts_to a (Seq.append p (Seq.append (Seq.upd s (SZ.v i - lo) x) q)));
   fold (range a lo p q (Seq.upd s (SZ.v i - lo) x))
 }
 
-(* Arrays *)
-
-let array_owns (#t:Type0) ([@@@mkey] a:array t) (base:nat) (s:Seq.seq t) : slprop =
-  A.pts_to_range a base (base + Seq.length s) s
-
 inline_for_extraction noextract
 fn array_read (#t:Type0) (a:array t) (i:SZ.t)
-  (#base:erased nat)
-  (#s:erased (Seq.seq t) { base <= SZ.v i /\ SZ.v i < base + Seq.length s })
-  requires array_owns a base s
+  (#p:perm) (#s:erased (Seq.seq t) { SZ.v i < Seq.length s })
+  requires A.pts_to a #p s
   returns x:t
-  ensures array_owns a base s ** pure (x == Seq.index s (SZ.v i - base))
+  ensures A.pts_to a #p s ** pure (x == Seq.index s (SZ.v i))
 {
-  unfold (array_owns a base s);
-  let x = A.pts_to_range_index a i;
-  fold (array_owns a base s);
-  x
+  A.op_Dot_Lparen_Rparen a i
 }
 
 inline_for_extraction noextract
 fn array_write (#t:Type0) (a:array t) (i:SZ.t) (x:t)
-  (#base:erased nat)
-  (#s:erased (Seq.seq t) { base <= SZ.v i /\ SZ.v i < base + Seq.length s })
-  requires array_owns a base s
-  ensures array_owns a base (Seq.upd s (SZ.v i - base) x)
-{
-  unfold (array_owns a base s);
-  A.pts_to_range_upd a i x;
-  fold (array_owns a base (Seq.upd s (SZ.v i - base) x))
-}
-
-ghost
-fn array_owns_intro (#t:Type0) (a:array t) (#s:erased (Seq.seq t))
+  (#s:erased (Seq.seq t) { SZ.v i < Seq.length s })
   requires A.pts_to a s
-  ensures array_owns a 0 s ** pure (Seq.length s == A.length a)
+  ensures A.pts_to a (Seq.upd s (SZ.v i) x)
 {
-  A.pts_to_len a;
-  A.pts_to_range_intro a 1.0R s;
-  rewrite (A.pts_to_range a 0 (A.length a) s)
-       as (A.pts_to_range a 0 (0 + Seq.length s) s);
-  fold (array_owns a 0 s)
-}
-
-ghost
-fn array_owns_elim (#t:Type0) (a:array t)
-  (#s:erased (Seq.seq t) { Seq.length s == A.length a })
-  requires array_owns a 0 s
-  ensures A.pts_to a s
-{
-  unfold (array_owns a 0 s);
-  rewrite (A.pts_to_range a 0 (0 + Seq.length s) s)
-       as (A.pts_to_range a 0 (A.length a) s);
-  A.pts_to_range_elim a 1.0R s
+  A.op_Dot_Lparen_Rparen_Less_Minus a i x
 }
 
 [@@pulse_unfold]
 instance indexable_array (t:Type0) : indexable (array t) t = {
   points_to = A.has_pts_to_array t;
-  owns = array_owns;
-  length = A.length;
   read = array_read;
   write = array_write;
-  owns_intro = array_owns_intro;
-  owns_elim = array_owns_elim;
 }
 
-(** Unlike slices and vectors, arrays can be owned in part *)
-ghost
-fn array_range_intro (#t:Type0) (a:array t) (#lo #hi:nat) (#s:Seq.seq t)
-  requires A.pts_to_range a lo hi s
-  ensures range a lo Seq.empty Seq.empty s
-  ensures pure (lo <= hi /\ Seq.length s == hi - lo)
+inline_for_extraction noextract
+fn array_ptr_read (#t:Type0) (a:AP.ptr t) (i:SZ.t)
+  (#p:perm) (#s:erased (Seq.seq t) { SZ.v i < Seq.length s })
+  requires AP.pts_to a #p s
+  returns x:t
+  ensures AP.pts_to a #p s ** pure (x == Seq.index s (SZ.v i))
 {
-  A.pts_to_range_prop a;
-  Seq.append_empty_r s;
-  Seq.append_empty_l s;
-  rewrite (A.pts_to_range a lo hi s)
-       as (A.pts_to_range a lo (lo + Seq.length s) s);
-  fold (array_owns a lo s);
-  rewrite (array_owns a lo s)
-       as (owns a lo (Seq.append Seq.empty (Seq.append s Seq.empty)));
-  fold (range a lo Seq.empty Seq.empty s)
+  AP.op_Dot_Lparen_Rparen a i
 }
 
-ghost
-fn array_range_elim (#t:Type0) (a:array t) (#lo:nat) (hi:nat) (#s:Seq.seq t)
-  requires range a lo Seq.empty Seq.empty s
-  requires pure (hi == lo + Seq.length s)
-  ensures A.pts_to_range a lo hi s
+inline_for_extraction noextract
+fn array_ptr_write (#t:Type0) (a:AP.ptr t) (i:SZ.t) (x:t)
+  (#s:erased (Seq.seq t) { SZ.v i < Seq.length s })
+  requires AP.pts_to a s
+  ensures AP.pts_to a (Seq.upd s (SZ.v i) x)
 {
-  unfold (range a lo Seq.empty Seq.empty s);
-  with base. assert (owns a base (Seq.append Seq.empty (Seq.append s Seq.empty)));
-  Seq.append_empty_r s;
-  Seq.append_empty_l s;
-  rewrite (owns a base (Seq.append Seq.empty (Seq.append s Seq.empty)))
-       as (array_owns a lo s);
-  unfold (array_owns a lo s);
-  rewrite (A.pts_to_range a lo (lo + Seq.length s) s)
-       as (A.pts_to_range a lo hi s)
+  AP.op_Dot_Lparen_Rparen_Less_Minus a i x
 }
 
-(* Slices *)
-
-let slice_owns (#t:Type0) ([@@@mkey] a:S.slice t) (base:nat) (s:Seq.seq t) : slprop =
-  S.pts_to a s ** pure (base == 0)
+[@@pulse_unfold]
+instance indexable_array_ptr (t:Type0) : indexable (AP.ptr t) t = {
+  points_to = AP.has_pts_to_array_ptr t;
+  read = array_ptr_read;
+  write = array_ptr_write;
+}
 
 inline_for_extraction noextract
 fn slice_read (#t:Type0) (a:S.slice t) (i:SZ.t)
-  (#base:erased nat)
-  (#s:erased (Seq.seq t) { base <= SZ.v i /\ SZ.v i < base + Seq.length s })
-  requires slice_owns a base s
+  (#p:perm) (#s:erased (Seq.seq t) { SZ.v i < Seq.length s })
+  requires S.pts_to a #p s
   returns x:t
-  ensures slice_owns a base s ** pure (x == Seq.index s (SZ.v i - base))
+  ensures S.pts_to a #p s ** pure (x == Seq.index s (SZ.v i))
 {
-  unfold (slice_owns a base s);
-  let x = S.op_Dot_Lparen_Rparen a i;
-  fold (slice_owns a base s);
-  x
+  S.op_Dot_Lparen_Rparen a i
 }
 
 inline_for_extraction noextract
 fn slice_write (#t:Type0) (a:S.slice t) (i:SZ.t) (x:t)
-  (#base:erased nat)
-  (#s:erased (Seq.seq t) { base <= SZ.v i /\ SZ.v i < base + Seq.length s })
-  requires slice_owns a base s
-  ensures slice_owns a base (Seq.upd s (SZ.v i - base) x)
-{
-  unfold (slice_owns a base s);
-  S.op_Dot_Lparen_Rparen_Less_Minus a i x;
-  fold (slice_owns a base (Seq.upd s (SZ.v i - base) x))
-}
-
-let slice_length (#t:Type0) (a:S.slice t) : GTot nat = SZ.v (S.len a)
-
-ghost
-fn slice_owns_intro (#t:Type0) (a:S.slice t) (#s:erased (Seq.seq t))
+  (#s:erased (Seq.seq t) { SZ.v i < Seq.length s })
   requires S.pts_to a s
-  ensures slice_owns a 0 s ** pure (Seq.length s == slice_length a)
+  ensures S.pts_to a (Seq.upd s (SZ.v i) x)
 {
-  S.pts_to_len a;
-  fold (slice_owns a 0 s)
-}
-
-ghost
-fn slice_owns_elim (#t:Type0) (a:S.slice t)
-  (#s:erased (Seq.seq t) { Seq.length s == slice_length a })
-  requires slice_owns a 0 s
-  ensures S.pts_to a s
-{
-  unfold (slice_owns a 0 s)
+  S.op_Dot_Lparen_Rparen_Less_Minus a i x
 }
 
 [@@pulse_unfold]
 instance indexable_slice (t:Type0) : indexable (S.slice t) t = {
   points_to = S.has_pts_to_slice t;
-  owns = slice_owns;
-  length = slice_length;
   read = slice_read;
   write = slice_write;
-  owns_intro = slice_owns_intro;
-  owns_elim = slice_owns_elim;
 }
-
-(* Vectors *)
-
-let vec_owns (#t:Type0) ([@@@mkey] a:V.vec t) (base:nat) (s:Seq.seq t) : slprop =
-  V.pts_to a s ** pure (base == 0)
 
 inline_for_extraction noextract
 fn vec_read (#t:Type0) (a:V.vec t) (i:SZ.t)
-  (#base:erased nat)
-  (#s:erased (Seq.seq t) { base <= SZ.v i /\ SZ.v i < base + Seq.length s })
-  requires vec_owns a base s
+  (#p:perm) (#s:erased (Seq.seq t) { SZ.v i < Seq.length s })
+  requires V.pts_to a #p s
   returns x:t
-  ensures vec_owns a base s ** pure (x == Seq.index s (SZ.v i - base))
+  ensures V.pts_to a #p s ** pure (x == Seq.index s (SZ.v i))
 {
-  unfold (vec_owns a base s);
-  let x = V.op_Dot_Lparen_Rparen a i;
-  fold (vec_owns a base s);
-  x
+  V.op_Dot_Lparen_Rparen a i
 }
 
 inline_for_extraction noextract
 fn vec_write (#t:Type0) (a:V.vec t) (i:SZ.t) (x:t)
-  (#base:erased nat)
-  (#s:erased (Seq.seq t) { base <= SZ.v i /\ SZ.v i < base + Seq.length s })
-  requires vec_owns a base s
-  ensures vec_owns a base (Seq.upd s (SZ.v i - base) x)
-{
-  unfold (vec_owns a base s);
-  V.op_Dot_Lparen_Rparen_Less_Minus a i x;
-  fold (vec_owns a base (Seq.upd s (SZ.v i - base) x))
-}
-
-let vec_length (#t:Type0) (a:V.vec t) : GTot nat = V.length a
-
-ghost
-fn vec_owns_intro (#t:Type0) (a:V.vec t) (#s:erased (Seq.seq t))
+  (#s:erased (Seq.seq t) { SZ.v i < Seq.length s })
   requires V.pts_to a s
-  ensures vec_owns a 0 s ** pure (Seq.length s == vec_length a)
+  ensures V.pts_to a (Seq.upd s (SZ.v i) x)
 {
-  V.pts_to_len a;
-  fold (vec_owns a 0 s)
-}
-
-ghost
-fn vec_owns_elim (#t:Type0) (a:V.vec t)
-  (#s:erased (Seq.seq t) { Seq.length s == vec_length a })
-  requires vec_owns a 0 s
-  ensures V.pts_to a s
-{
-  unfold (vec_owns a 0 s)
+  V.op_Dot_Lparen_Rparen_Less_Minus a i x
 }
 
 [@@pulse_unfold]
 instance indexable_vec (t:Type0) : indexable (V.vec t) t = {
   points_to = V.has_pts_to_vec t;
-  owns = vec_owns;
-  length = vec_length;
   read = vec_read;
   write = vec_write;
-  owns_intro = vec_owns_intro;
-  owns_elim = vec_owns_elim;
 }
