@@ -75,15 +75,17 @@ let load_plugins_dir dir : ML _ =
   |> List.map (fun s -> dir ^ "/" ^ s)
   |> load_plugins
 
-let cc_plugin_command (args:list string) : ML (string & list string) =
-  let cc =
-    match BU.expand_environment_variable "FSTAR_CC" with
-    | Some c when c <> "" -> c
-    | _ ->
-      match Platform.Base.build_info "cc" with
-      | "" -> "cc"
-      | c -> c
-  in
+(* The C compilers to try, in order.  A binary package records the compiler of
+   the machine that built it, which the user may not have. *)
+let cc_plugin_compilers () : ML (list string) =
+  match BU.expand_environment_variable "FSTAR_CC" with
+  | Some c when c <> "" -> [c]
+  | _ ->
+    let recorded = Platform.Base.build_info "cc" in
+    (if recorded = "" then [] else [recorded]) @
+    List.filter (fun c -> c <> recorded) ["clang"; "cc"]
+
+let cc_plugin_args (args:list string) : ML (list string) =
   let incs =
     (match Find.lib_root () with
      | Some lib -> [lib ^ "/ulib/c"]
@@ -93,13 +95,35 @@ let cc_plugin_command (args:list string) : ML (string & list string) =
      | None -> [])
   in
   (* The generated code is not warning-clean. *)
-  cc, ["-std=c11"; "-O2"; "-fPIC"; "-shared"; "-w"]
+  ["-std=c11"; "-O2"; "-fPIC"; "-shared"; "-w"]
       @ List.map (fun d -> "-I" ^ d) incs @ args
 
+(* Starts the first of [ccs] that can be started; [failed] are the errors of
+   those that could not, most recent first. *)
+let rec start_cc (ccs:list string) (args:list string) (failed:list string) : ML (string & int) =
+  match ccs with
+  | [] ->
+    E.raise_error0 E.Fatal_FailToCompileNativeTactic [
+      E.text "Could not run a C compiler to build the plugin.";
+      Pprint.prefix 2 1 (E.text "Tried:")
+        (Pprint.separate_map Pprint.hardline Pprint.arbitrary_string (List.rev failed));
+      E.text "Set the environment variable FSTAR_CC to the C compiler to use."
+    ]
+  | cc :: ccs ->
+    let pid =
+      try Inl (BU.create_process cc (cc :: args)) with
+      | Failure msg -> Inr msg
+      | e -> Inr (cc ^ ": " ^ BU.message_of_exn e)
+    in
+    match pid with
+    | Inl pid -> cc, pid
+    | Inr msg -> start_cc ccs args (msg :: failed)
+
 let run_cc_plugin (args:list string) : ML (string & int) =
-  let cc, args = cc_plugin_command args in
+  let args = cc_plugin_args args in
+  let cc, pid = start_cc (cc_plugin_compilers ()) args [] in
   let rc =
-    match BU.waitpid (BU.create_process cc (cc :: args)) with
+    match BU.waitpid pid with
     | Inl rc -> rc
     | Inr _ -> 1
   in

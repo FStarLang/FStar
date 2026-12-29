@@ -6709,8 +6709,9 @@ extraction writes `.c` (`plugin_source_extension`) where the OCaml one
 writes `.ml`.  `fstar.exe --cc_plugin ARGS` compiles that file: it runs the
 C compiler with `-std=c11 -O2 -fPIC -shared -w` and the include paths for
 `cherry.h` and the compiler's unit header, followed by `ARGS`.  The C
-compiler is `$FSTAR_CC`, or else the one the build recorded
-(`Platform.Base.build_info "cc"`), or else `cc`.  It is the counterpart of
+compiler is `$FSTAR_CC` if set, and otherwise the first that can be run of the
+one the build recorded (`Platform.Base.build_info "cc"`; in a binary package,
+the user may not have it), `clang` and `cc`.  It is the counterpart of
 `--ocamlopt_plugin`, and, like it, must be the first argument.  `--load M`
 compiles `M.c` into `M.so` itself when the `.so` is missing, as it compiles
 `M.ml` into `M.cmxs`.

@@ -1980,7 +1980,7 @@ and reads");
     "cc_plugin",
     WithSideEffect ((fun _ -> Format.print_error "--cc_plugin must be the first argument, see fstar.exe --help for details\n"; exit 1),
                      (Const (Bool true))),
-    text "A helper. This runs the C compiler ($FSTAR_CC, or the one this compiler was built with) with the flags and include paths for building an F* plugin for a Cherry-built compiler from --codegen Plugin's C output.");
+    text "A helper. This runs the C compiler ($FSTAR_CC, or else the first available of the one this compiler was built with, clang and cc) with the flags and include paths for building an F* plugin for a Cherry-built compiler from --codegen Plugin's C output.");
   ]
 
 let specs (warn_unsafe:bool) : ML (list (FStarC.Getopt.opt & Pprint.document)) =
