@@ -1625,8 +1625,18 @@ let deps_from_parsing_data (pd:parsing_data) (original_map:files_for_module_name
     then has_inline_for_extraction := true
   in
 
+  (* A qualified reference to the module being scanned (e.g. [Prims._assert] in
+     Prims.fst) is not a dependence. The key may carry a tag. An implementation
+     depends on its own interface through [maybe_use_interface]. *)
+  let is_self_reference d =
+    match d with
+    | PreferInterface key -> fst (split_target key) = own_module
+    | _ -> false
+  in
+
   let add_dep d =
-    if not (List.existsML (dep_subsumed_by d) !deps) then (
+    if not (is_self_reference d)
+    && not (List.existsML (dep_subsumed_by d) !deps) then (
       deps := d :: !deps
     )
   in
