@@ -938,6 +938,11 @@ let rec term (ind:string) (e:expr) : ML string =
        reject_fwidth fw2;
        let pre = "(" ^ (if Float32? fw2 then "float32" else "float") ^ " " in
        pre ^ term (after ind pre) e1 ^ ")"
+     (* .NET has no conversion function from [bool] to an integer. *)
+     | TApp (n, []), TInt sw2 when is_prims_bool n ->
+       let pre = "(if " in
+       pre ^ term (after ind pre) e1 ^ " then " ^ constant (CInt (1, Dec, Some sw2)) ^
+       " else " ^ constant (CInt (0, Dec, Some sw2)) ^ ")"
      | _, TInt sw2 ->
        let pre = "(" ^ int_conv sw2 ^ " " in
        pre ^ term (after ind pre) e1 ^ ")"

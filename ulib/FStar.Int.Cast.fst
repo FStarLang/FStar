@@ -233,3 +233,29 @@ let int64_to_uint16 x = U16.uint_to_t (I64.v x % pow2 16)
 
 val int64_to_uint8 : a:I64.t -> Tot (b:U8.t {U8.v b  = I64.v a % pow2 8})
 let int64_to_uint8 x = U8.uint_to_t (I64.v x % pow2 8)
+
+/// Boolean to integer: [true] is 1 and [false] is 0
+
+val bool_to_uint8: b:bool -> Tot (r:U8.t{U8.v r = (if b then 1 else 0)})
+let bool_to_uint8 b = if b then 1uy else 0uy
+
+val bool_to_uint16: b:bool -> Tot (r:U16.t{U16.v r = (if b then 1 else 0)})
+let bool_to_uint16 b = if b then 1us else 0us
+
+val bool_to_uint32: b:bool -> Tot (r:U32.t{U32.v r = (if b then 1 else 0)})
+let bool_to_uint32 b = if b then 1ul else 0ul
+
+val bool_to_uint64: b:bool -> Tot (r:U64.t{U64.v r = (if b then 1 else 0)})
+let bool_to_uint64 b = if b then 1uL else 0uL
+
+val bool_to_int8: b:bool -> Tot (r:I8.t{I8.v r = (if b then 1 else 0)})
+let bool_to_int8 b = if b then 1y else 0y
+
+val bool_to_int16: b:bool -> Tot (r:I16.t{I16.v r = (if b then 1 else 0)})
+let bool_to_int16 b = if b then 1s else 0s
+
+val bool_to_int32: b:bool -> Tot (r:I32.t{I32.v r = (if b then 1 else 0)})
+let bool_to_int32 b = if b then 1l else 0l
+
+val bool_to_int64: b:bool -> Tot (r:I64.t{I64.v r = (if b then 1 else 0)})
+let bool_to_int64 b = if b then 1L else 0L

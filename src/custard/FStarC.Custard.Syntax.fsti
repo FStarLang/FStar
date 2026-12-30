@@ -67,6 +67,9 @@ type name = {
 val mangled_name : name -> ML string
 val string_of_name : name -> ML string
 
+let is_prims_bool (n:name) : bool =
+  None? n.spec && n.ns = ["Prims"] && n.id = "bool"
+
 (** {1 Local names} *)
 
 (** A local name is the source [ppname] plus a uniquifying suffix, because two
@@ -546,7 +549,8 @@ and expr' =
       the operand already has is dropped. *)
   | ECast    of expr & cty
   (** A numeric conversion: [FStar.Int.Cast.uint32_to_uint8] and friends
-      (section 5.5), and [FStar.Float64.of_int] (section 38).  It is *not* a
+      (section 5.5), [bool_to_uint32] and friends (whose operand is a
+      [Prims.bool]), and [FStar.Float64.of_int] (section 38).  It is *not* a
       no-op -- narrowing loses bits, a sign change reinterprets them, and an
       integer-to-float conversion rounds -- so it never fuses with anything.
       The target is always a [TInt] or a [TFloat]. *)

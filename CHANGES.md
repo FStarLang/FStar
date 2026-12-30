@@ -63,6 +63,12 @@ Guidelines for the changelog:
     `a[i]`, `r_val` for `!r`, `f_result` for a call of `f`, `plus_result` for
     `x + y`. Extracted code that is checked in will change accordingly.
 
+  * New conversions from `bool` to machine integers, giving 1 for `true` and
+    0 for `false`: `FStar.Int.Cast.bool_to_uint32` (and the other signed and
+    unsigned widths up to 64 bits) and `FStar.SizeT.bool_to_sizet` (issue
+    #5176). They are compiled to a cast in C, `(uint32_t)b`, whereas the
+    conditional `if b then 1ul else 0ul` needs a temporary.
+
   * `--codegen C`/`Cherry`: a global that must be assigned at run time (by
     the generated `<unit>_init_globals`, or `custard_init_globals` without
     `--custard_unit`) is now an error (401) when the output has no generated

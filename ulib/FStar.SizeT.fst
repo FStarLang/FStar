@@ -69,6 +69,8 @@ let uint64_to_sizet x = uint_to_t (U64.v x)
 let sizet_to_uint32 x = FStar.Int.Cast.uint64_to_uint32 (Sz?.x x)
 let sizet_to_uint64 x = (Sz?.x x)
 
+let bool_to_sizet b = if b then uint_to_t 1 else uint_to_t 0
+
 let fits_lte x y = ()
 
 let add x y = Sz <| U64.add x.x y.x

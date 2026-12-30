@@ -3815,6 +3815,14 @@ its conversions are exact by their own preconditions, so they go through
 `Prims.int` — `FStar_SizeT.uint_to_t (FStar_UInt16.v x)` — the way the
 realization itself does.
 
+The conversions from `bool` (`FStar.Int.Cast.bool_to_uint32` and its
+siblings, `FStar.SizeT.bool_to_sizet`) are `ECast`s too, whose operand is a
+`Prims.bool`: 1 for `true` and 0 for `false`.  C and Rust have that cast,
+`(uint32_t)b` and `b as u32`.  OCaml and F# do not, so those printers write a
+conditional, `(if b then FStar_UInt32.one else FStar_UInt32.zero)` and `(if b
+then (1u) else (0u))`.  `tests/extraction/backends/ExtIntCast.fst` checks them
+at every width, and `KrmlBasic` checks the C and F# output.
+
 `tests/custard/MachineInts.fst` covers widening, unsigned narrowing, signed
 narrowing and the `FStar.SizeT` round trip on the OCaml side, and
 `tests/custard/KrmlBasic.fst` covers them on the C side.
