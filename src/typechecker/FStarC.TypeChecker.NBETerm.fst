@@ -613,7 +613,8 @@ let e_sealed (ea : embedding 'a) : Prims.Tot (embedding (Sealed.sealed 'a)) =
     let un cb (trm:t) : ML (option (Sealed.sealed 'a)) =
         lazy_unembed etyp trm (fun trm ->
         match trm.nbe_t with
-        | Construct (fvar, us, [(a, _); _]) when S.fv_eq_lid fvar PC.seal_lid ->
+        | Construct (fvar, us, [(a, _); _])
+        | FV (fvar, us, [(a, _); _]) when S.fv_eq_lid fvar PC.seal_lid -> // a call to [seal] in user code
           Class.Monad.fmap Sealed.seal <| unembed ea cb a
         | _ -> None)
     in
