@@ -48,6 +48,7 @@ module EMB = FStarC.Syntax.Embeddings
 module TcComm = FStarC.TypeChecker.Common
 module Free = FStarC.Syntax.Free
 module HashTable = FStarC.HashTable
+module Setlike = FStarC.Class.Setlike
 module PO = FStarC.TypeChecker.Primops
 module Print = FStarC.Syntax.Print //bring into scope for show instances
 open FStarC.TypeChecker.Normalize.Unfolding
@@ -1394,6 +1395,41 @@ let with_budget (n:int) (f: unit -> ML 'a) : ML 'a =
   budget := saved;
   r
 
+(* The configuration in which [spec_arg_replacements] and [arg_uses] look at
+   types.  It erases nothing itself: what to erase is what they are computing. *)
+let spec_arg_cfg (env:Env.env) : ML Cfg.cfg =
+  Cfg.config [UnfoldUntil delta_constant;
+              AllowUnboundUniverses; EraseUniverses;
+              Beta; Iota; HNF; Unascribe]
+             ({ env with erase_erasable_args = false })
+
+let rec is_arity (t:term) : ML bool =
+  match (U.unrefine (U.unascribe t)).n with
+  | Tm_type _ -> true
+  | Tm_arrow _ ->
+    let _, c = U.arrow_formals_comp t in
+    is_arity (U.comp_result c)
+  | _ -> false
+
+(* Whether a value of the non-informative type [t] can be matched on or
+   revealed; see [spec_arg_replacements]. *)
+let rec eliminable (env:Env.env) (t:term) : ML bool =
+  let t = U.unrefine (U.unascribe t) in
+  match t.n with
+  | Tm_arrow _ ->
+    let _, c = U.arrow_formals_comp t in
+    eliminable env (U.comp_result c)
+  | _ ->
+    let hd, _ = U.head_and_args_full t in
+    match (U.un_uinst (SS.compress hd)).n with
+    | Tm_fvar fv ->
+      fv_eq_lid fv PC.erased_lid
+      || (not (fv_eq_lid fv PC.unit_lid)
+          && (match Env.lookup_qname env (S.lid_of_fv fv) with
+              | Some (Inr ({sigel = Sig_inductive_typ _}, _), _) -> true
+              | _ -> false))
+    | _ -> false
+
 (* Issue #4828.  When normalizing for extraction, an argument of an
    application whose binder is computationally irrelevant is erased by every
    backend, so normalizing it is wasted work -- and it can be a great deal of
@@ -2470,13 +2506,15 @@ and norm_binders : cfg -> env -> binders -> ML binders =
    - except that a value of an *eliminable* non-informative type -- an
      [erasable] inductive or [erased t] (or a function into one), which,
      unlike [slprop] or [squash p], can be matched on or revealed -- is kept
-     when [fv] is ghost, or returns an arity or an eliminable non-informative
-     type itself.  Only a non-informative result can depend on such a value,
-     and a type computed from it ([conc s] matching on an erasable [s:shape])
-     is what backends compiling types need; so is the erasable data it is
-     computed from ([ICons w tl]).  An informative result (a record with
-     [erased] fields, say) cannot depend on it, and a non-eliminable one
-     ([slprop]) is erased wherever it is relevant.
+     when the result of [fv] can depend on it, that is, when [fv] is ghost, or
+     returns an arity or an eliminable non-informative type itself; and when
+     the type of a run-time value can: a type computed from it ([conc s]
+     matching on an erasable [s:shape]) is what backends compiling types need,
+     and so is the erasable data it is computed from ([ICons w tl]).
+     [arg_uses] says when that is the case.  Otherwise the argument only
+     matters to specifications: an informative result (a record with [erased]
+     fields, say) cannot depend on it, and a non-eliminable one ([slprop]) is
+     erased wherever it is relevant.
 
    A primitive step may need its arguments ([FStar.Ghost.reveal (hide x)]),
    so its arguments are never replaced. *)
@@ -2494,44 +2532,25 @@ and spec_arg_replacements (cfg:cfg) (fv:fv) : ML (list (option term)) =
       | Some ((_, ty), _) ->
         let bs, res_c = U.arrow_formals_comp ty in
         let env' = Env.push_binders cfg.tcenv bs in
-        let cfg' = Cfg.config [UnfoldUntil delta_constant;
-                               AllowUnboundUniverses; EraseUniverses;
-                               Beta; Iota; HNF; Unascribe] env' in
+        let cfg' = spec_arg_cfg env' in
+        let uses = mk_ref None in
+        let used_in_type (i:int) : ML bool =
+          let us = match !uses with
+                   | Some us -> us
+                   | None -> let us = arg_uses cfg fv in uses := Some us; us in
+          i < List.length us && Use_in_type? (List.nth us i) in
         let is_prop (t:term) : ML bool =
           match (U.un_uinst (U.unascribe (SS.compress t))).n with
           | Tm_fvar fv -> fv_eq_lid fv PC.prop_lid
           | _ -> false in
-        let rec is_arity (t:term) : ML bool =
-          match (U.unrefine (U.unascribe t)).n with
-          | Tm_type _ -> true
-          | Tm_arrow _ ->
-            let _, c = U.arrow_formals_comp t in
-            is_arity (U.comp_result c)
-          | _ -> false in
-        let rec eliminable (t:term) : ML bool =
-          let t = U.unrefine (U.unascribe t) in
-          match t.n with
-          | Tm_arrow _ ->
-            let _, c = U.arrow_formals_comp t in
-            eliminable (U.comp_result c)
-          | _ ->
-            let hd, _ = U.head_and_args_full t in
-            match (U.un_uinst (SS.compress hd)).n with
-            | Tm_fvar fv ->
-              fv_eq_lid fv PC.erased_lid
-              || (not (fv_eq_lid fv PC.unit_lid)
-                  && (match Env.lookup_qname cfg.tcenv (S.lid_of_fv fv) with
-                      | Some (Inr ({sigel = Sig_inductive_typ _}, _), _) -> true
-                      | _ -> false))
-            | _ -> false in
         (* Whether [fv] may eliminate an eliminable argument into its result:
            only a non-informative result can depend on one. *)
         let keeps_eliminable () : ML bool =
           let res = norm cfg' [] [] (U.comp_result res_c) in
           is_arity res
           || U.is_ghost_effect (U.comp_effect_name res_c)
-          || (Env.non_informative cfg.tcenv res && eliminable res) in
-        bs |> List.map (fun (b:binder) ->
+          || (Env.non_informative cfg.tcenv res && eliminable cfg.tcenv res) in
+        bs |> List.mapi (fun i (b:binder) ->
           let sort = b.binder_bv.sort in
           let pbs, c = U.arrow_formals_comp sort in
           if is_prop sort then Some U.t_true
@@ -2543,12 +2562,275 @@ and spec_arg_replacements (cfg:cfg) (fv:fv) : ML (list (option term)) =
             let nsort = norm cfg' [] [] sort in
             if U.is_exactly_unit nsort || is_arity nsort then None
             else if Env.non_informative cfg.tcenv nsort
-                    && not (eliminable nsort && keeps_eliminable ())
+                    && not (eliminable cfg.tcenv nsort && (keeps_eliminable () || used_in_type i))
             then Some U.exp_unit
             else None)
     in
     HashTable.add tab k r;
     r
+
+(* How [fv] uses each of its arguments, as far as the types of run-time values
+   are concerned; see [Env.arg_use].
+
+   Such a type may occur in the type of [fv], or only in its definition, where
+   an argument may also be passed on to a function that uses it in a type.
+   What counts is the representation of the type.  That does not depend on a
+   refinement, on a pre- or postcondition, or on anything else that is
+   irrelevant: these are where most erased arguments are used, and reducing
+   those arguments is what issue #4828 is about.
+
+   For an inductive type, what counts is the types of the fields of its
+   constructors.  They can only depend on its parameters: an index says which
+   constructors a value can have, not how they are represented.
+
+   For a recursive function or type this is a least fixed point. *)
+and arg_uses (cfg:cfg) (fv:fv) : ML (list arg_use) =
+  let l = S.lid_of_fv fv in
+  let tab = cfg.tcenv.arg_use_tab in
+  let k = Ident.string_of_lid l in
+  match HashTable.try_find tab k with
+  | Some r -> r
+  | None ->
+    match Env.try_lookup_lid cfg.tcenv l with
+    | None -> []
+    | Some ((_, ty), _) ->
+      let bs, res_c = U.arrow_formals_comp ty in
+      let cfg' = spec_arg_cfg (Env.push_binders cfg.tcenv bs) in
+      let datacons =
+        match Env.lookup_qname cfg.tcenv l with
+        | Some (Inr ({sigel = Sig_inductive_typ {ds}}, _), _) -> Some ds
+        | _ -> None in
+      let def =
+        match Env.lookup_definition [Unfold delta_constant] cfg.tcenv l with
+        | Some (_, def) -> Some def
+        | None -> None in
+      let is_type = is_arity (norm cfg' [] [] (U.comp_result res_c)) in
+      let any_use = is_type && None? datacons && None? def in
+      let record (names:FlatSet.t bv) : ML (list arg_use) =
+        let r = binder_uses cfg' any_use bs names in
+        HashTable.add tab k r;
+        r in
+      (* [names ()] may look at what has been recorded so far. *)
+      let rec fix (names:unit -> ML (FlatSet.t bv)) (r:list arg_use) : ML (list arg_use) =
+        let r' = record (names ()) in
+        if List.forall2 (fun u u' -> Use_in_type? u = Use_in_type? u') r r'
+        then r'
+        else fix names r' in
+      let improvable (r:list arg_use) : ML bool =
+        List.existsb (fun u -> Use_value? u || Use_none? u) r in
+      (* Name the first binders in [xs] like those in [bs]. *)
+      let rec instantiate (xs bs:binders) (s:list subst_elt) : ML (binders & list subst_elt) =
+        match xs, bs with
+        | x::xs, b::bs ->
+          instantiate xs bs (NT (x.binder_bv, S.bv_to_name b.binder_bv) :: s)
+        | _ -> xs, s in
+      match datacons with
+      | Some ds ->
+        let r = record (Setlike.empty ()) in
+        if not (improvable r) then r else
+        let nparams =
+          match Env.num_inductive_ty_params cfg.tcenv l with
+          | Some n -> n
+          | None -> 0 in
+        let params, _ = List.splitAt nparams bs in
+        let fields = ds |> List.collect (fun d ->
+          let _, t = Env.lookup_datacon cfg.tcenv d in
+          let xs, _ = U.arrow_formals_comp t in
+          let xs, s = instantiate xs params [] in
+          xs |> List.map (fun (x:binder) -> SS.subst s x.binder_bv.sort)) in
+        let names () : ML (FlatSet.t bv) =
+          List.fold_left
+            (fun s t -> Setlike.union s (value_type_names cfg cfg' t))
+            (Setlike.empty ())
+            fields in
+        fix names r
+      | None ->
+        let in_sig =
+          if is_type then Setlike.empty ()
+          else signature_type_names cfg cfg' bs res_c in
+        let r = record in_sig in
+        match def with
+        | Some def when improvable r ->
+          let xs, body, _ = U.abs_formals def in
+          let xs, s = instantiate xs bs [] in
+          let body = SS.subst s (U.abs xs body None) in
+          let params = Setlike.from_list (List.map (fun b -> b.binder_bv) bs) in
+          fix (fun () ->
+                 if is_type then type_names cfg cfg' body
+                 else Setlike.union in_sig (body_type_names cfg cfg' params body))
+              r
+        | _ -> r
+
+(* The uses of the binders [bs] of a function, given the names that the
+   representations of types depend on.  If [any_use], then the function returns
+   a type that we know nothing about, which any argument may matter to. *)
+and binder_uses (cfg':cfg) (any_use:bool) (bs:binders) (names:FlatSet.t bv)
+  : ML (list arg_use) =
+  bs |> List.map (fun (b:binder) ->
+    let sort = norm cfg' [] [] b.binder_bv.sort in
+    let irrelevant = Env.non_informative cfg'.tcenv sort in
+    if is_arity sort then Use_type
+    else if irrelevant && not (eliminable cfg'.tcenv sort) then Use_none
+    (* An [erased Type] is a type its author asked not to keep. *)
+    else if irrelevant && is_erased_arity cfg' sort then Use_none
+    else if any_use || Setlike.mem b.binder_bv names then Use_in_type
+    else if irrelevant then Use_none
+    else Use_value)
+
+and is_erased_arity (cfg':cfg) (t:term) : ML bool =
+  let hd, args = U.head_and_args_full (U.unrefine t) in
+  match (U.un_uinst (SS.compress hd)).n, args with
+  | Tm_fvar fv, [(a, _)] ->
+    fv_eq_lid fv PC.erased_lid && is_arity (norm cfg' [] [] a)
+  | _ -> false
+
+(* The names that the representation of a value of type [t] depends on; none if
+   it has none. *)
+and value_type_names (cfg cfg':Cfg.cfg) (t:term) : ML (FlatSet.t bv) =
+  if Setlike.is_empty (Free.names t)
+  || Env.non_informative cfg'.tcenv (norm cfg' [] [] t)
+  then Setlike.empty ()
+  else type_names cfg cfg' t
+
+(* The names that the representation of the type [t], or of a type that the
+   type function [t] returns, depends on. *)
+and type_names (cfg cfg':Cfg.cfg) (t:term) : ML (FlatSet.t bv) =
+  if Setlike.is_empty (Free.names t) then Setlike.empty () else
+  (* Unfolding a recursive function may expose another call to it, and so on
+     forever if its argument is not a constant.  So leave these calls alone, and
+     rely on what [arg_uses] says about them. *)
+  let no_zeta = { cfg' with steps = { cfg'.steps with zeta = false } } in
+  let t = U.unmeta (norm no_zeta [] [] t) in
+  match (SS.compress t).n with
+  | Tm_type _ -> Setlike.empty ()
+  | Tm_refine {b} -> type_names cfg cfg' b.sort
+  | Tm_abs _ ->
+    let _, body, _ = U.abs_formals t in
+    type_names cfg cfg' body
+  | Tm_arrow _ ->
+    let bs, c = U.arrow_formals_comp t in
+    signature_type_names cfg cfg' bs c
+  | Tm_match {scrutinee; brs} ->
+    (* Stuck.  The variables of a pattern are computed from the scrutinee. *)
+    List.fold_left
+      (fun s br ->
+         let _, _, e = SS.open_branch br in
+         Setlike.union s (type_names cfg cfg' e))
+      (Free.names scrutinee)
+      brs
+  | _ ->
+    let hd, args = U.head_and_args_full t in
+    app_type_names cfg cfg' hd args
+
+(* The same for [hd args], going by [arg_uses hd]. *)
+and app_type_names (cfg cfg':Cfg.cfg) (hd:term) (args:S.args) : ML (FlatSet.t bv) =
+  match (U.un_uinst (SS.compress hd)).n with
+  | Tm_fvar fv ->
+    let rec aux (us:list arg_use) (args:S.args) : ML (FlatSet.t bv) =
+      match us, args with
+      | _, [] -> Setlike.empty ()
+      | Use_type :: us, (a, _) :: args ->
+        Setlike.union (type_names cfg cfg' a) (aux us args)
+      | Use_in_type :: us, (a, _) :: args ->
+        Setlike.union (Free.names a) (aux us args)
+      | _ :: us, _ :: args -> aux us args
+      | [], (a, _) :: args ->
+        Setlike.union (Free.names a) (aux [] args) in
+    aux (arg_uses cfg fv) args
+  | _ ->
+    (* It may depend on anything in it. *)
+    Free.names (S.mk_Tm_app hd args hd.pos)
+
+and signature_type_names (cfg cfg':Cfg.cfg) (bs:binders) (c:comp) : ML (FlatSet.t bv) =
+  List.fold_left
+    (fun s (b:binder) -> Setlike.union s (value_type_names cfg cfg' b.binder_bv.sort))
+    (value_type_names cfg cfg' (U.comp_result c))
+    bs
+
+(* The names that the representations of the types of the values computed by [t]
+   depend on.  Only those in [params], or bound in [t], are of interest: a term
+   mentioning none of [params] is skipped, which is what keeps this from
+   exploring every function that [t] calls. *)
+and body_type_names (cfg cfg':Cfg.cfg) (params:FlatSet.t bv) (t:term) : ML (FlatSet.t bv) =
+  let none () : ML (FlatSet.t bv) = Setlike.empty () in
+  let collect (#a:Type) (f:a -> ML (FlatSet.t bv)) (l:list a) : ML (FlatSet.t bv) =
+    List.fold_left (fun s x -> Setlike.union s (f x)) (none ()) l in
+  let mentions (params names:FlatSet.t bv) : ML bool =
+    not (Setlike.is_empty (Setlike.inter params names)) in
+  let rec go (params:FlatSet.t bv) (t:term) : ML (FlatSet.t bv) =
+    if not (mentions params (Free.names t)) then none () else
+    (* The variables [xs] are computed from [def], so whatever depends on them
+       depends on the names in it. *)
+    let binding (xs:list bv) (def:term) (k:FlatSet.t bv -> ML (FlatSet.t bv))
+      : ML (FlatSet.t bv) =
+      let names = Free.names def in
+      let s = k (if mentions params names then Setlike.addn xs params else params) in
+      if List.existsb (fun x -> Setlike.mem x s) xs
+      then Setlike.union s names
+      else s in
+    match (SS.compress t).n with
+    | Tm_abs _ ->
+      let bs, body, _ = U.abs_formals_maybe_unascribe_body false t in
+      Setlike.union
+        (collect (fun (b:binder) -> value_type_names cfg cfg' b.binder_bv.sort) bs)
+        (go params body)
+    | Tm_let {lbs=(false, [lb]); body} ->
+      let x, body = SS.open_term_bv (Inl?.v lb.lbname) body in
+      let s = binding [x] lb.lbdef (fun params -> go params body) in
+      if Env.non_informative cfg'.tcenv (norm cfg' [] [] lb.lbtyp)
+      then s
+      else Setlike.union s
+             (Setlike.union (type_names cfg cfg' lb.lbtyp) (go params lb.lbdef))
+    | Tm_let {lbs=(_, lbs); body} ->
+      let lbs, body = SS.open_let_rec lbs body in
+      Setlike.union
+        (go params body)
+        (collect (fun (lb:letbinding) ->
+           Setlike.union (value_type_names cfg cfg' lb.lbtyp) (go params lb.lbdef)) lbs)
+    | Tm_match {scrutinee; brs} ->
+      Setlike.union
+        (go params scrutinee)
+        (collect (fun br ->
+           let p, w, e = SS.open_branch br in
+           binding (S.pat_bvs p) scrutinee (fun params ->
+             Setlike.union
+               (go params e)
+               (match w with
+                | Some w -> go params w
+                | None -> none ()))) brs)
+    | Tm_ascribed {tm; asc=(asc, _, _)} ->
+      let ty = match asc with
+               | Inl t -> t
+               | Inr c -> U.comp_result c in
+      Setlike.union (go params tm) (value_type_names cfg cfg' ty)
+    | Tm_meta {tm} -> go params tm
+    | Tm_app _ ->
+      let hd, args = U.head_and_args_full t in
+      let hd_uses =
+        match (U.un_uinst (SS.compress hd)).n with
+        | Tm_fvar fv -> arg_uses cfg fv
+        | Tm_name x ->
+          let bs, c = U.arrow_formals_comp (norm cfg' [] [] x.sort) in
+          binder_uses cfg' (is_arity (norm cfg' [] [] (U.comp_result c))) bs
+            (signature_type_names cfg cfg' bs c)
+        | _ -> [] in
+      let rec aux (us:list arg_use) (args:S.args) : ML (FlatSet.t bv) =
+        match us, args with
+        | _, [] -> none ()
+        | u :: us, (a, _) :: args ->
+          let s = if not (mentions params (Free.names a)) then none () else
+                  match u with
+                  | Use_type -> type_names cfg cfg' a
+                  | Use_in_type -> Free.names a
+                  | Use_value -> go params a
+                  | Use_none -> none () in
+          Setlike.union s (aux us args)
+        | [], (a, _) :: args ->
+          Setlike.union (go params a) (aux [] args) in
+      Setlike.union (go params hd) (aux hd_uses args)
+    | _ -> none ()
+  in
+  go params t
 
 (* Whether we are normalizing code that is about to be extracted. *)
 and erasing_spec_args (cfg:cfg) : ML bool =

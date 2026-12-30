@@ -505,6 +505,11 @@ C_TESTS += KrmlBasic CExtern IndexedSquash CDeadLet CFunPtr
 # [any].
 C_TESTS += SpecArgTypeFun
 CGREP_SpecArgTypeFun = "FStar_Pervasives_Native_tuple2__uint32_tuple2_uint32_unit c"
+
+# The same for an erased argument of a function that is reduced away: the type of
+# a run-time value may be computed from it, in the function's type or only in its
+# body, or in a function it is passed on to.
+C_TESTS += SpecArgTypeDep
 C_TESTS += CExternGrouping
 FLAGS_CExternGrouping = --custard_entry_module CExternGrouping
 CGREP_CExternGrouping = "(CG_NUMBER) * 3" "(CG_FALSE) && (CG_FLAG)" \
