@@ -298,7 +298,8 @@ val default_effect (s:string) : Tot unit
 (** A layered effect may be annotated with the top_level_effect attribute to
     indicate that it may appear at the top level (e.g. a top-level [let x = e]
     where [e] has that effect type).  Without it, a top-level effectful
-    definition draws a warning and has its effect masked.
+    definition draws a warning.  In both cases the type of [x] must be provably
+    inhabited, since [e] may diverge.
 
     The attribute takes an optional string argument, which used to name an
     effect abbreviation constraining the effect's arguments.  A computation type

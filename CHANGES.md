@@ -723,6 +723,11 @@ Guidelines for the changelog:
     check is now also applied to computation subtyping, so it can no longer be
     bypassed by an ascription.
 
+  * Fixes https://github.com/FStarLang/FStar/issues/5160. A top-level `let` in
+    an effect marked `[@@top_level_effect]` must now have a provably inhabited
+    type, and its definition is no longer visible to proofs, as for other
+    effectful top-level `let`s.
+
 ## Reflection
 
   * The compiler and the V2 API now share the types `aqualv`, `bqualv`, `cflag`

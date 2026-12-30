@@ -44,6 +44,24 @@ sub_effect Tot ~> N = lift_PURE_M
 
 assume val g (_:unit) : N int
 
-#push-options "--warn_error -272" //Warning_TopLevelEffect
 let n : int = g ()
-#pop-options
+
+//
+// But the computation may diverge, so its type must be inhabited
+//
+
+let unit_repr (a:Type) : Type = unit
+let unit_return (a:Type) (x:a) : unit_repr a = ()
+let unit_bind (a b:Type) (f:unit_repr a) (g:a -> unit_repr b) : unit_repr b = ()
+
+[@@ top_level_effect]
+effect { L with {repr=unit_repr; return=unit_return; bind=unit_bind} }
+
+let lift_DIV_L (a:Type) (f:unit -> Dv a) : unit_repr a = ()
+sub_effect Div ~> L = lift_DIV_L
+
+let rec loop () : Dv (squash False) = loop ()
+let mk () : L (squash False) = loop ()
+
+[@@ expect_failure [19]]
+let pf : squash False = mk ()
