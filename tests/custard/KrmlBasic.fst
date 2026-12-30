@@ -34,6 +34,11 @@ let truncate (x:U32.t) : U8.t = Cast.uint32_to_uint8 x
 let roundtrip (x:U32.t) : U32.t = Cast.uint8_to_uint32 (truncate x)
 let via_sizet (x:U16.t) : U64.t = SZ.sizet_to_uint64 (SZ.uint16_to_sizet x)
 
+(* Issue 5176: a rounding-up division, whose conditional is a cast and not a
+   temporary assigned by an [if]. *)
+let blocks (x:SZ.t) : SZ.t =
+  SZ.add (SZ.div x 1024sz) (SZ.bool_to_sizet (SZ.rem x 1024sz <> 0sz))
+
 (* Section 6, pass 8: a cycle has no order in which every member precedes its
    uses, so the SCC pass has to find it.  karamel recovers the recursion
    itself, but it still needs the definitions to reach it. *)
@@ -68,4 +73,5 @@ let main () : I32.t =
      && U32.eq t 7ul && U64.eq s 4097uL
      && even 10ul && odd 7ul && U32.eq phantom 7ul
      && not (safe 0ul) && safe 10ul
+     && blocks 2048sz = 2sz && blocks 2049sz = 3sz
   then 0l else 1l

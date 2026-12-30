@@ -146,6 +146,18 @@ let bool_name : name = { ns = ["Prims"]; id = "bool"; spec = None }
 let closure_name : name = { ns = ["Pulse"; "Lib"; "Closure"]; id = "closure"; spec = None }
 let closure_ty : cty = TApp (closure_name, [])
 
+(* [true] is 1 and [false] is 0, which is what C's conversion from [_Bool]
+   gives.  The backends recognize the conversion by its operand's type, so an
+   operand at any other type (an abbreviation, [TAny]) is first coerced. *)
+let bool_cast_rule (sw : signedness & iwidth) : rule =
+  Rule_prim (1, fun _ args ->
+    match args with
+    | [a] ->
+      let b = TApp (bool_name, []) in
+      let a = if a.ty = b then a else mk (ECoerce (a, b)) b a.eff in
+      mk (ECast (a, TInt sw)) (TInt sw) a.eff
+    | _ -> failwith "Custard: boolean conversion applied to the wrong arity")
+
 let int_lit (sw : signedness & iwidth) (v:int) : expr =
   mk (EConst (CInt (v, Dec, Some sw))) (TInt sw) E_Pure
 
@@ -296,6 +308,8 @@ let machine_int_rule (sw : signedness & iwidth) (id:string) : ML (option rule) =
         match args with
         | [a] -> mk (ECast (a, TInt sw)) (TInt sw) a.eff
         | _ -> failwith "Custard: SizeT conversion applied to the wrong arity"))
+
+    | "bool_to_sizet" when snd sw = WSizet -> Some (bool_cast_rule sw)
 
     | "sizet_to_uint32" | "sizet_to_uint64" when snd sw = WSizet ->
       let target = if id = "sizet_to_uint32" then (Unsigned, W32)
@@ -544,6 +558,7 @@ let int_cast_rule (id:string) : ML (option rule) =
   match String.split ['_'] id with
   | [src; "to"; dst] ->
     (match machine_int_of_name src, machine_int_of_name dst with
+     | _, Some sw when src = "bool" -> Some (bool_cast_rule sw)
      | Some _, Some sw ->
        Some (Rule_prim (1, fun _ args ->
          match args with

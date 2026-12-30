@@ -893,6 +893,9 @@ let rec term (ind:string) (e:expr) : ML string =
        int_cast_bits w2 ^ "))"
      | TInt sw1, TInt sw2 ->
        "(" ^ int_inj sw2 ^ " (" ^ int_module sw1 ^ ".v " ^ term ind e1 ^ "))"
+     | TApp (n, []), TInt sw2 when is_prims_bool n ->
+       "(if " ^ term ind e1 ^ " then " ^ int_module sw2 ^ ".one else " ^
+       int_module sw2 ^ ".zero)"
      (* The operand's representation was lost upstream, so there is nothing to
         convert *from*; all that can be done is to assert the target. *)
      | _ -> coerce ind e1 t)

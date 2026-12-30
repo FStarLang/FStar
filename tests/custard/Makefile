@@ -829,7 +829,8 @@ CNOGREP_CFunPtr = "(*)(" "(i.impl_validate)(" "(i.impl_parse)(" "(f)("
 # so the literal's cast was saying what the other operand already said.
 CGREP_KrmlBasic   = "int32_t KrmlBasic_main(void)" \
                     "if (s.tag == KRMLBASIC_SQUARE) {" \
-                    "if (n == 0) {"
+                    "if (n == 0) {" \
+                    "(size_t)((x % 1024) != 0)"
 CPAIR_KrmlBasic   = "if (s.tag == KRMLBASIC_SQUARE) {@return (s.val.Square" \
                     "if (n == 0) {@return acc;"
 CNOGREP_KrmlBasic = "custard_unit tmp" "(void)(((custard_unit)0))" "abort"

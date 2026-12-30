@@ -1105,9 +1105,6 @@ let c_bool_type () : ML string = Options.custard_c_bool_type ()
 let c_bool_lit (b:bool) : ML string =
   if b then Options.custard_c_true () else Options.custard_c_false ()
 
-let is_prims_bool (n:name) : bool =
-  None? n.spec && n.ns = ["Prims"] && n.id = "bool"
-
 let builtin_type (n:name) : ML (option string) =
   match (if Some? n.spec then "" else String.concat "." (n.ns @ [n.id])) with
   | "Prims.unit" -> Some "custard_unit"

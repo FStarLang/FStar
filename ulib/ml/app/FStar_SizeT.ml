@@ -19,6 +19,7 @@ let one = Sz FStar_UInt64.one
 let uint16_to_sizet (x : FStar_UInt16.t) : t = uint_to_t (FStar_UInt16.v x)
 let uint32_to_sizet (x : FStar_UInt32.t) : t = uint_to_t (FStar_UInt32.v x)
 let uint64_to_sizet (x : FStar_UInt64.t) : t = Sz x
+let bool_to_sizet (b : bool) : t = if b then one else zero
 let of_u32 = uint32_to_sizet
 let of_u64 = uint64_to_sizet
 let sizet_to_uint32 (Sz x) : FStar_UInt32.t =
