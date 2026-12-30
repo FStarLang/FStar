@@ -86,7 +86,7 @@ instance serializable_unit : serializable unit = {
 }
 
 instance serializable_bool : serializable bool = {
-  ser = (fun w b -> BB.write_byte w.wbuf (if b then 1uy else 0uy));
+  ser = (fun w b -> BB.write_byte w.wbuf (FStar.Int.Cast.bool_to_uint8 b));
   deser = (fun r ->
     let b = BB.read_byte r.rbuf in
     if b = 0uy then false
