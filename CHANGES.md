@@ -520,6 +520,12 @@ Guidelines for the changelog:
     a machine-integer constant were always treated as different from the
     pattern, which was unsound.
 
+  * PR https://github.com/FStarLang/FStar/pull/5080. The positivity check now
+    also looks at the scrutinee of a `match`, and, for exceptions, at earlier
+    types and definitions that mention `exn`. For example,
+    `noeq type t = | C : (exn -> bool) -> t` can no longer be the payload of an
+    exception.
+
 ## Syntax
 
   * Operator names are now mangled uniformly. An operator is turned into an
