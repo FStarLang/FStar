@@ -523,7 +523,10 @@ let pack (tv:named_term_view) : Tot term =
   R.pack_ln tv
 
 let pack_ctor_matches (tv:named_term_view)
-  : Lemma (ctor_matches tv (RB.inspect_ln (pack tv)))
+  : Lemma (requires (match tv with
+                     | Tv_UInst _ [] | Tv_Uvar _ _ | Tv_Unsupp -> False
+                     | _ -> True))
+          (ensures ctor_matches tv (RB.inspect_ln (pack tv)))
           [SMTPat (pack tv)]
   = R.inspect_pack_inv (close_view tv)
 

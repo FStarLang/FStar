@@ -153,7 +153,7 @@ val term_eq_dec (t1 t2 : faithful_term) : (b:bool{b <==> denote_term t1 == denot
 
 (* Idem for universes *)
 [@@plugin]
-val univ_eq (u1 u2 : universe) : (b:bool{b ==> u1 == u2})
+val univ_eq (u1 u2 : universe) : (b:bool{b ==> denote_universe u1 == denote_universe u2})
 
 [@@plugin]
-val univ_eq_dec (u1 u2 : faithful_universe) : (b:bool{b <==> u1 == u2})
+val univ_eq_dec (u1 u2 : faithful_universe) : (b:bool{b <==> denote_universe u1 == denote_universe u2})

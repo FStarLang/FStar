@@ -1,11 +1,10 @@
-(* `inspect_pack_comp_inv` and `pack_inspect_comp_inv` in
-   ulib/FStar.Stubs.Reflection.V2.Builtins.fsti are *assumed*, and both
+(* `inspect_pack_comp_inv` in
+   ulib/FStar.Stubs.Reflection.V2.Builtins.fsti is *assumed*, and both
    `inspect_comp` and `pack_comp` are registered primitive normalizer steps, so
    any view that is not in the image of `inspect_comp` would let the normalizer
    contradict an axiom and prove False.  `comp_view` is now a record mirroring
-   `comp_typ` field for field, so `inspect_comp` is a bijection and both
-   directions hold unconditionally; this test checks a representative sample by
-   computation. *)
+   `comp_typ` field for field, so it holds unconditionally; this test checks a
+   representative sample by computation. *)
 module CompRoundTrip
 
 open FStar.Tactics.V2
@@ -81,6 +80,3 @@ let meta_round_trips_nbe () : Lemma (inspect_binder (pack_binder bv_meta) == bv_
 
 let inv_accepted (cv : comp_view) : Lemma (inspect_comp (pack_comp cv) == cv) =
   inspect_pack_comp_inv cv
-
-let inv_accepted' (c : FStar.Stubs.Reflection.Types.comp) : Lemma (pack_comp (inspect_comp c) == c) =
-  pack_inspect_comp_inv c

@@ -40,7 +40,7 @@ type universe_spec =
   | Us_Succ : universe_spec -> universe_spec
   | Us_Max  : list universe_spec -> universe_spec
   | Us_BVar : nat -> universe_spec
-  | Us_Name : univ_name -> universe_spec
+  | Us_Name : string -> universe_spec
   | Us_Unif : universe_uvar -> universe_spec
   | Us_Unk  : universe_spec
 
@@ -80,7 +80,9 @@ type term_spec =
   | Ts_AscribedT : e:term_spec -> t:term_spec -> tac:option term_spec -> use_eq:bool -> term_spec
   | Ts_AscribedC : e:term_spec -> c:comp_spec -> tac:option term_spec -> use_eq:bool -> term_spec
   | Ts_Unknown : term_spec
-  | Ts_Unsupp  : term_spec
+  (* Terms that [inspect_ln] can not look into, e.g. quotations. We must keep
+     the term: otherwise all of them would have the same denotation. *)
+  | Ts_Unsupp  : term -> term_spec
 
 and bqualv_spec =
   | BQs_Implicit : bqualv_spec
@@ -147,7 +149,7 @@ let rec denote_universe (u:universe) : Tot universe_spec (decreases u) =
   | Uv_Succ u' -> Us_Succ (denote_universe u')
   | Uv_Max  us -> Us_Max (map_dec u denote_universe us)
   | Uv_BVar n  -> Us_BVar n
-  | Uv_Name n  -> Us_Name n
+  | Uv_Name n  -> Us_Name (fst (inspect_ident n))
   | Uv_Unif uv -> Us_Unif uv
   | Uv_Unk     -> Us_Unk
 
@@ -197,7 +199,7 @@ let rec denote_term (t:term) : Tot term_spec (decreases t) =
   | Tv_AscribedC e c tac eq ->
     Ts_AscribedC (denote_term e) (denote_comp c) (denote_opt_term tac) eq
   | Tv_Unknown -> Ts_Unknown
-  | Tv_Unsupp  -> Ts_Unsupp
+  | Tv_Unsupp  -> Ts_Unsupp t
 
 and denote_terms (ts:list term) : GTot (list term_spec) (decreases ts) =
   match ts with
@@ -278,8 +280,7 @@ and denote_subpats (ps:list (pattern & bool)) : GTot (list (pattern_spec & bool)
 (* -------------------------------------------------------------------- *)
 (* Computation lemmas: the denotation of a packed view. These are the
    rewrites that let Reflection.Typing reason about the spec of a term it
-   builds with [pack_ln]. They rely only on [inspect_pack_inv], which
-   remains valid. *)
+   builds with [pack_ln]. They rely only on [inspect_pack_inv]. *)
 
 let denote_pack_var (v:namedv)
   : Lemma (denote_term (pack_ln (Tv_Var v)) == Ts_Var (inspect_namedv v).uniq)
@@ -294,7 +295,8 @@ let denote_pack_fvar (f:fv)
   = inspect_pack_inv (Tv_FVar f)
 
 let denote_pack_uinst (f:fv) (us:universes)
-  : Lemma (denote_term (pack_ln (Tv_UInst f us)) == Ts_UInst (inspect_fv f) (denote_universes us))
+  : Lemma (requires Cons? us)
+          (ensures denote_term (pack_ln (Tv_UInst f us)) == Ts_UInst (inspect_fv f) (denote_universes us))
   = inspect_pack_inv (Tv_UInst f us)
 
 let denote_pack_app (hd:term) (a:argv)
@@ -322,10 +324,6 @@ let denote_pack_refine (sb:simple_binder) (r:term)
 let denote_pack_const (c:vconst)
   : Lemma (denote_term (pack_ln (Tv_Const c)) == Ts_Const c)
   = inspect_pack_inv (Tv_Const c)
-
-let denote_pack_uvar (n:nat) (ctx:ctx_uvar_and_subst)
-  : Lemma (denote_term (pack_ln (Tv_Uvar n ctx)) == Ts_Uvar n)
-  = inspect_pack_inv (Tv_Uvar n ctx)
 
 let denote_pack_match (sc:term) (ret:option match_returns_ascription) (brs:list branch)
   : Lemma (denote_term (pack_ln (Tv_Match sc ret brs)) ==
@@ -421,7 +419,7 @@ let rec subst_term_spec (t:term_spec) (ss:subst_spec)
     | Ts_Const _
     | Ts_Uvar _
     | Ts_Unknown
-    | Ts_Unsupp -> t
+    | Ts_Unsupp _ -> t
 
     | Ts_Var uniq -> subst_var_spec uniq ss
     | Ts_BVar j   -> subst_db_spec j ss

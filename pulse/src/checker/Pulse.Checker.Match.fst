@@ -135,8 +135,6 @@ let check_branch
   let p = (match readback_pat p0 with | Some p -> p | None ->
     fail g (Some e.range) "readback_pat failed")
   in
-  elab_readback_pat_x p0 p;
-  assume (elab_pat p == p0);
   let pulse_bs = L.map readback_binding bs in
   assume (all_fresh g pulse_bs); (* The reflection API in F* should give us a way to guarantee this, but currently does not *)
   assume (RT.bindings_ok_for_pat (fstar_env g) bs p0);
@@ -469,8 +467,6 @@ let check
   let (| brs, c |) =
     check_branches g pre post_hint check sc_u sc_ty sc brs (zip elab_pats' bnds') in
 
-  (* Provable *)
-  assume (L.map (fun br -> elab_pat br.pat) brs == elab_pats');
   let c_typing = comp_typing_from_post_hint c post_hint in
   let sc_st = mk_term (Tm_Return { expected_type = sc_ty; insert_eq = false; term = sc }) sc_range in
   let t = wtag (Some (ctag_of_comp_st c)) (Tm_Match {sc=sc_st; returns_=None; brs}) in

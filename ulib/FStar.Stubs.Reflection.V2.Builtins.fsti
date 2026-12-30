@@ -76,44 +76,48 @@ val pack_universe    : universe_view -> universe
 val inspect_ident : i:ident -> iv:ident_view{iv << i}
 val pack_ident    : ident_view -> ident
 
-(* The view exposes all details of the term_view, but is not injective:
-   [pack_ln] discards the range (and other non-view data), so
-   [pack_ln (inspect_ln t)] is only denotationally equal to [t], not [==].
-   See [FStar.Reflection.TermSpec.denote_term]. *)
-val inspect_pack_inv : (tv:term_view) -> Lemma (inspect_ln (pack_ln tv) == tv)
+(* Inspecting a packed view gives back the view.
 
-(* [comp_view] mirrors [comp_typ] field for field -- an effect name, a result
-   type and some flags -- so neither direction of this round trip loses
-   anything, and both hold unconditionally. *)
-val pack_inspect_comp_inv : (c:comp) -> Lemma (pack_comp (inspect_comp c) == c)
+   There are no lemmas for the other direction. Packing the view of a term does
+   not give back the same term: views omit ranges and other data that is
+   visible to pure code, e.g. via [range_of_term]. State properties of terms
+   using their denotation instead, see [denote_term] in
+   FStar.Reflection.TermSpec. *)
+
+(* The views that [pack_ln] represents exactly. It turns [Tv_UInst fv []] into
+   [Tv_FVar fv], and [Tv_Unsupp] into [Tv_Unknown]. The number in [Tv_Uvar] is
+   ignored, since it is already determined by the other argument. *)
+let packable (tv:term_view) : bool =
+  match tv with
+  | Tv_UInst _ [] -> false
+  | Tv_Uvar _ _ -> false
+  | Tv_Unsupp -> false
+  | _ -> true
+
+val inspect_pack_inv : (tv:term_view{packable tv}) -> Lemma (inspect_ln (pack_ln tv) == tv)
+
+(* [comp_view] mirrors [comp_typ] field for field, so this holds
+   unconditionally. *)
 val inspect_pack_comp_inv (cv:comp_view) : Lemma (inspect_comp (pack_comp cv) == cv)
 
 val inspect_pack_namedv (xv:namedv_view) : Lemma (inspect_namedv (pack_namedv xv) == xv)
-val pack_inspect_namedv (x:namedv) : Lemma (pack_namedv (inspect_namedv x) == x)
 
 val inspect_pack_bv (xv:bv_view) : Lemma (inspect_bv (pack_bv xv) == xv)
-val pack_inspect_bv (x:bv) : Lemma (pack_bv (inspect_bv x) == x)
 
 val inspect_pack_binder (bview:binder_view) : Lemma (inspect_binder (pack_binder bview) == bview)
-val pack_inspect_binder (b:binder) : Lemma (pack_binder (inspect_binder b) == b)
 
-val pack_inspect_fv (fv:fv) : Lemma (ensures pack_fv (inspect_fv fv) == fv)
 val inspect_pack_fv (nm:name) : Lemma (ensures inspect_fv (pack_fv nm) == nm)
 
-val pack_inspect_universe (u:universe) : Lemma (pack_universe (inspect_universe u) == u)
 val inspect_pack_universe (uv:universe_view) : Lemma (inspect_universe (pack_universe uv) == uv)
 
-val pack_inspect_ident (u:ident) : Lemma (pack_ident (inspect_ident u) == u)
 val inspect_pack_ident (uv:ident_view) : Lemma (inspect_ident (pack_ident uv) == uv)
 
-val pack_inspect_lb (lb:letbinding) : Lemma (pack_lb (inspect_lb lb) == lb)
 val inspect_pack_lb (lbv:lb_view) : Lemma (inspect_lb (pack_lb lbv) == lbv)
 
-(* The sigelt view is likewise not injective: [pack_sigelt] discards the
-   attributes/quals/opts/range, so [pack_sigelt (inspect_sigelt se)] is
-   only view-equal to [se], not [==]. *)
-val inspect_pack_sigelt (sev:sigelt_view { ~ (Unk? sev) }) : Lemma (inspect_sigelt (pack_sigelt sev) == sev)
-
+(* This does not hold for [Sg_Inductive], which is packed into a bundle
+   containing the type and its constructors. Inspecting that gives [Unk]. *)
+val inspect_pack_sigelt (sev:sigelt_view { ~ (Unk? sev) /\ ~ (Sg_Inductive? sev) })
+  : Lemma (inspect_sigelt (pack_sigelt sev) == sev)
 
 val simple_binder_defn (b:binder) :
   Lemma (binder_is_simple b <==>

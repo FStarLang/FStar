@@ -108,6 +108,13 @@ val lid_of_str          : string -> ML lident
 (** Create an lid from a (string) path and a range *)
 val lid_of_path         : path -> range -> ML lident
 
+(** Like [lid_of_path], but injective on arbitrary paths: [lid_equals]
+    holds of the results only if the paths are equal, and [path_of_lid]
+    returns the path unchanged. [lid_of_path] instead takes ["a.b"; "c"] and
+    ["a"; "b"; "c"] to equal lidents, and fails on the empty path. This is
+    for names provided by users, through the reflection API. *)
+val lid_of_name         : path -> range -> ML lident
+
 (** Print an lid. This is O(1). *)
 val text_of_lid         : lident -> string
 

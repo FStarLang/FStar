@@ -33,7 +33,7 @@ module S   = FStarC.Syntax.Syntax
 val inspect_fv    : fv -> ML (list string)
 val pack_fv       : list string -> ML fv
 
-val inspect_const : sconst -> ML vconst
+val inspect_const : sconst -> ML (option vconst)
 val inspect_universe : universe -> universe_view
 val pack_universe    : universe_view -> universe
 

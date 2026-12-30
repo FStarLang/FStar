@@ -847,14 +847,13 @@ let bad () : Lemma False =
 ```
 
 With the record, `inspect_comp` is a projection and `pack_comp` an injection —
-no canonicalisation, nothing invented, nothing dropped — so both
+no canonicalisation, nothing invented — so
 
 ```fstar
-val pack_inspect_comp_inv (c:comp)       : Lemma (pack_comp (inspect_comp c) == c)
 val inspect_pack_comp_inv (cv:comp_view) : Lemma (inspect_comp (pack_comp cv) == cv)
 ```
 
-hold with **no precondition**, and `FStar.Reflection.Typing`'s `SMTPat`-carrying
+holds with **no precondition**, and `FStar.Reflection.Typing`'s `SMTPat`-carrying
 mirror (which is what Pulse uses) is likewise unrestricted.
 
 ### Helpers

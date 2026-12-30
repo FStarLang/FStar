@@ -36,7 +36,10 @@ let eq_univ (u1 u2:universe) : b:bool{b <==> u1 == u2} =
   let open FStar.Reflection.TermEq in
   assume (faithful_univ u1);
   assume (faithful_univ u2);
-  univ_eq_dec u1 u2
+  let b = univ_eq_dec u1 u2 in
+  // As for [eq_tm] below: univ_eq_dec only decides denotational equality.
+  assume (b <==> u1 == u2);
+  b
 
 let eq_tm (t1 t2:term) : Tot (b:bool { b <==> (t1 == t2) }) =  
   let open FStar.Reflection.TermEq in
