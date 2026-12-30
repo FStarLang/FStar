@@ -28,14 +28,14 @@ let extractionTest_write10 (x : (FStar_UInt32.t ref)) : unit =
 
 let extractionTest_fill_array (x : (FStar_UInt32.t array)) (n : FStar_SizeT.t) (v : FStar_UInt32.t) : unit =
   (let i = (ref (FStar_SizeT.uint_to_t Prims.int_zero)) in
-  (while (FStar_SizeT.lt (!(i)) n) do (let u___anf0 = (!(i)) in
-  ((x).((Z.to_int (FStar_SizeT.v u___anf0))) <- v);
+  (while (FStar_SizeT.lt (!(i)) n) do (let i_val = (!(i)) in
+  ((x).((Z.to_int (FStar_SizeT.v i_val))) <- v);
   ((i) := (FStar_SizeT.add (!(i)) (FStar_SizeT.uint_to_t Prims.int_one)))) done);
   ())
 
 let extractionTest_sub_array (x : (FStar_UInt32.t array)) : unit =
-  (let u___anf0 = (failwith "Custard: pointer arithmetic has no OCaml representation") in
-  ((u___anf0).(0) <- (FStar_UInt32.uint_to_t (Prims.of_int (42))));
+  (let tmp = (failwith "Custard: pointer arithmetic has no OCaml representation") in
+  ((tmp).(0) <- (FStar_UInt32.uint_to_t (Prims.of_int (42))));
   ())
 
 let extractionTest_test0 (x : FStar_SizeT.t) (y : FStar_SizeT.t) : FStar_SizeT.t =

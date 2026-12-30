@@ -162,14 +162,14 @@ static void Pulse_Lib_HashTable_dealloc__t_data(Pulse_Lib_HashTable_Type_ht_t__u
 
 void Example_Hashtable_insert_lookup_and_replace(void) {
   Pulse_Lib_HashTable_Type_ht_t__uintsize_data h = Pulse_Lib_HashTable_alloc__t_data(100);
-  FStar_Pervasives_Native_tuple2__ht_t_uintsize_data_bool _letpattern = Pulse_Lib_HashTable_insert__t_data(h, 1, (Example_Hashtable_data){ .left = true, .right = false });
-  FStar_Pervasives_Native_tuple2__ht_t_uintsize_data_option_uintsize _letpattern1 = Pulse_Lib_HashTable_lookup__t_data(_letpattern._1, 1);
-  if (_letpattern1._2.tag == FSTAR_PERVASIVES_NATIVE_SOME__UINTSIZE) {
-    FStar_Pervasives_Native_tuple2__ht_t_uintsize_data_data _letpattern2 = Pulse_Lib_HashTable_replace__t_data(_letpattern1._1, _letpattern1._2.val.Some, 1, (Example_Hashtable_data){ .left = false, .right = true });
-    Pulse_Lib_HashTable_dealloc__t_data(_letpattern2._1);
+  FStar_Pervasives_Native_tuple2__ht_t_uintsize_data_bool insert_result = Pulse_Lib_HashTable_insert__t_data(h, 1, (Example_Hashtable_data){ .left = true, .right = false });
+  FStar_Pervasives_Native_tuple2__ht_t_uintsize_data_option_uintsize lookup_result = Pulse_Lib_HashTable_lookup__t_data(insert_result._1, 1);
+  if (lookup_result._2.tag == FSTAR_PERVASIVES_NATIVE_SOME__UINTSIZE) {
+    FStar_Pervasives_Native_tuple2__ht_t_uintsize_data_data replace_result = Pulse_Lib_HashTable_replace__t_data(lookup_result._1, lookup_result._2.val.Some, 1, (Example_Hashtable_data){ .left = false, .right = true });
+    Pulse_Lib_HashTable_dealloc__t_data(replace_result._1);
   }
   else {
-    Pulse_Lib_HashTable_dealloc__t_data(_letpattern1._1);
+    Pulse_Lib_HashTable_dealloc__t_data(lookup_result._1);
   }
 }
 

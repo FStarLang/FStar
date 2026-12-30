@@ -24,6 +24,7 @@ open FStarC.Custard.Syntax
 
 module HashTable = FStarC.HashTable
 module String = FStarC.String
+module Util = FStarC.Util
 
 (* Everything a local name may need to be looked up against: the renaming in
    force, and the names already taken in the enclosing scope. *)
@@ -51,19 +52,37 @@ let keeps_uu_prefix () : ML bool =
   | "KrmlC" | "KrmlRust" -> true
   | _ -> false
 
+let is_digits (s:string) : ML bool =
+  let digits = String.list_of_string "0123456789" in
+  s <> "" && (String.list_of_string s |> List.for_all (fun c -> List.mem c digits))
+
+(* [uu__] followed by nothing a programmer wrote: F*'s [uu____NNN], and the
+   [uu__tmp] of Custard's own ANF pass. *)
+let is_anonymous_uu (b:string) : ML bool =
+  let chars = String.list_of_string "_0123456789" in
+  b = "uu__tmp" ||
+  (Util.starts_with b "uu__" &&
+   String.list_of_string (String.substring b 4 (String.length b - 4))
+   |> List.for_all (fun c -> List.mem c chars))
+
+(* A name invented for a [let] the programmer did not write: [__anf<n>] for a
+   stateful subexpression Pulse hoists (Pulse.Checker.Base.fresh_anf_name),
+   [_letpattern] for the scrutinee of [let (x, y) = e], an anonymous [uu__]
+   name, and the scrutinee of an [if] or [match] with a monadic operator. *)
+let is_generated (b:string) : ML bool =
+  b = "_letpattern" ||
+  (Util.starts_with b "__anf" &&
+   is_digits (String.substring b 5 (String.length b - 5))) ||
+  (not (keeps_uu_prefix ()) &&
+   (is_anonymous_uu b || b = "uu___if_op_head" || b = "uu___match_op_head"))
+
 let preferred (x:string) : ML string =
   let b = base_name x in
-  let b =
-    if String.length b >= 4 && String.substring b 0 4 = "uu__" then
-      if keeps_uu_prefix () then b
-      else
-        let rest = String.substring b 4 (String.length b - 4) in
-        let digits = String.list_of_string "_0123456789" in
-        let anonymous = String.list_of_string rest
-                        |> List.for_all (fun c -> List.mem c digits) in
-        if anonymous then "tmp" else rest
-    else b in
-  if b = "" then "x" else b
+  if b = "" then "x"
+  else if is_generated b then "tmp"
+  else if Util.starts_with b "uu__" && not (keeps_uu_prefix ())
+  then String.substring b 4 (String.length b - 4)
+  else b
 
 let taken (s:scope) (x:string) : ML bool =
   List.existsb (fun u -> u = x) s.used
@@ -72,10 +91,13 @@ let rec pick (s:scope) (b:string) (i:int) : ML string =
   let cand = if i = 0 then b else b ^ show i in
   if taken s cand then pick s b (i + 1) else cand
 
+let bind_as (s:scope) (x:string) (want:string) : ML (string & scope) =
+  let n = pick s want 0 in
+  (n, { sub = (x, n) :: s.sub; used = n :: s.used })
+
 (* Bind [x], returning the name it gets and the scope its body sees. *)
 let bind (s:scope) (x:string) : ML (string & scope) =
-  let n = pick s (preferred x) 0 in
-  (n, { sub = (x, n) :: s.sub; used = n :: s.used })
+  bind_as s x (preferred x)
 
 let lookup (s:scope) (x:string) : ML string =
   match List.tryFind (fun (a, _) -> a = x) s.sub with
@@ -156,6 +178,116 @@ and rn_pats (fields:HashTable.t string string) (s:scope) (ps:list pat) : ML (lis
     let ps, s = rn_pats fields s ps in
     (p :: ps, s)
 
+(* Past this length a derived name is harder to read than what it describes. *)
+let max_hint_length : int = 40
+
+let join_hint (a b:string) : ML string =
+  let rec trim (s:string) : ML string =
+    if Util.starts_with s "_"
+    then trim (String.substring s 1 (String.length s - 1)) else s in
+  let r = a ^ "_" ^ trim b in
+  if String.length r > max_hint_length then a else r
+
+let value_hint (a:string) : ML string =
+  if Util.ends_with a "_val" then a else join_hint a "val"
+
+(* [s.(i)] at a type whose indexing is a function, such as a slice. *)
+let is_index_op (n:name) : bool =
+  n.id = "op_Dot_Lparen_Rparen" || n.id = "op_Array_Access"
+
+(* A name describing the value of [x]: [a_i] for [a[i]], [p_f] for [p.f],
+   [f_result] for a call of [f], and [r] for [!r], so that [a[!i]] is [a_i]
+   too.  [None] for anything without an obvious description.  [x] has already
+   been renamed, so its variables are spelled as the reader sees them. *)
+let rec hint (x:expr) : ML (option string) =
+  match x.e with
+  | EVar v -> Some v
+  | EConst (CInt (n, _, _)) when n >= 0 -> Some (show n)
+  | EQual (n, _) when not (Util.starts_with n.id "op_") -> Some n.id
+  | ECast (e, _) | ECoerce (e, _) -> hint e
+  | EProj (e, _, f) ->
+    (match hint e with
+     | Some h -> Some (join_hint h f)
+     | None -> None)
+  | EOp ({ po_op = BufRead }, [b; i]) ->
+    (match hint b, b.ty, hint i with
+     | None, _, _ -> None
+     | Some h, TRef _, _
+     | Some h, _, None -> Some h
+     | Some h, _, Some i -> Some (join_hint h i))
+  | EApp ({ e = EQual (n, _) }, [b; i]) when is_index_op n ->
+    (match hint b, hint i with
+     | Some h, Some i -> Some (join_hint h i)
+     | h, _ -> h)
+  | EApp (f, _) ->
+    (match f.e with
+     | EVar _ | EQual _ ->
+       (match hint f with
+        | Some h -> Some (join_hint h "result")
+        | None -> None)
+     | _ -> None)
+  | _ -> None
+
+(* Whether [hint] describes [x] by the name of something in scope alone. *)
+let rec is_bare (x:expr) : ML bool =
+  match x.e with
+  | EVar _ | EQual _ -> true
+  | ECast (e, _) | ECoerce (e, _) -> is_bare e
+  | EOp ({ po_op = BufRead }, [b; i]) ->
+    (match b.ty with
+     | TRef _ -> true
+     | _ -> None? (hint i))
+  | EApp ({ e = EQual (n, _) }, [_; i]) when is_index_op n -> None? (hint i)
+  | _ -> false
+
+let op_hint (o:op) : option string =
+  match o with
+  | Add | AddW -> Some "add"
+  | Sub | SubW -> Some "sub"
+  | Mult | MultW -> Some "mul"
+  | Div | DivW -> Some "div"
+  | Mod -> Some "mod"
+  | BOr | Or -> Some "or"
+  | BAnd | And -> Some "and"
+  | BXor -> Some "xor"
+  | BShiftL -> Some "shl"
+  | BShiftR -> Some "shr"
+  | BNot | Not -> Some "not"
+  | Eq -> Some "eq"
+  | Neq -> Some "ne"
+  | Lt -> Some "lt"
+  | Lte -> Some "lte"
+  | Gt -> Some "gt"
+  | Gte -> Some "gte"
+  | _ -> None
+
+(* [plus_result] for [x + y].  Separate from [hint] so that it only names a
+   whole initializer: [a[i + 1]] is [a_val] and not [a_plus_result]. *)
+let rec operator_hint (x:expr) : ML (option string) =
+  let result (h:string) : ML (option string) = Some (join_hint h "result") in
+  match x.e with
+  | ECast (e, _) | ECoerce (e, _) -> operator_hint e
+  | EOp (o, _) ->
+    (match op_hint o.po_op with
+     | Some h -> result h
+     | None -> None)
+  | EApp ({ e = EQual (n, _) }, _) when Util.starts_with n.id "op_" ->
+    result (String.lowercase (String.substring n.id 3 (String.length n.id - 3)))
+  | _ -> None
+
+(* The name for a [let] of [x] to the renamed [e1].  A read of [r] is [r_val]
+   and not [r]: that variable is in scope, so the result would be [r1], which
+   looks like a second reference. *)
+let preferred_let (x:string) (e1:expr) : ML string =
+  if is_generated (base_name x) then
+    match hint e1, operator_hint e1 with
+    (* A bare literal is no name. *)
+    | Some h, _ when not (is_digits h) ->
+      if is_bare e1 then value_hint h else h
+    | _, Some h -> h
+    | _ -> preferred x
+  else preferred x
+
 let rec rn_expr (fields:HashTable.t string string) (ts:scope) (s:scope) (x:expr) : ML expr =
   let go = rn_expr fields ts s in
   let ty = rn_cty ts x.ty in
@@ -171,7 +303,7 @@ let rec rn_expr (fields:HashTable.t string string) (ts:scope) (s:scope) (x:expr)
     | ELet (v, t, e1, e2) ->
       let t = rn_cty ts t in
       let e1 = go e1 in
-      let v', s' = bind s v in
+      let v', s' = bind_as s v (preferred_let v e1) in
       ELet (v', t, e1, rn_expr fields ts s' e2)
 
     | EFun (bs, body) ->

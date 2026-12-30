@@ -2846,6 +2846,19 @@ Phase 4 passes, in order:
    `uu____NNN`, which F\* invents for a binder written `_`, is collapsed to
    `tmp` — its digits are exactly as volatile as the suffix being removed.
 
+   A `let` the programmer did not write is instead named after what it is
+   bound to (`Rename.preferred_let`).  That covers `__anf<n>`, a stateful
+   subexpression Pulse hoisted out of its context; `_letpattern`, the
+   scrutinee of `let (x, y) = e`; an anonymous `uu____NNN` and Custard's own
+   `uu__tmp`; and the `uu___if_op_head` and `uu___match_op_head` of a monadic
+   `if` or `match`.  The names are `a_i` for `a[i]`, and also for `a[*i]`;
+   `r_val` for `r` itself, a dereference of `r`, or a read of `r` at an index
+   with no short description; `p_f` for `p.f`; `f_result` for a call of `f`;
+   `plus_result` or `add_result` for an operator; and `tmp` for anything else.
+   Such a `let` is never named just `r`, because `r` is in scope and the
+   result would be `r1`.  `rename_let` on the binding still wins.  The karamel
+   backends keep every `uu__` name, because karamel inlines on that prefix.
+
    It runs last, after every pass that might invent a name, so what a reader
    sees is stable under everything that happened before it.
 
@@ -7193,7 +7206,7 @@ over four C standard headers.  The OCaml is close to ML extraction's modulo
 Custard's naming and its flatter `let` chains (§6).
 
 Two things are noted rather than fixed.  `InlineArrayLen` produces a VLA,
-`int32_t _cbuf1[__anf0]`, which C11 makes optional and C++ forbids; it
+`int32_t _cbuf1[len_result]`, which C11 makes optional and C++ forbids; it
 compiles under `-std=c11 -Wall -Wextra -Werror` today.  And
 `Example_Unreachable.ml` is now a one-armed `match x with | Some b -> b`,
 which is partial, but the C output projects unconditionally too, so the two

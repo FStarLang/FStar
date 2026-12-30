@@ -272,14 +272,14 @@ CGREP_PulsePartial += ".c_k = PULSEPARTIAL_A, .c_n = 10 }, b, c)"
 CNOGREP_PulsePartial += "eta"
 
 C_TESTS += TupBind
-CGREP_TupBind += "_letpattern = TupBind_prim(x);"
-CGREP_TupBind += "return _letpattern._1;"
+CGREP_TupBind += "prim_result = TupBind_prim(x);"
+CGREP_TupBind += "return prim_result._1;"
 # The standalone wrapper -- not inline_for_extraction, so the tuple really is
 # its return value.  The reporter expected this one to need a second peephole
 # and it does not: the eta law fires on the body directly and leaves a call.
 CGREP_TupBind += "return TupBind_prim(x);"
-CNOGREP_TupBind += "_letpattern1"
-CNOGREP_TupBind += "._1 = _letpattern"
+CNOGREP_TupBind += "prim_result1"
+CNOGREP_TupBind += "._1 = prim_result"
 
 C_TESTS += ArrInit
 CGREP_ArrInit += "uint8_t a[8] = { 0 };"
@@ -476,7 +476,7 @@ EXTRA_LetPatFold = --custard_entry LetPatFold.body
 CGREP_LetPatFold += "FStar_Pervasives_Native_tuple2__uint32_tuple2_uint32_unit p"
 # [entry] is the point: the tuple it builds for [body] is never built.
 CGREP_LetPatFold += "return (x + (x + 1));"
-CNOGREP_LetPatFold += "_letpattern"
+CNOGREP_LetPatFold += " tmp"
 
 # FStarLang/FStar#4620.  [let [@@@inline_let] (a, b) = e;] substitutes the
 # components; a destructuring [let] without it keeps their bindings.
@@ -485,7 +485,7 @@ CGREP_InlineLetPat += "uint32_t krow = (x / t);"
 CNOGREP_InlineLetPat += "uint32_t row ="
 CNOGREP_InlineLetPat += "uint32_t col ="
 CNOGREP_InlineLetPat += "uint32_t frow ="
-CNOGREP_InlineLetPat += "_letpattern"
+CNOGREP_InlineLetPat += " tmp"
 CGREP_InlineLetPat += "return (((x / t) * t) + ((x % t) + ((x / t) * (x % t))));"
 
 # Section 116.  [len * sizeof(elt)] is computed in size_t and wraps; the

@@ -359,7 +359,7 @@ NOGREP_Mutual = "let rec mutual_main"
 # Pass 1 must fix the order of the two impure siblings in 'sum', which F*
 # leaves nested because it classifies them as Tot (section 7.2).  Left nested,
 # OCaml would evaluate them right to left and print "ba".
-GREP_Anf = "let tmp1 = (anf_tick \"a\"" "let tmp2 = (anf_tick \"b\""
+GREP_Anf = "let tick_result = (anf_tick \"a\"" "let tick_result1 = (anf_tick \"b\""
 
 # Rule 1 deletes a unit-shaped proof binder from the signature and from every
 # call site -- except where the type cannot distinguish it from a thunk.
@@ -799,7 +799,7 @@ CNOGREP_IndexedSquash = "void *"
 # only pin down that the *live* binding is still there and the dead ones are
 # not declared under any name.
 CGREP_CDeadLet   = "return dflt;" "return s.val.Rect._1;"
-CNOGREP_CDeadLet = " = p;" "_letpattern"
+CNOGREP_CDeadLet = " = p;" " p_val"
 
 # Section 19.14: the refinement on [table] costs 2^40 steps to normalize and
 # has no bearing on any question Custard asks about the declaration.  The
@@ -3825,11 +3825,11 @@ CNOGREP_SzWidth32 += "size_t"
 # it is there: [p] is not destructed-only, because the copy reads it, and
 # [_letpattern] is not a constructor.  The NOGREPs are the assertion -- the
 # tuple type must not be materialized and the copy must not survive under
-# any name.
+# any name; one that did would be called [p_val], after what it copies.
 C_TESTS += CLetCopy
 FLAGS_CLetCopy = --codegen C --custard_entry_module CLetCopy
 CGREP_CLetCopy += "uint32_t CLetCopy_combine(uint32_t x) {"
-CNOGREP_CLetCopy += "_letpattern"
+CNOGREP_CLetCopy += " p_val"
 CNOGREP_CLetCopy += "tuple2"
 
 # FStarLang/FStar#4630.  A nested field of a matched constructor under a
