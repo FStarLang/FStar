@@ -459,6 +459,13 @@ let select_variant (vs:list variant) (k:file_kind) (ctx:Target.tag)
     else Inl (app |> List.filter (fun v ->
            not (List.existsb (fun w -> w.v_tag <> v.v_tag && Target.implies w.v_tag v.v_tag) app)))
 
+let module_path_for_target target m =
+  let vs = variants_of m in
+  match select_variant vs KIntf target, select_variant vs KImpl target with
+  | Inr (Some v), Inr _ -> v.v_intf
+  | Inr None, Inr (Some v) -> v.v_impl
+  | _ -> None
+
 (* The name of module [m] as written in its files. *)
 let display_name (m:string) : ML string =
   match variants_of m with

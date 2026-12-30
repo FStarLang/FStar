@@ -375,6 +375,9 @@ let empty : table =
   { tbl_lids = trie_empty;
     tbl_mods = trie_empty }
 
+let clear_module_paths (tbl: table) : table =
+  { tbl with tbl_mods = trie_empty }
+
 // Note that we never add aliases to tbl_mods: we use tbl_mods only for
 // completion of opens and includes, and these take full module paths.
 // Inclusions handling would have to be reinstated should we wish to also
