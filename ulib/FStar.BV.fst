@@ -268,6 +268,8 @@ let signed_int2bv_bv_sext #n #i a =
   U.inverse_num_lemma #n (I.to_uint #n a);
   U.append_lemma #i #n (S.create i (S.index av 0)) av;
   FStar.Math.Lemmas.pow2_plus i n;
+  FStar.Math.Lemmas.pow2_le_compat (i + n - 1) (n - 1);
+  FStar.Math.Lemmas.pow2_double_mult (i + n - 1);
   if a < 0
   then (
     if n = 1
@@ -278,6 +280,8 @@ let signed_int2bv_bv_sext #n #i a =
     U.ones_from_vec_lemma #i;
     assert (U.from_vec #(i + n) extended == a + pow2 (i + n));
     assert (I.from_vec #(i + n) extended == a);
+    FStar.Math.Lemmas.lemma_mod_plus a 1 (pow2 (i + n));
+    FStar.Math.Lemmas.small_mod (a + pow2 (i + n)) (pow2 (i + n));
     assert (I.to_int_t (i + n) a == a)
   )
   else (
@@ -289,6 +293,7 @@ let signed_int2bv_bv_sext #n #i a =
     U.zero_from_vec_lemma #i;
     assert (U.from_vec #(i + n) extended == a);
     assert (I.from_vec #(i + n) extended == a);
+    FStar.Math.Lemmas.small_mod a (pow2 (i + n));
     assert (I.to_int_t (i + n) a == a)
   );
   assert

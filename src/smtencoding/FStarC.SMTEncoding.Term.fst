@@ -1128,6 +1128,7 @@ and mkPrelude z3options : ML string =
                 (define-fun Reify ((x Term)) Term x)\n\
                 (declare-fun Prims.precedes (Universe Universe Term Term Term Term) Term)\n\
                 (declare-fun Range_const (FString Int Int FString Int Int) Term)\n\
+                (declare-fun Tm_effect () Term)\n\
                 (declare-fun _mul (Int Int) Int)\n\
                 (declare-fun _div (Int Int) Int)\n\
                 (declare-fun _mod (Int Int) Int)\n\
@@ -1196,7 +1197,8 @@ and mkPrelude z3options : ML string =
      "(assert (forall ((u Universe) (t Term))\n\
                 (! (iff (HasType (Tm_type u) t)\n\
                         (= t (Tm_type (U_succ u))))\n\
-                   :pattern ((HasType (Tm_type u) t)))))\n"   in
+                   :pattern ((HasType (Tm_type u) t)))))\n\
+      (assert (HasType Tm_effect (Tm_type U_zero)))\n"   in
    basic
    ^ bcons
    ^ precedes_partial_app

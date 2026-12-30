@@ -24,7 +24,7 @@ module P = Pulse.Class.PtsTo
 module Prf = Pulse.Lib.Swap.Spec
 module SZ = FStar.SizeT
 
-#set-options "--fuel 2 --ifuel 1"
+#set-options "--fuel 1 --ifuel 1 --z3rlimit_factor 4"
 
 #push-options "--z3rlimit_factor 12"
 fn swap_aux (#c #t:Type0) {| indexable c t |} (a:c)
