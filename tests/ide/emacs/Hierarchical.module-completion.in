@@ -1,0 +1,7 @@
+{"query-id":"1","query":"push","args":{"kind":"full","code":"module Client.Lookup\n","line":1,"column":0}}
+{"query-id":"2","query":"autocomplete","args":{"context":"open","partial-symbol":"A.B"}}
+{"query-id":"3","query":"push","args":{"kind":"full","code":"open A.B.C\n","line":2,"column":0}}
+{"query-id":"4","query":"autocomplete","args":{"context":"open","partial-symbol":"A.B"}}
+{"query-id":"5","query":"lookup","args":{"context":"open","symbol":"A.B","requested-info":[]}}
+{"query-id":"6","query":"pop","args":{"dummy":null}}
+{"query-id":"7","query":"autocomplete","args":{"context":"open","partial-symbol":"A.B"}}

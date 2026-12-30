@@ -1,0 +1,8 @@
+{"kind": "protocol-info", "rest": "[...]"}
+{"kind": "response", "query-id": "1", "response": [], "status": "success"}
+{"kind": "response", "query-id": "2", "response": [[3, "(ns)", "A.B"], [3, "(mod)", "A.B.C"]], "status": "success"}
+{"kind": "response", "query-id": "3", "response": [], "status": "success"}
+{"kind": "response", "query-id": "4", "response": [[3, " ns ", "A.B"], [3, " mod ", "A.B.C"]], "status": "success"}
+{"kind": "response", "query-id": "5", "response": {"kind": "namespace", "loaded": true, "name": "A.B"}, "status": "success"}
+{"kind": "response", "query-id": "6", "response": null, "status": "success"}
+{"kind": "response", "query-id": "7", "response": [[3, "(ns)", "A.B"], [3, "(mod)", "A.B.C"]], "status": "success"}

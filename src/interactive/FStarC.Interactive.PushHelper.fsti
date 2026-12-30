@@ -52,8 +52,8 @@ val run_repl_task
 : repl_fname:string -> optmod_t -> env_t -> repl_task -> FStarC.Universal.lang_decls_t ->
   ML (optmod_t & env_t & FStarC.Universal.lang_decls_t)
 
-val commit_name_tracking : repl_state -> list name_tracking_event -> ML repl_state
 val track_name_changes : env_t -> ML (env_t & (env_t -> ML (env_t & list name_tracking_event)))
 
 val update_task_timestamps : repl_task -> ML repl_task
 val add_module_completions : string -> list string -> CTable.table -> ML CTable.table
+val commit_name_tracking : repl_state -> list name_tracking_event -> ML repl_state
