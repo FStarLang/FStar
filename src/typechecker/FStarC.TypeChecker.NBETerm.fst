@@ -113,6 +113,7 @@ match c1, c2 with
 | Char c1, Char c2 -> equal_iff (c1 = c2)
 | Range r1, Range r2 -> TEQ.Unknown (* Seems that ranges are opaque *)
 | Real r1, Real r2 -> equal_if (r1 = r2) (* conservative, cannot use iff since strings could be 1.0 and 01.0 *)
+| SConst c1, SConst c2 -> equal_iff (FStarC.Const.eq_const c1 c2) (* e.g. machine integers, as in [TEQ.eq_tm] *)
 | _, _ -> TEQ.NotEqual
 
 let rec term_eq (t1 t2 : t) : ML bool =
