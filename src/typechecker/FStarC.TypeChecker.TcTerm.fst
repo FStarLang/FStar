@@ -4333,6 +4333,7 @@ and finish_top_level_let report env lb e1 univ_vars c1 g1 topt annot_usable e2 p
            match action with
            | TcUtil.Keep_effect -> e2, c1
            | TcUtil.Mask_effect_silently
+           | TcUtil.Mask_effect_and_check
            | TcUtil.Mask_effect_and_warn ->
              (* The effect is about to be masked: a computation of type [t]
                 becomes a value of type [t], and [c1]'s result type is what the
@@ -4368,8 +4369,9 @@ and finish_top_level_let report env lb e1 univ_vars c1 g1 topt annot_usable e2 p
                       holds if the computation returned -- so it cannot be
                       claimed of a value.  Drop it. *)
                    U.set_result_typ c1 (U.unrefine (U.comp_result c1)) in
-             if TcUtil.Mask_effect_and_warn? action && report then (
-               Err.warn_top_level_effect (Env.get_range env); // maybe warn
+             if not (TcUtil.Mask_effect_silently? action) && report then (
+               if TcUtil.Mask_effect_and_warn? action then
+                 Err.warn_top_level_effect (Env.get_range env); // maybe warn
                (* The effect of e1 is about to be masked, i.e., we are turning a
                   possibly-divergent computation of type t into a value of type t.
                   That is only sound if t is actually inhabited, so we demand a

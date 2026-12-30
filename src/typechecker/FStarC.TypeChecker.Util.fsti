@@ -179,13 +179,15 @@ val check_has_type_maybe_coerce : env -> term -> comp -> typ -> bool -> ML (term
 
 (* What to do with the effect of a top-level let binding. *)
 type top_level_effect_action =
-  (* The computation is pure, or its effect is explicitly allowed at the top
-     level: keep it as-is. *)
+  (* The computation is pure: keep it as-is. *)
   | Keep_effect
   (* The computation always terminates, so it really does denote a value of
      its result type, but it is not a function of its definition: mask the
      effect, but do not warn and do not demand that the type be inhabited. *)
   | Mask_effect_silently
+  (* The effect is explicitly allowed at the top level, but the computation may
+     diverge: as below, without the warning. *)
+  | Mask_effect_and_check
   (* The computation may diverge: mask the effect, warn, and demand a proof
      that the result type is inhabited. *)
   | Mask_effect_and_warn
