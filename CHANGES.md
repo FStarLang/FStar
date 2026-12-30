@@ -734,6 +734,10 @@ Guidelines for the changelog:
     type, and its definition is no longer visible to proofs, as for other
     effectful top-level `let`s.
 
+  * Fixes https://github.com/FStarLang/FStar/issues/5162. `reify` is now
+    rejected for an effect marked `[@@primitive_extraction]` that is not
+    `total`.
+
 ## Reflection
 
   * The compiler and the V2 API now share the types `aqualv`, `bqualv`, `cflag`

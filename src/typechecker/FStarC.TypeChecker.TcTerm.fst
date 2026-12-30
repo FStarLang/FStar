@@ -903,7 +903,10 @@ and tc_maybe_toplevel_term env (e:term) : ML (term                  (* type-chec
         let e = U.mk_reify e (Some c.effect_name) in
         let repr = Env.reify_comp env (S.mk_Comp c) u_c in
         let c =
-            if effect_has_primitive_extraction env c.effect_name then
+            if effect_has_primitive_extraction env c.effect_name && not (is_total_effect env c.effect_name) then
+              raise_error e Errors.Fatal_EffectCannotBeReified
+                (Format.fmt1 "Effect %s cannot be reified: it is primitively extracted and not total" (string_of_lid c.effect_name))
+            else if effect_has_primitive_extraction env c.effect_name then
               (* Primitively extracted, make sure to reify into GTot to
                  not mix the two representations. *)
               S.mk_GTotal repr
