@@ -291,7 +291,7 @@ let relative_source_path_normalized (filename:string) : ML (option string) =
   find_source_root roots (Filepath.dirname filename) true
   |> Option.map (fun dir ->
     let prefix_length =
-      String.length dir
+      FStarC.SmallInt.to_int (String.byte_length dir)
       + (if BU.ends_with dir
               (if FStarC.Platform.windows then "\\" else "/")
          then 0 else 1)
