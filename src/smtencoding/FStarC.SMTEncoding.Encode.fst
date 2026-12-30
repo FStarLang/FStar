@@ -806,8 +806,25 @@ let encode_free_var uninterpreted env fv us tt t_norm quals is_type_ctor : ML (d
 
             Inductives keep their own freshness and pretyping axioms; there the
             constructor ids are real datatype ids. *)
+         (* [is_type_ctor] looks through a refinement of the result sort, so
+            that `eqtype` counts. Any other refinement may say which type this
+            is, as in `x:Type0{x == unit}`. *)
+         let res_is_sort () =
+           let res = N.unfold_whnf' [Env.AllowUnboundUniverses] (Env.push_binders env.tcenv formals) res_t in
+           match (SS.compress res).n with
+           | Tm_type _ -> true
+           | Tm_refine {b; phi} ->
+             let x, phi = SS.open_term_bv b phi in
+             let head, args = U.head_and_args_full phi in
+             Tm_type? (SS.compress x.sort).n
+             && U.is_fvar Const.haseq_lid head
+             && (match args with
+                 | [({n=Tm_name y}, _)] -> S.bv_eq x y
+                 | _ -> false)
+           | _ -> false
+         in
          let freshness =
-           if is_type_ctor && quals |> List.contains New
+           if is_type_ctor && quals |> List.contains New && res_is_sort ()
            then [Term.fresh_constructor (S.range_of_fv fv)
                    (vname, univ_sorts @ (vars |> List.map fv_sort), Term_sort, varops.next_id())]
            else [] in

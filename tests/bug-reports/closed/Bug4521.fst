@@ -45,3 +45,10 @@ let rigid (x : t') : t' = x
 (* And an abstract type from an interface is not distinct from anything. *)
 open Bug4521Abs
 [@@expect_failure [19]] let bad_abs () : Lemma False = foo_eq_int ()
+
+(* A refinement of the result sort may say which type this is. *)
+assume new type is_unit : (x:Type0{x == unit})
+[@@expect_failure [19]] let bad_unit () : Lemma False = assert (is_unit == unit)
+
+assume new type e : eqtype
+let e_neq_int () : Lemma (~(e == int)) = ()
