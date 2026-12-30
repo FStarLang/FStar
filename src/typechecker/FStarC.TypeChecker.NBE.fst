@@ -234,9 +234,11 @@ let pickBranch (cfg:config) (scrut : t) (branches : list branch) : ML (option (t
                 | Constant (Int i) -> (match s with | C.Const_int (p, _) -> i = p | _ -> false)
                 | Constant (String (st, _)) -> (match s with | C.Const_string(p, _) -> st = p | _ -> false)
                 | Constant (Char c) -> (match s with | C.Const_char p -> c = p | _ -> false)
+                | Constant (SConst c) -> C.eq_const c s
                 | _ -> false
             in
-            if matches_const scrutinee s then Inl [] else Inr false
+            if matches_const scrutinee s then Inl []
+            else Inr (not (Constant? scrutinee.nbe_t))
 
         | Pat_cons(fv, _us_opt, arg_pats) ->
             let rec matches_args out (a:list (t & aqual)) (p:list (pat & bool))

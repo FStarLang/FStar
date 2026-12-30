@@ -514,6 +514,12 @@ Guidelines for the changelog:
     relied on them must make its tactics produce terms that Core accepts,
     e.g. by leaving their proof obligations as goals.
 
+  * PR https://github.com/FStarLang/FStar/pull/5153: matching on a constant
+    pattern with `nbe` no longer skips a branch that could match. A symbolic
+    component of the scrutinee, as in `match (x, 0) with | (1, _) -> ...`, and
+    a machine-integer constant were always treated as different from the
+    pattern, which was unsound.
+
 ## Syntax
 
   * Operator names are now mangled uniformly. An operator is turned into an
