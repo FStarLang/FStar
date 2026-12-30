@@ -2,7 +2,7 @@ module ReifNativ
 
 #set-options "--warn_error -272" // top-level effect
 
-let repr (a:Type) : Type0 = int -> Dv a
+let repr (a:Type) = int -> Tot a
 
 let return (a:Type) (x:a) : Tot (repr a) =
   fun _ -> x
@@ -13,7 +13,7 @@ let bind a b (x:repr a) (f:a -> Tot (repr b)) : Tot (repr b) =
     f v 0
 
 [@@ top_level_effect; primitive_extraction]
-reifiable
+total reifiable
 effect { EE with { repr; return; bind } }
 
 let lift (a:Type) (f : unit -> a) : repr a =

@@ -1486,8 +1486,13 @@ and do_check (g:env) (e:term)
        | EEff m when Env.is_user_reifiable_effect g.tcenv m ->
          let! u = universe_of_well_typed_term g t_e in
          let repr = Env.reify_comp g.tcenv (mk_comp_of_eff m t_e) u in
+         let primitive_extraction = U.has_attribute (Env.get_effect_decl g.tcenv m).eff_attrs PC.primitive_extraction_attr in
+         if primitive_extraction && not (Env.is_total_effect g.tcenv m)
+         then fail_code Errors.Fatal_EffectCannotBeReified
+                (Errors.mkmsg "Cannot reify a primitively extracted effect that is not total")
+         else
          let eff =
-           if U.has_attribute (Env.get_effect_decl g.tcenv m).eff_attrs PC.primitive_extraction_attr then EGhost
+           if primitive_extraction then EGhost
            else if Env.is_total_effect g.tcenv m then ETot
            else EEff PC.primitive_div_lid
          in
