@@ -20,9 +20,23 @@ fn sum ()
   F.add v F.zero
 }
 
+(* A zero fill takes [{ 0 }], as an integer zero does: a positive zero is
+   what C initializes the cells it leaves implicit to.  Any other constant is
+   still written out once per cell. *)
+fn ones ()
+  returns r: F.t
+{
+  let a = A.alloc F.one 3sz;
+  A.pts_to_len a;
+  let v = a.(2sz);
+  A.free a;
+  v
+}
+
 fn main ()
   returns x: FStar.Int32.t
 {
   let v = sum ();
-  if (F.lt v (F.of_int 2L)) { 0l } else { 1l }
+  let w = ones ();
+  if (F.lt v (F.of_int 2L) && F.ieee_eq w F.one) { 0l } else { 1l }
 }

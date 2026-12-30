@@ -321,9 +321,12 @@ CNOGREP_ArrInit += "(ArrInit_cell){0}"
 # is a size_t and its length is now a uint32_t, so the comparison needs a
 # cast that a native-width length does not.
 # Section 118.  The same, filled with a float constant that ulib derives
-# through [of_int] rather than declaring.
+# through [of_int] rather than declaring.  A positive zero takes [{ 0 }] like
+# an integer zero; another constant is still written out per cell.
 C_TESTS += ArrFloat
-CGREP_ArrFloat += "float a[4] = { 0.0f, 0.0f, 0.0f, 0.0f };"
+CGREP_ArrFloat += "float a[4] = { 0 };"
+CGREP_ArrFloat += "float a[3] = { 1.0f, 1.0f, 1.0f };"
+CNOGREP_ArrFloat += "0.0f, 0.0f"
 CGREP_ArrFloat += "a[1] = 1.0f;"
 CNOGREP_ArrFloat += "(float)0"
 
