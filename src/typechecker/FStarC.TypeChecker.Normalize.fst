@@ -3376,6 +3376,11 @@ and do_rebuild (cfg:cfg) (env:env) (stack:stack) (t:term) : ML term =
 
         let rec is_cons head : ML bool = match (SS.compress head).n with
           | Tm_uinst(h, _) -> is_cons h
+          (* Not values: a stuck application may still reduce to anything. *)
+          | Tm_constant (FC.Const_reify _)
+          | Tm_constant (FC.Const_reflect _)
+          | Tm_constant FC.Const_range_of
+          | Tm_constant FC.Const_set_range_of -> false
           | Tm_constant _
           | Tm_fvar( {fv_qual=Some Data_ctor} )
           | Tm_fvar( {fv_qual=Some (Record_ctor _)} ) -> true
