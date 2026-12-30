@@ -1332,10 +1332,12 @@ and encode_term (t:typ) (env:env_t) : ML (term         (* encoding of t, expects
 
         | Tm_constant (Const_reify lopt), _ ->
           let fallback () =
+            let fvs = Free.names t0 |> elems in
+            let univ_fvs, univ_terms = Free.univnames t0 |> elems |> List.map encode_univ_name |> List.unzip in
             let f = varops.fresh env.current_module_name "Tm_reify" in
             let decl =
-              Term.DeclFun f [] Term_sort (Some "Imprecise reify") in
-            mkFreeV <| mk_fv (f, Term_sort), [decl] |> mk_decls_trivial in
+              Term.DeclFun f (List.map fv_sort univ_fvs @ List.map (fun _ -> Term_sort) fvs) Term_sort (Some "Imprecise reify") in
+            mkApp (f, univ_terms @ List.map (lookup_term_var env) fvs), [decl] |> mk_decls_trivial in
 
           fallback ()
 
