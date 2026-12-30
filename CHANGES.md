@@ -845,6 +845,11 @@ Guidelines for the changelog:
     `irreducible val` is no longer checked with its own type already assumed.
     A proof that relied on this may need a higher rlimit or more hints.
 
+  * Fixes https://github.com/FStarLang/FStar/issues/5143. A `type t` or
+    `type t : k` with no definition is now an error in an implementation; it
+    used to be assumed, with warning 239. Write `assume type` instead.
+    Interfaces are not affected.
+
 ## Libraries
 
   * On OCaml, `bit_eq` in `FStar.Float64` and `FStar.Float32` now holds for
