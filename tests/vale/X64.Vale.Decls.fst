@@ -213,7 +213,9 @@ irreducible val va_irreducible_lemma_Add64 : va_b0:va_codes -> va_s0:va_state ->
     ((va_eval_dst_operand_uint64 va_s0 dst) + (va_eval_operand_uint64 va_s0 src))) /\ (va_state_eq
     va_sM (va_update_flags va_sM (va_update_ok va_sM (va_update_dst_operand dst va_sM va_s0)))))))
 
-#push-options "--z3rlimit_factor 20"
+(* This proof no longer sees its own irreducible val's type, which it used to
+   rely on; it needs more rlimit without it. *)
+#push-options "--z3rlimit_factor 40"
 #restart-solver
 irreducible let va_irreducible_lemma_Add64 va_b0 va_s0 va_sN dst src =
   (va_reveal_opaque (va_transparent_code_Add64 dst src));

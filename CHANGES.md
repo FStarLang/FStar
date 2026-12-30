@@ -822,6 +822,10 @@ Guidelines for the changelog:
     environment and could equate results obtained with different captured
     values, allowing proofs of `False`.
 
+  * Fixes https://github.com/FStarLang/FStar/issues/5144. The definition of an
+    `irreducible val` is no longer checked with its own type already assumed.
+    A proof that relied on this may need a higher rlimit or more hints.
+
 ## Libraries
 
   * On OCaml, `bit_eq` in `FStar.Float64` and `FStar.Float32` now holds for
