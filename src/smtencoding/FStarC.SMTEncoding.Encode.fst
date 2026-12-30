@@ -581,7 +581,7 @@ let encode_free_var uninterpreted env fv us tt t_norm quals is_type_ctor : ML (d
                | None -> []
                | Some (xxv, extra) ->
                  let xx = mkFreeV <| mk_fv (fv_name xxv, Term_sort) in
-                 let disc = apply_extra (Term.boxBool <| mk_tester (escape (string_of_lid d)) xx) extra in
+                 let disc = apply_extra (Term.boxBool <| mk_data_tester env d xx) extra in
                  [Util.mkAssume(mkForall (S.range_of_fv fv)
                                          ([[vapp]],
                                           univ_fvs@vars,

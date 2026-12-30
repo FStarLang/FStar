@@ -42,3 +42,22 @@ let bad4 () = assert (h 1)
 
 let ok4 () = assert (h 0)
 #pop-options
+
+(* `@` in the name of a constructor: its symbol, its tester and its projectors
+   must agree. *)
+%splice[] (
+  let nm = ["SMTNames"; "at"] in
+  let ty = pack (Tv_FVar (pack_fv nm)) in
+  let b = fresh_binder_named "x" (`int) in
+  [pack_sigelt (Sg_Inductive { nm; univs=[]; params=[]; typ=(`Type0);
+     ctors = [ (["SMTNames"; "C@x"], mk_tot_arr [b] ty); (["SMTNames"; "D"], ty) ] })])
+
+let mk_at (x:int) : at =
+  _ by (exact (mk_app (pack (Tv_FVar (pack_fv ["SMTNames"; "C@x"]))) [quote x, Q_Explicit]))
+let is_D (v:at) : bool = match v with | D -> true | _ -> false
+
+let at_tester (x:int) = assert (is_D D /\ ~(is_D (mk_at x)))
+let at_injective (x y:int) = assert (mk_at x == mk_at y ==> x == y)
+
+[@@expect_failure [19]]
+let at_not_equal (x y:int) = assert (mk_at x == mk_at y)
