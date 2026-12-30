@@ -48,3 +48,16 @@ let test3 =
           = [1;2;3;4;5;6;7;8;9])
 
 // #set-options "--debug NBE --fuel 0"
+
+(* NBE used to decide that two equal machine-integer constants (reached
+   via reflection as Tm_constant (Const_machine_int ..)) are different. *)
+module T = FStar.Tactics.V2
+let k1 : FStar.UInt32.t =
+  _ by (T.exact (T.pack (T.Tv_Const (T.C_MachineInt 1 (FStar.Sealed.seal FStar.IntegerLiteral.Dec) T.Unsigned T.Int32))))
+
+[@@expect_failure [228]]
+let test_mint_neq () =
+  assert (not (k1 = k1)) by (T.norm [nbe; primops; delta]; T.trivial ())
+
+let test_mint_eq () =
+  assert (k1 = k1) by (T.norm [nbe; primops; delta]; T.trivial ())
