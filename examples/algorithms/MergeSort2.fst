@@ -166,6 +166,8 @@ let rec mergesort'_stable #a l k =
   | [] | [_] -> ()
   | _::_::_ ->
     let splt1, splt2 = split_half l in
+    append_length splt1 splt2;
+    assert (Cons? splt1 /\ Cons? splt2);
     mergesort'_stable splt1 k;
     mergesort'_stable splt2 k;
     stable_append splt1 (mergesort' splt1 k) splt2 (mergesort' splt2 k) k;
