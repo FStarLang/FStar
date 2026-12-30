@@ -56,5 +56,8 @@ instance val e_tot_or_ghost_nbe       : NBETerm.embedding Core.tot_or_ghost
 val e_tref (#a:Type)         : Tot (embedding (tref a))
 val e_tref_nbe (#a:Type)     : Tot (NBETerm.embedding (tref a))
 
+instance val e_norm_ctx               : embedding norm_ctx
+instance val e_norm_ctx_nbe           : NBETerm.embedding norm_ctx
+
 instance val e_guard_policy           : embedding guard_policy
 instance val e_guard_policy_nbe       : NBETerm.embedding guard_policy

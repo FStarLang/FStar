@@ -99,6 +99,10 @@ let ops = [
   mk_tac_step_1 0 "norm" norm norm;
   mk_tac_step_3 0 "norm_term_env" norm_term_env norm_term_env;
   mk_tac_step_2 0 "norm_binding_type" norm_binding_type norm_binding_type;
+  mk_tac_step_1 0 "new_norm_ctx" new_norm_ctx new_norm_ctx;
+  mk_tac_step_1 0 "norm_with_ctx" norm_with_ctx norm_with_ctx;
+  mk_tac_step_3 0 "norm_term_env_with_ctx" norm_term_env_with_ctx norm_term_env_with_ctx;
+  mk_tac_step_2 0 "norm_binding_type_with_ctx" norm_binding_type_with_ctx norm_binding_type_with_ctx;
   mk_tac_step_2 0 "rename_to" rename_to rename_to;
   mk_tac_step_1 0 "var_retype" var_retype var_retype;
   mk_tac_step_1 0 "revert" revert revert;
@@ -240,6 +244,7 @@ let ops = [
   mk_tac_step_3 0 "maybe_relate_after_unfolding" refl_maybe_relate_after_unfolding refl_maybe_relate_after_unfolding;
   mk_tac_step_2 0 "maybe_unfold_head" refl_maybe_unfold_head refl_maybe_unfold_head;
   mk_tac_step_3 0 "norm_well_typed_term" refl_norm_well_typed_term refl_norm_well_typed_term;
+  mk_tac_step_3 0 "norm_well_typed_term_with_ctx" refl_norm_well_typed_term_with_ctx refl_norm_well_typed_term_with_ctx;
 
   mk_tac_step_2 0 "push_open_namespace" push_open_namespace push_open_namespace;
   mk_tac_step_3 0 "push_module_abbrev" push_module_abbrev push_module_abbrev;

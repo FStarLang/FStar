@@ -635,6 +635,15 @@ Guidelines for the changelog:
 
 ## Tactics & Reflection
 
+  * The normalizer reuses the evaluation of top-level definitions where
+    possible, within a call. New tactic primitives `new_norm_ctx`,
+    `norm_with_ctx`, `norm_term_env_with_ctx`, `norm_binding_type_with_ctx`
+    and `norm_well_typed_term_with_ctx` (and `norm_term_with_ctx` in
+    `FStar.Tactics.V2.Derived`) share these values across calls:
+    `new_norm_ctx steps` allocates a context for `steps`, and normalizations
+    with that context reuse the values computed so far. See
+    `tests/micro-benchmarks/GlobalValueCache.fst`.
+
   * Typeclass constraints are now resolved as soon as the arguments that are
     not functional dependencies of the class are known, while checking an
     application, rather than only after all arguments are checked. So in

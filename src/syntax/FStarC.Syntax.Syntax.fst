@@ -910,6 +910,7 @@ instance showable_lazy_kind = {
           | Lazy_doc -> "Lazy_doc"
           | Lazy_ident -> "Lazy_ident"
           | Lazy_tref -> "Lazy_tref"
+          | Lazy_norm_ctx -> "Lazy_norm_ctx"
           | Lazy_embedding _ -> "Lazy_embedding _"
           | Lazy_extension s -> "Lazy_extension " ^ s
           | _ -> failwith "FIXME! lazy_kind_to_string must be complete"
@@ -964,6 +965,7 @@ instance deq_lazy_kind : deq lazy_kind = {
           | Lazy_ident, Lazy_ident
           | Lazy_doc, Lazy_doc
           | Lazy_tref, Lazy_tref
+          | Lazy_norm_ctx, Lazy_norm_ctx
             -> true
           | Lazy_extension s, Lazy_extension t ->
             s = t

@@ -64,6 +64,16 @@ val with_budget : int -> (unit -> ML 'a) -> ML 'a
 
 val reflection_env_hook : ref (option Env.env)
 
+(* A normalization context: the steps to use, and the values of top-level
+   definitions computed so far, reused by every normalization in the context.
+   Each of the functions below that takes no context uses a fresh one. *)
+val norm_ctx : Type0
+val new_norm_ctx_with_prim_step_set : Cfg.prim_step_set -> steps -> Env.env -> ML norm_ctx
+val new_norm_ctx : steps -> Env.env -> ML norm_ctx
+(* Normalize a term in an environment that has the same top-level definitions
+   as the one the context was created with. *)
+val normalize_with_ctx : norm_ctx -> Env.env -> term -> ML term
+
 val normalize_with_prim_step_set : Cfg.prim_step_set -> steps -> Env.env -> term -> ML term
 val normalize_with_primitive_steps : list Primops.primitive_step -> steps -> Env.env -> term -> ML term
 val normalize:            steps -> Env.env -> term -> ML term

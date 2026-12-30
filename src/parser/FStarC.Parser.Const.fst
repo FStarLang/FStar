@@ -652,6 +652,7 @@ let unseal_lid      = p2l ["FStar"; "Sealed"; "unseal"]
 let map_seal_lid    = p2l ["FStar"; "Sealed"; "map_seal"]
 let bind_seal_lid   = p2l ["FStar"; "Sealed"; "bind_seal"]
 let tref_lid        = p2l ["FStar"; "Stubs"; "Tactics"; "Types"; "tref"]
+let norm_ctx_lid    = p2l ["FStar"; "Stubs"; "Tactics"; "Types"; "norm_ctx"]
 
 let document_lid = p2l ["FStar"; "Pprint"; "document"]
 let issue_lid = p2l ["FStar"; "Issue"; "issue"]

@@ -934,17 +934,26 @@ let intro_rec ()  : ML (tac (RD.binding & RD.binding)) =
     | None ->
         fail1 "intro_rec: goal is not an arrow (%s)" (tts (goal_env goal) (goal_type goal))
 
-let norm (s : list NormSteps.norm_step)  : ML (tac unit) =
-    let! goal = cur_goal in
-    if_verbose (fun () -> Format.print1 "norm: witness = %s\n" (show (goal_witness goal))) ;!
+(* A normalization context for the steps [s] of a metaprogram. The values of
+   top-level definitions are shared by the normalizations in the context. *)
+let new_norm_ctx (s : list NormSteps.norm_step) : ML (tac norm_ctx) =
+    let! ps = get in
     // Translate to actual normalizer steps
     let steps = [Env.Reify; Env.DontUnfoldAttr [PC.tac_opaque_attr]]@(Cfg.translate_norm_steps s) in
-    //let w = normalize steps (goal_env goal) (goal_witness goal) in
-    let t = normalize steps (goal_env goal) (goal_type goal) in
+    return (N.new_norm_ctx steps ps.main_context)
+
+let norm_with_ctx (ctx : norm_ctx) : ML (tac unit) =
+    let! goal = cur_goal in
+    if_verbose (fun () -> Format.print1 "norm: witness = %s\n" (show (goal_witness goal))) ;!
+    let t = N.normalize_with_ctx ctx (goal_env goal) (goal_type goal) in
     replace_cur (goal_with_type goal t)
 
-let __norm_term_env
-  (well_typed:bool) (e : env) (s : list NormSteps.norm_step) (t : term)
+let norm (s : list NormSteps.norm_step)  : ML (tac unit) =
+    let! ctx = new_norm_ctx s in
+    norm_with_ctx ctx
+
+let __norm_term_env_with_ctx
+  (well_typed:bool) (ctx : norm_ctx) (e : env) (t : term)
   : ML (tac term)
 = wrap_err "norm_term" <| (
     let! ps = get in
@@ -955,14 +964,20 @@ let __norm_term_env
       then return t
       else let! t, _, _ = __tc_lax e t in return t
     in
-    let steps = [Env.Reify; Env.DontUnfoldAttr [PC.tac_opaque_attr]]@(Cfg.translate_norm_steps s) in
-    let t = normalize steps ps.main_context t in
+    let t = N.normalize_with_ctx ctx ps.main_context t in
     if_verbose (fun () -> Format.print1 "norm_term_env: t' = %s\n" (show t)) ;!
     return t
     )
 
-let norm_term_env e s t = __norm_term_env false e s t
-let refl_norm_well_typed_term e s t = __norm_term_env true e s t
+let norm_term_env_with_ctx ctx e t = __norm_term_env_with_ctx false ctx e t
+let refl_norm_well_typed_term_with_ctx ctx e t = __norm_term_env_with_ctx true ctx e t
+
+let norm_term_env e s t =
+    let! ctx = new_norm_ctx s in
+    norm_term_env_with_ctx ctx e t
+let refl_norm_well_typed_term e s t =
+    let! ctx = new_norm_ctx s in
+    refl_norm_well_typed_term_with_ctx ctx e t
 
 let refine_intro () : ML (tac unit) = wrap_err "refine_intro" <| (
     let! g = cur_goal in
@@ -1533,18 +1548,21 @@ let var_retype (b : RD.binding) : ML (tac unit) = wrap_err "binder_retype" <| (
                           (Some goal_sc)
     )
 
-let norm_binding_type (s : list NormSteps.norm_step) (b : RD.binding) : ML (tac unit) = wrap_err "norm_binding_type" <| (
+let norm_binding_type_with_ctx (ctx : norm_ctx) (b : RD.binding) : ML (tac unit) = wrap_err "norm_binding_type" <| (
     let! goal = cur_goal in
     let bv = binding_to_bv b in
     match split_env bv (goal_env goal) with
     | None -> fail "binder is not present in environment"
     | Some (e0, bv, bvs) ->
-      let steps = [Env.Reify; Env.DontUnfoldAttr [PC.tac_opaque_attr]]@(Cfg.translate_norm_steps s) in
-      let sort' = normalize steps e0 bv.sort in
+      let sort' = N.normalize_with_ctx ctx e0 bv.sort in
       let bv' = { bv with sort = sort' } in
       let env' = Env.push_bvs e0 (bv'::bvs) in
       replace_cur (goal_with_env goal env')
     )
+
+let norm_binding_type (s : list NormSteps.norm_step) (b : RD.binding) : ML (tac unit) =
+    let! ctx = new_norm_ctx s in
+    norm_binding_type_with_ctx ctx b
 
 let revert ()  : ML (tac unit) =
     let! goal = cur_goal in

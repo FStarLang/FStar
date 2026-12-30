@@ -114,6 +114,24 @@ binding for the current goal. Notably, this cannot be done via var_retype and no
 because of uvars being resolved to lambda-abstractions. *)
 val norm_binding_type  : list norm_step -> binding -> Tac unit
 
+(** [new_norm_ctx steps] allocates a normalization context for [steps].
+Normalizing with a context reuses the evaluation of top-level definitions
+where possible, including in later normalizations with the same context;
+[norm steps] is [norm_with_ctx (new_norm_ctx steps)], and similarly for the
+other functions, so that without a context the values are shared only within one
+call. A context should only be used while the top-level definitions are
+unchanged, e.g. within one run of a metaprogram. *)
+val new_norm_ctx : list norm_step -> Tac norm_ctx
+
+(** Like [norm], with a normalization context. *)
+val norm_with_ctx : norm_ctx -> Tac unit
+
+(** Like [norm_term_env], with a normalization context. *)
+val norm_term_env_with_ctx : norm_ctx -> env -> term -> Tac term
+
+(** Like [norm_binding_type], with a normalization context. *)
+val norm_binding_type_with_ctx : norm_ctx -> binding -> Tac unit
+
 (** [intro] pushes the first argument of an arrow goal into the
 environment, turning [Gamma |- ?u : x:a -> b] into [Gamma, x:a |- ?u' : b].
 Note that this does not work for logical implications/forall. See
@@ -620,6 +638,11 @@ not strcitly requiring yet in reflection primitives) and it will also
 return a token for the equivalence between t and t'. *)
 val norm_well_typed_term
   (g:env) (steps : list norm_step) (t:term)
+  : Tac (t':term{equiv_token g (denote_term t) (denote_term t')})
+
+(** Like [norm_well_typed_term], with a normalization context. *)
+val norm_well_typed_term_with_ctx
+  (ctx:norm_ctx) (g:env) (t:term)
   : Tac (t':term{equiv_token g (denote_term t) (denote_term t')})
 
 val push_open_namespace (g:env) (ns:name)
