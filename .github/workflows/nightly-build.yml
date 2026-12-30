@@ -21,19 +21,45 @@ on:
         default: 'master'
 
 jobs:
+  # Fix the commit and the nightly's name once, so that everything below
+  # agrees on them even if the branch moves (or the date changes) while
+  # the build is running.
+  resolve:
+    runs-on: ubuntu-26.04
+    outputs:
+      sha: ${{ steps.checkout.outputs.commit }}
+      tag: ${{ steps.tag.outputs.tag }}
+    steps:
+      - uses: actions/checkout@master
+        id: checkout
+        with:
+          ref: ${{ inputs.branch }}
+
+      - id: tag
+        run: |
+          BRANCH="${{ inputs.branch }}"
+          if [[ "$BRANCH" == "master" ]]; then
+            TAG=nightly-$(date -I)
+          else
+            TAG=nightly-${BRANCH}-$(date -I)
+          fi
+          echo "tag=$TAG" >>$GITHUB_OUTPUT
+
   build-all:
+    needs: resolve
     uses: ./.github/workflows/build-all.yml
     with:
-      ref: ${{ inputs.branch }}
+      ref: ${{ needs.resolve.outputs.sha }}
+      version: ${{ needs.resolve.outputs.tag }}
 
   publish:
     runs-on: ubuntu-26.04
-    needs: build-all
-    if: always()
+    needs: [resolve, build-all]
+    if: always() && needs.resolve.result == 'success'
     steps:
       - uses: actions/checkout@master
         with:
-          ref: ${{ inputs.branch }}
+          ref: ${{ needs.resolve.outputs.sha }}
           fetch-depth: 0 # full clone, so we can push objects
           submodules: true
 
@@ -45,18 +71,9 @@ jobs:
           # We push nightly builds to a different repo (same org)
           REPO="${{github.repository}}-nightly"
 
-          BRANCH="${{ inputs.branch }}"
-          if [[ "$BRANCH" == "master" ]]; then
-            TAG=nightly-$(date -I)
-          else
-            TAG=nightly-${BRANCH}-$(date -I)
-          fi
-
-          SHA=$(git rev-parse HEAD)
-
           echo "REPO=$REPO" >>$GITHUB_ENV
-          echo "TAG=$TAG" >>$GITHUB_ENV
-          echo "SHA=$SHA" >>$GITHUB_ENV
+          echo "TAG=${{ needs.resolve.outputs.tag }}" >>$GITHUB_ENV
+          echo "SHA=${{ needs.resolve.outputs.sha }}" >>$GITHUB_ENV
 
       - uses: actions/download-artifact@v8
         with:

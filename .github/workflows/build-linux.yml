@@ -9,6 +9,10 @@ on:
       ref:
         type: string
         default: ''
+      # Version to report, overriding version.txt. Set by nightly builds.
+      version:
+        type: string
+        default: ''
   workflow_dispatch:
 
 defaults:
@@ -51,13 +55,8 @@ jobs:
         run: |
           # Setting FSTAR_VERSION for nightly and release builds. If unset,
           # we use $(version.txt)~dev. Setting it avoids the ~dev.
-          if [[ "${{github.workflow_ref}}" =~ "nightly-build.yml" ]]; then
-            REF="${{ inputs.ref }}"
-            if [[ -n "$REF" && "$REF" != "master" ]]; then
-              echo FSTAR_VERSION="nightly-${REF}-$(date -I)" >> $GITHUB_ENV
-            else
-              echo FSTAR_VERSION="nightly-$(date -I)" >> $GITHUB_ENV
-            fi
+          if [[ -n "${{ inputs.version }}" ]]; then
+            echo FSTAR_VERSION="${{ inputs.version }}" >> $GITHUB_ENV
           elif [[ "${{github.workflow_ref}}" =~ "release.yml" ]]; then
             echo FSTAR_VERSION="$(cat version.txt)" >> $GITHUB_ENV
             echo FSTAR_RELEASE=1 >> $GITHUB_ENV
