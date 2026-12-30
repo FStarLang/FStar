@@ -46,6 +46,7 @@ module TEQ = FStarC.TypeChecker.TermEqAndSimplify
 
 open FStarC.Class.Show
 open FStarC.Class.Tagged
+open FStarC.Class.Deq
 
 let dbg_NBE    = Debug.get_toggle "NBE"
 let dbg_NBETop = Debug.get_toggle "NBETop"
@@ -191,10 +192,18 @@ let debug cfg f = log_nbe cfg.core_cfg f
  * computation, and it might very well turn out to normalize to another
  * (Lazy i') (probably with i=i'). An example, from Meta-F*, is
  * (pack_binder (pack_bv .., Q_Explicit)).
+ *
+ * If it is of the same kind, then unfolding it further would go on forever.
  *)
 let rec unlazy_unmeta t : ML _ =
     match t.nbe_t with
-    | Lazy (_, t) -> unlazy_unmeta (Thunk.force t)
+    | Lazy (i, th) ->
+      let t' = Thunk.force th in
+      begin
+      match i, t'.nbe_t with
+      | Inl li, Lazy (Inl li', _) when li.lkind =? li'.lkind -> t
+      | _ -> unlazy_unmeta t'
+      end
     | Meta(t0, m) ->
       begin
       match Thunk.force m with
