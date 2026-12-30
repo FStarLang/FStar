@@ -1837,8 +1837,10 @@ and encode_sigelt' (env:env_t) (se:sigelt) : ML (decls_t & env_t) =
         let us, t = SS.open_univ_vars us t in
         let env = { env with tcenv = Env.push_univ_vars env.tcenv us } in
         let quals = se.sigquals in
+        (* Not [Irreducible]: the definition of an irreducible val must not be
+           checked assuming its type; the [Sig_let] case below encodes it after. *)
         let will_encode_definition = not (quals |> BU.for_some (function
-            | Assumption | Projector _ | Discriminator _ | Irreducible -> true
+            | Assumption | Projector _ | Discriminator _ -> true
             | _ -> false)) in
         if will_encode_definition
         then [], env //nothing to do at the declaration; wait to encode the definition
@@ -1879,7 +1881,7 @@ and encode_sigelt' (env:env_t) (se:sigelt) : ML (decls_t & env_t) =
         let lid = (Inr?.v lb.lbname).fv_name in
         if None? <| Env.try_lookup_val_decl env.tcenv lid
         then let val_decl = { se with sigel = Sig_declare_typ {lid; us=lb.lbunivs; t=lb.lbtyp};
-                                      sigquals = S.Irreducible :: se.sigquals } in
+                                      sigquals = S.Assumption :: se.sigquals } in
              let decls, env = encode_sigelt' env val_decl in
              env, decls
         else env, []) env (snd lbs) in
