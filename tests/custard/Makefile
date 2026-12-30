@@ -4454,7 +4454,7 @@ all: $(CHERRY_UNIT_DIR)/CherryUnitApp.chran
 # F* module, so that calls, globals, exception matches, dyn reads and the
 # initializer cross files.  A tail group stays in one file.
 CHERRY_SPLIT_TESTS = Exceptions AnyException DynPartial MutualTail InitOrder HeapClosures \
-                     SpecHome
+                     SpecHome SplitStable
 # The definitions each file has, as FILE:FUNCTION.
 CHERRY_SPLIT_DEFS_SpecHome = SpecHomeMid:SpecHomeLo_iter2__double SpecHomeMid:SpecHomeLo_iter__double \
                              SpecHome:SpecHomeLo_iter__triple SpecHomeLo:SpecHomeLo_iter__shared
@@ -4483,6 +4483,17 @@ $(CHERRY_SPLIT_DIR)/%.chsplit: $(CACHE_DIR)/%.fst.checked %.out.expected $(FSTAR
 	$(Q)touch $@
 
 all: $(addprefix $(CHERRY_SPLIT_DIR)/, $(addsuffix .chsplit, $(CHERRY_SPLIT_TESTS)))
+
+# What the rest of the program does must not change a module's C file.
+all: $(CHERRY_SPLIT_DIR)/SplitStable.chstable
+$(CHERRY_SPLIT_DIR)/SplitStable.chstable: $(CHERRY_SPLIT_DIR)/SplitStable.chsplit
+	$(call msg, "CHERRY-STABLE", SplitStable)
+	$(Q)rm -rf $(CHERRY_SPLIT_DIR)/SplitStable2 && mkdir -p $(CHERRY_SPLIT_DIR)/SplitStable2
+	$(FSTAR) $(WARN_ANY) --codegen Cherry --custard_split \
+	  --custard_main SplitStable.main2 SplitStable.fst -o $(CHERRY_SPLIT_DIR)/SplitStable2/SplitStable.c
+	$(Q)diff -u $(CHERRY_SPLIT_DIR)/SplitStable/SplitStable.SplitStableLo.c \
+	  $(CHERRY_SPLIT_DIR)/SplitStable2/SplitStable.SplitStableLo.c
+	$(Q)touch $@
 
 # Every direct-C test goes through Cherry too, except the ones Cherry does not
 # cover yet.  This one hands a Prims.string to hand-written C expecting a
