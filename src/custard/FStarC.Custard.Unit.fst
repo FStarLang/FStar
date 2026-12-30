@@ -31,7 +31,7 @@ module HashTable = FStarC.HashTable
 module S   = FStarC.Serialize
 open FStarC.Custard.Serialize
 
-let current_version = 36
+let current_version = 37
 
 (* A `.cui` is written with FStarC.Serialize (the instances for the IR are in
    FStarC.Custard.Serialize), so that units written by a compiler built with

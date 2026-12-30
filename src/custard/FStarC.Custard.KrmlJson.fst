@@ -135,6 +135,7 @@ let flag_ (b:w) (f:flag) : ML unit =
   | Macro -> c0 b "Macro"
   | Deprecated s -> s1 "Deprecated" s
   | CNoInline -> c0 b "NoInline"
+  | StaticAssert s -> s1 "StaticAssert" s
 
 let flags_ (b:w) (fs:list flag) : ML unit = list_ b (flag_ b) fs
 
@@ -380,6 +381,7 @@ let flag_of (j:json) : ML flag =
   | "Macro", [] -> Macro
   | "Deprecated", [s] -> Deprecated (as_str s)
   | "NoInline", [] -> CNoInline
+  | "StaticAssert", [s] -> StaticAssert (as_str s)
   | n, _ -> bad ("unknown flag " ^ n)
 
 let flags_of (j:json) : ML (list flag) = List.map flag_of (as_list j)

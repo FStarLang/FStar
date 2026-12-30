@@ -68,6 +68,7 @@ and flag =
   | Macro
   | Deprecated of string
   | CNoInline
+  | StaticAssert of string
 
 and fsdoc = string
 
@@ -246,6 +247,7 @@ instance pretty_flag = { pp = function
   | Macro -> doc_of_string "Macro"
   | Deprecated s -> ctor "Deprecated" [pp s]
   | CNoInline -> doc_of_string "CNoInline"
+  | StaticAssert s -> ctor "StaticAssert" [pp s]
 }
 
 let spaced a = break_ 1 ^^ a ^^ break_ 1

@@ -851,6 +851,12 @@ type flag =
   | DeclareInCHeader
   (** Emit this external function's prototype in the direct-C header,
       after the types it uses, instead of in the source. *)
+  | StaticAssert of string
+  (** [[@@custard_c_static_assert]] (section 140): this parameterless
+      definition of type [bool] is a compile-time check, not a variable.  The
+      C backends emit [_Static_assert(body, "<string>")] in its place and
+      nothing else: no storage, no initializer, no name.  The string is the
+      F* name of the lemma it was made from. *)
 
 type tydef =
   | TAbbrev  of cty
