@@ -606,6 +606,8 @@ let rec mentions_tvar (t:cty) : ML bool =
   | TBuf c | TRef (_, c) | TInline c -> mentions_tvar c
   | _ -> false
 
+(* Numbers [cherry_co]s, per definition as {!counter} does.  {!unguard} and
+   {!lower_any} both draw from it, so it is reset once for the two. *)
 let co_counter : ref int = mk_ref 0
 let co_fresh () : ML string =
   co_counter := !co_counter + 1;
@@ -894,7 +896,7 @@ let lower_any_decl (d:decl) : ML decl =
   match d with
   | DLet l ->
     co_counter := 0;
-    let b = lower_any l.dl_body in
+    let b = lower_any (unguard l.dl_body) in
     let b = if b.ty <> l.dl_ret && (mentions_any b.ty || mentions_any l.dl_ret)
             then coerce_any b l.dl_ret else b in
     DLet { l with dl_body = b }
@@ -2522,7 +2524,7 @@ let record_updates (p:program) : ML program =
     | _ -> e in
   p |> List.map (fun d ->
     match d with
-    | DLet l -> DLet { l with dl_body = go l.dl_body }
+    | DLet l -> n := 0; DLet { l with dl_body = go l.dl_body }
     | d -> d)
 
 (* A type variable monomorphization left standing -- a method polymorphic in
@@ -2651,7 +2653,6 @@ let rec proj_matches (single:HashTable.t string unit) (e:expr) : ML expr =
   | _ -> e
 
 let run (p:program) : ML program =
-  co_counter := 0;
   let p = raise_failures p in
   let p = List.map tv_any_decl p in
   let np = HashTable.create 50 in
@@ -2715,10 +2716,6 @@ let run (p:program) : ML program =
         (count x.dx_ty, (if Nil? x.dx_typars then Some x.dx_ty else None))
     | _ -> ());
   extern_arity := xa;
-  counter := 0;
-  let p = p |> List.map (fun d -> match d with
-                                  | DLet l -> DLet { l with dl_body = unguard l.dl_body }
-                                  | _ -> d) in
   let p = List.map lower_any_decl p in
   let p = List.collect lift_decl p in
   (* An imported definition is called the way its unit compiled it, which

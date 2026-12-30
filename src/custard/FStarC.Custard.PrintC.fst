@@ -755,7 +755,7 @@ let ty_id (s:ty_names) (t:cty) : ML string =
    the order of those names, for the reason {!ty_id} gives: the order in which
    the program first needs its helpers is no more stable than a number.  The
    pieces of one helper stay in order.  Newest first, as they are pushed. *)
-let in_name_order (xs:list (string & string)) : ML (list string) =
+let in_name_order (#a:Type) (xs:list (string & a)) : ML (list a) =
   List.rev xs |> List.mapi (fun i (k, x) -> (k, i, x))
   |> List.sortWith (fun (k1, i1, _) (k2, i2, _) ->
        let c = String.compare k1 k2 in if c <> 0 then c else i1 - i2)
@@ -2703,6 +2703,8 @@ let is_cell (x:string) : ML bool =
    names in the output that no source name stands behind, so they are spelled
    distinctively. *)
 let ctr : ref int = mk_ref 0
+(* Ends the labels of a global's initializer ({!global_init}). *)
+let label_suffix : ref string = mk_ref ""
 let fresh (stem:string) : ML string =
   ctr := !ctr + 1;
   let nm = "_c" ^ stem ^ show !ctr in
@@ -2766,6 +2768,7 @@ let reset_program_state () : ML unit =
   taken_names := HashTable.create 50;
   tail_groups := HashTable.create 0;
   reset_scope ();
+  label_suffix := "";
   ctr := 0
 
 (* A branch of a match being printed: the tests left to make, the pattern and
@@ -4722,7 +4725,7 @@ and emit_match (ind:string) (d:dest) (scrut:expr) (brs:list branch) : ML c_body 
     if Some? g then guard_rejected ();
     let tests, _ = pat_tests xd scrut.ty p in
     (tests, p, b)) in
-  let done_label = "custard" ^ fresh "matched" in
+  let done_label = "custard" ^ fresh "matched" ^ !label_suffix in
   let label_used = mk_ref false in
   let arms_return = D_Return? d && not !void_ret in
   let arm (bi:string) (leave:bool) (p:pat) (b:expr) : ML c_body =
@@ -5325,16 +5328,33 @@ let macro_decl (l:dlet) : ML string =
       text "Drop the attribute to get an ordinary variable, initialized at \
             startup like any other global." ]
 
-(* Every global's initializer goes into the one C function [init_name], so
-   only the [first] starts a new C scope: the others keep the names already
-   declared, and their locals take subscripts instead of clashing. *)
+(* [s] with every line two columns further right, preprocessor lines aside. *)
+let indent_lines (s:string) : ML string =
+  String.split ['\n'] s
+  |> List.map (fun l -> if l = "" || String.get l 0 = '#' then l else "  " ^ l)
+  |> String.concat "\n"
+
+(* The initializers of many globals go into one C function.  Under Cherry one
+   that declares anything gets a block of its own there, so that its locals are
+   named without regard to the others: with one scope for all of them, a new
+   global changed the subscripts of the locals of every one after it.  A
+   label's scope is the whole function, so it carries the global's name.
+   Otherwise only the [first] starts a new C scope and the locals of the others
+   take subscripts: --custard_hoist_locals and --custard_early_return need the
+   locals of a C function to have distinct names. *)
 let global_init (first:bool) (l:dlet) : ML c_body =
   current := string_of_name l.dl_name;
   void_ret := false;
   cur_ret := None;
   cur_params := None;
-  if first then (ctr := 0; reset_scope ()) else scope := [];
-  emit "  " (D_Assign (c_name l.dl_name)) l.dl_body ++
+  let block = Options.custard_cherry () in
+  if first || block then (ctr := 0; reset_scope ()) else scope := [];
+  label_suffix := (if block then "_" ^ c_name l.dl_name else "");
+  let body = emit "  " (D_Assign (c_name l.dl_name)) l.dl_body in
+  label_suffix := "";
+  (if block && Cons? (HashTable.keys !declared)
+   then CText ("  {\n" ^ indent_lines (function_body body) ^ "  }\n")
+   else body) ++
   (* Under Cherry a global's value is made persistent once it is computed:
      nothing counts references to it again, so reading it is free. *)
   CText (if is_nonplain_ty l.dl_ret
@@ -7583,7 +7603,15 @@ let print_program (base:string) (cu:unit_info) (p:program)
   check_init_globals cu p;
   check_reference_copies p);
   arities := at;
-  if Options.custard_cherry () then FStarC.Custard.Prof.timed "c.tail_groups" (fun () -> build_tail_groups p);
+  (* [p] is in the order extraction reached the declarations, so one new use of
+     a definition can move it and everything it needs.  Split output is checked
+     in (stage0/fstarc.c), so there the declarations are printed in the order of
+     their names, except for the initializers of the globals, which run in the
+     order of [p]. *)
+  let q = if !split_out
+          then in_name_order (List.rev p |> List.map (fun d -> (string_of_name (name_of_decl d), d)))
+          else p in
+  if Options.custard_cherry () then FStarC.Custard.Prof.timed "c.tail_groups" (fun () -> build_tail_groups q);
 
   (* Only the standard library, and only the parts that are used unavoidably:
      fixed-width integers, malloc/free/abort, memmove, and bool -- unless
@@ -7621,7 +7649,7 @@ let print_program (base:string) (cu:unit_info) (p:program)
                  then List.filter (fun i -> i <> "#include \"cherry.h\"") includes
                  else includes in
 
-  let exts_named = p |> List.collect (fun d ->
+  let exts_named = q |> List.collect (fun d ->
     if not (local d) then [] else
     match d with
     | DExternal x when Some? (ifdef_of_flags x.dx_flags) -> []
@@ -7675,7 +7703,7 @@ let print_program (base:string) (cu:unit_info) (p:program)
      [sort_types] is it: the SCC pass's order is over all dependencies, so a
      group made cyclic by pointers is one SCC and the order inside it is
      arbitrary. *)
-  let fwds = p |> List.collect (fun d ->
+  let fwds = q |> List.collect (fun d ->
     if not (local d) then [] else
     match d with
     | DType t ->
@@ -7683,7 +7711,7 @@ let print_program (base:string) (cu:unit_info) (p:program)
       (match type_fwd t with Some s -> [s] | None -> [])
     | _ -> []) in
 
-  let tys = FStarC.Custard.Prof.timed "c.types" (fun () -> sort_types (p |> List.collect (fun d ->
+  let tys = FStarC.Custard.Prof.timed "c.types" (fun () -> sort_types (q |> List.collect (fun d ->
                           match d with
                           | DType t when local d -> [t] | _ -> []))
             |> List.collect (fun t ->
@@ -7710,7 +7738,7 @@ let print_program (base:string) (cu:unit_info) (p:program)
       if Nil? l.dl_binders then [guarded l (global_extern l)]
       else [guarded l (proto_of l)]
     | _ -> [] in
-  let protos = FStarC.Custard.Prof.timed "c.protos" (fun () -> p |> List.collect (fun d ->
+  let protos = FStarC.Custard.Prof.timed "c.protos" (fun () -> q |> List.collect (fun d ->
     if not (local d) then imported_proto d else
     match d with
     (* A public one is in the header, which this source includes; repeating it
@@ -7726,7 +7754,7 @@ let print_program (base:string) (cu:unit_info) (p:program)
       else [guarded l (prologue_of l ^ storage l ^ inline_of l ^ proto_of l)]
     | _ -> [])) in
 
-  let pub_decls = p |> List.collect (fun d ->
+  let pub_decls = q |> List.collect (fun d ->
     if not (local d) then [] else
     match d with
     (* Section 68.  A [#define] and nothing else: it has no linkage, so an
@@ -7756,7 +7784,7 @@ let print_program (base:string) (cu:unit_info) (p:program)
     match HashTable.try_find homes (string_of_name l.dl_name) with
     | Some m -> m
     | None -> module_of l.dl_name in
-  let defs = FStarC.Custard.Prof.timed "c.defs" (fun () -> p |> List.collect (fun d ->
+  let defs = FStarC.Custard.Prof.timed "c.defs" (fun () -> q |> List.collect (fun d ->
     if not (local d) then [] else
     match d with
     | DLet l when Nil? l.dl_binders -> []
@@ -7774,7 +7802,7 @@ let print_program (base:string) (cu:unit_info) (p:program)
     | _ -> [])) in
   let global_defs =
     if not !split_out then [] else
-    p |> List.collect (fun d ->
+    q |> List.collect (fun d ->
       if not (local d) then [] else
       match d with
       | DLet l when is_macro l -> []
@@ -7882,12 +7910,12 @@ let print_program (base:string) (cu:unit_info) (p:program)
   (* Section 107.  After every body has been rendered, which is when the set
      of types actually compared is complete. *)
   let eq_protos, eq_defs = FStarC.Custard.Prof.timed "c.eq" (fun () -> eq_decls ()) in
-  let rc_protos, rc_defs, rc_homed = FStarC.Custard.Prof.timed "c.rc_helpers" (fun () -> cherry_helpers p) in
+  let rc_protos, rc_defs, rc_homed = FStarC.Custard.Prof.timed "c.rc_helpers" (fun () -> cherry_helpers q) in
   let clo_protos, clo_defs = cherry_closure_helpers () in
   let pbuf_protos, pbuf_defs = cherry_pbuf_helpers () in
   let ref_protos, ref_defs = cherry_ref_helpers () in
   let iarr_protos, iarr_defs = cherry_iarr_helpers () in
-  let exn_protos, exn_defs = cherry_exn_helpers p in
+  let exn_protos, exn_defs = cherry_exn_helpers q in
   let any_protos, any_defs = cherry_any_helpers () in
 
   (* The header carries the unit's whole type language rather than only the
