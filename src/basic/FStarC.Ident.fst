@@ -46,7 +46,14 @@ let string_of_id (id:ident) = id.idText
 let text_of_path path = Util.concat_l "." path
 let path_of_text text = String.split ['.'] text
 let path_of_ns ns : ML path = List.map string_of_id ns
-let path_of_lid lid : ML path = List.map string_of_id (lid.ns@[lid.ident])
+
+(* [str] of the lident for the empty path. No other lident has it, since
+   [escape_component] only leaves backslashes before a '.' or a backslash. *)
+let empty_path_str = "\\"
+
+let path_of_lid lid : ML path =
+    if lid.str = empty_path_str then []
+    else List.map string_of_id (lid.ns@[lid.ident])
 let ns_of_lid lid = lid.ns
 let ids_of_lid lid = lid.ns@[lid.ident]
 let lid_of_ns_and_id ns id : ML lident =
@@ -69,6 +76,22 @@ let lid_of_str str : ML lident =
 let lid_of_path path pos : ML lident =
     let ids = List.map (fun s -> mk_ident(s, pos)) path in
     lid_of_ids ids
+
+let escape_component (s:string) : ML string =
+    String.collect (fun c -> if c = '.' || c = '\\'
+                             then "\\" ^ String.make 1 c
+                             else String.make 1 c) s
+
+let lid_of_name path pos : ML lident =
+    let mk ns id str : ML lident =
+      { ns; ident=id; nsstr=text_of_path (List.map (fun i -> escape_component (string_of_id i)) ns);
+        str; hash=FStarC.Hash.of_string str } in
+    match path with
+    | [] -> mk [] (mk_ident ("", pos)) empty_path_str
+    | _ ->
+      let ns, id = Util.prefix (List.map (fun s -> mk_ident (s, pos)) path) in
+      mk ns id (text_of_path (List.map escape_component path))
+
 let text_of_lid lid = lid.str
 (* The cached hashes tell most distinct lidents apart without looking at
    the strings. *)

@@ -430,8 +430,8 @@ val push_bv_dsenv : env -> string -> Tac (env & binding)
 (** Print a term via the pretty printer. This is considered effectful
 since 1) setting options can change the behavior of this function, and
 hence is not really pure; and 2) this function could expose details of
-the term representation that do not show up in the view, invalidating
-the pack_inspect_inv/inspeck_pack_inv lemmas. *)
+the term representation that do not show up in the view, which pure code
+must not be able to see. *)
 val term_to_string : term -> TacRO string
 
 (** Print a computation type via the pretty printer. See comment

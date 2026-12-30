@@ -402,7 +402,8 @@ let rec peel_binders k (ex: slprop) pre r
       let g' = push_binding g (snd x) (fst x) ty in
       let t' = open_term' body (mk_reveal u b.binder_ty (term_of_nvar x)) 0 in
       let (|g'', t'', bs', k'|) = peel_binders k ex pre r g' frame bs t' in
-      (| g'', t'', (u,b.binder_ty,x)::bs', k_elab_trans (Pulse.Checker.Prover.elim_exists g frame u b body x g') k' |)
+      let k'' = k_elab_trans (Pulse.Checker.Prover.elim_exists g frame u b body x g') k' in
+      (| g'', t'', (u,b.binder_ty,x)::bs', k_elab_equiv (frame `tm_star` t) (frame `tm_star` t'') k'' |)
     | _ -> 
       fail_doc g (Some r) [
         text <| (Printf.sprintf "Expected an existential quantifier with at least %d binders; but only found %s with %d binders"

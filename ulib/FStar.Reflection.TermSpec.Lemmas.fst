@@ -74,7 +74,7 @@ let rec open_close_inverse'_spec (i:nat) (t:term_spec { ln_spec' t (i - 1) }) (x
     | Ts_FVar _
     | Ts_Type _
     | Ts_Const _
-    | Ts_Unsupp
+    | Ts_Unsupp _
     | Ts_Unknown
     | Ts_Uvar _
     | Ts_BVar _
@@ -302,7 +302,7 @@ let rec close_open_inverse'_spec (i:nat)
     | Ts_FVar _
     | Ts_Type _
     | Ts_Const _
-    | Ts_Unsupp
+    | Ts_Unsupp _
     | Ts_Unknown
     | Ts_BVar _
     | Ts_Var _ -> ()
@@ -574,7 +574,7 @@ let rec close_with_not_free_var_spec (t:term_spec) (x:var) (i:nat)
        | None -> ()
        | Some tac -> close_with_not_free_var_spec tac x i)
     | Ts_Unknown -> ()
-    | Ts_Unsupp -> ()
+    | Ts_Unsupp _ -> ()
 
 and close_ret_with_not_free_var_spec
       (o:option (binder_spec & (either term_spec comp_spec & option term_spec & bool)))
@@ -723,7 +723,7 @@ let rec open_with_gt_ln_spec (e:term_spec) (i:nat) (t:term_spec) (j:nat)
     | Ts_FVar _
     | Ts_Type _
     | Ts_Const _
-    | Ts_Unsupp
+    | Ts_Unsupp _
     | Ts_Unknown
     | Ts_Uvar _
     | Ts_Var _

@@ -601,6 +601,26 @@ Guidelines for the changelog:
     attribute together with the instances that needed it; see
     `Pulse.Class.PtsTo` for an example.
 
+  * The assumed lemmas about the reflection views no longer claim more than
+    the compiler guarantees (see #4370). Inspecting a term loses information
+    such as ranges, so properties of terms should be stated using
+    `FStar.Reflection.TermSpec` instead of `==`.
+    - The `pack_inspect_*` lemmas are removed. Use the corresponding
+      `inspect_pack_*` lemma, or compare denotations (e.g. `denote_term`).
+    - `inspect_pack_inv` requires `packable tv`, which excludes `Tv_Unsupp`,
+      `Tv_Uvar`, and `Tv_UInst _ []` (use `Tv_FVar`).
+      `NamedView.pack_ctor_matches` has the same precondition.
+      `inspect_pack_sigelt` excludes `Sg_Inductive`.
+    - `FStar.Reflection.TermEq.univ_eq u1 u2` now implies
+      `denote_universe u1 == denote_universe u2`, not `u1 == u2`.
+    - In `TermSpec`, `Us_Name` only contains the name, and `Ts_Unsupp`
+      contains the unsupported term.
+    - `pack_fv` keeps names apart if their components contain dots:
+      `["a.b"; "c"]` and `["a"; "b"; "c"]` are different names. Pass one
+      component per list element.
+    - `inspect_ln` returns `Tv_Unsupp` instead of crashing on `Effect`,
+      `range_of` and `set_range_of`.
+
   * Typeclass resolution is now implemented natively in the typechecker
     (`FStarC.TypeChecker.TcResolve`) instead of as a tactic. It only builds
     the instance; the refinements it relies on are checked afterwards like

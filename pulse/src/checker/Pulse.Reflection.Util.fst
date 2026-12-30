@@ -23,16 +23,18 @@ module RTS = FStar.Reflection.TermSpec
 module RU = Pulse.RuntimeUtils
 open FStar.List.Tot
 
-// ---------------------------------------------------------------------------
-// The ulib `ts-unseal` slice removed the `pack_inspect_inv` axiom
-// (pack_ln (inspect_ln t) == t) because term `==` is now range/attrs-sensitive.
-// Pulse's readback/inspect functions still rely on this round-trip to typecheck
-// their refined return types. We reintroduce it here as a Pulse-local axiom
-// (pre-authorized admit: exactly the pack_inspect_inv-dependent class of fact).
-val pack_inspect_inv (t:R.term)
-  : Lemma (~(R.Tv_Unsupp? (R.inspect_ln t)) ==> R.pack_ln (R.inspect_ln t) == t)
-          [SMTPat (R.pack_ln (R.inspect_ln t))]
-let pack_inspect_inv t = admit ()
+(* The same term up to ranges, names, etc. In particular, this is what relates
+   a term to the result of packing its view. *)
+let same_term (t0 t1:R.term) : prop =
+  RTS.denote_term t0 == RTS.denote_term t1
+
+let same_fvar (t:R.term) (l:R.name)
+  : Lemma (requires (match R.inspect_ln t with
+                     | R.Tv_FVar fv -> R.inspect_fv fv == l
+                     | _ -> False))
+          (ensures same_term t (R.pack_ln (R.Tv_FVar (R.pack_fv l))))
+  = R.inspect_pack_fv l;
+    RTS.denote_pack_fvar (R.pack_fv l)
 
 
 // After the term_spec re-index, RT.typing/tot_typing/ghost_typing/related/equiv/

@@ -28,5 +28,5 @@ val univ_eq (u1 u2 : universe) : bool
 
 val univ_eq_ok (u1 u2 : universe)
   : Lemma (requires univ_eq u1 u2)
-          (ensures u1 == u2)
+          (ensures denote_universe u1 == denote_universe u2)
           [SMTPat (univ_eq u1 u2)]

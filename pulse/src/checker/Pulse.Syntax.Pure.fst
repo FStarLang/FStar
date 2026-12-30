@@ -358,30 +358,30 @@ let tm_full_perm = tm_constant (R.C_Real (FStar.RealLiteral.of_int 1))
 
 let is_view_of (tv:term_view) (t:term) : prop =
   match tv with
-  | Tm_Emp -> t == tm_emp
-  | Tm_IsUnreachable -> t == tm_is_unreachable
-  | Tm_SLProp -> t == tm_slprop
-  | Tm_Inames -> t == tm_inames
-  | Tm_EmpInames -> t == tm_emp_inames
+  | Tm_Emp -> same_term t tm_emp
+  | Tm_IsUnreachable -> same_term t tm_is_unreachable
+  | Tm_SLProp -> same_term t tm_slprop
+  | Tm_Inames -> same_term t tm_inames
+  | Tm_EmpInames -> same_term t tm_emp_inames
   | Tm_Star t1 t2 ->
-    t == tm_star t1 t2 /\
+    same_term t (tm_star t1 t2) /\
     t1 << t /\ t2 << t
   | Tm_ExistsSL u b body ->
-    t == tm_exists_sl u b body /\
+    same_term t (tm_exists_sl u b body) /\
     u << t /\ b << t /\ body << t
   | Tm_ForallSL u b body ->
-    t == tm_forall_sl u b body /\
+    same_term t (tm_forall_sl u b body) /\
     u << t /\ b << t /\ body << t
   | Tm_WithPure pred n body ->
-    t == tm_with_pure pred n body /\
+    same_term t (tm_with_pure pred n body) /\
     pred << t /\ body << t
   | Tm_Pure p ->
-    t == tm_pure p /\
+    same_term t (tm_pure p) /\
     p << t
   | Tm_Inv i p ->
-    t == tm_inv i p /\
+    same_term t (tm_inv i p) /\
     i << t /\ p << t
-  | Tm_Unknown -> t == tm_unknown
+  | Tm_Unknown -> same_term t tm_unknown
   | Tm_FStar t' -> t' == t
 
 let rec inspect_term (t:R.term)
@@ -392,11 +392,10 @@ let rec inspect_term (t:R.term)
 
   let default_view = Tm_FStar t in
 
-  pack_inspect_inv t;
-
   match inspect_ln t with
   | Tv_FVar fv ->
     let fv_lid = inspect_fv fv in
+    same_fvar t fv_lid;
     if fv_lid = slprop_lid
     then Tm_SLProp
     else if fv_lid = emp_lid
@@ -468,7 +467,9 @@ let rec inspect_term (t:R.term)
 
   | Tv_Uvar _ _ -> default_view
   
-  | Tv_Unknown -> Tm_Unknown
+  | Tv_Unknown ->
+    R.inspect_pack_inv R.Tv_Unknown;
+    Tm_Unknown
 
   | Tv_Unsupp -> default_view
 
