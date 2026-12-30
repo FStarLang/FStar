@@ -961,6 +961,11 @@ let unfold_lazy_universe (i : lazyinfo) : ML term =
     S.mk_Tm_app fstar_refl_pack_universe.t [S.as_arg (embed i.rng (inspect_universe u))]
                 i.rng
 
+let unfold_lazy_ident (i : lazyinfo) : ML term =
+    let id : I.ident = undyn i.blob in
+    S.mk_Tm_app fstar_refl_pack_ident.t [S.as_arg (embed i.rng (inspect_ident id))]
+                i.rng
+
 let unfold_lazy_doc (i : lazyinfo) : ML term =
   let open FStarC.Pprint in
   let d : Pprint.document = undyn i.blob in

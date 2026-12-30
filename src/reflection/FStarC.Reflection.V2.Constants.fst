@@ -99,6 +99,7 @@ let fstar_refl_inspect_comp    , fstar_refl_pack_comp   = mk_inspect_pack_pair "
 let fstar_refl_inspect_sigelt  , fstar_refl_pack_sigelt = mk_inspect_pack_pair "_sigelt"
 let fstar_refl_inspect_lb      , fstar_refl_pack_lb     = mk_inspect_pack_pair "_lb"
 let fstar_refl_inspect_universe, fstar_refl_pack_universe  = mk_inspect_pack_pair "_universe"
+let fstar_refl_inspect_ident   , fstar_refl_pack_ident     = mk_inspect_pack_pair "_ident"
 
 (* assumed types *)
 let fstar_refl_env              = mk_refl_types_lid_as_term "env"

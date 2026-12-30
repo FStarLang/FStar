@@ -169,6 +169,19 @@ let lookup_aq (bv : bv) (aq : antiquotations) : ML term =
 // This is set in FStarC.Main.main, where all modules are in-scope.
 let lazy_chooser : ref (option (lazy_kind -> lazyinfo -> ML term)) = mk_ref None
 
+let lazy_is_complete (k:lazy_kind) : bool =
+  match k with
+  | Lazy_bv
+  | Lazy_namedv
+  | Lazy_binder
+  | Lazy_letbinding
+  | Lazy_fvar
+  | Lazy_comp
+  | Lazy_universe
+  | Lazy_ident
+  | Lazy_embedding _ -> true
+  | _ -> false
+
 let mod_name (m: modul) = m.name
 
 (*********************************************************************************)

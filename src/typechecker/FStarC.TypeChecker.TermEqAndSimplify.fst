@@ -14,6 +14,7 @@ module SS = FStarC.Syntax.Subst
 module U = FStarC.Syntax.Util
 module PC = FStarC.Parser.Const
 module S = FStarC.Syntax.Syntax
+module Hash = FStarC.Syntax.Hash
 
 open FStarC.Class.Tagged
 open FStarC.Class.Show
@@ -151,6 +152,11 @@ let rec eq_tm (env:env_t) (t1:term) (t2:term) : ML eq_result =
     | Tm_bvar bv1, Tm_bvar bv2 ->
       equal_if (bv1.index = bv2.index)
 
+    | Tm_lazy i, _ when not (lazy_is_complete i.lkind) ->
+      equal_if (Hash.equal_term t1 t2)
+    | _, Tm_lazy i when not (lazy_is_complete i.lkind) ->
+      Unknown
+
     | Tm_lazy _, _ -> eq_tm env (unlazy t1) t2
     | _, Tm_lazy _ -> eq_tm env t1 (unlazy t2)
 
@@ -215,14 +221,10 @@ let rec eq_tm (env:env_t) (t1:term) (t2:term) : ML eq_result =
     | Tm_type u, Tm_type v ->
       equal_if (eq_univs u v)
 
-    | Tm_quoted (t1, q1), Tm_quoted (t2, q2) ->
-      // NOTE: we do NOT ever provide a meaningful result for quoted terms. Even
-      // if term_eq (the syntactic equality) returns true, that does not mean we
-      // can present the equality to userspace since term_eq ignores the names
-      // of binders, but the view exposes them. Hence, we simply always return
-      // Unknown. We do not seem to rely anywhere on simplifying equalities of
-      // quoted literals. See also #2806.
-      Unknown
+    | Tm_quoted _, Tm_quoted _ ->
+      // Never NotEqual: the terms may still have the same views. See also #2806
+      // and #5097.
+      equal_if (Hash.equal_term_upto_compress t1 t2)
 
     | Tm_refine {b=t1; phi=phi1}, Tm_refine {b=t2; phi=phi2} ->
       eq_and (eq_tm env t1.sort t2.sort) (fun () -> eq_tm env phi1 phi2)

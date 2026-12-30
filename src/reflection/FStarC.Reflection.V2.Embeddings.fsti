@@ -82,4 +82,5 @@ val unfold_lazy_env         : lazyinfo -> ML term
 val unfold_lazy_optionstate : lazyinfo -> ML term
 val unfold_lazy_sigelt      : lazyinfo -> ML term
 val unfold_lazy_universe    : lazyinfo -> ML term
+val unfold_lazy_ident       : lazyinfo -> ML term
 val unfold_lazy_doc         : lazyinfo -> ML term

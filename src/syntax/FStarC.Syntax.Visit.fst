@@ -19,11 +19,12 @@ module A = FStar.Attributes
 module S = FStarC.Syntax.Syntax
 module SS = FStarC.Syntax.Subst
 
-(* Compress+unlazy *)
+(* Compress+unlazy. Embedded values that do not have a faithful unfolding are
+   kept as they are: replacing them would identify distinct values. *)
 let rec compress (tm:term) : ML term =
   let tm = SS.compress tm in
   match tm.n with
-  | Tm_lazy li ->
+  | Tm_lazy li when lazy_is_complete li.lkind ->
     let tm' = Option.must !lazy_chooser li.lkind li in
     compress tm'
   | _ -> tm
@@ -115,11 +116,11 @@ and on_sub_term (pq:bool) ([@@@A.monomorphize] vt : term -> ML term)
   let mk t = S.mk t tm.pos in
   let tm = compress tm in
   match tm.n with
-  | Tm_lazy _
   | Tm_delayed _ ->
     failwith "impos"
 
   (* no subterms *)
+  | Tm_lazy _
   | Tm_fvar _
   | Tm_constant _
   | Tm_unknown

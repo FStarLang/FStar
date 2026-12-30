@@ -55,8 +55,13 @@ let _ = assert (CustardPlugin.qual_of_bqual (BQ_Meta (`unit)) == Q_Implicit)
 let _ = assert (CustardPlugin.qual_of_bqual BQ_Equality == Q_Explicit)
           by (norm [primops]; trefl ())
 
-let _ = assert (CustardPlugin.meta_of_term (`unit) == BQ_Meta (`unit))
-          by (norm [primops]; trefl ())
+(* Two quotations are only equal if they agree on positions as well, so both
+   sides refer to the same ones. *)
+let q_unit : term = `unit
+let q_int : term = `int
 
-let _ = assert (CustardPlugin.decreases_of (`unit) (`int) == DECREASES (Decreases_wf (`unit) (`int)))
-          by (norm [primops]; trefl ())
+let _ = assert (CustardPlugin.meta_of_term q_unit == BQ_Meta q_unit)
+          by (norm [primops; delta_only [`%q_unit]]; trefl ())
+
+let _ = assert (CustardPlugin.decreases_of q_unit q_int == DECREASES (Decreases_wf q_unit q_int))
+          by (norm [primops; delta_only [`%q_unit; `%q_int]]; trefl ())

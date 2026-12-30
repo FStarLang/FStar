@@ -824,7 +824,7 @@ let mk_szv (n:R.term) =
 let mk_opaque_let (g:R.env) (cur_module:R.name) (nm:string) (us: list R.univ_name) (tm:Ghost.erased R.term) (ty:R.typ{nonempty (RT.typing g (RTS.denote_term tm) (T.E_Total, RTS.denote_term ty))})
   : T.Tac (RT.sigelt_for g (Some ty)) =
   let fv = R.pack_fv (cur_module @ [nm]) in
-  let lb = R.pack_lb ({ lb_fv = fv; lb_us = us; lb_typ = ty; lb_def = (`_) }) in
+  let lb = R.pack_lb ({ lb_fv = fv; lb_us = us; lb_typ = ty; lb_def = R.pack_ln R.Tv_Unknown }) in
   let se = R.pack_sigelt (R.Sg_Let false [lb]) in
   nonempty_intro (RT.ST_Let_Opaque g fv us ty () <: RT.sigelt_typing g se);
   (true, se, None)

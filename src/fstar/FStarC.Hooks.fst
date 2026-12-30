@@ -39,6 +39,7 @@ let lazy_chooser (k:Syntax.Syntax.lazy_kind) (i:Syntax.Syntax.lazyinfo) : ML Syn
     | Syntax.Syntax.Lazy_env              -> RE.unfold_lazy_env         i
     | Syntax.Syntax.Lazy_sigelt           -> RE.unfold_lazy_sigelt      i
     | Syntax.Syntax.Lazy_universe         -> RE.unfold_lazy_universe    i
+    | Syntax.Syntax.Lazy_ident            -> RE.unfold_lazy_ident       i
 
     | Syntax.Syntax.Lazy_proofstate       -> Tactics.Embedding.unfold_lazy_proofstate i
     | Syntax.Syntax.Lazy_ref_proofstate   -> Tactics.Embedding.unfold_lazy_ref_proofstate i
@@ -49,7 +50,6 @@ let lazy_chooser (k:Syntax.Syntax.lazy_kind) (i:Syntax.Syntax.lazyinfo) : ML Syn
     | Syntax.Syntax.Lazy_uvar             -> FStarC.Syntax.Util.exp_string "((uvar))"
     | Syntax.Syntax.Lazy_universe_uvar    -> FStarC.Syntax.Util.exp_string "((universe_uvar))"
     | Syntax.Syntax.Lazy_issue            -> FStarC.Syntax.Util.exp_string "((issue))"
-    | Syntax.Syntax.Lazy_ident            -> FStarC.Syntax.Util.exp_string "((ident))"
     | Syntax.Syntax.Lazy_tref             -> FStarC.Syntax.Util.exp_string "((tref))"
 
     | Syntax.Syntax.Lazy_embedding (_, t) -> Thunk.force t

@@ -101,12 +101,12 @@ let on_sub_ascription #m {| lvm m |} (a : ascription) : ML (m ascription) =
   let! tacopt = map_optM f_term tacopt in
   return (tc, tacopt, b)
 
-(* Compress+unlazy *)
+(* Compress+unlazy, see FStarC.Syntax.Visit.compress *)
 let rec compress (tm:term) : ML term =
   let tm = Subst.compress tm in
   match tm.n with
   (* unfold and retry *)
-  | Tm_lazy li ->
+  | Tm_lazy li when lazy_is_complete li.lkind ->
     let tm' = Option.must !lazy_chooser li.lkind li in
     compress tm'
 
@@ -118,11 +118,11 @@ let on_sub_term #m {|d : lvm m |} (tm : term) : ML (m term) =
   let mk t = Syntax.mk t tm.pos in
   let tm = compress tm in
   match tm.n with
-  | Tm_lazy _
   | Tm_delayed _ ->
     failwith "impos"
 
   (* no subterms *)
+  | Tm_lazy _
   | Tm_fvar _
   | Tm_constant _
   | Tm_unknown

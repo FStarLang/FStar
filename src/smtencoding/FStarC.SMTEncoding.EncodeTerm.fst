@@ -819,6 +819,15 @@ and encode_term (t:typ) (env:env_t) : ML (term         (* encoding of t, expects
                              (tag_of t)
                              (show t))
 
+      // The unfolding of this value is also the unfolding of other values, so
+      // all that we can say about it is its type (#5097).
+      | Tm_lazy i when not (lazy_is_complete i.lkind) ->
+        let f = varops.fresh env.current_module_name "Tm_lazy" in
+        let tm = mkApp (f, []) in
+        let ty, decls = encode_term i.ltyp env in
+        let typing = Util.mkAssume (mk_HasType tm ty, Some "Embedded value typing", "typing_" ^ f) in
+        tm, decls @ mk_decls_trivial [Term.DeclFun f [] Term_sort (Some "Embedded value"); typing]
+
       | Tm_lazy i ->
         let e = U.unfold_lazy i in
         if !dbg_SMTEncoding then
@@ -834,18 +843,8 @@ and encode_term (t:typ) (env:env_t) : ML (term         (* encoding of t, expects
         then Term.mk_Term_unit, []
         else encode_term t env
 
-      | Tm_quoted (qt, _) ->
-        // Inspect the term and encode its view, recursively.
-        // Quoted terms are, in a way, simply an optimization.
-        // They should be equivalent to a fully spelled out view.
-        //
-        // Actual encoding: `q ~> pack qv where qv is the view of q
-        let tv = EMB.embed (R.inspect_ln qt) t.pos None EMB.id_norm_cb in
-        if !dbg_SMTEncoding then
-            Format.print2 ">> Inspected (%s) ~> (%s)\n" (show t0)
-                                                    (show tv);
-        let t = U.mk_app (RC.refl_constant_term RC.fstar_refl_pack_ln) [S.as_arg tv] in
-        encode_term t env
+      | Tm_quoted (qt, qi) ->
+        encode_quotation qt qi t.pos env
 
       | Tm_meta {tm=t; meta=Meta_pattern _} ->
         encode_term t ({env with encoding_quantifier=false})
@@ -1668,8 +1667,15 @@ and encode_term (t:typ) (env:env_t) : ML (term         (* encoding of t, expects
         let univ_fvs, univ_terms = Free.univnames t0 |> elems |> List.map encode_univ_name |> List.unzip in
         let arg_sorts = List.map fv_sort univ_fvs @ List.map (fun _ -> Term_sort) fvs in
         let arg_terms = univ_terms @ List.map (lookup_term_var env) fvs in
-        let tkey_hash = "Tm_inner_let_rec:" ^ FStarC.Syntax.TermKey.term_key t0 in
-        let f = "Tm_inner_let_rec_" ^ BU.digest_of_string tkey_hash in
+        let f, tkey_hash =
+          match FStarC.Syntax.TermKey.term_key t0 with
+          | Some k ->
+            let key = "Tm_inner_let_rec:" ^ k in
+            "Tm_inner_let_rec_" ^ BU.digest_of_string key, key
+          | None ->
+            let f = varops.fresh env.current_module_name "Tm_inner_let_rec" in
+            f, f
+        in
         let decl = Term.DeclFun f arg_sorts Term_sort (Some "Inner let rec") in
         mkApp (f, arg_terms), mk_decls f tkey_hash [decl] []
 
@@ -1678,6 +1684,46 @@ and encode_term (t:typ) (env:env_t) : ML (term         (* encoding of t, expects
 
       | Tm_match {scrutinee=e; brs=pats} ->
         encode_match e pats mk_Term_unit env encode_term
+
+(* A quotation is encoded as an uninterpreted function applied to its
+   antiquotations. The symbol is keyed on the contents, so that we can prove two
+   quotations equal only if they are the same down to the source positions, which
+   are not part of the view but can be observed with [range_of_term]. In
+   particular, the encoding must not be a function of the view alone (#5097). *)
+and encode_quotation (qt:S.term) (qi:quoteinfo) (rng:Range.t) (env:env_t) : ML (term & decls_t) =
+  let shift, aqs = qi.antiquotations in
+  let aqs, decls_aqs = List.map (fun aq -> encode_term aq env) aqs |> List.unzip in
+  let decls_aqs = List.flatten decls_aqs in
+  let f, key =
+    match FStarC.Syntax.TermKey.quoted_term_key qt with
+    | Some k ->
+      let key = Format.fmt3 "Tm_quoted:%s:%s:%s" (show (List.length aqs)) (show shift) k in
+      "Tm_quoted_" ^ BU.digest_of_string key, key
+    | None ->
+      let f = varops.fresh env.current_module_name "Tm_quoted" in
+      f, f
+  in
+  let decl = Term.DeclFun f (List.map (fun _ -> Term_sort) aqs) Term_sort (Some "Quotation") in
+  let ty, decls_ty = encode_term S.t_term env in
+  let xs = List.map (fun _ -> fst (fresh_fvar env.current_module_name "x" Term_sort)) aqs
+           |> List.map (fun x -> mk_fv (x, Term_sort)) in
+  let fxs = mkApp (f, List.map mkFreeV xs) in
+  let typing =
+    Util.mkAssume (mkForall rng ([[fxs]], xs, mk_HasType fxs ty), Some "Quotation typing", "typing_" ^ f) in
+  let view, decls_view =
+    (* The view of a quotation with antiquotations is computed by the
+       normalizer only. *)
+    if Cons? aqs then [], [] else
+    let tv = EMB.embed (R.inspect_ln qt) rng None EMB.id_norm_cb in
+    let tv, decls_tv = encode_term tv env in
+    let x = S.new_bv (Some rng) S.t_term in
+    let inspect =
+      U.mk_app (RC.refl_constant_term RC.fstar_refl_inspect_ln) [S.as_arg (S.bv_to_name x)] in
+    let inspect, decls_inspect = encode_term inspect (push_term_var env x fxs) in
+    [Util.mkAssume (mkEq (inspect, tv), Some "Quotation view", "view_" ^ f)], decls_tv @ decls_inspect
+  in
+  let decls = decls_ty @ decls_view in
+  mkApp (f, aqs), decls_aqs @ decls @ mk_decls f key (decl :: typing :: view) decls
 
 and encode_let
     : bv -> typ -> S.term -> S.term -> env_t -> (S.term -> env_t -> ML (term & decls_t))
