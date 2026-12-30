@@ -2850,6 +2850,11 @@ let rec desugar_tycon env (d: AST.decl) (d_attrs_initial:list S.term) quals tcs 
              let quals = se.sigquals in
              let quals = if List.contains S.Assumption quals
                          then quals
+                         else if not (Env.iface env)
+                         then raise_error se Errors.Fatal_DefinitionNotFound [
+                                text (Format.fmt1 "Type %s has no definition." (show l));
+                                text "Give a definition, or write 'assume type' to assume that it exists."
+                              ]
                          else (log_issue se Errors.Warning_AddImplicitAssumeNewQualifier
                                  (Format.fmt1 "Adding an implicit 'assume new' qualifier on %s" (show l));
                                S.Assumption :: S.New :: quals) in
