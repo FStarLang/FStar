@@ -1372,14 +1372,16 @@ and p_noSeqTerm' ps pb e : ML _ = match e.tm with
   | Decreases e ->
       group (str "decreases" ^/^ p_typ ps pb e)
   | If (e1, op_opt, ret_opt, e2, e3) ->
+      let if_doc
+        = str ("if" ^ (Option.dflt "" (Option.map string_of_id op_opt
+                                       `Option.bind` strip_prefix "let"))) in
       (* No need to wrap with parentheses here, since if e1 then e2; e3 really
        * does parse as (if e1 then e2); e3 -- the IF does not swallow
        * semicolons. We forward our caller's [ps] parameter, though, because
        * something in [e2] may swallow. *)
       if is_unit e3
-      then group ((str ("if" ^ (Option.dflt "" (Option.map string_of_id op_opt
-                                          `Option.bind` strip_prefix "let")))
-                  ^/+^ p_noSeqTermAndComment false false e1) ^/^ (str "then" ^/+^ p_noSeqTermAndComment ps pb e2))
+      then group ((if_doc ^/+^ p_noSeqTermAndComment false false e1) ^/^
+                  (str "then" ^/+^ p_noSeqTermAndComment ps pb e2))
       else
            let e2_doc =
               match e2.tm with
@@ -1392,12 +1394,12 @@ and p_noSeqTerm' ps pb e : ML _ = match e.tm with
           (match ret_opt with
            | None ->
              group (
-               (str "if" ^/+^ p_noSeqTermAndComment false false e1) ^/^
+               (if_doc ^/+^ p_noSeqTermAndComment false false e1) ^/^
                (str "then" ^/+^ e2_doc) ^/^
                (str "else" ^/+^ p_noSeqTermAndComment ps pb e3))
            | Some (as_opt, ret, use_eq) ->
               group (
-                (str "if" ^/+^ p_noSeqTermAndComment false false e1) ^/^
+                (if_doc ^/+^ p_noSeqTermAndComment false false e1) ^/^
                 ((match as_opt with
                   | None -> empty
                   | Some as_ident -> str "as" ^/^ p_ident as_ident)
