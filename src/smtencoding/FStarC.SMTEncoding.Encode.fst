@@ -372,7 +372,10 @@ let primitive_type_axioms : env -> lident -> string -> term -> ML (list decl) =
         let not_valid_a = mkNot <| mkApp("Valid", [a]) in
         [Util.mkAssume(mkForall (Env.get_range env) ([[l_not_a]], [aa], mkIff(not_valid_a, valid)), Some "not interpretation", "l_not-interp")] in
    let mk_range_interp : env -> string -> term -> ML (list decl) = fun env range tt ->
-        [Util.mkAssume(mk_HasTypeZ (mk_Range_const ()) tt, Some "Range_const typing", (varops.mk_unique "typing_range_const"))] in
+        let vars = ["f0", String_sort; "b0", Int_sort; "e0", Int_sort;
+                    "f1", String_sort; "b1", Int_sort; "e1", Int_sort] |> List.map mk_fv in
+        let r = mkApp ("Range_const", List.map mkFreeV vars) in
+        [Util.mkAssume(mkForall (Env.get_range env) ([[r]], vars, mk_HasTypeZ r tt), Some "Range_const typing", (varops.mk_unique "typing_range_const"))] in
    let mk_inversion_axiom : env -> string -> term -> ML (list decl) = fun env inversion tt ->
        // (assert (forall ((u Universe) (t Term))
        //            (! (implies (Valid (FStar.Pervasives.inversion u t))

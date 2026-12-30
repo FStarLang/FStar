@@ -357,8 +357,10 @@ val declToSmt: string -> decl -> ML string
 val declToSmt_no_caps: string -> decl -> ML string
 val mkBvConstructor: int -> ML (list decl & string & string)
 
-// Thunked, produces a different opaque constant on each call
-val mk_Range_const:  unit -> ML term
+(* The encoding of a range constant is determined by its contents. A counter would
+   not do: encodings are stored in .checked files, so the constants of different
+   modules could clash. *)
+val mk_Range_const:  Range.t -> ML term
 val univ_sort:       sort
 val mk_U_zero:       term
 val mk_U_succ:       term -> ML term

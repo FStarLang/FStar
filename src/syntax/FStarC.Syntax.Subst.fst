@@ -203,6 +203,7 @@ let tag_with_range (t : term) (s : subst_ts) : ML term =
         | Tm_name bv -> Tm_name (setPos r bv)
         | Tm_fvar fv -> Tm_fvar (setPos r fv)
         | t' -> t' in
+      (* Only ranges change, so the hash code is still the right one. *)
       {t with n=t'; pos=r}
       end
 
@@ -429,7 +430,7 @@ let rec push_subst_aux (resolve_uvars:bool) s t : ML _ =
 
     | Tm_uvar (uv, s0) ->
       let fallback () =
-        tag_with_range ({t with n = Tm_uvar(uv, compose_uvar_subst uv s0 s)}) s
+        tag_with_range (S.mk (Tm_uvar(uv, compose_uvar_subst uv s0 s)) t.pos) s
       in
       if not resolve_uvars
       then fallback ()

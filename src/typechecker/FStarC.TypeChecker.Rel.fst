@@ -2172,7 +2172,7 @@ let imitate_arrow (orig:prob) (wl:worklist)
                                                 | _ -> true) flags in
         let ct' = {ct with result_typ=fst (List.hd out_args);
                           flags=nodec ct.flags} in
-        {c with n=Comp ct'}, wl
+        S.mk_comp' (Comp ct') c.pos, wl
   in
   let formals, c = U.arrow_formals_comp arrow in
   let rec aux (bs:binders) (bs_terms:list arg) (formals:binders) wl : ML _ =
@@ -4763,7 +4763,7 @@ generating patterns when they appear in a top-level type annotation. *)
 let no_lemma_pats (c : comp) : ML comp =
   match c.n with
   | Comp ct when U.is_lemma_comp c ->
-    { c with n = Comp ({ct with flags = ct.flags |> List.filter (function SMTPAT _ -> false | _ -> true)}) }
+    S.mk_comp' (Comp ({ct with flags = ct.flags |> List.filter (function SMTPAT _ -> false | _ -> true)})) c.pos
   | _ -> c
 
 let solve_c_aux (problem:problem comp) (wl:worklist) : ML solution =

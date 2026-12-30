@@ -115,7 +115,7 @@ let rec name_function_binders_from (i:int) (t:term) : ML term = match t.n with
       let comp =
         match comp.n with
         | Comp ct when PC.is_tot_lid ct.effect_name ->
-          { comp with n = Comp {ct with result_typ = name_function_binders_from (i+1) ct.result_typ} }
+          mk_comp' (Comp {ct with result_typ = name_function_binders_from (i+1) ct.result_typ}) comp.pos
         | _ -> comp
       in
       mk (Tm_arrow {b; comp}) t.pos

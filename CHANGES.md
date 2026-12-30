@@ -847,6 +847,20 @@ Guidelines for the changelog:
     environment and could equate results obtained with different captured
     values, allowing proofs of `False`.
 
+  * Fixes two more soundness bugs in the same encoding (#5132). The symbols
+    were named after a hash code of the expression, so two different local
+    functions with colliding hash codes were considered equal; they also
+    ignored the universe variables of the enclosing definition, so instances
+    at different universes were considered equal. Both allowed proofs of
+    `False`. Symbols are now keyed on the whole expression and take its free
+    universe variables as arguments.
+
+  * Fixes a soundness bug in the SMT encoding of range constants (#5132).
+    They were numbered by a counter that started over for every module, so
+    ranges from different modules could be considered equal, allowing proofs
+    of `False`. Similarly, terms that only differ in the position observed by
+    `range_of` are no longer considered equal.
+
   * Fixes https://github.com/FStarLang/FStar/issues/5144. The definition of an
     `irreducible val` is no longer checked with its own type already assumed.
     A proof that relied on this may need a higher rlimit or more hints.

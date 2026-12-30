@@ -1854,7 +1854,7 @@ let rec norm : cfg -> env -> stack -> term -> ML term =
               | _ -> failwith "impossible: should_reify but no reify on the stack"
             in
             let lopt, stack = strip_reify stack in
-            norm cfg env stack ({t with n=Tm_let {lbs=(true, lbs); body=U.mk_reify body lopt}})
+            norm cfg env stack (S.mk (Tm_let {lbs=(true, lbs); body=U.mk_reify body lopt}) t.pos)
 
           | Tm_let {lbs=(true, lbs); body}
                 when cfg.steps.compress_uvars
@@ -1890,7 +1890,7 @@ let rec norm : cfg -> env -> stack -> term -> ML term =
             let env' = List.map (fun _ -> dummy ()) lbs @ env in
             let body = norm cfg env' [] body in
             let lbs, body = Subst.close_let_rec lbs body in
-            let t = {t with n=Tm_let {lbs=(true, lbs); body}} in
+            let t = S.mk (Tm_let {lbs=(true, lbs); body}) t.pos in
             rebuild cfg env stack t
 
           | Tm_let {lbs; body} when not cfg.steps.zeta && not cfg.steps.zeta_full -> //no fixpoint reduction allowed
@@ -3644,7 +3644,7 @@ let ghost_to_pure_aux env non_informative_only c =
                     let ct = U.comp_to_comp_typ c in //must be ghost
                     {ct with effect_name=PC.primitive_pure_lid;
                              source_effect_name=PC.primitive_pure_lid} in
-             {c with n=Comp ct}
+             S.mk_comp' (Comp ct) c.pos
         else c
     | _ -> c
 

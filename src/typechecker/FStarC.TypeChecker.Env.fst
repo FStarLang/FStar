@@ -1580,7 +1580,7 @@ instance pretty_guard : pretty guard_t = {
 
 let comp_set_flags env c f : ML _ =
     def_check_scoped c.pos "comp_set_flags.IN" env c;
-    let r = {c with n=Comp ({U.comp_to_comp_typ c with flags=f})} in
+    let r = mk_comp' (Comp ({U.comp_to_comp_typ c with flags=f})) c.pos in
     def_check_scoped c.pos "comp_set_flags.OUT" env r;
     r
 

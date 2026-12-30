@@ -1127,7 +1127,7 @@ and mkPrelude z3options : ML string =
                 (declare-fun Tm_uvar (Int) Term)\n\
                 (define-fun Reify ((x Term)) Term x)\n\
                 (declare-fun Prims.precedes (Universe Universe Term Term Term Term) Term)\n\
-                (declare-fun Range_const (Int) Term)\n\
+                (declare-fun Range_const (FString Int Int FString Int Int) Term)\n\
                 (declare-fun _mul (Int Int) Int)\n\
                 (declare-fun _div (Int Int) Int)\n\
                 (declare-fun _mod (Int Int) Int)\n\
@@ -1222,11 +1222,12 @@ let mkBvConstructor (sz : int) =
   constr.constr_name, 
   discriminator_name constr
 
-let __range_c = mk_ref 0
-let mk_Range_const () =
-    let i = !__range_c in
-    __range_c := !__range_c + 1;
-    mkApp("Range_const", [mkInteger' i])
+let mk_Range_const (r:Range.t) =
+  let rng (r:Range.rng) : ML (list term) =
+    [ mkApp ("FString_const", [String (Range.file_of_rng r)]);
+      mkInteger' (Range.int_of_pos (Range.start_of_rng r));
+      mkInteger' (Range.int_of_pos (Range.end_of_rng r)) ] in
+  mkApp ("Range_const", rng (Range.def_range r) @ rng (Range.use_range r))
 
 let univ_sort           = Sort "Universe"
 let mk_U_zero           = mkApp("U_zero", [])

@@ -469,7 +469,7 @@ let rec translate (cfg:config) (bs:list t) (e:term) : ML t =
           | _ -> failwith "Impossible: subst invariant of uvar nodes"
         in
         let subst = List.map (List.map norm_subst_elt) (SS.subst_lists_of s) in
-        { e with n = Tm_uvar(u, { s with subst_lists = subst; subst_shift = 0 }) }
+        S.mk (Tm_uvar(u, { s with subst_lists = subst; subst_shift = 0 })) e.pos
       in
       mk_t <| Accu(UVar (Thunk.mk norm_uvar), [])
 

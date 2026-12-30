@@ -257,7 +257,7 @@ let erase_inferred_type (e_src:term) (e:term) : ML term =
   match (SS.compress e_src).n, (SS.compress e).n with
   | Tm_let {lbs=(false, [lb_src])}, Tm_let {lbs=(false, [lb]); body}
       when Tm_unknown? (SS.compress lb_src.lbtyp).n ->
-    { e with n = Tm_let {lbs=(false, [{ lb with lbtyp = S.tun }]); body} }
+    S.mk (Tm_let {lbs=(false, [{ lb with lbtyp = S.tun }]); body}) e.pos
   | _ -> e
 
 (* Elaborate [e_src], a [let] with a unit body, with TcTerm, without proving

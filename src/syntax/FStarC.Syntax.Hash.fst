@@ -56,6 +56,12 @@ let uvar_unique_id (u : FStarC.Unionfind.p_uvar 'a & version & Range.range) : in
    see FStarC.Syntax.Syntax.hash_term'. *)
 let ext_hash_term (t:term) : H.hash_code = t.hash_code
 
+let rec is_range_of (t:term) : ML bool =
+  match (Subst.compress t).n with
+  | Tm_constant Const_range_of -> true
+  | Tm_meta {tm} -> is_range_of tm
+  | _ -> false
+
 (* Structural equality on terms. With [c = false], terms are compared *as they
    are*: delayed substitutions, solved uvars and lazy terms are not unfolded, so
    this is only complete for deeply compressed terms (it is always sound). It
@@ -90,7 +96,9 @@ let rec equal_term_c (c:bool) (t1 t2:term)
       equal_term_c c t1 t2
     | Tm_app {hd=hd1; arg=arg1}, Tm_app {hd=hd2; arg=arg2} ->
       equal_term_c c hd1 hd2 &&
-      equal_arg c arg1 arg2
+      equal_arg c arg1 arg2 &&
+      (* The value of [range_of e] is the position of [e]. *)
+      (not (is_range_of hd1) || (fst arg1).pos = (fst arg2).pos)
     | Tm_match {scrutinee=t1; ret_opt=asc_opt1; brs=bs1; rc_opt=ropt1},
       Tm_match {scrutinee=t2; ret_opt=asc_opt2; brs=bs2; rc_opt=ropt2} ->
       equal_term_c c t1 t2 &&

@@ -454,7 +454,7 @@ let rec encode_const c env : ML _ =
       let syntax_term = FStarC.ToSyntax.ToSyntax.desugar_machine_integer env.tcenv.dsenv repr base (sw, w) Range.dummyRange in
       encode_term syntax_term env
     | Const_string(s, _) -> Term.boxString <| mk_String_const s, []
-    | Const_range _ -> mk_Range_const (), []
+    | Const_range r -> mk_Range_const r, []
     | Const_effect -> mk_Term_type mk_U_zero, []
     | Const_real r -> boxReal (mkReal r), []
     | c -> failwith (Format.fmt1 "Unhandled constant: %s" (show c))
@@ -1656,15 +1656,17 @@ and encode_term (t:typ) (env:env_t) : ML (term         (* encoding of t, expects
         failwith "Impossible: non-recursive let with multiple bindings"
 
       // A recursive local let. We encode this imprecisely, using an
-      // uninterpreted function applied to the free variables of the term.
-      // The symbol is keyed on a hash of the term, so that two occurrences
+      // uninterpreted function applied to the free universe and term variables
+      // of the term. The symbol is keyed on the term, so that two occurrences
       // of the same inner let rec share a symbol, but can depend on different
-      // values of their free variables in the current environment.
+      // values of their free variables in the current environment. The key must
+      // tell any two distinct terms apart: a hash code would not do (#4562).
       | Tm_let {lbs=(true, _)} ->
         let fvs = Free.names t0 |> elems in
-        let arg_sorts = List.map (fun _ -> Term_sort) fvs in
-        let arg_terms = List.map (lookup_term_var env) fvs in
-        let tkey_hash = FStarC.Hash.string_of_hash_code (FStarC.Syntax.Hash.ext_hash_term (FStarC.Syntax.Compress.deep_compress true true t0)) in
+        let univ_fvs, univ_terms = Free.univnames t0 |> elems |> List.map encode_univ_name |> List.unzip in
+        let arg_sorts = List.map fv_sort univ_fvs @ List.map (fun _ -> Term_sort) fvs in
+        let arg_terms = univ_terms @ List.map (lookup_term_var env) fvs in
+        let tkey_hash = "Tm_inner_let_rec:" ^ FStarC.Syntax.TermKey.term_key t0 in
         let f = "Tm_inner_let_rec_" ^ BU.digest_of_string tkey_hash in
         let decl = Term.DeclFun f arg_sorts Term_sort (Some "Inner let rec") in
         mkApp (f, arg_terms), mk_decls f tkey_hash [decl] []
