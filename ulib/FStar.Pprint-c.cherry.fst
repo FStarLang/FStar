@@ -310,7 +310,10 @@ private let is_space (c:char) : bool =
 
 let words s = cut is_space false false s (byte_size s) 0 0 []
 
-let split ok s = cut ok true true s (byte_size s) 0 0 []
+(* As in the OCaml build, [ok] only sees ASCII bytes: cutting at any other
+   byte leaves pieces that are not UTF-8. *)
+let split ok s =
+  cut (fun c -> int_of_char c < 0x80 && ok c) true true s (byte_size s) 0 0 []
 
 private let rec flow_acc (sep acc:document) (docs:list document) : Tot document (decreases docs) =
   match docs with

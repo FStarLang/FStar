@@ -271,11 +271,12 @@ val arbitrary_string: string -> document
     whitespace is discarded. This code is not UTF-8 aware. *)
 val words: string -> list document
 
-(** [split ok s] splits the string [s] before and after every occurrence of a
-    character that satisfies the predicate [ok]. The substrings thus obtained
-    are turned into documents, and a list of documents is returned. No
-    information is lost: the concatenation of the documents yields the
-    original string.  This code is not UTF-8 aware. *)
+(** [split ok s] splits the string [s] before and after every occurrence of an
+    ASCII character that satisfies the predicate [ok]; [ok] is not called on
+    other bytes, so if [s] is valid UTF-8, so is every piece. The substrings
+    thus obtained are turned into documents, and a list of documents is
+    returned. No information is lost: the concatenation of the documents
+    yields the original string. *)
 val split: (char -> bool) -> string -> list document
 
 (** [flow sep docs] separates the documents in the list [docs] with the

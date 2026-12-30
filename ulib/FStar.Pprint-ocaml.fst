@@ -225,7 +225,10 @@ let words _ = admit ()
 [@@custard_extern "PPrint.split"]
 private assume val ocaml_split : (ocaml_char -> bool) -> string -> list document
 
-let split ok s = ocaml_split (fun c -> ok (char_code c)) s
+(* PPrint.split scans bytes: [ok] only sees the ASCII ones, as cutting a
+   UTF-8 string at any other byte leaves pieces that are not UTF-8. *)
+let split ok s =
+  ocaml_split (fun c -> let c = char_code c in int_of_char c < 0x80 && ok c) s
 
 [@@custard_extern "PPrint.flow"]
 let flow _ _ = admit ()
