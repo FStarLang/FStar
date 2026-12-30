@@ -12,8 +12,8 @@ let reifNativ_test2 (tmp : unit) : bool =
   (b1 && b2))
 
 let reifNativ_top : Prims.int =
-  (let tmp = (reifNativ_test2 ()) in
-  (if tmp then Prims.int_one else Prims.int_zero))
+  (let test2_result = (reifNativ_test2 ()) in
+  (if test2_result then Prims.int_one else Prims.int_zero))
 
 let reifNativ_return (x : 'a) (tmp : Prims.int) : 'a =
   x

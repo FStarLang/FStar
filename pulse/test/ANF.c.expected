@@ -8,12 +8,12 @@
 void ANF_test(void)
 {
   krml_checked_int_t r = 0;
-  krml_checked_int_t __anf0 = r;
-  r = Prims_op_Addition(__anf0, 1);
-  krml_checked_int_t __anf01 = r;
-  r = Prims_op_Addition(__anf01, 1);
-  krml_checked_int_t __anf02 = r;
-  r = Prims_op_Addition(__anf02, 1);
+  krml_checked_int_t r_val = r;
+  r = Prims_op_Addition(r_val, 1);
+  krml_checked_int_t r_val1 = r;
+  r = Prims_op_Addition(r_val1, 1);
+  krml_checked_int_t r_val2 = r;
+  r = Prims_op_Addition(r_val2, 1);
   r = Prims_op_Addition(r, 1);
 }
 

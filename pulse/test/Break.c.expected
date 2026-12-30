@@ -67,8 +67,8 @@ size_t Break_find_zero_with_break(int32_t *a, size_t sz) {
       _ct1 = (i < sz);
     }
     if (!(_ct1)) { break; }
-    int32_t __anf1 = a[i];
-    if (__anf1 == 0) {
+    int32_t a_i = a[i];
+    if (a_i == 0) {
       _break = true;
     }
     if (!(_break)) {

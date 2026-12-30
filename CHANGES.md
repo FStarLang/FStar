@@ -57,6 +57,12 @@ Guidelines for the changelog:
   * The F# library (`fsharp/base`, `ulibfs`) and Pulse's `pulse2rust` are
     removed. The F# backend still exists (`--codegen FSharp`).
 
+  * Variables that F* and Pulse introduce for subexpressions (`uu___`,
+    `__anf0`) and for the scrutinee of `let (x, y) = e` (`_letpattern`) are
+    named in the extracted code after what they are bound to: `a_i` for
+    `a[i]`, `r_val` for `!r`, `f_result` for a call of `f`, `plus_result` for
+    `x + y`. Extracted code that is checked in will change accordingly.
+
   * `--codegen C`/`Cherry`: a global that must be assigned at run time (by
     the generated `<unit>_init_globals`, or `custard_init_globals` without
     `--custard_unit`) is now an error (401) when the output has no generated
