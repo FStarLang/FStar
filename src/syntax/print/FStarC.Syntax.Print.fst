@@ -450,7 +450,7 @@ let args_to_string (args:Syntax.args) : ML string =
 instance showable_decreases_order = {
   show = (function
           | Decreases_lex l -> "Decreases_lex " ^ show l
-          | Decreases_wf l -> "Decreases_wf " ^ show l);
+          | Decreases_wf rel e -> "Decreases_wf " ^ show (rel, e));
 }
 
 let cflag_to_string (c:cflag) : ML string =

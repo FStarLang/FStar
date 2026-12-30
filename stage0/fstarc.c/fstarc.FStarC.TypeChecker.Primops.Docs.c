@@ -24,8 +24,8 @@ void cherry_free_Prims_list__string(cherry_obj *x, int m);
 static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_Prims_list__string(Prims_list__string x);
 void cherry_free_FStar_Pprint_document(cherry_obj *x, int m);
 static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_FStar_Pprint_document(FStar_Pprint_document x);
-void cherry_free_FStarC_Range_Type_range(cherry_obj *x, int m);
-static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_FStarC_Range_Type_range(FStarC_Range_Type_range x);
+void cherry_free_FStar_Range_range(cherry_obj *x, int m);
+static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_FStar_Range_range(FStar_Range_range x);
 void cherry_free_Prims_list__universe(cherry_obj *x, int m);
 static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_Prims_list__universe(Prims_list__universe x);
 void cherry_free_Prims_list__tuple2_syntax_term__aqual(cherry_obj *x, int m);
@@ -72,8 +72,8 @@ static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_FStar_Pprint_document(
   cherry_dec_with(x, cherry_free_FStar_Pprint_document);
 }
 
-static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_FStarC_Range_Type_range(FStarC_Range_Type_range x) {
-  cherry_dec_with_ptr(x, cherry_free_FStarC_Range_Type_range);
+static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_FStar_Range_range(FStar_Range_range x) {
+  cherry_dec_with_ptr(x, cherry_free_FStar_Range_range);
 }
 
 static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_Prims_list__universe(Prims_list__universe x) {
@@ -96,7 +96,7 @@ static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_FStarC_Syntax_Syntax_s
 
 static inline CHERRY_UNUSED void cherry_dec_FStarC_TypeChecker_Primops_Base_psc(FStarC_TypeChecker_Primops_Base_psc x) {
   (void)x;
-  cherry_dec_FStarC_Range_Type_range(x.psc_range);
+  cherry_dec_FStar_Range_range(x.psc_range);
   cherry_dec_fn(x.psc_subst);
 }
 
@@ -175,7 +175,7 @@ CHERRY_ABI FStarC_TypeChecker_Primops_Base_primitive_step FStarC_TypeChecker_Pri
 extern FStarC_Syntax_Embeddings_Base_embedding__string FStarC_Syntax_Embeddings_e_string;
 extern FStarC_TypeChecker_NBETerm_embedding__string FStarC_TypeChecker_NBETerm_e_string;
 CHERRY_ABI FStar_Pervasives_Native_option__document FStarC_TypeChecker_Primops_Base_try_unembed_simple__document(FStarC_Syntax_Embeddings_Base_embedding__document tmp, FStarC_Syntax_Syntax_syntax__term_ x);
-CHERRY_ABI FStarC_Syntax_Syntax_syntax__term_ FStarC_TypeChecker_Primops_Base_embed_simple__string(FStarC_Syntax_Embeddings_Base_embedding__string tmp, FStarC_Range_Type_range r, cherry_string x);
+CHERRY_ABI FStarC_Syntax_Syntax_syntax__term_ FStarC_TypeChecker_Primops_Base_embed_simple__string(FStarC_Syntax_Embeddings_Base_embedding__string tmp, FStar_Range_range r, cherry_string x);
 CHERRY_ABI FStar_Pervasives_Native_option__syntax_term_ FStarC_TypeChecker_Primops_Base_mk_interp1__document_string(FStarC_Syntax_Embeddings_Base_embedding__document tmp, FStarC_Syntax_Embeddings_Base_embedding__string tmp1, cherry_fn f, FStarC_TypeChecker_Primops_Base_psc psc, cherry_fn cb, Prims_list__universe us, Prims_list__tuple2_syntax_term__aqual args);
 CHERRY_ABI FStar_Pervasives_Native_option__document FStarC_TypeChecker_NBETerm_unembed__document(FStarC_TypeChecker_NBETerm_embedding__document e, FStarC_TypeChecker_NBETerm_nbe_cbs eta, FStarC_TypeChecker_NBETerm_t eta1);
 CHERRY_ABI FStar_Pervasives_Native_option__string FStarC_Class_Monad_op_Less_Dollar_Greater__option_document_string(cherry_fn f, FStar_Pervasives_Native_option__document x);
@@ -487,7 +487,7 @@ CHERRY_ABI FStar_Pervasives_Native_option__syntax_term_ FStarC_TypeChecker_Primo
       CHERRY_ASSUME(tmp3.tag == FSTAR_PERVASIVES_NATIVE_SOME__DOCUMENT, "incomplete match in FStarC.TypeChecker.Primops.Base.mk_interp1@document_string");
       FStar_Pprint_document v = tmp3.val.Some;
       FStarC_Syntax_Syntax_syntax__term_ tmp4;
-      FStarC_Range_Type_range cherry_tmp2 = psc.psc_range;
+      FStar_Range_range cherry_tmp2 = psc.psc_range;
       cherry_string cherry_tmp3 = cherry_apply_ac79ef7094_1(f, v);
       FStarC_Syntax_Syntax_syntax__term_ cherry_tmp4;
       cherry_inc_ptr(cherry_tmp2);

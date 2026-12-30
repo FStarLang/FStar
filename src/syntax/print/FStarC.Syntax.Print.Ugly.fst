@@ -448,7 +448,7 @@ and comp_to_string c : ML string =
                    | hd::tl ->
                      tl |> List.fold_left (fun s t ->
                        s ^ ";" ^ term_to_string t) (term_to_string hd))]
-             | Decreases_wf (rel, e) ->
+             | Decreases_wf rel e ->
                [Format.fmt2 "(decreases {:well-founded %s %s})" (term_to_string rel) (term_to_string e)])
              | _ -> [])
             

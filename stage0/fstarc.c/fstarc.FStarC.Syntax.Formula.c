@@ -1638,15 +1638,15 @@ void cherry_mark_FStarC_Syntax_Formula_connective(FStarC_Syntax_Formula_connecti
 }
 
 void fstarc_init_globals__FStarC_Syntax_Formula(void) {
-  FStar_Pervasives_Native_tuple2__int_list_tuple2_lident_lident cherry_tmp1_386;
-  Prims_list__tuple2_lident_lident cherry_tmp2_241;
-  FStar_Pervasives_Native_tuple2__lident_lident cherry_tmp3_219 = FStarC_Syntax_Formula_destruct_base_table__f(FStarC_Parser_Const_true_lid);
+  FStar_Pervasives_Native_tuple2__int_list_tuple2_lident_lident cherry_tmp1_387;
+  Prims_list__tuple2_lident_lident cherry_tmp2_242;
+  FStar_Pervasives_Native_tuple2__lident_lident cherry_tmp3_220 = FStarC_Syntax_Formula_destruct_base_table__f(FStarC_Parser_Const_true_lid);
   Prims_list__tuple2_lident_lident cherry_tmp4_190;
   FStar_Pervasives_Native_tuple2__lident_lident cherry_tmp5_157 = FStarC_Syntax_Formula_destruct_base_table__f(FStarC_Parser_Const_false_lid);
   Prims_list__tuple2_lident_lident cherry_tmp6_92 = CHERRY_SCALAR(PRIMS_NIL__TUPLE2_LIDENT_LIDENT);
   cherry_tmp4_190 = cherry_new_Prims_list__tuple2_lident_lident_Cons(cherry_tmp5_157, cherry_tmp6_92);
-  cherry_tmp2_241 = cherry_new_Prims_list__tuple2_lident_lident_Cons(cherry_tmp3_219, cherry_tmp4_190);
-  cherry_tmp1_386 = (FStar_Pervasives_Native_tuple2__int_list_tuple2_lident_lident){ ._1 = CHERRY_INT_SMALL(0), ._2 = cherry_tmp2_241 };
+  cherry_tmp2_242 = cherry_new_Prims_list__tuple2_lident_lident_Cons(cherry_tmp3_220, cherry_tmp4_190);
+  cherry_tmp1_387 = (FStar_Pervasives_Native_tuple2__int_list_tuple2_lident_lident){ ._1 = CHERRY_INT_SMALL(0), ._2 = cherry_tmp2_242 };
   Prims_list__tuple2_int_list_tuple2_lident_lident cherry_tmp7_57;
   FStar_Pervasives_Native_tuple2__int_list_tuple2_lident_lident cherry_tmp8_43;
   Prims_list__tuple2_lident_lident cherry_tmp9_38;
@@ -1687,17 +1687,17 @@ void fstarc_init_globals__FStarC_Syntax_Formula(void) {
   cherry_tmp25_19 = cherry_new_Prims_list__tuple2_int_list_tuple2_lident_lident_Cons(cherry_tmp26_19, cherry_tmp32_16);
   cherry_tmp12_32 = cherry_new_Prims_list__tuple2_int_list_tuple2_lident_lident_Cons(cherry_tmp13_30, cherry_tmp25_19);
   cherry_tmp7_57 = cherry_new_Prims_list__tuple2_int_list_tuple2_lident_lident_Cons(cherry_tmp8_43, cherry_tmp12_32);
-  FStarC_Syntax_Formula_destruct_base_table = cherry_new_Prims_list__tuple2_int_list_tuple2_lident_lident_Cons(cherry_tmp1_386, cherry_tmp7_57);
+  FStarC_Syntax_Formula_destruct_base_table = cherry_new_Prims_list__tuple2_int_list_tuple2_lident_lident_Cons(cherry_tmp1_387, cherry_tmp7_57);
   cherry_mark_Prims_list__tuple2_int_list_tuple2_lident_lident(FStarC_Syntax_Formula_destruct_base_table, CHERRY_PERSIST);
-  FStar_Pervasives_Native_tuple2__int_list_tuple2_lident_lident cherry_tmp1_387;
-  Prims_list__tuple2_lident_lident cherry_tmp2_242;
-  FStar_Pervasives_Native_tuple2__lident_lident cherry_tmp3_220 = (FStar_Pervasives_Native_tuple2__lident_lident){ ._1 = FStarC_Parser_Const_c_true_lid, ._2 = FStarC_Parser_Const_true_lid };
+  FStar_Pervasives_Native_tuple2__int_list_tuple2_lident_lident cherry_tmp1_388;
+  Prims_list__tuple2_lident_lident cherry_tmp2_243;
+  FStar_Pervasives_Native_tuple2__lident_lident cherry_tmp3_221 = (FStar_Pervasives_Native_tuple2__lident_lident){ ._1 = FStarC_Parser_Const_c_true_lid, ._2 = FStarC_Parser_Const_true_lid };
   Prims_list__tuple2_lident_lident cherry_tmp4_191;
   FStar_Pervasives_Native_tuple2__lident_lident cherry_tmp5_158 = (FStar_Pervasives_Native_tuple2__lident_lident){ ._1 = FStarC_Parser_Const_empty_type_lid, ._2 = FStarC_Parser_Const_false_lid };
   Prims_list__tuple2_lident_lident cherry_tmp6_93 = CHERRY_SCALAR(PRIMS_NIL__TUPLE2_LIDENT_LIDENT);
   cherry_tmp4_191 = cherry_new_Prims_list__tuple2_lident_lident_Cons(cherry_tmp5_158, cherry_tmp6_93);
-  cherry_tmp2_242 = cherry_new_Prims_list__tuple2_lident_lident_Cons(cherry_tmp3_220, cherry_tmp4_191);
-  cherry_tmp1_387 = (FStar_Pervasives_Native_tuple2__int_list_tuple2_lident_lident){ ._1 = CHERRY_INT_SMALL(0), ._2 = cherry_tmp2_242 };
+  cherry_tmp2_243 = cherry_new_Prims_list__tuple2_lident_lident_Cons(cherry_tmp3_221, cherry_tmp4_191);
+  cherry_tmp1_388 = (FStar_Pervasives_Native_tuple2__int_list_tuple2_lident_lident){ ._1 = CHERRY_INT_SMALL(0), ._2 = cherry_tmp2_243 };
   Prims_list__tuple2_int_list_tuple2_lident_lident cherry_tmp7_58;
   FStar_Pervasives_Native_tuple2__int_list_tuple2_lident_lident cherry_tmp8_44;
   Prims_list__tuple2_lident_lident cherry_tmp9_39;
@@ -1721,7 +1721,7 @@ void fstarc_init_globals__FStarC_Syntax_Formula(void) {
   Prims_list__tuple2_int_list_tuple2_lident_lident cherry_tmp21_23 = CHERRY_SCALAR(PRIMS_NIL__TUPLE2_INT_LIST_TUPLE2_LIDENT_LIDENT);
   cherry_tmp16_24 = cherry_new_Prims_list__tuple2_int_list_tuple2_lident_lident_Cons(cherry_tmp17_24, cherry_tmp21_23);
   cherry_tmp7_58 = cherry_new_Prims_list__tuple2_int_list_tuple2_lident_lident_Cons(cherry_tmp8_44, cherry_tmp16_24);
-  FStarC_Syntax_Formula_destruct_sq_base_table = cherry_new_Prims_list__tuple2_int_list_tuple2_lident_lident_Cons(cherry_tmp1_387, cherry_tmp7_58);
+  FStarC_Syntax_Formula_destruct_sq_base_table = cherry_new_Prims_list__tuple2_int_list_tuple2_lident_lident_Cons(cherry_tmp1_388, cherry_tmp7_58);
   cherry_mark_Prims_list__tuple2_int_list_tuple2_lident_lident(FStarC_Syntax_Formula_destruct_sq_base_table, CHERRY_PERSIST);
 }
 

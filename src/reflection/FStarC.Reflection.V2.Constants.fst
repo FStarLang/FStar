@@ -38,6 +38,8 @@ let fstar_refl_lid s = Ident.lid_of_path (["FStar"; "Stubs"; "Reflection"]@s) Ra
 
 let fstar_integer_literal_lid s = Ident.lid_of_path ["FStar"; "IntegerLiteral"; s] Range.dummyRange
 
+let fstar_syntax_data_lid s = Ident.lid_of_path ["FStar"; "Syntax"; "Data"; s] Range.dummyRange
+
 let fstar_refl_types_lid     s = fstar_refl_lid ["Types";     s]
 let fstar_refl_builtins_lid  s = fstar_refl_lid ["V2"; "Builtins";  s]
 let fstar_refl_data_lid      s = fstar_refl_lid ["V2"; "Data";      s]
@@ -51,6 +53,13 @@ let fstar_syntax_syntax_const s =
 
 let fstar_integer_literal_const s =
     let lid = fstar_integer_literal_lid s in
+    { lid = lid
+    ; fv  = lid_as_fv lid (Some Data_ctor)
+    ; t   = tdataconstr lid
+    }
+
+let fstar_syntax_data_const s =
+    let lid = fstar_syntax_data_lid s in
     { lid = lid
     ; fv  = lid_as_fv lid (Some Data_ctor)
     ; t   = tdataconstr lid
@@ -126,16 +135,13 @@ let fstar_refl_ctx_uvar_and_subst     = mk_refl_types_lid_as_term "ctx_uvar_and_
 let fstar_refl_ctx_uvar_and_subst_fv  = mk_refl_types_lid_as_fv   "ctx_uvar_and_subst"
 
 (* auxiliary types *)
-let fstar_refl_aqualv           = mk_refl_data_lid_as_term "aqualv"
-let fstar_refl_aqualv_fv        = mk_refl_data_lid_as_fv   "aqualv"
-let fstar_refl_bqualv           = mk_refl_data_lid_as_term "bqualv"
-let fstar_refl_bqualv_fv        = mk_refl_data_lid_as_fv   "bqualv"
+let fstar_refl_aqualv           = tconst (fstar_syntax_data_lid "aqualv")
+let fstar_refl_aqualv_fv        = fvconst (fstar_syntax_data_lid "aqualv")
+let fstar_syntax_bqualv'_fv = fvconst (fstar_syntax_data_lid "bqualv'")
 let fstar_refl_comp_view        = mk_refl_data_lid_as_term "comp_view"
 let fstar_refl_comp_view_fv     = mk_refl_data_lid_as_fv   "comp_view"
-let fstar_refl_cflag            = mk_refl_data_lid_as_term "cflag"
-let fstar_refl_cflag_fv         = mk_refl_data_lid_as_fv   "cflag"
-let fstar_refl_decreases_order    = mk_refl_data_lid_as_term "decreases_order"
-let fstar_refl_decreases_order_fv = mk_refl_data_lid_as_fv   "decreases_order"
+let fstar_syntax_cflag'_fv = fvconst (fstar_syntax_data_lid "cflag'")
+let fstar_syntax_decreases_order'_fv = fvconst (fstar_syntax_data_lid "decreases_order'")
 let fstar_refl_term_view        = mk_refl_data_lid_as_term "term_view"
 let fstar_refl_term_view_fv     = mk_refl_data_lid_as_fv   "term_view"
 let fstar_refl_pattern          = mk_refl_data_lid_as_term "pattern"
@@ -149,8 +155,8 @@ let fstar_refl_bv_view_fv       = mk_refl_data_lid_as_fv   "bv_view"
 let fstar_refl_binder_view      = mk_refl_data_lid_as_term "binder_view"
 let fstar_refl_binder_view_fv   = mk_refl_data_lid_as_fv   "binder_view"
 let fstar_refl_int_base_fv      = fvconst (fstar_integer_literal_lid "int_base")
-let fstar_refl_int_signedness_fv = mk_refl_data_lid_as_fv  "int_signedness"
-let fstar_refl_int_width_fv     = mk_refl_data_lid_as_fv   "int_width"
+let fstar_refl_int_signedness_fv = fvconst (fstar_integer_literal_lid "int_signedness")
+let fstar_refl_int_width_fv     = fvconst (fstar_integer_literal_lid "int_width")
 let fstar_refl_vconst           = mk_refl_data_lid_as_term "vconst"
 let fstar_refl_vconst_fv        = mk_refl_data_lid_as_fv   "vconst"
 let fstar_refl_lb_view          = mk_refl_data_lid_as_term "lb_view"
@@ -236,13 +242,13 @@ let ref_Mk_lb =
     }
 
 (* quals *)
-let ref_Q_Explicit  = fstar_refl_data_const "Q_Explicit"
-let ref_Q_Implicit  = fstar_refl_data_const "Q_Implicit"
-let ref_BQ_Explicit = fstar_refl_data_const "BQ_Explicit"
-let ref_BQ_Implicit = fstar_refl_data_const "BQ_Implicit"
-let ref_BQ_Equality = fstar_refl_data_const "BQ_Equality"
-let ref_BQ_Meta     = fstar_refl_data_const "BQ_Meta"
-let ref_BQ_TcArg    = fstar_refl_data_const "BQ_TcArg"
+let ref_Q_Explicit  = fstar_syntax_data_const "Q_Explicit"
+let ref_Q_Implicit  = fstar_syntax_data_const "Q_Implicit"
+let ref_BQ_Explicit = fstar_syntax_data_const "BQ_Explicit"
+let ref_BQ_Implicit = fstar_syntax_data_const "BQ_Implicit"
+let ref_BQ_Equality = fstar_syntax_data_const "BQ_Equality"
+let ref_BQ_Meta     = fstar_syntax_data_const "BQ_Meta"
+let ref_BQ_TcArg    = fstar_syntax_data_const "BQ_TcArg"
 
 (* subst_elt *)
 let ref_DB          = fstar_syntax_syntax_const ["DB"]
@@ -257,13 +263,13 @@ let ref_Dec         = fstar_integer_literal_const "Dec"
 let ref_Hex         = fstar_integer_literal_const "Hex"
 let ref_Oct         = fstar_integer_literal_const "Oct"
 let ref_Bin         = fstar_integer_literal_const "Bin"
-let ref_Signed      = fstar_refl_data_const "Signed"
-let ref_Unsigned    = fstar_refl_data_const "Unsigned"
-let ref_Int8        = fstar_refl_data_const "Int8"
-let ref_Int16       = fstar_refl_data_const "Int16"
-let ref_Int32       = fstar_refl_data_const "Int32"
-let ref_Int64       = fstar_refl_data_const "Int64"
-let ref_Sizet       = fstar_refl_data_const "Sizet"
+let ref_Signed      = fstar_integer_literal_const "Signed"
+let ref_Unsigned    = fstar_integer_literal_const "Unsigned"
+let ref_Int8        = fstar_integer_literal_const "Int8"
+let ref_Int16       = fstar_integer_literal_const "Int16"
+let ref_Int32       = fstar_integer_literal_const "Int32"
+let ref_Int64       = fstar_integer_literal_const "Int64"
+let ref_Sizet       = fstar_integer_literal_const "Sizet"
 let ref_C_Unit      = fstar_refl_data_const "C_Unit"
 let ref_C_True      = fstar_refl_data_const "C_True"
 let ref_C_False     = fstar_refl_data_const "C_False"
@@ -325,12 +331,12 @@ let ref_Mk_comp_view =
     t = fv_to_tm fv }
 
 (* cflag *)
-let ref_SMTPAT    = fstar_refl_data_const "SMTPAT"
-let ref_DECREASES = fstar_refl_data_const "DECREASES"
+let ref_SMTPAT    = fstar_syntax_data_const "SMTPAT"
+let ref_DECREASES = fstar_syntax_data_const "DECREASES"
 
 (* decreases_order *)
-let ref_Decreases_lex = fstar_refl_data_const "Decreases_lex"
-let ref_Decreases_wf  = fstar_refl_data_const "Decreases_wf"
+let ref_Decreases_lex = fstar_syntax_data_const "Decreases_lex"
+let ref_Decreases_wf  = fstar_syntax_data_const "Decreases_wf"
 
 (* inductives & sigelts *)
 let ref_Sg_Let         = fstar_refl_data_const "Sg_Let"

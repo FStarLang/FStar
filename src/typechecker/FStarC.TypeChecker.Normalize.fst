@@ -2424,8 +2424,8 @@ and norm_comp : cfg -> env -> comp -> ML comp =
               let flags = ct.flags |> List.map (function
                 | DECREASES (Decreases_lex l) ->
                   DECREASES (l |> List.map (norm cfg env []) |> Decreases_lex)
-                | DECREASES (Decreases_wf (rel, e)) ->
-                  DECREASES (Decreases_wf (norm cfg env [] rel, norm cfg env [] e))
+                | DECREASES (Decreases_wf rel e) ->
+                  DECREASES (Decreases_wf (norm cfg env [] rel) (norm cfg env [] e))
                 (* Patterns are otherwise left alone, but the solutions of
                    their unification variables must be compressed (or
                    removed, by [remove_uvar_solutions]) as everywhere else:

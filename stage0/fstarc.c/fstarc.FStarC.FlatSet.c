@@ -13,8 +13,8 @@ typedef struct custard_closure { void (*code)(void); } custard_closure;
 #define CUSTARD_INF INFINITY
 #endif
 
-void cherry_free_FStarC_Range_Type_range(cherry_obj *x, int m);
-static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_FStarC_Range_Type_range(FStarC_Range_Type_range x);
+void cherry_free_FStar_Range_range(cherry_obj *x, int m);
+static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_FStar_Range_range(FStar_Range_range x);
 static inline CHERRY_UNUSED void cherry_inc_FStarC_Ident_ident(FStarC_Ident_ident x);
 static inline CHERRY_UNUSED void cherry_dec_FStarC_Ident_ident(FStarC_Ident_ident x);
 static inline CHERRY_UNUSED Prims_list__ident cherry_new_Prims_list__ident_Cons(FStarC_Ident_ident a0, Prims_list__ident a1);
@@ -46,8 +46,8 @@ void cherry_free_Prims_list__tuple3_p_uvar_rec_option_universe_version_range(che
 static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_Prims_list__tuple3_p_uvar_rec_option_universe_version_range(Prims_list__tuple3_p_uvar_rec_option_universe_version_range x);
 void cherry_mark_Prims_list__tuple3_p_uvar_rec_option_universe_version_range(Prims_list__tuple3_p_uvar_rec_option_universe_version_range x, int m);
 
-static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_FStarC_Range_Type_range(FStarC_Range_Type_range x) {
-  cherry_dec_with_ptr(x, cherry_free_FStarC_Range_Type_range);
+static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_FStar_Range_range(FStar_Range_range x) {
+  cherry_dec_with_ptr(x, cherry_free_FStar_Range_range);
 }
 
 static inline CHERRY_UNUSED void cherry_inc_FStarC_Ident_ident(FStarC_Ident_ident x) {
@@ -59,7 +59,7 @@ static inline CHERRY_UNUSED void cherry_inc_FStarC_Ident_ident(FStarC_Ident_iden
 static inline CHERRY_UNUSED void cherry_dec_FStarC_Ident_ident(FStarC_Ident_ident x) {
   (void)x;
   cherry_dec(x.idText);
-  cherry_dec_FStarC_Range_Type_range(x.idRange);
+  cherry_dec_FStar_Range_range(x.idRange);
 }
 
 static inline CHERRY_UNUSED Prims_list__ident cherry_new_Prims_list__ident_Cons(FStarC_Ident_ident a0, Prims_list__ident a1) {
@@ -166,7 +166,7 @@ static inline CHERRY_UNUSED void cherry_inc_FStar_Pervasives_Native_tuple3__p_uv
 static inline CHERRY_UNUSED void cherry_dec_FStar_Pervasives_Native_tuple3__p_uvar_rec_option_universe_version_range(FStar_Pervasives_Native_tuple3__p_uvar_rec_option_universe_version_range x) {
   (void)x;
   cherry_dec_FStarC_Syntax_Syntax_version(x._2);
-  cherry_dec_FStarC_Range_Type_range(x._3);
+  cherry_dec_FStar_Range_range(x._3);
 }
 
 static inline CHERRY_UNUSED Prims_list__tuple3_p_uvar_rec_option_universe_version_range cherry_new_Prims_list__tuple3_p_uvar_rec_option_universe_version_range_Cons(FStar_Pervasives_Native_tuple3__p_uvar_rec_option_universe_version_range a0, Prims_list__tuple3_p_uvar_rec_option_universe_version_range a1) {

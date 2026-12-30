@@ -50,8 +50,8 @@ static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_Prims_list__int(Prims_
 }
 
 CHERRY_ABI Prims_list__string FStarC_String_split(Prims_list__char chars, cherry_string s);
-CHERRY_ABI cherry_int FStarC_Util_int_of_string(cherry_string s);
 CHERRY_ABI FStarC_Order_order FStarC_Order_compare_int(cherry_int i, cherry_int j);
+CHERRY_ABI cherry_int FStarC_Util_int_of_string(cherry_string s);
 CHERRY_ABI Prims_list__int FStarC_List_map__string_int_int_of_string(Prims_list__string l);
 CHERRY_ABI FStarC_Order_order FStarC_Order_compare_list__clo1__int(Prims_list__int xs, Prims_list__int ys, cherry_fn f);
 CHERRY_ABI FStarC_Order_order FStarC_Order_compare_list__int(Prims_list__int l1, Prims_list__int l2, cherry_fn f);

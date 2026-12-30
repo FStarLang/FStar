@@ -25,13 +25,13 @@ void cherry_mark_Prims_list__tuple2_string_string(Prims_list__tuple2_string_stri
 void cherry_free_Prims_list__tuple2_string_option_string(cherry_obj *x, int m);
 static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_Prims_list__tuple2_string_option_string(Prims_list__tuple2_string_option_string x);
 void cherry_mark_Prims_list__tuple2_string_option_string(Prims_list__tuple2_string_option_string x, int m);
+void cherry_free_Prims_list__tuple2_string_bool(cherry_obj *x, int m);
+static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_Prims_list__tuple2_string_bool(Prims_list__tuple2_string_bool x);
+void cherry_mark_Prims_list__tuple2_string_bool(Prims_list__tuple2_string_bool x, int m);
 void cherry_free_Prims_list__list_tuple2_string_option_string(cherry_obj *x, int m);
 static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_Prims_list__list_tuple2_string_option_string(Prims_list__list_tuple2_string_option_string x);
 void cherry_free_Prims_list__list_tuple2_string_string(cherry_obj *x, int m);
 static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_Prims_list__list_tuple2_string_string(Prims_list__list_tuple2_string_string x);
-void cherry_free_Prims_list__tuple2_string_bool(cherry_obj *x, int m);
-static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_Prims_list__tuple2_string_bool(Prims_list__tuple2_string_bool x);
-void cherry_mark_Prims_list__tuple2_string_bool(Prims_list__tuple2_string_bool x, int m);
 void cherry_free_Prims_list__tuple2_string_list_string(cherry_obj *x, int m);
 static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_Prims_list__tuple2_string_list_string(Prims_list__tuple2_string_list_string x);
 void cherry_mark_Prims_list__tuple2_string_list_string(Prims_list__tuple2_string_list_string x, int m);
@@ -707,16 +707,16 @@ static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_Prims_list__tuple2_str
   cherry_dec_with(x, cherry_free_Prims_list__tuple2_string_option_string);
 }
 
+static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_Prims_list__tuple2_string_bool(Prims_list__tuple2_string_bool x) {
+  cherry_dec_with(x, cherry_free_Prims_list__tuple2_string_bool);
+}
+
 static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_Prims_list__list_tuple2_string_option_string(Prims_list__list_tuple2_string_option_string x) {
   cherry_dec_with(x, cherry_free_Prims_list__list_tuple2_string_option_string);
 }
 
 static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_Prims_list__list_tuple2_string_string(Prims_list__list_tuple2_string_string x) {
   cherry_dec_with(x, cherry_free_Prims_list__list_tuple2_string_string);
-}
-
-static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_Prims_list__tuple2_string_bool(Prims_list__tuple2_string_bool x) {
-  cherry_dec_with(x, cherry_free_Prims_list__tuple2_string_bool);
 }
 
 static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_Prims_list__tuple2_string_list_string(Prims_list__tuple2_string_list_string x) {
@@ -961,10 +961,10 @@ CHERRY_ABI cherry_ref FStarC_Array_make__list_tuple2_t_list_db3c35(int64_t n, Pr
 CHERRY_ABI void FStarC_Array_set__list_tuple2_t_list_ad5c8a(cherry_ref arr, int64_t i, Prims_list__tuple2_int64_list_tuple2_lident_int64 x);
 CHERRY_ABI cherry_ref FStarC_Array_make__list_tuple2_t_list_6dadd8(int64_t n, Prims_list__tuple2_int64_list_tuple2_ident_int64 x);
 CHERRY_ABI void FStarC_Array_set__list_tuple2_t_list_319bae(cherry_ref arr, int64_t i, Prims_list__tuple2_int64_list_tuple2_ident_int64 x);
-CHERRY_ABI cherry_ref FStarC_Array_make__list_tuple2_t_list_d8f7a0(int64_t n, Prims_list__tuple2_int64_list_tuple2_range_int64 x);
-CHERRY_ABI void FStarC_Array_set__list_tuple2_t_list_6fef7f(cherry_ref arr, int64_t i, Prims_list__tuple2_int64_list_tuple2_range_int64 x);
-CHERRY_ABI cherry_ref FStarC_Array_make__list_tuple2_t_list_b44368(int64_t n, Prims_list__tuple2_int64_list_tuple2_rng_int64 x);
-CHERRY_ABI void FStarC_Array_set__list_tuple2_t_list_689177(cherry_ref arr, int64_t i, Prims_list__tuple2_int64_list_tuple2_rng_int64 x);
+CHERRY_ABI cherry_ref FStarC_Array_make__list_tuple2_t_list_9cc6ea(int64_t n, Prims_list__tuple2_int64_list_tuple2_range_int64 x);
+CHERRY_ABI void FStarC_Array_set__list_tuple2_t_list_e00b82(cherry_ref arr, int64_t i, Prims_list__tuple2_int64_list_tuple2_range_int64 x);
+CHERRY_ABI cherry_ref FStarC_Array_make__list_tuple2_t_list_79706e(int64_t n, Prims_list__tuple2_int64_list_tuple2_rng_int64 x);
+CHERRY_ABI void FStarC_Array_set__list_tuple2_t_list_8adbc4(cherry_ref arr, int64_t i, Prims_list__tuple2_int64_list_tuple2_rng_int64 x);
 CHERRY_ABI cherry_ref FStarC_Array_make__list_tuple2_string_unit(int64_t n, Prims_list__tuple2_string_unit x);
 CHERRY_ABI void FStarC_Array_set__list_tuple2_string_unit(cherry_ref arr, int64_t i, Prims_list__tuple2_string_unit x);
 CHERRY_ABI cherry_ref FStarC_Array_make__list_tuple2_string_tuple2_f3ed0c(int64_t n, Prims_list__tuple2_string_tuple2_string_string x);
@@ -5872,7 +5872,7 @@ CHERRY_ABI void FStarC_Array_set__list_tuple2_t_list_319bae(cherry_ref arr, int6
   cherry_ref_1602f7c878_set(arr, cherry_tmp9);
 }
 
-CHERRY_ABI cherry_ref FStarC_Array_make__list_tuple2_t_list_d8f7a0(int64_t n, Prims_list__tuple2_int64_list_tuple2_range_int64 x) {
+CHERRY_ABI cherry_ref FStarC_Array_make__list_tuple2_t_list_9cc6ea(int64_t n, Prims_list__tuple2_int64_list_tuple2_range_int64 x) {
   cherry_int n1 = (cherry_smallint_to_int(n));
   bool cherry_tmp1 = (cherry_int_lt(n1, CHERRY_INT_SMALL(0)));
   if (cherry_tmp1) {
@@ -5891,7 +5891,7 @@ CHERRY_ABI cherry_ref FStarC_Array_make__list_tuple2_t_list_d8f7a0(int64_t n, Pr
   }
 }
 
-CHERRY_ABI void FStarC_Array_set__list_tuple2_t_list_6fef7f(cherry_ref arr, int64_t i, Prims_list__tuple2_int64_list_tuple2_range_int64 x) {
+CHERRY_ABI void FStarC_Array_set__list_tuple2_t_list_e00b82(cherry_ref arr, int64_t i, Prims_list__tuple2_int64_list_tuple2_range_int64 x) {
   cherry_iarray cur = cherry_ref_4990abdf69_get(arr);
   cherry_int j;
   bool cherry_tmp1;
@@ -5929,7 +5929,7 @@ CHERRY_ABI void FStarC_Array_set__list_tuple2_t_list_6fef7f(cherry_ref arr, int6
   cherry_ref_4990abdf69_set(arr, cherry_tmp9);
 }
 
-CHERRY_ABI cherry_ref FStarC_Array_make__list_tuple2_t_list_b44368(int64_t n, Prims_list__tuple2_int64_list_tuple2_rng_int64 x) {
+CHERRY_ABI cherry_ref FStarC_Array_make__list_tuple2_t_list_79706e(int64_t n, Prims_list__tuple2_int64_list_tuple2_rng_int64 x) {
   cherry_int n1 = (cherry_smallint_to_int(n));
   bool cherry_tmp1 = (cherry_int_lt(n1, CHERRY_INT_SMALL(0)));
   if (cherry_tmp1) {
@@ -5948,7 +5948,7 @@ CHERRY_ABI cherry_ref FStarC_Array_make__list_tuple2_t_list_b44368(int64_t n, Pr
   }
 }
 
-CHERRY_ABI void FStarC_Array_set__list_tuple2_t_list_689177(cherry_ref arr, int64_t i, Prims_list__tuple2_int64_list_tuple2_rng_int64 x) {
+CHERRY_ABI void FStarC_Array_set__list_tuple2_t_list_8adbc4(cherry_ref arr, int64_t i, Prims_list__tuple2_int64_list_tuple2_rng_int64 x) {
   cherry_iarray cur = cherry_ref_a18c28ac0c_get(arr);
   cherry_int j;
   bool cherry_tmp1;

@@ -17,23 +17,13 @@ module FStar.Stubs.Reflection.V2.Data
 
 include FStar.Stubs.Syntax.Syntax
 include FStar.IntegerLiteral
+include FStar.Syntax.Data
 open FStar.Stubs.Reflection.Types
 
 (* The type of a string observable only with a tactic.
    All values of type ppname_t are provably equal *)
 let ppname_t = FStar.Sealed.Inhabited.sealed ""
 let as_ppname (x:string) : ppname_t = FStar.Sealed.Inhabited.seal x
-
-type int_signedness =
-  | Signed
-  | Unsigned
-
-type int_width =
-  | Int8
-  | Int16
-  | Int32
-  | Int64
-  | Sizet
 
 noeq
 type vconst =
@@ -93,20 +83,9 @@ type pattern =
 
 type branch = pattern & term  // | pattern -> term
 
-(* Qualifier of an argument in an application. *)
-type aqualv =
-  | Q_Implicit
-  | Q_Explicit
-
 (* Qualifier of a binder. See [aqual_of_bqual] in FStar.Reflection.V2.Derived
 for the qualifier an argument for such a binder carries. *)
-noeq
-type bqualv =
-  | BQ_Implicit
-  | BQ_Explicit
-  | BQ_Equality
-  | BQ_Meta of term (* an implicit, resolved by running the given tactic *)
-  | BQ_TcArg (* a typeclass argument, resolved by typeclass resolution *)
+type bqualv = bqualv' term
 
 type argv = term & aqualv
 
@@ -188,20 +167,8 @@ type term_view =
 let notAscription (tv:term_view) : bool =
   not (Tv_AscribedT? tv) && not (Tv_AscribedC? tv)
 
-// Very basic for now
-(* A [decreases] clause: either a lexicographically ordered list of terms, or a
-   well-founded relation together with a term.  Mirrors
-   [FStarC.Syntax.Syntax.decreases_order]. *)
-noeq
-type decreases_order =
-  | Decreases_lex : list term -> decreases_order
-  | Decreases_wf  : term -> term -> decreases_order
-
-(* Flags on a computation type.  Mirrors [FStarC.Syntax.Syntax.cflag]. *)
-noeq
-type cflag =
-  | SMTPAT    : term -> cflag   (* a [Lemma]'s SMT patterns, as a list literal *)
-  | DECREASES : decreases_order -> cflag
+type decreases_order = decreases_order' term
+type cflag = cflag' term
 
 (* A computation type.  This mirrors [FStarC.Syntax.Syntax.comp_typ] field for
    field: an effect name, a result type and some flags, and nothing else.

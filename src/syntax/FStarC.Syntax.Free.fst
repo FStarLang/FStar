@@ -263,7 +263,7 @@ and free_names_and_uvars_dec_order w dec_order use_cache acc : ML _ =
   match dec_order with
   | Decreases_lex l ->
     l |> List.fold_left (fun acc t -> free_names_and_uvars w t use_cache acc) acc
-  | Decreases_wf (rel, e) ->
+  | Decreases_wf rel e ->
     let acc = free_names_and_uvars w rel use_cache acc in
     free_names_and_uvars w e use_cache acc
 

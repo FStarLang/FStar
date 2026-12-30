@@ -59,8 +59,8 @@ CHERRY_STRING_LIT(cherry_lit_right_identity_b123274588, "right_identity");
 static inline CHERRY_UNUSED Prims_list__string cherry_new_Prims_list__string_Cons(cherry_string a0, Prims_list__string a1);
 void cherry_free_Prims_list__string(cherry_obj *x, int m);
 static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_Prims_list__string(Prims_list__string x);
-void cherry_free_FStarC_Range_Type_range(cherry_obj *x, int m);
-static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_FStarC_Range_Type_range(FStarC_Range_Type_range x);
+void cherry_free_FStar_Range_range(cherry_obj *x, int m);
+static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_FStar_Range_range(FStar_Range_range x);
 void cherry_free_FStarC_Ident_lident(cherry_obj *x, int m);
 static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_FStarC_Ident_lident(FStarC_Ident_lident x);
 static inline CHERRY_UNUSED void cherry_inc_FStarC_Syntax_Syntax_fv(FStarC_Syntax_Syntax_fv x);
@@ -152,8 +152,8 @@ static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_Prims_list__string(Pri
   cherry_dec_with(x, cherry_free_Prims_list__string);
 }
 
-static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_FStarC_Range_Type_range(FStarC_Range_Type_range x) {
-  cherry_dec_with_ptr(x, cherry_free_FStarC_Range_Type_range);
+static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_FStar_Range_range(FStar_Range_range x) {
+  cherry_dec_with_ptr(x, cherry_free_FStar_Range_range);
 }
 
 static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_FStarC_Ident_lident(FStarC_Ident_lident x) {
@@ -248,7 +248,7 @@ static inline CHERRY_UNUSED void cherry_inc_FStarC_TypeChecker_Primops_Base_psc(
 
 static inline CHERRY_UNUSED void cherry_dec_FStarC_TypeChecker_Primops_Base_psc(FStarC_TypeChecker_Primops_Base_psc x) {
   (void)x;
-  cherry_dec_FStarC_Range_Type_range(x.psc_range);
+  cherry_dec_FStar_Range_range(x.psc_range);
   cherry_dec_fn(x.psc_subst);
 }
 
@@ -272,7 +272,7 @@ static inline CHERRY_UNUSED void cherry_dec_FStarC_Reflection_V2_Data_vconst(FSt
       cherry_dec(x.val.C_String);
       break;
     case FSTARC_REFLECTION_V2_DATA_C_RANGE:
-      cherry_dec_FStarC_Range_Type_range(x.val.C_Range);
+      cherry_dec_FStar_Range_range(x.val.C_Range);
       break;
     case FSTARC_REFLECTION_V2_DATA_C_REFLECT:
       cherry_dec_Prims_list__string(x.val.C_Reflect);
@@ -519,7 +519,7 @@ CHERRY_ABI FStarC_Tactics_Types_proofstate FStarC_Tactics_Types_set_ps_psc(FStar
 CHERRY_ABI void FStarC_Tactics_InterpFuns_interp_ctx__unit(cherry_string s, cherry_fn f);
 CHERRY_ABI FStar_Pervasives_Native_option__proofstate_ref FStarC_Syntax_Embeddings_Base_unembed__ref_proofstate(FStarC_Syntax_Embeddings_Base_embedding__proofstate_ref e, FStarC_Syntax_Syntax_syntax__term_ t, cherry_fn n);
 CHERRY_ABI FStar_Tactics_NamedView_named_term_view FStar_Tactics_NamedView_inspect(FStarC_Syntax_Syntax_syntax__term_ t, cherry_ref ps);
-CHERRY_ABI FStarC_Syntax_Syntax_syntax__term_ FStarC_Tactics_InterpFuns_embed__unit(FStarC_Syntax_Embeddings_Base_embedding__unit e, FStarC_Range_Type_range rng, cherry_fn n);
+CHERRY_ABI FStarC_Syntax_Syntax_syntax__term_ FStarC_Tactics_InterpFuns_embed__unit(FStarC_Syntax_Embeddings_Base_embedding__unit e, FStar_Range_range rng, cherry_fn n);
 CHERRY_ABI FStarC_Syntax_Syntax_syntax__term_ FStar_Tactics_NamedView_pack(FStar_Tactics_NamedView_named_term_view tv);
 CHERRY_ABI cherry_fn FStar_Tactics_V2_Derived_apply(FStarC_Syntax_Syntax_syntax__term_ t);
 CHERRY_ABI void FStar_Tactics_V2_Derived_fail__unit(cherry_string m, cherry_ref ps);
@@ -1387,8 +1387,8 @@ CHERRY_ABI FStar_Pervasives_Native_option__syntax_term_ FStarC_Tactics_InterpFun
             cherry_dec_fn(cherry_tmp4);
           }
           FStarC_Syntax_Syntax_syntax__term_ tmp8;
-          FStarC_Range_Type_range cherry_tmp6;
-          FStarC_Range_Type_range cherry_tmp7 = psc.psc_range;
+          FStar_Range_range cherry_tmp6;
+          FStar_Range_range cherry_tmp7 = psc.psc_range;
           cherry_fn cherry_tmp8 = psc.psc_subst;
           cherry_dec_fn(cherry_tmp8);
           cherry_tmp6 = cherry_tmp7;

@@ -85,10 +85,10 @@ void cherry_free_Prims_list__int64(cherry_obj *x, int m);
 static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_Prims_list__int64(Prims_list__int64 x);
 void cherry_mark_Prims_list__int64(Prims_list__int64 x, int m);
 static inline CHERRY_UNUSED Prims_list__document cherry_new_Prims_list__document_Cons(FStar_Pprint_document a0, Prims_list__document a1);
+void cherry_free_FStar_Range_range(cherry_obj *x, int m);
+static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_FStar_Range_range(FStar_Range_range x);
 static inline CHERRY_UNUSED void cherry_dec_FStar_Pervasives_Native_option__int(FStar_Pervasives_Native_option__int x);
 static inline CHERRY_UNUSED void cherry_dec_FStarC_Stats_stat(FStarC_Stats_stat x);
-void cherry_free_FStarC_Range_Type_range(cherry_obj *x, int m);
-static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_FStarC_Range_Type_range(FStarC_Range_Type_range x);
 static inline CHERRY_UNUSED void cherry_inc_FStarC_CheckedFiles_tc_result_t(FStarC_CheckedFiles_tc_result_t x);
 static inline CHERRY_UNUSED void cherry_dec_FStarC_CheckedFiles_tc_result_t(FStarC_CheckedFiles_tc_result_t x);
 void cherry_mark_FStarC_CheckedFiles_tc_result_t(FStarC_CheckedFiles_tc_result_t x, int m);
@@ -429,6 +429,10 @@ static inline CHERRY_UNUSED Prims_list__document cherry_new_Prims_list__document
   return (Prims_list__document)c;
 }
 
+static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_FStar_Range_range(FStar_Range_range x) {
+  cherry_dec_with_ptr(x, cherry_free_FStar_Range_range);
+}
+
 static inline CHERRY_UNUSED void cherry_dec_FStar_Pervasives_Native_option__int(FStar_Pervasives_Native_option__int x) {
   (void)x;
   switch (x.tag) {
@@ -445,10 +449,6 @@ static inline CHERRY_UNUSED void cherry_dec_FStarC_Stats_stat(FStarC_Stats_stat 
   cherry_dec(x.ns_exn);
   cherry_dec(x.ns_sub);
   cherry_dec(x.ncalls);
-}
-
-static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_FStarC_Range_Type_range(FStarC_Range_Type_range x) {
-  cherry_dec_with_ptr(x, cherry_free_FStarC_Range_Type_range);
 }
 
 static inline CHERRY_UNUSED void cherry_inc_FStarC_CheckedFiles_tc_result_t(FStarC_CheckedFiles_tc_result_t x) {
@@ -492,7 +492,7 @@ static inline CHERRY_UNUSED void cherry_inc_FStarC_Ident_ident(FStarC_Ident_iden
 static inline CHERRY_UNUSED void cherry_dec_FStarC_Ident_ident(FStarC_Ident_ident x) {
   (void)x;
   cherry_dec(x.idText);
-  cherry_dec_FStarC_Range_Type_range(x.idRange);
+  cherry_dec_FStar_Range_range(x.idRange);
 }
 
 static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_FStarC_Ident_lident(FStarC_Ident_lident x) {
@@ -1190,22 +1190,22 @@ extern int64_t FStarC_SmallInt_one;
 CHERRY_ABI cherry_int FStarC_HashTable_buckets_for(cherry_int want, cherry_int n);
 CHERRY_ABI cherry_string FStarC_Format_fmt1(cherry_string spec, cherry_string arg1);
 CHERRY_ABI void FStarC_Format_print1(cherry_string spec, cherry_string arg1);
-CHERRY_ABI cherry_ref FStarC_Debug_get_toggle(cherry_string k);
 CHERRY_ABI FStar_Pprint_document FStar_Pprint_text(cherry_string s);
 CHERRY_ABI Prims_list__string FStarC_List_rev_acc__string(Prims_list__string l, Prims_list__string acc);
+CHERRY_ABI FStar_Pprint_document FStar_Pprint_prefix(cherry_int n, cherry_int b, FStar_Pprint_document left, FStar_Pprint_document right);
+CHERRY_ABI FStar_Pprint_document FStarC_Errors_Msg_text(cherry_string s);
+CHERRY_ABI bool FStarC_Options_trace_error(void);
 CHERRY_ABI FStar_Pervasives_Native_tuple2__list_string_list_string FStarC_List_splitAt__string(cherry_int n, Prims_list__string l);
 CHERRY_ABI cherry_int FStarC_List_length_acc__string(Prims_list__string l, cherry_int n);
 CHERRY_ABI cherry_string FStarC_String_substring(cherry_string s, cherry_int start, cherry_int len);
+CHERRY_ABI cherry_ref FStarC_Debug_get_toggle(cherry_string k);
 CHERRY_ABI FStar_Pervasives_Native_option__int FStarC_Util_safe_int_of_string(cherry_string x);
-CHERRY_ABI FStar_Pervasives_Native_option__string FStarC_Options_output_to(void);
-CHERRY_ABI bool FStarC_Options_trace_error(void);
-CHERRY_ABI FStar_Pprint_document FStarC_Errors_Msg_text(cherry_string s);
 CHERRY_ABI cherry_string FStarC_Format_fmt2(cherry_string spec, cherry_string arg1, cherry_string arg2);
 CHERRY_ABI cherry_string FStarC_Format_fmt3(cherry_string spec, cherry_string arg1, cherry_string arg2, cherry_string arg3);
 CHERRY_ABI int64_t FStarC_HashTable_index__string(int64_t n, cherry_string key);
 extern cherry_fn FStarC_Find_find_file;
-CHERRY_ABI void FStarC_Errors_log_issue__range_list_document(FStarC_Range_Type_range pos, FStarC_Errors_Codes_error_code code, Prims_list__document msg);
-CHERRY_ABI FStar_Pprint_document FStar_Pprint_prefix(cherry_int n, cherry_int b, FStar_Pprint_document left, FStar_Pprint_document right);
+CHERRY_ABI void FStarC_Errors_log_issue__range_list_document(FStar_Range_range pos, FStarC_Errors_Codes_error_code code, Prims_list__document msg);
+CHERRY_ABI FStar_Pervasives_Native_option__string FStarC_Options_output_to(void);
 CHERRY_ABI cherry_string FStarC_Class_Show_show__list_string(Prims_list__string tmp);
 CHERRY_ABI void FStarC_Format_print2(cherry_string spec, cherry_string arg1, cherry_string arg2);
 CHERRY_ABI cherry_string FStarC_String_make(cherry_int i, uint32_t c);
@@ -1220,9 +1220,9 @@ CHERRY_ABI cherry_ref FStarC_Stats_r_running(cherry_string k);
 CHERRY_ABI cherry_int FStarC_Timing_diff_ns(uint64_t t1, uint64_t t2);
 CHERRY_ABI Prims_list__string FStarC_List_tl__string(Prims_list__string l);
 CHERRY_ABI void FStarC_Stats_add(cherry_string k, FStarC_Stats_stat s1);
-CHERRY_ABI cherry_int FStarC_Range_Type_mk_pos(cherry_int l, cherry_int c);
+CHERRY_ABI cherry_int FStar_Range_mk_pos(cherry_int l, cherry_int c);
 extern cherry_fn FStarC_Find_source_file_name;
-CHERRY_ABI FStarC_Range_Type_range FStarC_Range_Type_mk_range(cherry_string f, cherry_int b, cherry_int e);
+CHERRY_ABI FStar_Range_range FStarC_Range_Type_mk_range(cherry_string f, cherry_int b, cherry_int e);
 CHERRY_ABI Prims_list__parsing_data_elt FStarC_List_rev__parsing_data_elt(Prims_list__parsing_data_elt l);
 CHERRY_ABI cherry_string FStarC_Parser_Dep_module_key_of_file(cherry_string f);
 CHERRY_ABI cherry_string FStarC_Parser_Dep_lowercase_module_name(cherry_string f);
@@ -3463,9 +3463,9 @@ CHERRY_ABI void FStarC_CheckedFiles_load_module_from_cache_internal__load_it__fa
     else {
       tmp2 = cherry_tmp5;
     }
-    FStarC_Range_Type_range tmp3;
-    cherry_int cherry_tmp6 = FStarC_Range_Type_mk_pos(CHERRY_INT_SMALL(0), CHERRY_INT_SMALL(0));
-    cherry_int cherry_tmp7 = FStarC_Range_Type_mk_pos(CHERRY_INT_SMALL(0), CHERRY_INT_SMALL(0));
+    FStar_Range_range tmp3;
+    cherry_int cherry_tmp6 = FStar_Range_mk_pos(CHERRY_INT_SMALL(0), CHERRY_INT_SMALL(0));
+    cherry_int cherry_tmp7 = FStar_Range_mk_pos(CHERRY_INT_SMALL(0), CHERRY_INT_SMALL(0));
     tmp3 = FStarC_Range_Type_mk_range(tmp2, cherry_tmp6, cherry_tmp7);
     Prims_list__document cherry_tmp8;
     FStar_Pprint_document cherry_tmp9;
@@ -9253,9 +9253,9 @@ CHERRY_ABI void FStarC_CheckedFiles_store_module_to_cache(FStarC_TypeChecker_Env
         else {
           tmp9_2 = cherry_tmp40;
         }
-        FStarC_Range_Type_range tmp10;
-        cherry_int cherry_tmp41 = FStarC_Range_Type_mk_pos(CHERRY_INT_SMALL(0), CHERRY_INT_SMALL(0));
-        cherry_int cherry_tmp42 = FStarC_Range_Type_mk_pos(CHERRY_INT_SMALL(0), CHERRY_INT_SMALL(0));
+        FStar_Range_range tmp10;
+        cherry_int cherry_tmp41 = FStar_Range_mk_pos(CHERRY_INT_SMALL(0), CHERRY_INT_SMALL(0));
+        cherry_int cherry_tmp42 = FStar_Range_mk_pos(CHERRY_INT_SMALL(0), CHERRY_INT_SMALL(0));
         tmp10 = FStarC_Range_Type_mk_range(tmp9_2, cherry_tmp41, cherry_tmp42);
         Prims_list__document cherry_tmp43;
         FStar_Pprint_document cherry_tmp44;

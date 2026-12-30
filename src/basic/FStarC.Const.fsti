@@ -19,16 +19,17 @@ open FStarC.Effect
 open FStarC.Range.Type
 open FStar.Char
 
-(* [int_base] is shared with the reflection API (FStar.Stubs.Reflection.V2.Data
-also includes FStar.IntegerLiteral), so that the compiler's constants and their
-reflected views agree on it. The [include] keeps its constructors accessible as
-FStarC.Const.Dec, FStarC.Const.Hex, etc. *)
+(* [int_base], [int_signedness] and [int_width] are shared with the reflection
+API (FStar.Stubs.Reflection.V2.Data also includes FStar.IntegerLiteral), so that
+the compiler's constants and their reflected views agree on them. The [include]
+keeps their constructors accessible as FStarC.Const.Dec, FStarC.Const.Signed,
+etc. *)
 include FStar.IntegerLiteral
 
 [@@ PpxDerivingYoJson; PpxDerivingShow ]
-type signedness = | Unsigned | Signed
+type signedness = int_signedness
 [@@ PpxDerivingYoJson; PpxDerivingShow ]
-type width = | Int8 | Int16 | Int32 | Int64 | Sizet
+type width = int_width
 
 (* NB:
     Integer literals are stored as their (mathematical) integer value,

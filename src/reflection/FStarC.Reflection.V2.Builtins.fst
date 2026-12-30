@@ -82,34 +82,6 @@ let get_env () : ML Env.env =
   | None -> failwith "impossible: env_hook unset in reflection"
   | Some e -> e
 
-(* private *)
-let inspect_bqual (bq : bqual) : bqualv =
-    match bq with
-    | S.BQ_Implicit -> Data.BQ_Implicit
-    | S.BQ_Explicit -> Data.BQ_Explicit
-    | S.BQ_Equality -> Data.BQ_Equality
-    | S.BQ_Meta t   -> Data.BQ_Meta t
-    | S.BQ_TcArg    -> Data.BQ_TcArg
-
-let inspect_aqual (aq : aqual) : aqualv =
-    match aq with
-    | S.Q_Implicit -> Data.Q_Implicit
-    | S.Q_Explicit -> Data.Q_Explicit
-
-(* private *)
-let pack_bqual (bqv : bqualv) : bqual =
-    match bqv with
-    | Data.BQ_Implicit -> S.BQ_Implicit
-    | Data.BQ_Explicit -> S.BQ_Explicit
-    | Data.BQ_Equality -> S.BQ_Equality
-    | Data.BQ_Meta t   -> S.BQ_Meta t
-    | Data.BQ_TcArg    -> S.BQ_TcArg
-
-let pack_aqual (aqv : aqualv) : aqual =
-    match aqv with
-    | Data.Q_Implicit -> S.Q_Implicit
-    | Data.Q_Explicit -> S.Q_Explicit
-
 let inspect_fv (fv:fv) : ML (list string) =
     Ident.path_of_lid (lid_of_fv fv)
 
@@ -142,19 +114,6 @@ let pack_fv (ns:list string) : ML fv =
          fallback ()
 
 
-let inspect_int_signedness (s:C.signedness) : RD.int_signedness =
-    match s with
-    | C.Signed -> RD.Signed
-    | C.Unsigned -> RD.Unsigned
-
-let inspect_int_width (w:C.width) : RD.int_width =
-    match w with
-    | C.Int8 -> RD.Int8
-    | C.Int16 -> RD.Int16
-    | C.Int32 -> RD.Int32
-    | C.Int64 -> RD.Int64
-    | C.Sizet -> RD.Sizet
-
 let inspect_const (c:sconst) : ML vconst =
     match c with
     | FStarC.Const.Const_unit -> C_Unit
@@ -163,8 +122,8 @@ let inspect_const (c:sconst) : ML vconst =
       C_MachineInt (
         i,
         Sealed.seal base,
-        inspect_int_signedness signedness,
-        inspect_int_width width)
+        signedness,
+        width)
     | FStarC.Const.Const_bool true  -> C_True
     | FStarC.Const.Const_bool false -> C_False
     | FStarC.Const.Const_string (s, _) -> C_String s
@@ -232,9 +191,8 @@ let rec inspect_ln (t:term) : ML term_view =
     | Tm_ascribed {tm=t; asc=(Inr cty, tacopt, eq)} ->
         Tv_AscribedC (t, cty, tacopt, eq)
 
-    | Tm_app {hd; arg=(a, q)} ->
-        let q' = inspect_aqual q in
-        Tv_App (hd, (a, q'))
+    | Tm_app {hd; arg} ->
+        Tv_App (hd, arg)
 
     | Tm_abs {b; body} ->
         Tv_Abs (b, body)
@@ -285,38 +243,13 @@ let rec inspect_ln (t:term) : ML term_view =
    names: a [comp_typ] holds [lident]s, a view holds [name]s.  Nothing is
    dropped, nothing is canonicalized, and both round trips hold unconditionally
    -- see [inspect_pack_comp_inv] and [pack_inspect_comp_inv]. *)
-(* [cflag] and [decreases_order] are declared twice -- once in
-   [FStarC.Syntax.Syntax] and once in [FStarC.Reflection.V2.Data], which is what
-   [FStar.Stubs.Reflection.V2.Data] extracts to -- so the two have to be
-   converted here.  The two declarations are identical, so this is a pure change
-   of representation, like the effect names below. *)
-let inspect_decreases_order (d : S.decreases_order) : RD.decreases_order =
-    match d with
-    | S.Decreases_lex ts -> RD.Decreases_lex ts
-    | S.Decreases_wf (rel, e) -> RD.Decreases_wf rel e
-
-let pack_decreases_order (d : RD.decreases_order) : S.decreases_order =
-    match d with
-    | RD.Decreases_lex ts -> S.Decreases_lex ts
-    | RD.Decreases_wf rel e -> S.Decreases_wf (rel, e)
-
-let inspect_cflag (f : S.cflag) : RD.cflag =
-    match f with
-    | S.SMTPAT t -> RD.SMTPAT t
-    | S.DECREASES d -> RD.DECREASES (inspect_decreases_order d)
-
-let pack_cflag (f : RD.cflag) : S.cflag =
-    match f with
-    | RD.SMTPAT t -> S.SMTPAT t
-    | RD.DECREASES d -> S.DECREASES (pack_decreases_order d)
-
 let inspect_comp (c : comp) : ML comp_view =
     match c.n with
     | Comp ct ->
       let cv : comp_view =
         { effect_name = Ident.path_of_lid ct.effect_name
         ; result_typ  = ct.result_typ
-        ; flags       = List.map inspect_cflag ct.flags
+        ; flags       = ct.flags
         ; source_effect_name = Ident.path_of_lid ct.source_effect_name }
       in
       cv
@@ -324,7 +257,7 @@ let inspect_comp (c : comp) : ML comp_view =
 let pack_comp (cv : comp_view) : ML comp =
     S.mk_Comp ({ effect_name = Ident.lid_of_path cv.RD.effect_name Range.dummyRange
                ; result_typ  = cv.RD.result_typ
-               ; flags       = List.map pack_cflag cv.RD.flags
+               ; flags       = cv.RD.flags
                ; source_effect_name = Ident.lid_of_path cv.RD.source_effect_name Range.dummyRange })
 
 let pack_const (c:vconst) : ML sconst =
@@ -332,19 +265,6 @@ let pack_const (c:vconst) : ML sconst =
     | C_Unit         -> C.Const_unit
     | C_Int (i, base) -> C.Const_int (i, Sealed.unseal base)
     | C_MachineInt (i, base, signedness, width) ->
-      let signedness =
-        match signedness with
-        | RD.Signed -> C.Signed
-        | RD.Unsigned -> C.Unsigned
-      in
-      let width =
-        match width with
-        | RD.Int8 -> C.Int8
-        | RD.Int16 -> C.Int16
-        | RD.Int32 -> C.Int32
-        | RD.Int64 -> C.Int64
-        | RD.Sizet -> C.Sizet
-      in
       C.Const_machine_int (i, Sealed.unseal base, signedness, width)
     | C_True         -> C.Const_bool true
     | C_False        -> C.Const_bool false
@@ -380,9 +300,8 @@ let pack_ln (tv:term_view) : ML term =
     | Tv_UInst (fv, us) ->
       mk_Tm_uinst (S.fv_to_tm fv) us
 
-    | Tv_App (l, (r, q)) ->
-        let q' = pack_aqual q in
-        U.mk_app l [(r, q')]
+    | Tv_App (l, a) ->
+        U.mk_app l [a]
 
     | Tv_Abs (b, t) ->
         mk (Tm_abs {b; body=t; rc_opt=None}) t.pos // TODO: effect?
@@ -497,6 +416,7 @@ let rd_to_syntax_qual : RD.qualifier -> ML qualifier = function
   | RD.HasMaskedEffect -> HasMaskedEffect
   | RD.Effect -> S.Effect
   | RD.OnlyName -> OnlyName
+  | RD.InternalAssumption -> InternalAssumption
 
 let syntax_to_rd_qual : S.qualifier -> ML RD.qualifier = function
   | Assumption -> RD.Assumption
@@ -522,6 +442,7 @@ let syntax_to_rd_qual : S.qualifier -> ML RD.qualifier = function
   | HasMaskedEffect -> RD.HasMaskedEffect
   | S.Effect -> RD.Effect
   | OnlyName -> RD.OnlyName
+  | InternalAssumption -> RD.InternalAssumption
 
 let inspect_ident (i:ident) : string & Range.t =
   (string_of_id i, range_of_id i)
@@ -688,7 +609,7 @@ let inspect_binder (b:binder) : ML binder_view =
   let attrs = U.encode_positivity_attributes b.binder_positivity b.binder_attrs in
   {
     ppname = Sealed.seal <| Ident.string_of_id b.binder_bv.ppname;
-    qual   = inspect_bqual (b.binder_qual);
+    qual   = b.binder_qual;
     attrs  = attrs;
     sort   = b.binder_bv.sort;
   }
@@ -700,7 +621,7 @@ let pack_binder (bview:binder_view) : ML binder =
                ; sort = bview.sort
                ; index = 0 (* irrelevant, this is a binder *)
                };
-    binder_qual=pack_bqual (bview.qual);
+    binder_qual=bview.qual;
     binder_positivity=pqual;
     binder_attrs=attrs
   }
@@ -832,10 +753,7 @@ and arg_eq (arg1 : argv) (arg2 : argv) : ML bool =
   term_eq a1 a2 && aqual_eq aq1 aq2
 
 and aqual_eq (aq1 : aqualv) (aq2 : aqualv) : ML bool =
-  match aq1, aq2 with
-  | Data.Q_Implicit, Data.Q_Implicit -> true
-  | Data.Q_Explicit, Data.Q_Explicit -> true
-  | _ -> false
+  aq1 = aq2
 
 and bqual_eq (bq1 : bqualv) (bq2 : bqualv) : ML bool =
   match bq1, bq2 with

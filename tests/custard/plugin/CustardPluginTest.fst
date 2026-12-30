@@ -45,3 +45,18 @@ let _ = assert True by (
   guard (CustardPlugin.sc_left (`unit) false);
   guard (not (CustardPlugin.sc_left (`unit) true));
   guard (not (CustardPlugin.sc_left (`int) false)))
+
+let _ = assert (CustardPlugin.qual_of_bqual BQ_TcArg == Q_Implicit)
+          by (norm [primops]; trefl ())
+
+let _ = assert (CustardPlugin.qual_of_bqual (BQ_Meta (`unit)) == Q_Implicit)
+          by (norm [primops]; trefl ())
+
+let _ = assert (CustardPlugin.qual_of_bqual BQ_Equality == Q_Explicit)
+          by (norm [primops]; trefl ())
+
+let _ = assert (CustardPlugin.meta_of_term (`unit) == BQ_Meta (`unit))
+          by (norm [primops]; trefl ())
+
+let _ = assert (CustardPlugin.decreases_of (`unit) (`int) == DECREASES (Decreases_wf (`unit) (`int)))
+          by (norm [primops]; trefl ())

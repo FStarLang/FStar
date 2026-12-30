@@ -327,8 +327,8 @@ CHERRY_ABI uint64_t FStarC_Timing_now_ns(void);
 extern int64_t FStarC_SmallInt_zero;
 CHERRY_ABI cherry_string FStarC_String_concat(cherry_string separator, Prims_list__string strings);
 CHERRY_ABI cherry_int FStarC_HashTable_buckets_for(cherry_int want, cherry_int n);
-CHERRY_ABI cherry_ref FStarC_Array_make__list_tuple2_string_tuple2(int64_t n, Prims_list__tuple2_string_tuple2_bool_ref_stat x);
 CHERRY_ABI FStarC_Order_order FStarC_Order_compare_int(cherry_int i, cherry_int j);
+CHERRY_ABI cherry_ref FStarC_Array_make__list_tuple2_string_tuple2(int64_t n, Prims_list__tuple2_string_tuple2_bool_ref_stat x);
 CHERRY_ABI int64_t FStarC_HashTable_index__string(int64_t n, cherry_string key);
 CHERRY_ABI cherry_int FStarC_HashTable_nbuckets__string_tuple2_ref_bool_stat(FStarC_HashTable_tbl__string_tuple2_bool_ref_stat m);
 CHERRY_ABI Prims_list__string FStarC_List_fold_left__list_string_tuple2_string_tuple2(cherry_fn tmp, Prims_list__string a, Prims_list__tuple2_string_tuple2_bool_ref_stat l);
@@ -2879,29 +2879,29 @@ void fstarc_init_globals__FStarC_Stats(void) {
   cherry_ref_Prims_bool_mark(FStarC_Stats_ever_enabled, CHERRY_PERSIST);
   cherry_ref tmp_6 = cherry_ref_Prims_int_new(CHERRY_INT_SMALL(0));
   cherry_ref tmp1_2;
-  int64_t cherry_tmp1_12;
-  cherry_int cherry_tmp2_3 = FStarC_HashTable_buckets_for(CHERRY_INT_SMALL(10), CHERRY_INT_SMALL(16));
-  int64_t cherry_tmp3_3 = (cherry_smallint_of_int(cherry_tmp2_3));
-  cherry_dec(cherry_tmp2_3);
-  cherry_tmp1_12 = cherry_tmp3_3;
-  Prims_list__tuple2_string_tuple2_bool_ref_stat cherry_tmp4_1 = CHERRY_SCALAR(PRIMS_NIL__TUPLE2_STRING_TUPLE2_BOOL_REF_STAT);
-  cherry_ref cherry_tmp5_1 = FStarC_Array_make__list_tuple2_string_tuple2(cherry_tmp1_12, cherry_tmp4_1);
+  int64_t cherry_tmp1_23;
+  cherry_int cherry_tmp2_6 = FStarC_HashTable_buckets_for(CHERRY_INT_SMALL(10), CHERRY_INT_SMALL(16));
+  int64_t cherry_tmp3_5 = (cherry_smallint_of_int(cherry_tmp2_6));
+  cherry_dec(cherry_tmp2_6);
+  cherry_tmp1_23 = cherry_tmp3_5;
+  Prims_list__tuple2_string_tuple2_bool_ref_stat cherry_tmp4_3 = CHERRY_SCALAR(PRIMS_NIL__TUPLE2_STRING_TUPLE2_BOOL_REF_STAT);
+  cherry_ref cherry_tmp5_3 = FStarC_Array_make__list_tuple2_string_tuple2(cherry_tmp1_23, cherry_tmp4_3);
   if (CHERRY_EXN_PENDING()) {
     cherry_ref_Prims_int_dec(tmp_6);
     cherry_exn_uncaught();
   }
   else {
-    tmp1_2 = cherry_tmp5_1;
+    tmp1_2 = cherry_tmp5_3;
   }
   cherry_ref tmp2_1 = cherry_ref_6ec11161ca_new(tmp1_2);
   cherry_ref tmp3_1;
-  Prims_list__int64 cherry_tmp6_1 = CHERRY_SCALAR(PRIMS_NIL__INT64);
-  tmp3_1 = cherry_ref_Prims_list__int64_new(cherry_tmp6_1);
+  Prims_list__int64 cherry_tmp6_3 = CHERRY_SCALAR(PRIMS_NIL__INT64);
+  tmp3_1 = cherry_ref_Prims_list__int64_new(cherry_tmp6_3);
   cherry_ref tmp4_1 = cherry_ref_Prims_int_new(CHERRY_INT_SMALL(0));
   FStarC_Stats_st = cherry_new_FStarC_HashTable_tbl__string_tuple2_bool_ref_stat_Mk_tbl(tmp_6, tmp2_1, tmp3_1, tmp4_1);
   cherry_mark_FStarC_HashTable_tbl__string_tuple2_bool_ref_stat(FStarC_Stats_st, CHERRY_PERSIST);
-  Prims_list__string cherry_tmp1_13 = CHERRY_SCALAR(PRIMS_NIL__STRING);
-  FStarC_Stats_stack = cherry_ref_Prims_list__string_new(cherry_tmp1_13);
+  Prims_list__string cherry_tmp1_24 = CHERRY_SCALAR(PRIMS_NIL__STRING);
+  FStarC_Stats_stack = cherry_ref_Prims_list__string_new(cherry_tmp1_24);
   cherry_ref_Prims_list__string_mark(FStarC_Stats_stack, CHERRY_PERSIST);
 }
 

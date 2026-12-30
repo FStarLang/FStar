@@ -225,8 +225,8 @@ static inline CHERRY_UNUSED void cherry_dec_FStar_Pervasives_Native_tuple2__eff_
   cherry_dec_FStarC_TypeChecker_Core_Base_eff(x._2);
 }
 
-CHERRY_ABI FStar_Pprint_document FStar_Pprint_op_Hat_Slash_Hat(FStar_Pprint_document x, FStar_Pprint_document y);
 CHERRY_ABI FStar_Pprint_document FStarC_Errors_Msg_text(cherry_string s);
+CHERRY_ABI FStar_Pprint_document FStar_Pprint_op_Hat_Slash_Hat(FStar_Pprint_document x, FStar_Pprint_document y);
 extern FStarC_Ident_lident FStarC_Parser_Const_primitive_pure_lid;
 CHERRY_ABI FStarC_Syntax_Syntax_syntax__comp_ FStarC_Syntax_Syntax_mk_Comp(FStarC_Syntax_Syntax_comp_typ ct);
 CHERRY_ABI FStarC_Ident_lident FStarC_Syntax_Util_comp_effect_name(FStarC_Syntax_Syntax_syntax__comp_ c);

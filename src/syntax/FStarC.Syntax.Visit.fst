@@ -230,10 +230,10 @@ and f_cflag (pq:bool) ([@@@A.monomorphize] vt : term -> ML term)
   match cf with
   | SMTPAT p -> SMTPAT (f_term pq vt vu p)
   | DECREASES (Decreases_lex l) -> DECREASES (Decreases_lex (f_terms pq vt vu l))
-  | DECREASES (Decreases_wf (r, t)) ->
+  | DECREASES (Decreases_wf r t) ->
     let r = f_term pq vt vu r in
     let t = f_term pq vt vu t in
-    DECREASES (Decreases_wf (r, t))
+    DECREASES (Decreases_wf r t)
   | f -> f
 
 and f_comp (pq:bool) ([@@@A.monomorphize] vt : term -> ML term)

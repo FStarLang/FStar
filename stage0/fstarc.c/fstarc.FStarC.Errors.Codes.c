@@ -38,7 +38,7 @@ void cherry_mark_FStarC_Errors_Codes_error_setting(FStarC_Errors_Codes_error_set
 }
 
 void fstarc_init_globals__FStarC_Errors_Codes(void) {
-  FStar_Pervasives_Native_tuple3__error_code_error_flag_int cherry_tmp1_31 = (FStar_Pervasives_Native_tuple3__error_code_error_flag_int){ ._1 = FSTARC_ERRORS_CODES_ERROR_DEPENDENCYANALYSISFAILED, ._2 = FSTARC_ERRORS_CODES_CALWAYSERROR, ._3 = CHERRY_INT_SMALL(0) };
+  FStar_Pervasives_Native_tuple3__error_code_error_flag_int cherry_tmp1_30 = (FStar_Pervasives_Native_tuple3__error_code_error_flag_int){ ._1 = FSTARC_ERRORS_CODES_ERROR_DEPENDENCYANALYSISFAILED, ._2 = FSTARC_ERRORS_CODES_CALWAYSERROR, ._3 = CHERRY_INT_SMALL(0) };
   Prims_list__tuple3_error_code_error_flag_int cherry_tmp2_10;
   FStar_Pervasives_Native_tuple3__error_code_error_flag_int cherry_tmp3_9 = (FStar_Pervasives_Native_tuple3__error_code_error_flag_int){ ._1 = FSTARC_ERRORS_CODES_ERROR_IDETOOMANYPOPS, ._2 = FSTARC_ERRORS_CODES_CALWAYSERROR, ._3 = CHERRY_INT_SMALL(1) };
   Prims_list__tuple3_error_code_error_flag_int cherry_tmp4_5;
@@ -1231,7 +1231,7 @@ void fstarc_init_globals__FStarC_Errors_Codes(void) {
   cherry_tmp6_5 = cherry_new_Prims_list__tuple3_error_code_error_flag_int_Cons(cherry_tmp7_2, cherry_tmp8_2);
   cherry_tmp4_5 = cherry_new_Prims_list__tuple3_error_code_error_flag_int_Cons(cherry_tmp5_5, cherry_tmp6_5);
   cherry_tmp2_10 = cherry_new_Prims_list__tuple3_error_code_error_flag_int_Cons(cherry_tmp3_9, cherry_tmp4_5);
-  FStarC_Errors_Codes_default_settings = cherry_new_Prims_list__tuple3_error_code_error_flag_int_Cons(cherry_tmp1_31, cherry_tmp2_10);
+  FStarC_Errors_Codes_default_settings = cherry_new_Prims_list__tuple3_error_code_error_flag_int_Cons(cherry_tmp1_30, cherry_tmp2_10);
   cherry_mark_Prims_list__tuple3_error_code_error_flag_int(FStarC_Errors_Codes_default_settings, CHERRY_PERSIST);
 }
 

@@ -2587,17 +2587,17 @@ void cherry_mark_FStarC_Custard_Prof_counter(FStarC_Custard_Prof_counter x, int 
 void fstarc_init_globals__FStarC_Custard_Prof(void) {
   FStarC_Custard_Prof_enabled = cherry_ref_FStar_Pervasives_Native_option__bool_new((FStar_Pervasives_Native_option__bool){ .tag = FSTAR_PERVASIVES_NATIVE_NONE__BOOL });
   cherry_ref_FStar_Pervasives_Native_option__bool_mark(FStarC_Custard_Prof_enabled, CHERRY_PERSIST);
-  cherry_ref tmp_56 = cherry_ref_Prims_int_new(CHERRY_INT_SMALL(0));
+  cherry_ref tmp_60 = cherry_ref_Prims_int_new(CHERRY_INT_SMALL(0));
   cherry_ref tmp1_42;
-  int64_t cherry_tmp1_635;
-  cherry_int cherry_tmp2_325 = FStarC_HashTable_buckets_for(CHERRY_INT_SMALL(50), CHERRY_INT_SMALL(16));
-  int64_t cherry_tmp3_285 = (cherry_smallint_of_int(cherry_tmp2_325));
-  cherry_dec(cherry_tmp2_325);
-  cherry_tmp1_635 = cherry_tmp3_285;
+  int64_t cherry_tmp1_636;
+  cherry_int cherry_tmp2_326 = FStarC_HashTable_buckets_for(CHERRY_INT_SMALL(50), CHERRY_INT_SMALL(16));
+  int64_t cherry_tmp3_286 = (cherry_smallint_of_int(cherry_tmp2_326));
+  cherry_dec(cherry_tmp2_326);
+  cherry_tmp1_636 = cherry_tmp3_286;
   Prims_list__tuple2_string_counter_f13b94 cherry_tmp4_243 = CHERRY_SCALAR(PRIMS_NIL__TUPLE2_STRING_COUNTER_F13B94);
-  cherry_ref cherry_tmp5_184 = FStarC_Array_make__list_tuple2_string_counter_7b35eb(cherry_tmp1_635, cherry_tmp4_243);
+  cherry_ref cherry_tmp5_184 = FStarC_Array_make__list_tuple2_string_counter_7b35eb(cherry_tmp1_636, cherry_tmp4_243);
   if (CHERRY_EXN_PENDING()) {
-    cherry_ref_Prims_int_dec(tmp_56);
+    cherry_ref_Prims_int_dec(tmp_60);
     cherry_exn_uncaught();
   }
   else {
@@ -2608,7 +2608,7 @@ void fstarc_init_globals__FStarC_Custard_Prof(void) {
   Prims_list__int64 cherry_tmp6_115 = CHERRY_SCALAR(PRIMS_NIL__INT64);
   tmp3_29 = cherry_ref_Prims_list__int64_new(cherry_tmp6_115);
   cherry_ref tmp4_28 = cherry_ref_Prims_int_new(CHERRY_INT_SMALL(0));
-  FStarC_Custard_Prof_counters = cherry_new_FStarC_HashTable_tbl__string_counter_6f66f8_Mk_tbl(tmp_56, tmp2_36, tmp3_29, tmp4_28);
+  FStarC_Custard_Prof_counters = cherry_new_FStarC_HashTable_tbl__string_counter_6f66f8_Mk_tbl(tmp_60, tmp2_36, tmp3_29, tmp4_28);
   cherry_mark_FStarC_HashTable_tbl__string_counter_6f66f8(FStarC_Custard_Prof_counters, CHERRY_PERSIST);
   FStarC_Custard_Prof_children = cherry_ref_Prims_int_new(CHERRY_INT_SMALL(0));
   cherry_ref_Prims_int_mark(FStarC_Custard_Prof_children, CHERRY_PERSIST);

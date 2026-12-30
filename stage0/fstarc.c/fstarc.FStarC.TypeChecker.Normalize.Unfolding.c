@@ -31,8 +31,8 @@ CHERRY_STRING_LIT(cherry_lit_should_unfold_Re_a434d5f2b8, "should_unfold: Reache
 
 void cherry_free_Prims_list__string(cherry_obj *x, int m);
 static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_Prims_list__string(Prims_list__string x);
-void cherry_free_FStarC_Range_Type_range(cherry_obj *x, int m);
-static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_FStarC_Range_Type_range(FStarC_Range_Type_range x);
+void cherry_free_FStar_Range_range(cherry_obj *x, int m);
+static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_FStar_Range_range(FStar_Range_range x);
 static inline CHERRY_UNUSED void cherry_dec_FStarC_Ident_ident(FStarC_Ident_ident x);
 void cherry_free_Prims_list__ident(cherry_obj *x, int m);
 static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_Prims_list__ident(Prims_list__ident x);
@@ -82,8 +82,8 @@ void cherry_free_FStarC_Syntax_Syntax_delta_depth(cherry_obj *x, int m);
 static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_FStarC_Syntax_Syntax_delta_depth(FStarC_Syntax_Syntax_delta_depth x);
 void cherry_free_FStarC_TypeChecker_Primops_Base_primitive_step(cherry_obj *x, int m);
 static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_FStarC_TypeChecker_Primops_Base_primitive_step(FStarC_TypeChecker_Primops_Base_primitive_step x);
-static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_inc_FStar_Pervasives_Native_tuple2__list_tuple2_list_string_bool_bool(FStar_Pervasives_Native_tuple2__list_tuple2_list_string_bool_bool x);
 static inline CHERRY_UNUSED void cherry_dec_FStarC_TypeChecker_Env_delta_level(FStarC_TypeChecker_Env_delta_level x);
+static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_inc_FStar_Pervasives_Native_tuple2__list_tuple2_list_string_bool_bool(FStar_Pervasives_Native_tuple2__list_tuple2_list_string_bool_bool x);
 static inline CHERRY_UNUSED Prims_list__delta_level cherry_new_Prims_list__delta_level_Cons(FStarC_TypeChecker_Env_delta_level a0, Prims_list__delta_level a1);
 void cherry_free_Prims_list__delta_level(cherry_obj *x, int m);
 static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_Prims_list__delta_level(Prims_list__delta_level x);
@@ -120,14 +120,14 @@ static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_Prims_list__string(Pri
   cherry_dec_with(x, cherry_free_Prims_list__string);
 }
 
-static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_FStarC_Range_Type_range(FStarC_Range_Type_range x) {
-  cherry_dec_with_ptr(x, cherry_free_FStarC_Range_Type_range);
+static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_FStar_Range_range(FStar_Range_range x) {
+  cherry_dec_with_ptr(x, cherry_free_FStar_Range_range);
 }
 
 static inline CHERRY_UNUSED void cherry_dec_FStarC_Ident_ident(FStarC_Ident_ident x) {
   (void)x;
   cherry_dec(x.idText);
-  cherry_dec_FStarC_Range_Type_range(x.idRange);
+  cherry_dec_FStar_Range_range(x.idRange);
 }
 
 static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_Prims_list__ident(Prims_list__ident x) {
@@ -323,7 +323,7 @@ static inline CHERRY_UNUSED void cherry_inc_FStar_Pervasives_Native_tuple2__eith
 static inline CHERRY_UNUSED void cherry_dec_FStar_Pervasives_Native_tuple2__either_tuple2_list_universe_syntax_term__tuple2_(FStar_Pervasives_Native_tuple2__either_tuple2_list_universe_syntax_term__tuple2_ x) {
   (void)x;
   cherry_dec_FStar_Pervasives_either__tuple2_list_universe_syntax_term__tuple2_sigelt_(x._1);
-  cherry_dec_FStarC_Range_Type_range(x._2);
+  cherry_dec_FStar_Range_range(x._2);
 }
 
 static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_FStarC_Syntax_Syntax_delta_depth(FStarC_Syntax_Syntax_delta_depth x) {
@@ -334,11 +334,6 @@ static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_FStarC_TypeChecker_Pri
   cherry_dec_with_ptr(x, cherry_free_FStarC_TypeChecker_Primops_Base_primitive_step);
 }
 
-static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_inc_FStar_Pervasives_Native_tuple2__list_tuple2_list_string_bool_bool(FStar_Pervasives_Native_tuple2__list_tuple2_list_string_bool_bool x) {
-  (void)x;
-  cherry_inc(x._1);
-}
-
 static inline CHERRY_UNUSED void cherry_dec_FStarC_TypeChecker_Env_delta_level(FStarC_TypeChecker_Env_delta_level x) {
   (void)x;
   switch (x.tag) {
@@ -347,6 +342,11 @@ static inline CHERRY_UNUSED void cherry_dec_FStarC_TypeChecker_Env_delta_level(F
       break;
     default: break;
   }
+}
+
+static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_inc_FStar_Pervasives_Native_tuple2__list_tuple2_list_string_bool_bool(FStar_Pervasives_Native_tuple2__list_tuple2_list_string_bool_bool x) {
+  (void)x;
+  cherry_inc(x._1);
 }
 
 static inline CHERRY_UNUSED Prims_list__delta_level cherry_new_Prims_list__delta_level_Cons(FStarC_TypeChecker_Env_delta_level a0, Prims_list__delta_level a1) {
@@ -427,7 +427,7 @@ static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_Prims_list__tuple4_boo
 CHERRY_ABI void FStarC_Format_print_string(cherry_string s);
 CHERRY_ABI cherry_string FStarC_Format_fmt1(cherry_string spec, cherry_string arg1);
 CHERRY_ABI void FStarC_Format_print1(cherry_string spec, cherry_string arg1);
-CHERRY_ABI cherry_string FStarC_Range_Ops_string_of_def_range(FStarC_Range_Type_range r);
+CHERRY_ABI cherry_string FStarC_Range_Ops_string_of_def_range(FStar_Range_range r);
 CHERRY_ABI void FStarC_Format_print2(cherry_string spec, cherry_string arg1, cherry_string arg2);
 CHERRY_ABI bool FStarC_List_existsb__string_5c82be(cherry_fn tmp, Prims_list__string l);
 CHERRY_ABI Prims_list__string FStarC_Ident_path_of_lid(FStarC_Ident_lident lid);
@@ -1943,7 +1943,7 @@ CHERRY_ABI FStarC_TypeChecker_Normalize_Unfolding_should_unfold_res FStarC_TypeC
     cherry_dec_FStar_Pervasives_Native_option__fv_qual(cherry_tmp110);
     cherry_tmp108 = cherry_tmp109;
     FStarC_Ident_ident cherry_tmp107 = ((struct FStarC_Ident_lident_Mk_lident_s *)cherry_tmp108)->ident;
-    FStarC_Range_Type_range cherry_tmp106 = cherry_tmp107.idRange;
+    FStar_Range_range cherry_tmp106 = cherry_tmp107.idRange;
     cherry_string cherry_tmp111 = FStarC_Range_Ops_string_of_def_range(cherry_tmp106);
     cherry_dec_FStarC_Ident_lident(cherry_tmp108);
     tmp2_5 = cherry_tmp111;

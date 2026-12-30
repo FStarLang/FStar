@@ -13,8 +13,8 @@ typedef struct custard_closure { void (*code)(void); } custard_closure;
 #define CUSTARD_INF INFINITY
 #endif
 
-void cherry_free_FStarC_Range_Type_range(cherry_obj *x, int m);
-static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_FStarC_Range_Type_range(FStarC_Range_Type_range x);
+void cherry_free_FStar_Range_range(cherry_obj *x, int m);
+static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_FStar_Range_range(FStar_Range_range x);
 static inline CHERRY_UNUSED void cherry_inc_FStarC_Ident_ident(FStarC_Ident_ident x);
 static inline CHERRY_UNUSED void cherry_dec_FStarC_Ident_ident(FStarC_Ident_ident x);
 void cherry_free_FStarC_Ident_lident(cherry_obj *x, int m);
@@ -80,8 +80,8 @@ static inline CHERRY_UNUSED void cherry_dec_FStarC_Parser_AST_tycon(FStarC_Parse
 void cherry_free_FStarC_Parser_AST_decl(cherry_obj *x, int m);
 static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_FStarC_Parser_AST_decl(FStarC_Parser_AST_decl x);
 
-static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_FStarC_Range_Type_range(FStarC_Range_Type_range x) {
-  cherry_dec_with_ptr(x, cherry_free_FStarC_Range_Type_range);
+static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_FStar_Range_range(FStar_Range_range x) {
+  cherry_dec_with_ptr(x, cherry_free_FStar_Range_range);
 }
 
 static inline CHERRY_UNUSED void cherry_inc_FStarC_Ident_ident(FStarC_Ident_ident x) {
@@ -93,7 +93,7 @@ static inline CHERRY_UNUSED void cherry_inc_FStarC_Ident_ident(FStarC_Ident_iden
 static inline CHERRY_UNUSED void cherry_dec_FStarC_Ident_ident(FStarC_Ident_ident x) {
   (void)x;
   cherry_dec(x.idText);
-  cherry_dec_FStarC_Range_Type_range(x.idRange);
+  cherry_dec_FStar_Range_range(x.idRange);
 }
 
 static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_FStarC_Ident_lident(FStarC_Ident_lident x) {
@@ -161,7 +161,7 @@ static inline CHERRY_UNUSED void cherry_inc_FStarC_Parser_AST_pattern(FStarC_Par
 static inline CHERRY_UNUSED void cherry_dec_FStarC_Parser_AST_pattern(FStarC_Parser_AST_pattern x) {
   (void)x;
   cherry_dec_FStarC_Parser_AST_pattern_(x.pat);
-  cherry_dec_FStarC_Range_Type_range(x.prange);
+  cherry_dec_FStar_Range_range(x.prange);
 }
 
 static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_FStar_Pervasives_Native_tuple2__lident_pattern(FStar_Pervasives_Native_tuple2__lident_pattern x) {
@@ -1826,17 +1826,17 @@ static inline CHERRY_UNUSED CHERRY_ABI bool cherry_entry_FStarC_Parser_AST_Diff_
   return r;
 }
 
-static bool FStarC_Range_Type_range__eq(FStarC_Range_Type_range a, FStarC_Range_Type_range b);
-static bool FStarC_Range_Type_rng__eq(FStarC_Range_Type_rng a, FStarC_Range_Type_rng b);
+static bool FStar_Range_range__eq(FStar_Range_range a, FStar_Range_range b);
+static bool FStar_Range_rng__eq(FStar_Range_rng a, FStar_Range_rng b);
 
-static bool FStarC_Range_Type_range__eq(FStarC_Range_Type_range a, FStarC_Range_Type_range b) {
+static bool FStar_Range_range__eq(FStar_Range_range a, FStar_Range_range b) {
   for (;;) {
     if (a == b) return true;
     if (cherry_is_scalar(a) || cherry_is_scalar(b) || a->tag != b->tag) return false;
     switch (a->tag) {
-      case FSTARC_RANGE_TYPE_MK_RANGE: {
-        struct FStarC_Range_Type_range_Mk_range_s *x = (struct FStarC_Range_Type_range_Mk_range_s *)a, *y = (struct FStarC_Range_Type_range_Mk_range_s *)b;
-        if (!(FStarC_Range_Type_rng__eq(x->def_range, y->def_range) && FStarC_Range_Type_rng__eq(x->use_range, y->use_range))) return false;
+      case FSTAR_RANGE_MK_RANGE: {
+        struct FStar_Range_range_Mk_range_s *x = (struct FStar_Range_range_Mk_range_s *)a, *y = (struct FStar_Range_range_Mk_range_s *)b;
+        if (!(FStar_Range_rng__eq(x->def_range, y->def_range) && FStar_Range_rng__eq(x->use_range, y->use_range))) return false;
         return true;
       }
       default: return false;
@@ -1844,7 +1844,7 @@ static bool FStarC_Range_Type_range__eq(FStarC_Range_Type_range a, FStarC_Range_
   }
 }
 
-static bool FStarC_Range_Type_rng__eq(FStarC_Range_Type_rng a, FStarC_Range_Type_rng b) {
+static bool FStar_Range_rng__eq(FStar_Range_rng a, FStar_Range_rng b) {
   return cherry_str_eq(a.file_name, b.file_name) && cherry_int_eq(a.start_pos, b.start_pos) && cherry_int_eq(a.end_pos, b.end_pos);
 }
 
@@ -2255,9 +2255,9 @@ CHERRY_ABI bool FStarC_Parser_AST_Diff_eq_sconst(FStarC_Const_sconst c1, FStarC_
   }
   else if (cherry_tmp1._1.tag == FSTARC_CONST_CONST_RANGE) {
     if (cherry_tmp1._2.tag == FSTARC_CONST_CONST_RANGE) {
-      FStarC_Range_Type_range r1_1 = cherry_tmp1._1.val.Const_range;
-      FStarC_Range_Type_range r2_1 = cherry_tmp1._2.val.Const_range;
-      return (FStarC_Range_Type_range__eq(r1_1, r2_1));
+      FStar_Range_range r1_1 = cherry_tmp1._1.val.Const_range;
+      FStar_Range_range r2_1 = cherry_tmp1._2.val.Const_range;
+      return (FStar_Range_range__eq(r1_1, r2_1));
     }
     else {
       return false;

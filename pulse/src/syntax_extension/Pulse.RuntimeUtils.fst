@@ -366,7 +366,7 @@ let profile (f:unit -> T.Tac 'b) (module_name:name) (component_name:string) : T.
 
 let mk_app_flat (head:T.term) (args:list T.argv) (r:range) : T.term =
   ml_tot (fun () ->
-    let args = List.map (fun (x, q) -> co x, FStarC.Reflection.V2.Builtins.pack_aqual (co q)) args in
+    let args = List.map (fun (x, q) -> co x, q) args in
     co (S.mk_Tm_app (co head) args r))
 
 let record_stats (key:string) (f:unit -> T.Tac 'a) : T.Tac 'a =

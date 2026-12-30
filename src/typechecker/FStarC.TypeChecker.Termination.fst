@@ -214,7 +214,7 @@ let guard_letrecs (inst_univs:bool) env actuals expected_c : ML (list (lbname&ty
         match d, d_prev with
         | Decreases_lex l, Decreases_lex l_prev ->
           mk_precedes_lex env l l_prev
-        | Decreases_wf (rel, e), Decreases_wf (rel_prev, e_prev) -> 
+        | Decreases_wf rel e, Decreases_wf rel_prev e_prev ->
           (*
            * For well-founded relations based termination checking,
            *   just prove that (rel e e_prev)

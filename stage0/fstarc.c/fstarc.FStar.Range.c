@@ -13,16 +13,254 @@ typedef struct custard_closure { void (*code)(void); } custard_closure;
 #define CUSTARD_INF INFINITY
 #endif
 
-void cherry_mark_FStarC_Range_Type_range(FStarC_Range_Type_range x, int m);
+CHERRY_STRING_LIT(cherry_lit_dummy_e9de0e9f75, "dummy");
 
-extern FStarC_Range_Type_range FStarC_Range_Type_dummyRange;
+static inline CHERRY_UNUSED void cherry_inc_FStar_Range_rng(FStar_Range_rng x);
+static inline CHERRY_UNUSED void cherry_dec_FStar_Range_rng(FStar_Range_rng x);
+void cherry_mark_FStar_Range_rng(FStar_Range_rng x, int m);
+static inline CHERRY_UNUSED FStar_Range_range cherry_new_FStar_Range_range_Mk_range(FStar_Range_rng a0, FStar_Range_rng a1);
+void cherry_free_FStar_Range_range(cherry_obj *x, int m);
+void cherry_markf_FStar_Range_range(cherry_obj *x, int m);
+void cherry_mark_FStar_Range_range(FStar_Range_range x, int m);
+
+static inline CHERRY_UNUSED void cherry_inc_FStar_Range_rng(FStar_Range_rng x) {
+  (void)x;
+  cherry_inc(x.file_name);
+  cherry_inc(x.start_pos);
+  cherry_inc(x.end_pos);
+}
+
+static inline CHERRY_UNUSED void cherry_dec_FStar_Range_rng(FStar_Range_rng x) {
+  (void)x;
+  cherry_dec(x.file_name);
+  cherry_dec(x.start_pos);
+  cherry_dec(x.end_pos);
+}
+
+static inline CHERRY_UNUSED FStar_Range_range cherry_new_FStar_Range_range_Mk_range(FStar_Range_rng a0, FStar_Range_rng a1) {
+  struct FStar_Range_range_Mk_range_s *c = (struct FStar_Range_range_Mk_range_s *)cherry_alloc(sizeof(struct FStar_Range_range_Mk_range_s), FSTAR_RANGE_MK_RANGE);
+  c->def_range = a0;
+  c->use_range = a1;
+  return (FStar_Range_range)c;
+}
+
+extern cherry_int FStar_Range_dummy_pos;
+extern FStar_Range_rng FStar_Range_dummy_rng;
+CHERRY_ABI cherry_int FStar_Range_max(cherry_int i, cherry_int j);
+CHERRY_ABI cherry_int FStar_Range_min(cherry_int i, cherry_int j);
+CHERRY_ABI FStar_Range_range FStar_Range_range_of_rng(FStar_Range_rng d, FStar_Range_rng u);
+extern cherry_int FStar_Range_col_limit;
+CHERRY_ABI cherry_int FStar_Range_pos_line(cherry_int p);
+CHERRY_ABI cherry_int FStar_Range_pos_col(cherry_int p);
+CHERRY_ABI cherry_int FStar_Range_mk_pos(cherry_int l, cherry_int c);
+CHERRY_ABI FStar_Range_rng FStar_Range_union_rng(FStar_Range_rng r1, FStar_Range_rng r2);
+CHERRY_ABI FStar_Range_range FStar_Range_join_range(FStar_Range_range r1, FStar_Range_range r2);
+CHERRY_ABI FStar_Range_range FStar_Range_mk_range(cherry_string file, cherry_int from_line, cherry_int from_col, cherry_int to_line, cherry_int to_col);
+CHERRY_ABI FStar_Pervasives_Native_tuple5__string_int_int_int_int FStar_Range_explode(FStar_Range_range r);
 
 void fstarc_init_globals__FStar_Range(void);
+void fstarc_init_globals__FStar_Range_2(void);
+void fstarc_init_globals__FStar_Range_3(void);
 
-FStarC_Range_Type_range FStar_Range_range_0;
+CHERRY_ABI cherry_int FStar_Range_max(cherry_int i, cherry_int j) {
+  bool cherry_tmp1 = (cherry_int_lt(i, j));
+  if (cherry_tmp1) {
+    cherry_inc(j);
+    return j;
+  }
+  else {
+    cherry_inc(i);
+    return i;
+  }
+}
+
+CHERRY_ABI cherry_int FStar_Range_min(cherry_int i, cherry_int j) {
+  bool cherry_tmp1 = (cherry_int_lt(i, j));
+  if (cherry_tmp1) {
+    cherry_inc(i);
+    return i;
+  }
+  else {
+    cherry_inc(j);
+    return j;
+  }
+}
+
+CHERRY_ABI FStar_Range_range FStar_Range_range_of_rng(FStar_Range_rng d, FStar_Range_rng u) {
+  return cherry_new_FStar_Range_range_Mk_range(d, u);
+}
+
+CHERRY_ABI cherry_int FStar_Range_pos_line(cherry_int p) {
+  return (cherry_int_div(p, FStar_Range_col_limit));
+}
+
+CHERRY_ABI cherry_int FStar_Range_pos_col(cherry_int p) {
+  return (cherry_int_mod(p, FStar_Range_col_limit));
+}
+
+CHERRY_ABI cherry_int FStar_Range_mk_pos(cherry_int l, cherry_int c) {
+  cherry_int l1 = FStar_Range_max(CHERRY_INT_SMALL(0), l);
+  cherry_int c1 = FStar_Range_max(CHERRY_INT_SMALL(0), c);
+  cherry_int cherry_tmp1;
+  cherry_int cherry_tmp2 = (cherry_int_mul(l1, FStar_Range_col_limit));
+  cherry_dec(l1);
+  cherry_tmp1 = cherry_tmp2;
+  cherry_int cherry_tmp3;
+  bool cherry_tmp4 = (cherry_int_ge(c1, FStar_Range_col_limit));
+  if (cherry_tmp4) {
+    cherry_dec(c1);
+    cherry_tmp3 = (cherry_int_sub(FStar_Range_col_limit, CHERRY_INT_SMALL(1)));
+  }
+  else {
+    cherry_tmp3 = c1;
+  }
+  return (cherry_int_add_oo(cherry_tmp1, cherry_tmp3));
+}
+
+CHERRY_ABI FStar_Range_rng FStar_Range_union_rng(FStar_Range_rng r1, FStar_Range_rng r2) {
+  bool cherry_tmp1;
+  cherry_string cherry_tmp2 = r1.file_name;
+  cherry_string cherry_tmp3 = r2.file_name;
+  cherry_tmp1 = (!(cherry_str_eq(cherry_tmp2, cherry_tmp3)));
+  if (cherry_tmp1) {
+    cherry_dec_FStar_Range_rng(r1);
+    cherry_inc_FStar_Range_rng(r2);
+    return r2;
+  }
+  else {
+    cherry_string cherry_upd6 = r1.file_name;
+    cherry_int cherry_upd10 = r1.start_pos;
+    cherry_int cherry_upd9 = r1.end_pos;
+    cherry_int cherry_upd7;
+    cherry_int cherry_tmp4 = r2.start_pos;
+    cherry_int cherry_tmp5 = FStar_Range_min(cherry_upd10, cherry_tmp4);
+    cherry_dec(cherry_upd10);
+    cherry_upd7 = cherry_tmp5;
+    cherry_int cherry_upd8;
+    cherry_int cherry_tmp6 = r2.end_pos;
+    cherry_int cherry_tmp7 = FStar_Range_max(cherry_upd9, cherry_tmp6);
+    cherry_dec(cherry_upd9);
+    cherry_upd8 = cherry_tmp7;
+    return (FStar_Range_rng){ .file_name = cherry_upd6, .start_pos = cherry_upd7, .end_pos = cherry_upd8 };
+  }
+}
+
+CHERRY_ABI FStar_Range_range FStar_Range_join_range(FStar_Range_range r1, FStar_Range_range r2) {
+  FStar_Range_rng cherry_tmp1;
+  FStar_Range_rng cherry_tmp2 = ((struct FStar_Range_range_Mk_range_s *)r1)->def_range;
+  FStar_Range_rng cherry_tmp3 = ((struct FStar_Range_range_Mk_range_s *)r2)->def_range;
+  cherry_inc_FStar_Range_rng(cherry_tmp2);
+  cherry_tmp1 = FStar_Range_union_rng(cherry_tmp2, cherry_tmp3);
+  FStar_Range_rng cherry_tmp4;
+  FStar_Range_rng cherry_tmp5 = ((struct FStar_Range_range_Mk_range_s *)r1)->use_range;
+  FStar_Range_rng cherry_tmp6 = ((struct FStar_Range_range_Mk_range_s *)r2)->use_range;
+  cherry_inc_FStar_Range_rng(cherry_tmp5);
+  cherry_tmp4 = FStar_Range_union_rng(cherry_tmp5, cherry_tmp6);
+  return FStar_Range_range_of_rng(cherry_tmp1, cherry_tmp4);
+}
+
+CHERRY_ABI FStar_Range_range FStar_Range_mk_range(cherry_string file, cherry_int from_line, cherry_int from_col, cherry_int to_line, cherry_int to_col) {
+  FStar_Range_rng r;
+  cherry_int cherry_tmp1 = FStar_Range_mk_pos(from_line, from_col);
+  cherry_int cherry_tmp2 = FStar_Range_mk_pos(to_line, to_col);
+  r = (FStar_Range_rng){ .file_name = file, .start_pos = cherry_tmp1, .end_pos = cherry_tmp2 };
+  cherry_inc_FStar_Range_rng(r);
+  return FStar_Range_range_of_rng(r, r);
+}
+
+CHERRY_ABI FStar_Pervasives_Native_tuple5__string_int_int_int_int FStar_Range_explode(FStar_Range_range r) {
+  FStar_Range_rng cherry_tmp2 = ((struct FStar_Range_range_Mk_range_s *)r)->def_range;
+  cherry_string cherry_tmp1 = cherry_tmp2.file_name;
+  cherry_int cherry_tmp3;
+  FStar_Range_rng cherry_tmp5 = ((struct FStar_Range_range_Mk_range_s *)r)->def_range;
+  cherry_int cherry_tmp4 = cherry_tmp5.start_pos;
+  cherry_tmp3 = FStar_Range_pos_line(cherry_tmp4);
+  cherry_int cherry_tmp6;
+  FStar_Range_rng cherry_tmp8 = ((struct FStar_Range_range_Mk_range_s *)r)->def_range;
+  cherry_int cherry_tmp7 = cherry_tmp8.start_pos;
+  cherry_tmp6 = FStar_Range_pos_col(cherry_tmp7);
+  cherry_int cherry_tmp9;
+  FStar_Range_rng cherry_tmp11 = ((struct FStar_Range_range_Mk_range_s *)r)->def_range;
+  cherry_int cherry_tmp10 = cherry_tmp11.end_pos;
+  cherry_tmp9 = FStar_Range_pos_line(cherry_tmp10);
+  cherry_int cherry_tmp12;
+  FStar_Range_rng cherry_tmp14 = ((struct FStar_Range_range_Mk_range_s *)r)->def_range;
+  cherry_int cherry_tmp13 = cherry_tmp14.end_pos;
+  cherry_tmp12 = FStar_Range_pos_col(cherry_tmp13);
+  cherry_inc(cherry_tmp1);
+  return (FStar_Pervasives_Native_tuple5__string_int_int_int_int){ ._1 = cherry_tmp1, ._2 = cherry_tmp3, ._3 = cherry_tmp6, ._4 = cherry_tmp9, ._5 = cherry_tmp12 };
+}
+
+cherry_int FStar_Range_dummy_pos;
+
+FStar_Range_rng FStar_Range_dummy_rng;
+
+FStar_Range_range FStar_Range_range_0;
+
+cherry_int FStar_Range_col_limit;
+
+void cherry_mark_FStar_Range_rng(FStar_Range_rng x, int m) {
+  (void)m;
+  (void)x;
+  cherry_mark(x.file_name, m);
+  cherry_mark(x.start_pos, m);
+  cherry_mark(x.end_pos, m);
+}
+
+void cherry_free_FStar_Range_range(cherry_obj *x, int m) {
+  (void)m;
+  for (;;) {
+    FStar_Range_range next = CHERRY_SCALAR(0);
+    switch (x->tag) {
+      case FSTAR_RANGE_MK_RANGE: {
+        struct FStar_Range_range_Mk_range_s *c = (struct FStar_Range_range_Mk_range_s *)x;
+        cherry_dec_FStar_Range_rng(c->def_range);
+        cherry_dec_FStar_Range_rng(c->use_range);
+        break;
+      }
+      default: break;
+    }
+    free(x);
+    if (!cherry_dec_ref(next)) return;
+    x = next;
+  }
+}
+
+void cherry_markf_FStar_Range_range(cherry_obj *x, int m) {
+  for (;;) {
+    FStar_Range_range next = CHERRY_SCALAR(0);
+    switch (x->tag) {
+      case FSTAR_RANGE_MK_RANGE: {
+        struct FStar_Range_range_Mk_range_s *c = (struct FStar_Range_range_Mk_range_s *)x;
+        cherry_mark_FStar_Range_rng(c->def_range, m);
+        cherry_mark_FStar_Range_rng(c->use_range, m);
+        break;
+      }
+      default: break;
+    }
+    if (!cherry_mark_ref(next, m)) return;
+    x = next;
+  }
+}
+
+void cherry_mark_FStar_Range_range(FStar_Range_range x, int m) {
+  if (cherry_mark_ref(x, m)) cherry_defer(x, cherry_markf_FStar_Range_range, m);
+}
 
 void fstarc_init_globals__FStar_Range(void) {
-  FStar_Range_range_0 = FStarC_Range_Type_dummyRange;
-  cherry_mark_FStarC_Range_Type_range(FStar_Range_range_0, CHERRY_PERSIST);
+  FStar_Range_dummy_pos = CHERRY_INT_SMALL(0);
+  cherry_mark(FStar_Range_dummy_pos, CHERRY_PERSIST);
+  FStar_Range_dummy_rng = (FStar_Range_rng){ .file_name = ((cherry_string)&cherry_lit_dummy_e9de0e9f75), .start_pos = FStar_Range_dummy_pos, .end_pos = FStar_Range_dummy_pos };
+  cherry_mark_FStar_Range_rng(FStar_Range_dummy_rng, CHERRY_PERSIST);
+}
+
+void fstarc_init_globals__FStar_Range_2(void) {
+  FStar_Range_range_0 = FStar_Range_range_of_rng(FStar_Range_dummy_rng, FStar_Range_dummy_rng);
+  cherry_mark_FStar_Range_range(FStar_Range_range_0, CHERRY_PERSIST);
+}
+
+void fstarc_init_globals__FStar_Range_3(void) {
+  FStar_Range_col_limit = CHERRY_INT_SMALL(65536);
+  cherry_mark(FStar_Range_col_limit, CHERRY_PERSIST);
 }
 

@@ -101,7 +101,7 @@ and is_ln'_flag (n:nat) (f:cflag) : ML bool =
   match f with
   | SMTPAT t -> is_ln' n t
   | DECREASES (Decreases_lex ts) -> L.for_all (is_ln' n) ts
-  | DECREASES (Decreases_wf (rel, e)) -> is_ln' n rel && is_ln' n e
+  | DECREASES (Decreases_wf rel e) -> is_ln' n rel && is_ln' n e
   | _ -> true
 
 and is_ln'_ascription (n:nat) (asc:ascription) : ML bool =

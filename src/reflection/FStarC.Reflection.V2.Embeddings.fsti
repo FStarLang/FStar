@@ -43,6 +43,7 @@ val e_term_aq       : antiquotations -> embedding term
 (* not instance *) val e_term          : embedding term
 
 instance val e_aqualv        : embedding aqualv
+val e_bqualv'       : embedding 'a -> embedding (bqualv' 'a)
 instance val e_bqualv        : embedding bqualv
 instance val e_binders       : embedding binders
 instance val e_universe_view : embedding universe_view
@@ -59,8 +60,10 @@ instance val e_bv_view       : embedding bv_view
 instance val e_binding       : embedding RD.binding
          val e_attribute     : embedding attribute
 instance val e_binder_view   : embedding binder_view
-instance val e_decreases_order : embedding RD.decreases_order
-instance val e_cflag         : embedding RD.cflag
+val e_decreases_order' : embedding 'a -> embedding (decreases_order' 'a)
+val e_cflag'        : embedding 'a -> embedding (cflag' 'a)
+instance val e_decreases_order : embedding decreases_order
+instance val e_cflag         : embedding cflag
 instance val e_comp_view     : embedding comp_view
 instance val e_univ_name     : embedding univ_name
 instance val e_subst_elt     : embedding subst_elt

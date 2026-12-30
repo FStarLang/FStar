@@ -38,7 +38,7 @@ CHERRY_STRING_LIT(cherry_lit_d_000023b7e4, "d");
 CHERRY_STRING_LIT(cherry_lit_e_000023b7e5, "e");
 CHERRY_STRING_LIT(cherry_lit_f_000023b7e6, "f");
 
-void cherry_mark_FStarC_Range_Type_range(FStarC_Range_Type_range x, int m);
+void cherry_mark_FStar_Range_range(FStar_Range_range x, int m);
 void cherry_mark_FStarC_Ident_lident(FStarC_Ident_lident x, int m);
 void cherry_mark_FStar_Pervasives_Native_option__lident(FStar_Pervasives_Native_option__lident x, int m);
 void cherry_mark_FStar_RealLiteral_real_literal_repr(FStar_RealLiteral_real_literal_repr x, int m);
@@ -61,9 +61,9 @@ CHERRY_ABI bool FStarC_Const_within_bounds(cherry_int value, FStarC_Const_signed
 static bool FStarC_Const_sconst__eq(FStarC_Const_sconst a, FStarC_Const_sconst b);
 static bool FStarC_Ident_ident__eq(FStarC_Ident_ident a, FStarC_Ident_ident b);
 static bool FStarC_Ident_lident__eq(FStarC_Ident_lident a, FStarC_Ident_lident b);
-static bool FStarC_Range_Type_range__eq(FStarC_Range_Type_range a, FStarC_Range_Type_range b);
-static bool FStarC_Range_Type_rng__eq(FStarC_Range_Type_rng a, FStarC_Range_Type_rng b);
 static bool FStar_Pervasives_Native_option__lident__eq(FStar_Pervasives_Native_option__lident a, FStar_Pervasives_Native_option__lident b);
+static bool FStar_Range_range__eq(FStar_Range_range a, FStar_Range_range b);
+static bool FStar_Range_rng__eq(FStar_Range_rng a, FStar_Range_rng b);
 static bool FStar_RealLiteral_real_literal_repr__eq(FStar_RealLiteral_real_literal_repr a, FStar_RealLiteral_real_literal_repr b);
 static bool Prims_list__ident__eq(Prims_list__ident a, Prims_list__ident b);
 
@@ -77,10 +77,10 @@ static bool FStarC_Const_sconst__eq(FStarC_Const_sconst a, FStarC_Const_sconst b
     case FSTARC_CONST_CONST_MACHINE_INT: return cherry_int_eq(a.val.Const_machine_int._0, b.val.Const_machine_int._0) && (a.val.Const_machine_int._1 == b.val.Const_machine_int._1) && (a.val.Const_machine_int._2 == b.val.Const_machine_int._2) && (a.val.Const_machine_int._3 == b.val.Const_machine_int._3);
     case FSTARC_CONST_CONST_CHAR: return (a.val.Const_char == b.val.Const_char);
     case FSTARC_CONST_CONST_REAL: return FStar_RealLiteral_real_literal_repr__eq(a.val.Const_real, b.val.Const_real);
-    case FSTARC_CONST_CONST_STRING: return cherry_str_eq(a.val.Const_string._0, b.val.Const_string._0) && FStarC_Range_Type_range__eq(a.val.Const_string._1, b.val.Const_string._1);
+    case FSTARC_CONST_CONST_STRING: return cherry_str_eq(a.val.Const_string._0, b.val.Const_string._0) && FStar_Range_range__eq(a.val.Const_string._1, b.val.Const_string._1);
     case FSTARC_CONST_CONST_RANGE_OF: return true;
     case FSTARC_CONST_CONST_SET_RANGE_OF: return true;
-    case FSTARC_CONST_CONST_RANGE: return FStarC_Range_Type_range__eq(a.val.Const_range, b.val.Const_range);
+    case FSTARC_CONST_CONST_RANGE: return FStar_Range_range__eq(a.val.Const_range, b.val.Const_range);
     case FSTARC_CONST_CONST_REIFY: return FStar_Pervasives_Native_option__lident__eq(a.val.Const_reify, b.val.Const_reify);
     case FSTARC_CONST_CONST_REFLECT: return FStarC_Ident_lident__eq(a.val.Const_reflect, b.val.Const_reflect);
   }
@@ -88,7 +88,7 @@ static bool FStarC_Const_sconst__eq(FStarC_Const_sconst a, FStarC_Const_sconst b
 }
 
 static bool FStarC_Ident_ident__eq(FStarC_Ident_ident a, FStarC_Ident_ident b) {
-  return cherry_str_eq(a.idText, b.idText) && FStarC_Range_Type_range__eq(a.idRange, b.idRange);
+  return cherry_str_eq(a.idText, b.idText) && FStar_Range_range__eq(a.idRange, b.idRange);
 }
 
 static bool FStarC_Ident_lident__eq(FStarC_Ident_lident a, FStarC_Ident_lident b) {
@@ -106,25 +106,6 @@ static bool FStarC_Ident_lident__eq(FStarC_Ident_lident a, FStarC_Ident_lident b
   }
 }
 
-static bool FStarC_Range_Type_range__eq(FStarC_Range_Type_range a, FStarC_Range_Type_range b) {
-  for (;;) {
-    if (a == b) return true;
-    if (cherry_is_scalar(a) || cherry_is_scalar(b) || a->tag != b->tag) return false;
-    switch (a->tag) {
-      case FSTARC_RANGE_TYPE_MK_RANGE: {
-        struct FStarC_Range_Type_range_Mk_range_s *x = (struct FStarC_Range_Type_range_Mk_range_s *)a, *y = (struct FStarC_Range_Type_range_Mk_range_s *)b;
-        if (!(FStarC_Range_Type_rng__eq(x->def_range, y->def_range) && FStarC_Range_Type_rng__eq(x->use_range, y->use_range))) return false;
-        return true;
-      }
-      default: return false;
-    }
-  }
-}
-
-static bool FStarC_Range_Type_rng__eq(FStarC_Range_Type_rng a, FStarC_Range_Type_rng b) {
-  return cherry_str_eq(a.file_name, b.file_name) && cherry_int_eq(a.start_pos, b.start_pos) && cherry_int_eq(a.end_pos, b.end_pos);
-}
-
 static bool FStar_Pervasives_Native_option__lident__eq(FStar_Pervasives_Native_option__lident a, FStar_Pervasives_Native_option__lident b) {
   if (a.tag != b.tag) return false;
   switch (a.tag) {
@@ -132,6 +113,25 @@ static bool FStar_Pervasives_Native_option__lident__eq(FStar_Pervasives_Native_o
     case FSTAR_PERVASIVES_NATIVE_SOME__LIDENT: return FStarC_Ident_lident__eq(a.val.Some, b.val.Some);
   }
   return true;
+}
+
+static bool FStar_Range_range__eq(FStar_Range_range a, FStar_Range_range b) {
+  for (;;) {
+    if (a == b) return true;
+    if (cherry_is_scalar(a) || cherry_is_scalar(b) || a->tag != b->tag) return false;
+    switch (a->tag) {
+      case FSTAR_RANGE_MK_RANGE: {
+        struct FStar_Range_range_Mk_range_s *x = (struct FStar_Range_range_Mk_range_s *)a, *y = (struct FStar_Range_range_Mk_range_s *)b;
+        if (!(FStar_Range_rng__eq(x->def_range, y->def_range) && FStar_Range_rng__eq(x->use_range, y->use_range))) return false;
+        return true;
+      }
+      default: return false;
+    }
+  }
+}
+
+static bool FStar_Range_rng__eq(FStar_Range_rng a, FStar_Range_rng b) {
+  return cherry_str_eq(a.file_name, b.file_name) && cherry_int_eq(a.start_pos, b.start_pos) && cherry_int_eq(a.end_pos, b.end_pos);
 }
 
 static bool FStar_RealLiteral_real_literal_repr__eq(FStar_RealLiteral_real_literal_repr a, FStar_RealLiteral_real_literal_repr b) {
@@ -550,10 +550,10 @@ void cherry_mark_FStarC_Const_sconst(FStarC_Const_sconst x, int m) {
       break;
     case FSTARC_CONST_CONST_STRING:
       cherry_mark(x.val.Const_string._0, m);
-      cherry_mark_FStarC_Range_Type_range(x.val.Const_string._1, m);
+      cherry_mark_FStar_Range_range(x.val.Const_string._1, m);
       break;
     case FSTARC_CONST_CONST_RANGE:
-      cherry_mark_FStarC_Range_Type_range(x.val.Const_range, m);
+      cherry_mark_FStar_Range_range(x.val.Const_range, m);
       break;
     case FSTARC_CONST_CONST_REIFY:
       cherry_mark_FStar_Pervasives_Native_option__lident(x.val.Const_reify, m);

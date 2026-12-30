@@ -2171,7 +2171,7 @@ and tc_comp env c : ML (comp                                      (* checked ver
             e::l, g ++ g_e) ([], mzero) in
           let l = List.rev l in
           DECREASES (Decreases_lex l), g
-        | DECREASES (Decreases_wf (rel, e)) ->
+        | DECREASES (Decreases_wf rel e) ->
           (*
            * We will check that for a fresh uvar (?u:Type),
            *   rel:well_founded_relation ?u  and
@@ -2195,7 +2195,7 @@ and tc_comp env c : ML (comp                                      (* checked ver
             [as_arg a] rel.pos in
           let rel, _, g_rel = tc_tot_or_gtot_term (Env.set_expected_typ env wf_t) rel in
           let e, _, g_e = tc_tot_or_gtot_term (Env.set_expected_typ env a) e in
-          DECREASES (Decreases_wf (rel, e)),
+          DECREASES (Decreases_wf rel e),
           g_a ++ g_rel ++ g_e
         | SMTPAT p ->
           (* Elaborate the SMT pattern: it is an ordinary term (a list of

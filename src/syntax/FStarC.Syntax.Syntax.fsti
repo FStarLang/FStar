@@ -26,6 +26,10 @@ open FStarC.Const
 open FStar.VConfig
 
 include FStarC.Class.HasRange
+
+(* The parts shared with the reflection API. *)
+include FStar.Syntax.Data
+
 open FStarC.Class.Show
 open FStarC.Class.Deq
 open FStarC.Class.Ord
@@ -331,13 +335,8 @@ and binder = {
   binder_attrs : list attribute
 }                                                                (* f:   #[@@ attr] n:nat -> vector n int -> T; f #17 v *)
 and binders = list binder                                       (* bool marks implicit binder *)
-and decreases_order =
-  | Decreases_lex of list term  (* a decreases clause may either specify a lexicographic ordered list of terms, *)
-  | Decreases_wf of term & term  (* or a well-founded relation and a term *)
-and cflag =                                                      (* flags applicable to computation types, usually for optimizations *)
-  | SMTPAT of term                                                 (* the SMT patterns of a Lemma, as a list literal. Used
-                                                                      to be the third effect argument of the Lemma comp. *)
-  | DECREASES of decreases_order
+and decreases_order = decreases_order' term
+and cflag = cflag' term
 and metadata =
   | Meta_pattern       of list term & list args                  (* Patterns for SMT quantifier instantiation; the first arg instantiation *)
   | Meta_named         of lident                                 (* Useful for pretty printing to keep the type abbreviation around *)
@@ -468,18 +467,9 @@ and binding =
   | Binding_univ     of univ_name
 and tscheme = list univ_name & typ
 and gamma = list binding
-(* Qualifier of a binder, in an arrow or an abstraction. *)
-and bqual =
-  | BQ_Explicit
-  | BQ_Implicit
-  | BQ_Meta of term     //meta-argument that specifies a tactic term
-  | BQ_Equality
-  | BQ_TcArg            //typeclass argument, solved by instance resolution
-(* Qualifier of an argument in an application. How an implicit argument
-   was solved for is a property of the binder, see [U.aqual_of_binder]. *)
-and aqual =
-  | Q_Explicit
-  | Q_Implicit
+and bqual = bqualv' term
+(* See [U.aqual_of_binder] for the qualifier of an argument for a given binder. *)
+and aqual = aqualv
 
 type pragma =
   | ShowOptions

@@ -308,9 +308,9 @@ static inline CHERRY_UNUSED Prims_list__int64 cherry_reuse_Prims_list__int64_Con
 void cherry_free_Prims_list__int64(cherry_obj *x, int m);
 static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_Prims_list__int64(Prims_list__int64 x);
 void cherry_mark_Prims_list__int64(Prims_list__int64 x, int m);
-void cherry_free_FStarC_Range_Type_range(cherry_obj *x, int m);
-static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_FStarC_Range_Type_range(FStarC_Range_Type_range x);
-void cherry_mark_FStarC_Range_Type_range(FStarC_Range_Type_range x, int m);
+void cherry_free_FStar_Range_range(cherry_obj *x, int m);
+static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_FStar_Range_range(FStar_Range_range x);
+void cherry_mark_FStar_Range_range(FStar_Range_range x, int m);
 static inline CHERRY_UNUSED Prims_list__tuple2_string_range cherry_new_Prims_list__tuple2_string_range_Cons(FStar_Pervasives_Native_tuple2__string_range a0, Prims_list__tuple2_string_range a1);
 void cherry_free_Prims_list__tuple2_string_range(cherry_obj *x, int m);
 static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_Prims_list__tuple2_string_range(Prims_list__tuple2_string_range x);
@@ -459,16 +459,16 @@ static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_iarr_Prims_list__tuple3_li
 static CHERRY_ALWAYS_INLINE CHERRY_UNUSED Prims_list__tuple3_list_int64_token_kind_token_kind cherry_iarr_Prims_list__tuple3_list_int64_token_kind_token_kind_index(cherry_iarray a, cherry_int i);
 static inline CHERRY_UNUSED cherry_iarray cherry_iarr_Prims_list__tuple3_list_int64_token_kind_token_kind_of_list(Prims_list__list_tuple3_list_int64_token_kind_token_kind l);
 
-struct FStarC_Parser_Lexer_LexFail_exn_s { cherry_exn_hdr hdr; FStar_Pervasives_Native_tuple3__error_code_string_range f0; };
-static CHERRY_UNUSED void FStarC_Parser_Lexer_LexFail_exn_free(cherry_obj *x, int m);
-static CHERRY_UNUSED void FStarC_Parser_Lexer_LexFail_exn_markf(cherry_obj *x, int m);
-extern const cherry_exn_info FStarC_Parser_Lexer_LexFail_exn_info;
-static inline CHERRY_UNUSED cherry_exn cherry_exn_new_FStarC_Parser_Lexer_LexFail(FStar_Pervasives_Native_tuple3__error_code_string_range f0);
 struct FStarC_Effect_Failure_exn_s { cherry_exn_hdr hdr; cherry_string f0; };
 static CHERRY_UNUSED void FStarC_Effect_Failure_exn_free(cherry_obj *x, int m);
 static CHERRY_UNUSED void FStarC_Effect_Failure_exn_markf(cherry_obj *x, int m);
 extern const cherry_exn_info FStarC_Effect_Failure_exn_info;
 static inline CHERRY_UNUSED cherry_exn cherry_exn_new_FStarC_Effect_Failure(cherry_string f0);
+struct FStarC_Parser_Lexer_LexFail_exn_s { cherry_exn_hdr hdr; FStar_Pervasives_Native_tuple3__error_code_string_range f0; };
+static CHERRY_UNUSED void FStarC_Parser_Lexer_LexFail_exn_free(cherry_obj *x, int m);
+static CHERRY_UNUSED void FStarC_Parser_Lexer_LexFail_exn_markf(cherry_obj *x, int m);
+extern const cherry_exn_info FStarC_Parser_Lexer_LexFail_exn_info;
+static inline CHERRY_UNUSED cherry_exn cherry_exn_new_FStarC_Parser_Lexer_LexFail(FStar_Pervasives_Native_tuple3__error_code_string_range f0);
 
 static inline CHERRY_UNUSED Prims_list__string cherry_new_Prims_list__string_Cons(cherry_string a0, Prims_list__string a1) {
   struct Prims_list__string_Cons_s *c = (struct Prims_list__string_Cons_s *)cherry_alloc(sizeof(struct Prims_list__string_Cons_s), PRIMS_CONS__STRING);
@@ -531,8 +531,8 @@ static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_Prims_list__int64(Prim
   cherry_dec_with(x, cherry_free_Prims_list__int64);
 }
 
-static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_FStarC_Range_Type_range(FStarC_Range_Type_range x) {
-  cherry_dec_with_ptr(x, cherry_free_FStarC_Range_Type_range);
+static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_FStar_Range_range(FStar_Range_range x) {
+  cherry_dec_with_ptr(x, cherry_free_FStar_Range_range);
 }
 
 static inline CHERRY_UNUSED Prims_list__tuple2_string_range cherry_new_Prims_list__tuple2_string_range_Cons(FStar_Pervasives_Native_tuple2__string_range a0, Prims_list__tuple2_string_range a1) {
@@ -600,7 +600,7 @@ static inline CHERRY_UNUSED void cherry_dec_FStarC_Parser_Lexer_extra(FStarC_Par
       break;
     case FSTARC_PARSER_LEXER_LEXERROR:
       cherry_dec(x.val.LexError._1);
-      cherry_dec_FStarC_Range_Type_range(x.val.LexError._2);
+      cherry_dec_FStar_Range_range(x.val.LexError._2);
       break;
     default: break;
   }
@@ -903,7 +903,7 @@ static inline CHERRY_UNUSED Prims_list__tuple3_string_token_kind_string cherry_n
 static inline CHERRY_UNUSED void cherry_dec_FStar_Pervasives_Native_tuple3__error_code_string_range(FStar_Pervasives_Native_tuple3__error_code_string_range x) {
   (void)x;
   cherry_dec(x._2);
-  cherry_dec_FStarC_Range_Type_range(x._3);
+  cherry_dec_FStar_Range_range(x._3);
 }
 
 static inline CHERRY_UNUSED void cherry_inc_FStar_Pervasives_Native_tuple2__token_kind_string(FStar_Pervasives_Native_tuple2__token_kind_string x) {
@@ -1000,14 +1000,14 @@ extern int64_t FStarC_SmallInt_one;
 CHERRY_ABI cherry_string FStarC_String_concat(cherry_string separator, Prims_list__string strings);
 CHERRY_ABI Prims_list__string FStarC_String_split(Prims_list__char chars, cherry_string s);
 CHERRY_ABI int64_t FStarC_String_next_code_point(cherry_string s, int64_t i);
-CHERRY_ABI int64_t FStarC_SmallInt_max(int64_t a, int64_t b);
-CHERRY_ABI cherry_string FStarC_String_string_onto(cherry_string acc, Prims_list__char l);
-CHERRY_ABI cherry_int FStarC_Util_int_of_string(cherry_string s);
 CHERRY_ABI Prims_list__string FStarC_List_rev__string(Prims_list__string l);
+CHERRY_ABI int64_t FStarC_SmallInt_max(int64_t a, int64_t b);
+CHERRY_ABI cherry_int FStarC_Util_int_of_string(cherry_string s);
 CHERRY_ABI bool FStarC_Util_matches_at(cherry_string s, cherry_string sub, cherry_int i);
-CHERRY_ABI cherry_int FStarC_Range_Type_mk_pos(cherry_int l, cherry_int c);
+CHERRY_ABI cherry_string FStarC_String_string_onto(cherry_string acc, Prims_list__char l);
+CHERRY_ABI cherry_int FStar_Range_mk_pos(cherry_int l, cherry_int c);
 extern cherry_fn FStarC_Find_source_file_name;
-CHERRY_ABI FStarC_Range_Type_range FStarC_Range_Type_mk_range(cherry_string f, cherry_int b, cherry_int e);
+CHERRY_ABI FStar_Range_range FStarC_Range_Type_mk_range(cherry_string f, cherry_int b, cherry_int e);
 CHERRY_ABI bool FStarC_Parser_Lexer_first_invalid_utf8__in_range(cherry_string s, int64_t i, cherry_int lo, cherry_int hi);
 CHERRY_ABI bool FStarC_Parser_Lexer_first_invalid_utf8__cont(cherry_string s, int64_t i);
 extern int64_t FStarC_SmallInt_minus_one;
@@ -1166,7 +1166,7 @@ CHERRY_ABI FStarC_Parser_Lexer_token FStarC_Parser_Lexer_next_token__finish(FSta
 CHERRY_ABI cherry_string FStarC_Parser_Lexer_lexeme(FStarC_Parser_Lexer_lstate st, int64_t i, int64_t j);
 CHERRY_ABI cherry_string FStarC_Parser_Lexer_next_token__s(FStarC_Parser_Lexer_lstate st, int64_t i, int64_t e);
 CHERRY_ABI cherry_string FStarC_Parser_Lexer_chunks_to_string(Prims_list__string l);
-CHERRY_ABI FStarC_Range_Type_range FStarC_Parser_Lexer_mk_range(FStarC_Parser_Lexer_lstate st, cherry_int p1, cherry_int p2);
+CHERRY_ABI FStar_Range_range FStarC_Parser_Lexer_mk_range(FStarC_Parser_Lexer_lstate st, cherry_int p1, cherry_int p2);
 CHERRY_ABI FStarC_Parser_Lexer_token FStarC_Parser_Lexer_lex_error__token(FStarC_Parser_Lexer_lstate st, FStarC_Errors_Codes_error_code code, cherry_string msg, cherry_int p1, cherry_int p2);
 CHERRY_ABI int64_t FStarC_Parser_Lexer_run_end(FStarC_Parser_Lexer_lstate st, cherry_fn stop, int64_t i);
 CHERRY_ABI bool FStarC_Parser_Lexer_blob_stop(int64_t c);
@@ -1201,7 +1201,7 @@ CHERRY_ABI int64_t FStarC_List_fold_left__t_string(int64_t a, Prims_list__string
 CHERRY_ABI Prims_list__string FStarC_List_map__string_16b045(int64_t tmp, Prims_list__string l);
 CHERRY_ABI Prims_list__string FStarC_List_map__string_022fcc(int64_t tmp, Prims_list__string l);
 CHERRY_ABI cherry_string FStarC_Parser_Lexer_maybe_trim_lines(int64_t start_column, cherry_string comment);
-CHERRY_ABI void FStarC_Parser_Lexer_add_comment(FStarC_Parser_Lexer_lstate st, cherry_string s, FStarC_Range_Type_range r);
+CHERRY_ABI void FStarC_Parser_Lexer_add_comment(FStarC_Parser_Lexer_lstate st, cherry_string s, FStar_Range_range r);
 CHERRY_ABI void FStarC_Parser_Lexer_comment__terminate(FStarC_Parser_Lexer_lstate st, cherry_ref buf, cherry_int startpos, int64_t startcol);
 CHERRY_ABI bool FStarC_Parser_Lexer_comment_stop(int64_t c);
 CHERRY_ABI void FStarC_Parser_Lexer_comment(FStarC_Parser_Lexer_lstate st, bool inner, cherry_ref buf, cherry_int startpos, int64_t startcol);
@@ -2004,26 +2004,6 @@ static inline CHERRY_UNUSED cherry_iarray cherry_iarr_Prims_list__tuple3_list_in
   return (cherry_iarray)d;
 }
 
-static CHERRY_UNUSED void FStarC_Parser_Lexer_LexFail_exn_free(cherry_obj *x, int m) {
-  struct FStarC_Parser_Lexer_LexFail_exn_s *c = (struct FStarC_Parser_Lexer_LexFail_exn_s *)x;
-  (void)c; (void)m;
-  cherry_dec_FStar_Pervasives_Native_tuple3__error_code_string_range(c->f0);
-  free(x);
-}
-
-static CHERRY_UNUSED void FStarC_Parser_Lexer_LexFail_exn_markf(cherry_obj *x, int m) {
-  struct FStarC_Parser_Lexer_LexFail_exn_s *c = (struct FStarC_Parser_Lexer_LexFail_exn_s *)x;
-  (void)c; (void)m;
-  cherry_mark_FStar_Pervasives_Native_tuple3__error_code_string_range(c->f0, m);
-}
-
-static inline CHERRY_UNUSED cherry_exn cherry_exn_new_FStarC_Parser_Lexer_LexFail(FStar_Pervasives_Native_tuple3__error_code_string_range f0) {
-  struct FStarC_Parser_Lexer_LexFail_exn_s *c = (struct FStarC_Parser_Lexer_LexFail_exn_s *)cherry_alloc(sizeof(struct FStarC_Parser_Lexer_LexFail_exn_s), CHERRY_TAG_EXN);
-  c->hdr.info = &FStarC_Parser_Lexer_LexFail_exn_info;
-  c->f0 = f0;
-  return (cherry_exn)c;
-}
-
 static CHERRY_UNUSED void FStarC_Effect_Failure_exn_free(cherry_obj *x, int m) {
   struct FStarC_Effect_Failure_exn_s *c = (struct FStarC_Effect_Failure_exn_s *)x;
   (void)c; (void)m;
@@ -2040,6 +2020,26 @@ static CHERRY_UNUSED void FStarC_Effect_Failure_exn_markf(cherry_obj *x, int m) 
 static inline CHERRY_UNUSED cherry_exn cherry_exn_new_FStarC_Effect_Failure(cherry_string f0) {
   struct FStarC_Effect_Failure_exn_s *c = (struct FStarC_Effect_Failure_exn_s *)cherry_alloc(sizeof(struct FStarC_Effect_Failure_exn_s), CHERRY_TAG_EXN);
   c->hdr.info = &FStarC_Effect_Failure_exn_info;
+  c->f0 = f0;
+  return (cherry_exn)c;
+}
+
+static CHERRY_UNUSED void FStarC_Parser_Lexer_LexFail_exn_free(cherry_obj *x, int m) {
+  struct FStarC_Parser_Lexer_LexFail_exn_s *c = (struct FStarC_Parser_Lexer_LexFail_exn_s *)x;
+  (void)c; (void)m;
+  cherry_dec_FStar_Pervasives_Native_tuple3__error_code_string_range(c->f0);
+  free(x);
+}
+
+static CHERRY_UNUSED void FStarC_Parser_Lexer_LexFail_exn_markf(cherry_obj *x, int m) {
+  struct FStarC_Parser_Lexer_LexFail_exn_s *c = (struct FStarC_Parser_Lexer_LexFail_exn_s *)x;
+  (void)c; (void)m;
+  cherry_mark_FStar_Pervasives_Native_tuple3__error_code_string_range(c->f0, m);
+}
+
+static inline CHERRY_UNUSED cherry_exn cherry_exn_new_FStarC_Parser_Lexer_LexFail(FStar_Pervasives_Native_tuple3__error_code_string_range f0) {
+  struct FStarC_Parser_Lexer_LexFail_exn_s *c = (struct FStarC_Parser_Lexer_LexFail_exn_s *)cherry_alloc(sizeof(struct FStarC_Parser_Lexer_LexFail_exn_s), CHERRY_TAG_EXN);
+  c->hdr.info = &FStarC_Parser_Lexer_LexFail_exn_info;
   c->f0 = f0;
   return (cherry_exn)c;
 }
@@ -2503,7 +2503,7 @@ CHERRY_ABI cherry_int FStarC_Parser_Lexer_pos_of(FStarC_Parser_Lexer_lstate st, 
   cherry_int tmp1 = (cherry_smallint_to_int(tmp));
   int64_t tmp2 = FStarC_Parser_Lexer_col_of(st, i);
   cherry_int tmp3 = (cherry_smallint_to_int(tmp2));
-  cherry_int cherry_tmp2 = FStarC_Range_Type_mk_pos(tmp1, tmp3);
+  cherry_int cherry_tmp2 = FStar_Range_mk_pos(tmp1, tmp3);
   cherry_dec(tmp3);
   cherry_dec(tmp1);
   return cherry_tmp2;
@@ -5436,7 +5436,7 @@ CHERRY_ABI cherry_string FStarC_Parser_Lexer_chunks_to_string(Prims_list__string
   return cherry_tmp2;
 }
 
-CHERRY_ABI FStarC_Range_Type_range FStarC_Parser_Lexer_mk_range(FStarC_Parser_Lexer_lstate st, cherry_int p1, cherry_int p2) {
+CHERRY_ABI FStar_Range_range FStarC_Parser_Lexer_mk_range(FStarC_Parser_Lexer_lstate st, cherry_int p1, cherry_int p2) {
   cherry_string cherry_tmp1 = st.fname;
   cherry_inc(cherry_tmp1);
   CHERRY_MUSTTAIL_ANYSIG return FStarC_Range_Type_mk_range(cherry_tmp1, p1, p2);
@@ -5445,7 +5445,7 @@ CHERRY_ABI FStarC_Range_Type_range FStarC_Parser_Lexer_mk_range(FStarC_Parser_Le
 CHERRY_ABI FStarC_Parser_Lexer_token FStarC_Parser_Lexer_lex_error__token(FStarC_Parser_Lexer_lstate st, FStarC_Errors_Codes_error_code code, cherry_string msg, cherry_int p1, cherry_int p2) {
   cherry_exn cherry_tmp1;
   FStar_Pervasives_Native_tuple3__error_code_string_range cherry_tmp2;
-  FStarC_Range_Type_range cherry_tmp3 = FStarC_Parser_Lexer_mk_range(st, p1, p2);
+  FStar_Range_range cherry_tmp3 = FStarC_Parser_Lexer_mk_range(st, p1, p2);
   cherry_tmp2 = (FStar_Pervasives_Native_tuple3__error_code_string_range){ ._1 = code, ._2 = msg, ._3 = cherry_tmp3 };
   cherry_tmp1 = cherry_exn_new_FStarC_Parser_Lexer_LexFail(cherry_tmp2);
   cherry_raise(cherry_tmp1);
@@ -5732,7 +5732,7 @@ custard_tail:;
 CHERRY_ABI int64_t FStarC_Parser_Lexer_lex_error__t(FStarC_Parser_Lexer_lstate st, FStarC_Errors_Codes_error_code code, cherry_string msg, cherry_int p1, cherry_int p2) {
   cherry_exn cherry_tmp1;
   FStar_Pervasives_Native_tuple3__error_code_string_range cherry_tmp2;
-  FStarC_Range_Type_range cherry_tmp3 = FStarC_Parser_Lexer_mk_range(st, p1, p2);
+  FStar_Range_range cherry_tmp3 = FStarC_Parser_Lexer_mk_range(st, p1, p2);
   cherry_tmp2 = (FStar_Pervasives_Native_tuple3__error_code_string_range){ ._1 = code, ._2 = msg, ._3 = cherry_tmp3 };
   cherry_tmp1 = cherry_exn_new_FStarC_Parser_Lexer_LexFail(cherry_tmp2);
   cherry_raise(cherry_tmp1);
@@ -6343,7 +6343,7 @@ CHERRY_ABI cherry_string FStarC_Parser_Lexer_maybe_trim_lines(int64_t start_colu
   }
 }
 
-CHERRY_ABI void FStarC_Parser_Lexer_add_comment(FStarC_Parser_Lexer_lstate st, cherry_string s, FStarC_Range_Type_range r) {
+CHERRY_ABI void FStarC_Parser_Lexer_add_comment(FStarC_Parser_Lexer_lstate st, cherry_string s, FStar_Range_range r) {
   Prims_list__tuple2_string_range tmp;
   cherry_ref cherry_tmp1 = st.comments;
   tmp = cherry_ref_Prims_list__tuple2_string_range_get(cherry_tmp1);
@@ -6368,7 +6368,7 @@ CHERRY_ABI void FStarC_Parser_Lexer_comment__terminate(FStarC_Parser_Lexer_lstat
   Prims_list__string cherry_tmp1 = CHERRY_SCALAR(PRIMS_NIL__STRING);
   cherry_ref_Prims_list__string_set(buf, cherry_tmp1);
   cherry_string tmp3 = FStarC_Parser_Lexer_maybe_trim_lines(startcol, s);
-  FStarC_Range_Type_range cherry_tmp2 = FStarC_Parser_Lexer_mk_range(st, startpos, endpos);
+  FStar_Range_range cherry_tmp2 = FStarC_Parser_Lexer_mk_range(st, startpos, endpos);
   FStarC_Parser_Lexer_add_comment(st, tmp3, cherry_tmp2);
 }
 
@@ -6524,7 +6524,7 @@ CHERRY_ABI void FStarC_Parser_Lexer_line_comment(FStarC_Parser_Lexer_lstate st, 
   cherry_string cherry_tmp6 = (cherry_str_append(pre, cherry_tmp5));
   cherry_dec(cherry_tmp5);
   cherry_tmp4 = cherry_tmp6;
-  FStarC_Range_Type_range cherry_tmp7 = FStarC_Parser_Lexer_mk_range(st, sp, ep);
+  FStar_Range_range cherry_tmp7 = FStarC_Parser_Lexer_mk_range(st, sp, ep);
   FStarC_Parser_Lexer_add_comment(st, cherry_tmp4, cherry_tmp7);
 }
 
@@ -7218,7 +7218,7 @@ custard_tail:;
     if (cherry_exn_is(cherry_tmp2, &FStarC_Parser_Lexer_LexFail_exn_info)) {
       FStarC_Errors_Codes_error_code code = ((struct FStarC_Parser_Lexer_LexFail_exn_s *)cherry_tmp2)->f0._1;
       cherry_string msg = ((struct FStarC_Parser_Lexer_LexFail_exn_s *)cherry_tmp2)->f0._2;
-      FStarC_Range_Type_range r = ((struct FStarC_Parser_Lexer_LexFail_exn_s *)cherry_tmp2)->f0._3;
+      FStar_Range_range r = ((struct FStarC_Parser_Lexer_LexFail_exn_s *)cherry_tmp2)->f0._3;
       cherry_inc(msg);
       cherry_inc_ptr(r);
       cherry_exn_dec(cherry_tmp2);
@@ -7295,7 +7295,7 @@ custard_tail:;
     cherry_inc(p_1);
     tmp2 = FStarC_Parser_Lexer_tok(cherry_tmp17, msg_1, p_1, p_1, tmp1_1);
     FStarC_Parser_Lexer_extra cherry_tmp18;
-    FStarC_Range_Type_range cherry_tmp19;
+    FStar_Range_range cherry_tmp19;
     cherry_inc(p_1);
     cherry_tmp19 = FStarC_Parser_Lexer_mk_range(st, p_1, p_1);
     cherry_tmp18 = (FStarC_Parser_Lexer_extra){ .tag = FSTARC_PARSER_LEXER_LEXERROR, .val = { .LexError = { ._0 = FSTARC_ERRORS_CODES_FATAL_INVALIDUTF8ENCODING, ._1 = msg_1, ._2 = cherry_tmp19 } } };
@@ -7534,7 +7534,7 @@ void cherry_mark_FStarC_Parser_Lexer_extra(FStarC_Parser_Lexer_extra x, int m) {
       break;
     case FSTARC_PARSER_LEXER_LEXERROR:
       cherry_mark(x.val.LexError._1, m);
-      cherry_mark_FStarC_Range_Type_range(x.val.LexError._2, m);
+      cherry_mark_FStar_Range_range(x.val.LexError._2, m);
       break;
     default: break;
   }

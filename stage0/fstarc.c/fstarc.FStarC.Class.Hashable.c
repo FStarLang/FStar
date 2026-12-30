@@ -22,7 +22,7 @@ CHERRY_ABI int64_t FStarC_Class_Hashable_hash__list_ident(Prims_list__ident tmp)
 CHERRY_ABI int64_t FStarC_List_fold_left__t_lident(int64_t a, Prims_list__lident l);
 CHERRY_ABI int64_t FStarC_Class_Hashable_hash__list_lident(Prims_list__lident tmp);
 CHERRY_ABI int64_t FStarC_Class_Hashable_hash__bool(bool tmp);
-CHERRY_ABI int64_t FStarC_Syntax_Serialize_range_hash(FStarC_Range_Type_range r);
+CHERRY_ABI int64_t FStarC_Syntax_Serialize_range_hash(FStar_Range_range r);
 CHERRY_ABI int64_t FStarC_Class_Hashable_hash__lident_bd13db(FStarC_Ident_lident tmp);
 CHERRY_ABI int64_t FStarC_Class_Hashable_hash__ident_f76e98(FStarC_Ident_ident tmp);
 CHERRY_ABI int64_t FStarC_List_fold_left__t_string_8d1f18(int64_t a, Prims_list__string l);
@@ -58,7 +58,7 @@ CHERRY_ABI int64_t FStarC_Class_Hashable_hash__lident_bd13db(FStarC_Ident_lident
   cherry_tmp1 = FStarC_Hash_of_string(cherry_tmp2);
   int64_t cherry_tmp3;
   FStarC_Ident_ident cherry_tmp5 = ((struct FStarC_Ident_lident_Mk_lident_s *)tmp)->ident;
-  FStarC_Range_Type_range cherry_tmp4 = cherry_tmp5.idRange;
+  FStar_Range_range cherry_tmp4 = cherry_tmp5.idRange;
   cherry_tmp3 = FStarC_Syntax_Serialize_range_hash(cherry_tmp4);
   CHERRY_MUSTTAIL_ANYSIG return FStarC_Hash_mix_(cherry_tmp1, cherry_tmp3);
 }
@@ -68,7 +68,7 @@ CHERRY_ABI int64_t FStarC_Class_Hashable_hash__ident_f76e98(FStarC_Ident_ident t
   cherry_string cherry_tmp2 = tmp.idText;
   cherry_tmp1 = FStarC_Hash_of_string(cherry_tmp2);
   int64_t cherry_tmp3;
-  FStarC_Range_Type_range cherry_tmp4 = tmp.idRange;
+  FStar_Range_range cherry_tmp4 = tmp.idRange;
   cherry_tmp3 = FStarC_Syntax_Serialize_range_hash(cherry_tmp4);
   CHERRY_MUSTTAIL_ANYSIG return FStarC_Hash_mix_(cherry_tmp1, cherry_tmp3);
 }

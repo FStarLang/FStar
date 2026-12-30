@@ -80,25 +80,25 @@ static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_Prims_list__document(P
   cherry_dec_with(x, cherry_free_Prims_list__document);
 }
 
+extern FStar_Pprint_document FStar_Pprint_empty;
 CHERRY_ABI FStar_Pprint_document FStar_Pprint_op_Hat_Hat(FStar_Pprint_document x, FStar_Pprint_document y);
-CHERRY_ABI FStar_Pprint_document FStar_Pprint_group(FStar_Pprint_document doc);
-CHERRY_ABI FStar_Pprint_document FStar_Pprint_flow(FStar_Pprint_document sep, Prims_list__document docs);
+extern FStar_Pprint_document FStar_Pprint_hardline;
 CHERRY_ABI FStar_Pprint_document FStar_Pprint_blank(cherry_int n);
 CHERRY_ABI FStar_Pprint_document FStar_Pprint_break_(cherry_int n);
 CHERRY_ABI FStar_Pprint_document FStar_Pprint_text(cherry_string s);
+CHERRY_ABI FStar_Pprint_document FStar_Pprint_arbitrary_string(cherry_string s);
+CHERRY_ABI FStar_Pprint_document FStar_Pprint_group(FStar_Pprint_document doc);
+CHERRY_ABI FStar_Pprint_document FStar_Pprint_nest(cherry_int j, FStar_Pprint_document doc);
+CHERRY_ABI FStar_Pprint_document FStar_Pprint_flow(FStar_Pprint_document sep, Prims_list__document docs);
 CHERRY_ABI Prims_list__document FStar_Pprint_words(cherry_string s);
+CHERRY_ABI FStar_Pprint_document FStarC_Errors_Msg_text(cherry_string s);
 CHERRY_ABI Prims_list__document FStarC_List_map__document(FStar_Pprint_document tmp, Prims_list__document l);
-extern FStar_Pprint_document FStar_Pprint_hardline;
 CHERRY_ABI FStar_Pprint_document FStarC_List_fold_left__document(FStar_Pprint_document a, Prims_list__document l);
-extern FStar_Pprint_document FStar_Pprint_empty;
 CHERRY_ABI FStar_Pprint_document FStarC_Errors_Msg_vconcat(Prims_list__document ds);
 CHERRY_ABI FStar_Pprint_document FStar_Pprint_align(FStar_Pprint_document doc);
-CHERRY_ABI FStar_Pprint_document FStar_Pprint_nest(cherry_int j, FStar_Pprint_document doc);
 CHERRY_ABI FStar_Pprint_document FStarC_Errors_Msg_sublist(FStar_Pprint_document bullet, Prims_list__document elems);
 CHERRY_ABI FStar_Pprint_document FStarC_Errors_Msg_bulleted(Prims_list__document ds);
 CHERRY_ABI FStar_Pprint_document FStar_Pprint_op_Hat_Slash_Hat(FStar_Pprint_document x, FStar_Pprint_document y);
-CHERRY_ABI FStar_Pprint_document FStarC_Errors_Msg_text(cherry_string s);
-CHERRY_ABI FStar_Pprint_document FStar_Pprint_arbitrary_string(cherry_string s);
 CHERRY_ABI cherry_string FStarC_Util_trim(cherry_string s);
 CHERRY_ABI FStar_Pprint_document FStarC_Errors_Msg_backtrace_doc(void);
 CHERRY_ABI FStar_Pprint_document FStarC_Errors_Msg_subdoc_(bool indent, FStar_Pprint_document d);
@@ -166,6 +166,14 @@ static bool FStar_Pprint_document__eq(FStar_Pprint_document a, FStar_Pprint_docu
       default: return false;
     }
   }
+}
+
+CHERRY_ABI FStar_Pprint_document FStarC_Errors_Msg_text(cherry_string s) {
+  FStar_Pprint_document cherry_tmp1 = FStar_Pprint_break_(CHERRY_INT_SMALL(1));
+  Prims_list__document cherry_tmp2 = FStar_Pprint_words(s);
+  FStar_Pprint_document cherry_tmp3 = FStar_Pprint_flow(cherry_tmp1, cherry_tmp2);
+  cherry_dec_Prims_list__document(cherry_tmp2);
+  return cherry_tmp3;
 }
 
 CHERRY_ABI Prims_list__document FStarC_List_map__document(FStar_Pprint_document tmp, Prims_list__document l) {
@@ -256,14 +264,6 @@ CHERRY_ABI FStar_Pprint_document FStarC_Errors_Msg_sublist(FStar_Pprint_document
 CHERRY_ABI FStar_Pprint_document FStarC_Errors_Msg_bulleted(Prims_list__document ds) {
   FStar_Pprint_document cherry_tmp1 = FStar_Pprint_text(((cherry_string)&cherry_lit_00e4d91b1a));
   CHERRY_MUSTTAIL_ANYSIG return FStarC_Errors_Msg_sublist(cherry_tmp1, ds);
-}
-
-CHERRY_ABI FStar_Pprint_document FStarC_Errors_Msg_text(cherry_string s) {
-  FStar_Pprint_document cherry_tmp1 = FStar_Pprint_break_(CHERRY_INT_SMALL(1));
-  Prims_list__document cherry_tmp2 = FStar_Pprint_words(s);
-  FStar_Pprint_document cherry_tmp3 = FStar_Pprint_flow(cherry_tmp1, cherry_tmp2);
-  cherry_dec_Prims_list__document(cherry_tmp2);
-  return cherry_tmp3;
 }
 
 CHERRY_ABI FStar_Pprint_document FStarC_Errors_Msg_backtrace_doc(void) {

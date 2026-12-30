@@ -37,6 +37,25 @@ irreducible
 let fr (x : record) : record =
   if x.b then { x with a = -x.a } else { x with b = true }
 
+(* The qualifiers are shared by the compiler and the reflection API
+   ([FStar.Syntax.Data]), and [bqualv] is an abbreviation of a type that is
+   parameterized over terms. *)
+
+[@@plugin]
+irreducible
+let qual_of_bqual (q:FStar.Tactics.V2.bqualv) : FStar.Tactics.V2.aqualv =
+  FStar.Reflection.V2.Derived.aqual_of_bqual q
+
+[@@plugin]
+irreducible
+let meta_of_term (t:FStar.Tactics.V2.term) : FStar.Tactics.V2.bqualv =
+  FStar.Tactics.V2.BQ_Meta t
+
+[@@plugin]
+irreducible
+let decreases_of (rel e:FStar.Tactics.V2.term) : FStar.Tactics.V2.cflag =
+  FStar.Tactics.V2.(DECREASES (Decreases_wf rel e))
+
 (* Section 13.4: plugins polymorphic in a type.  Nothing can be done to a
    value whose type is unknown, so the embedding for [a] is the identity on
    the syntax the caller passed; the type arguments themselves arrive as

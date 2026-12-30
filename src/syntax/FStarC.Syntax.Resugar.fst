@@ -1219,7 +1219,7 @@ and resugar_comp_with_pre (env: DsEnv.env) (pre: option S.term) (c:S.comp) : ML 
                 resugar_term' env t
               | Decreases_lex ts ->
                 mk (LexList (ts |> List.map (resugar_term' env)))
-              | Decreases_wf (rel, e) ->
+              | Decreases_wf rel e ->
                 mk (WFOrder (resugar_term' env rel, resugar_term' env e)) in
             let e = mk (Decreases d) in
             aux (e::l) tl

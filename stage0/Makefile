@@ -228,5 +228,5 @@ package:
 	.scripts/bin-install.sh pkgtmp/fstar
 	.scripts/mk-package.sh pkgtmp fstar$(FSTAR_TAG)
 ## LINES BELOW ADDED BY src-install.sh
-export FSTAR_COMMITDATE=2026-12-29 02:43:17 +0000
-export FSTAR_COMMIT=ac3de0c19010c466678afb1336eccf0a4b4d9e5b
+export FSTAR_COMMITDATE=2026-12-30 01:42:04 +0000
+export FSTAR_COMMIT=343bf310d08c2350254edf28bd718a2bd1d26d66

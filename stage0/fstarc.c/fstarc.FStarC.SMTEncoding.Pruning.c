@@ -716,10 +716,10 @@ CHERRY_ABI Prims_list__string FStar_List_Tot_Base_append__string(Prims_list__str
 CHERRY_ABI cherry_string FStarC_Format_fmt1(cherry_string spec, cherry_string arg1);
 CHERRY_ABI int64_t FStarC_SmallInt_max(int64_t a, int64_t b);
 CHERRY_ABI cherry_int FStarC_List_length_acc__string(Prims_list__string l, cherry_int n);
-CHERRY_ABI bool FStarC_Util_matches_at(cherry_string s, cherry_string sub, cherry_int i);
-CHERRY_ABI cherry_string FStarC_Util_substring(cherry_string s, cherry_int start, cherry_int len);
 CHERRY_ABI cherry_string FStarC_Format_fmt2(cherry_string spec, cherry_string arg1, cherry_string arg2);
 CHERRY_ABI bool FStarC_Options_Ext_enabled(cherry_string k);
+CHERRY_ABI bool FStarC_Util_matches_at(cherry_string s, cherry_string sub, cherry_int i);
+CHERRY_ABI cherry_string FStarC_Util_substring(cherry_string s, cherry_int start, cherry_int len);
 CHERRY_ABI cherry_string FStarC_Class_Show_show__string(cherry_string tmp);
 CHERRY_ABI cherry_string FStarC_Class_Show_show__list_string(Prims_list__string tmp);
 CHERRY_ABI void FStarC_Format_print2(cherry_string spec, cherry_string arg1, cherry_string arg2);
@@ -2636,36 +2636,36 @@ CHERRY_ABI FStarC_SMTEncoding_Pruning_pruning_state FStarC_SMTEncoding_Pruning_a
   FStarC_AVLMap_tree__string_list_passumption cherry_tmp2 = p.trigger_to_assumption;
   cherry_tmp1 = FStarC_AVLMap_find__string_list_passumption_cmp(trig, cherry_tmp2);
   if (cherry_tmp1.tag == FSTAR_PERVASIVES_NATIVE_NONE__LIST_PASSUMPTION) {
-    FStarC_AVLMap_tree__string_pdef cherry_upd20 = p.defs_and_decls_map;
-    FStarC_AVLMap_tree__string_list_string cherry_upd21 = p.macro_freenames;
-    FStarC_AVLMap_tree__string_list_passumption cherry_upd28 = p.trigger_to_assumption;
-    FStarC_AVLMap_tree__string_assumption_remaining_triggers cherry_upd23 = p.assumption_to_triggers;
-    FStarC_AVLMap_tree__string_passumption cherry_upd24 = p.assumption_name_map;
-    Prims_list__string cherry_upd25 = p.ambients;
-    Prims_list__passumption cherry_upd26 = p.extra_roots;
-    Prims_list__string cherry_upd27 = p.pruned_ambients;
-    FStarC_AVLMap_tree__string_list_passumption cherry_upd22;
+    FStarC_AVLMap_tree__string_pdef cherry_upd25 = p.defs_and_decls_map;
+    FStarC_AVLMap_tree__string_list_string cherry_upd26 = p.macro_freenames;
+    FStarC_AVLMap_tree__string_list_passumption cherry_upd33 = p.trigger_to_assumption;
+    FStarC_AVLMap_tree__string_assumption_remaining_triggers cherry_upd28 = p.assumption_to_triggers;
+    FStarC_AVLMap_tree__string_passumption cherry_upd29 = p.assumption_name_map;
+    Prims_list__string cherry_upd30 = p.ambients;
+    Prims_list__passumption cherry_upd31 = p.extra_roots;
+    Prims_list__string cherry_upd32 = p.pruned_ambients;
+    FStarC_AVLMap_tree__string_list_passumption cherry_upd27;
     Prims_list__passumption cherry_tmp3;
     Prims_list__passumption cherry_tmp4 = CHERRY_SCALAR(PRIMS_NIL__PASSUMPTION);
     cherry_tmp3 = cherry_new_Prims_list__passumption_Cons(a, cherry_tmp4);
-    cherry_upd22 = FStarC_AVLMap_add__string_list_passumption_cmp(trig, cherry_tmp3, cherry_upd28);
-    return (FStarC_SMTEncoding_Pruning_pruning_state){ .defs_and_decls_map = cherry_upd20, .macro_freenames = cherry_upd21, .trigger_to_assumption = cherry_upd22, .assumption_to_triggers = cherry_upd23, .assumption_name_map = cherry_upd24, .ambients = cherry_upd25, .extra_roots = cherry_upd26, .pruned_ambients = cherry_upd27 };
+    cherry_upd27 = FStarC_AVLMap_add__string_list_passumption_cmp(trig, cherry_tmp3, cherry_upd33);
+    return (FStarC_SMTEncoding_Pruning_pruning_state){ .defs_and_decls_map = cherry_upd25, .macro_freenames = cherry_upd26, .trigger_to_assumption = cherry_upd27, .assumption_to_triggers = cherry_upd28, .assumption_name_map = cherry_upd29, .ambients = cherry_upd30, .extra_roots = cherry_upd31, .pruned_ambients = cherry_upd32 };
   }
   else {
     CHERRY_ASSUME(cherry_tmp1.tag == FSTAR_PERVASIVES_NATIVE_SOME__LIST_PASSUMPTION, "incomplete match in FStarC.SMTEncoding.Pruning.add_trigger_to_assumption");
     Prims_list__passumption l = cherry_tmp1.val.Some;
-    FStarC_AVLMap_tree__string_pdef cherry_upd29 = p.defs_and_decls_map;
-    FStarC_AVLMap_tree__string_list_string cherry_upd30 = p.macro_freenames;
-    FStarC_AVLMap_tree__string_list_passumption cherry_upd37 = p.trigger_to_assumption;
-    FStarC_AVLMap_tree__string_assumption_remaining_triggers cherry_upd32 = p.assumption_to_triggers;
-    FStarC_AVLMap_tree__string_passumption cherry_upd33 = p.assumption_name_map;
-    Prims_list__string cherry_upd34 = p.ambients;
-    Prims_list__passumption cherry_upd35 = p.extra_roots;
-    Prims_list__string cherry_upd36 = p.pruned_ambients;
-    FStarC_AVLMap_tree__string_list_passumption cherry_upd31;
+    FStarC_AVLMap_tree__string_pdef cherry_upd34 = p.defs_and_decls_map;
+    FStarC_AVLMap_tree__string_list_string cherry_upd35 = p.macro_freenames;
+    FStarC_AVLMap_tree__string_list_passumption cherry_upd42 = p.trigger_to_assumption;
+    FStarC_AVLMap_tree__string_assumption_remaining_triggers cherry_upd37 = p.assumption_to_triggers;
+    FStarC_AVLMap_tree__string_passumption cherry_upd38 = p.assumption_name_map;
+    Prims_list__string cherry_upd39 = p.ambients;
+    Prims_list__passumption cherry_upd40 = p.extra_roots;
+    Prims_list__string cherry_upd41 = p.pruned_ambients;
+    FStarC_AVLMap_tree__string_list_passumption cherry_upd36;
     Prims_list__passumption cherry_tmp5 = cherry_new_Prims_list__passumption_Cons(a, l);
-    cherry_upd31 = FStarC_AVLMap_add__string_list_passumption_cmp(trig, cherry_tmp5, cherry_upd37);
-    return (FStarC_SMTEncoding_Pruning_pruning_state){ .defs_and_decls_map = cherry_upd29, .macro_freenames = cherry_upd30, .trigger_to_assumption = cherry_upd31, .assumption_to_triggers = cherry_upd32, .assumption_name_map = cherry_upd33, .ambients = cherry_upd34, .extra_roots = cherry_upd35, .pruned_ambients = cherry_upd36 };
+    cherry_upd36 = FStarC_AVLMap_add__string_list_passumption_cmp(trig, cherry_tmp5, cherry_upd42);
+    return (FStarC_SMTEncoding_Pruning_pruning_state){ .defs_and_decls_map = cherry_upd34, .macro_freenames = cherry_upd35, .trigger_to_assumption = cherry_upd36, .assumption_to_triggers = cherry_upd37, .assumption_name_map = cherry_upd38, .ambients = cherry_upd39, .extra_roots = cherry_upd40, .pruned_ambients = cherry_upd41 };
   }
 }
 
@@ -2737,20 +2737,20 @@ CHERRY_ABI FStarC_SMTEncoding_Pruning_pruning_state FStarC_SMTEncoding_Pruning_a
   cherry_inc(cherry_tmp2);
   a = (FStarC_SMTEncoding_Pruning_passumption){ .pa_name = cherry_tmp2, .pa_free_names = tmp, .pa_pretyping = cherry_tmp3, .pa_resolve = cherry_tmp4 };
   FStarC_SMTEncoding_Pruning_pruning_state p1;
-  FStarC_AVLMap_tree__string_pdef cherry_upd38 = p.defs_and_decls_map;
-  FStarC_AVLMap_tree__string_list_string cherry_upd39 = p.macro_freenames;
-  FStarC_AVLMap_tree__string_list_passumption cherry_upd40 = p.trigger_to_assumption;
-  FStarC_AVLMap_tree__string_assumption_remaining_triggers cherry_upd41 = p.assumption_to_triggers;
-  FStarC_AVLMap_tree__string_passumption cherry_upd46 = p.assumption_name_map;
-  Prims_list__string cherry_upd43 = p.ambients;
-  Prims_list__passumption cherry_upd44 = p.extra_roots;
-  Prims_list__string cherry_upd45 = p.pruned_ambients;
-  FStarC_AVLMap_tree__string_passumption cherry_upd42;
+  FStarC_AVLMap_tree__string_pdef cherry_upd43 = p.defs_and_decls_map;
+  FStarC_AVLMap_tree__string_list_string cherry_upd44 = p.macro_freenames;
+  FStarC_AVLMap_tree__string_list_passumption cherry_upd45 = p.trigger_to_assumption;
+  FStarC_AVLMap_tree__string_assumption_remaining_triggers cherry_upd46 = p.assumption_to_triggers;
+  FStarC_AVLMap_tree__string_passumption cherry_upd51 = p.assumption_name_map;
+  Prims_list__string cherry_upd48 = p.ambients;
+  Prims_list__passumption cherry_upd49 = p.extra_roots;
+  Prims_list__string cherry_upd50 = p.pruned_ambients;
+  FStarC_AVLMap_tree__string_passumption cherry_upd47;
   cherry_string cherry_tmp5 = a.pa_name;
   cherry_inc(cherry_tmp5);
   cherry_inc_FStarC_SMTEncoding_Pruning_passumption(a);
-  cherry_upd42 = FStarC_AVLMap_add__string_passumption_cmp(cherry_tmp5, a, cherry_upd46);
-  p1 = (FStarC_SMTEncoding_Pruning_pruning_state){ .defs_and_decls_map = cherry_upd38, .macro_freenames = cherry_upd39, .trigger_to_assumption = cherry_upd40, .assumption_to_triggers = cherry_upd41, .assumption_name_map = cherry_upd42, .ambients = cherry_upd43, .extra_roots = cherry_upd44, .pruned_ambients = cherry_upd45 };
+  cherry_upd47 = FStarC_AVLMap_add__string_passumption_cmp(cherry_tmp5, a, cherry_upd51);
+  p1 = (FStarC_SMTEncoding_Pruning_pruning_state){ .defs_and_decls_map = cherry_upd43, .macro_freenames = cherry_upd44, .trigger_to_assumption = cherry_upd45, .assumption_to_triggers = cherry_upd46, .assumption_name_map = cherry_upd47, .ambients = cherry_upd48, .extra_roots = cherry_upd49, .pruned_ambients = cherry_upd50 };
   FStarC_SMTEncoding_Pruning_asum_kind cherry_tmp6;
   FStarC_SMTEncoding_Pruning_asum_kind cherry_tmp7 = asum.asum_kind;
   Prims_list__string cherry_tmp9 = asum.asum_free_names;
@@ -2766,33 +2766,33 @@ CHERRY_ABI FStarC_SMTEncoding_Pruning_pruning_state FStarC_SMTEncoding_Pruning_a
     bool is_root = cherry_tmp6.val.Sum_ambient;
     FStarC_SMTEncoding_Pruning_pruning_state p2;
     if (is_root) {
-      FStarC_AVLMap_tree__string_pdef cherry_upd47 = p1.defs_and_decls_map;
-      FStarC_AVLMap_tree__string_list_string cherry_upd48 = p1.macro_freenames;
-      FStarC_AVLMap_tree__string_list_passumption cherry_upd49 = p1.trigger_to_assumption;
-      FStarC_AVLMap_tree__string_assumption_remaining_triggers cherry_upd50 = p1.assumption_to_triggers;
-      FStarC_AVLMap_tree__string_passumption cherry_upd51 = p1.assumption_name_map;
-      Prims_list__string cherry_upd52 = p1.ambients;
-      Prims_list__passumption cherry_upd55 = p1.extra_roots;
-      Prims_list__string cherry_upd54 = p1.pruned_ambients;
-      Prims_list__passumption cherry_upd53;
+      FStarC_AVLMap_tree__string_pdef cherry_upd52 = p1.defs_and_decls_map;
+      FStarC_AVLMap_tree__string_list_string cherry_upd53 = p1.macro_freenames;
+      FStarC_AVLMap_tree__string_list_passumption cherry_upd54 = p1.trigger_to_assumption;
+      FStarC_AVLMap_tree__string_assumption_remaining_triggers cherry_upd55 = p1.assumption_to_triggers;
+      FStarC_AVLMap_tree__string_passumption cherry_upd56 = p1.assumption_name_map;
+      Prims_list__string cherry_upd57 = p1.ambients;
+      Prims_list__passumption cherry_upd60 = p1.extra_roots;
+      Prims_list__string cherry_upd59 = p1.pruned_ambients;
+      Prims_list__passumption cherry_upd58;
       cherry_inc_FStarC_SMTEncoding_Pruning_passumption(a);
-      cherry_upd53 = cherry_new_Prims_list__passumption_Cons(a, cherry_upd55);
-      p2 = (FStarC_SMTEncoding_Pruning_pruning_state){ .defs_and_decls_map = cherry_upd47, .macro_freenames = cherry_upd48, .trigger_to_assumption = cherry_upd49, .assumption_to_triggers = cherry_upd50, .assumption_name_map = cherry_upd51, .ambients = cherry_upd52, .extra_roots = cherry_upd53, .pruned_ambients = cherry_upd54 };
+      cherry_upd58 = cherry_new_Prims_list__passumption_Cons(a, cherry_upd60);
+      p2 = (FStarC_SMTEncoding_Pruning_pruning_state){ .defs_and_decls_map = cherry_upd52, .macro_freenames = cherry_upd53, .trigger_to_assumption = cherry_upd54, .assumption_to_triggers = cherry_upd55, .assumption_name_map = cherry_upd56, .ambients = cherry_upd57, .extra_roots = cherry_upd58, .pruned_ambients = cherry_upd59 };
     }
     else {
       p2 = p1;
     }
     bool tmp1 = FStarC_SMTEncoding_Pruning_no_ambients();
     if (tmp1) {
-      FStarC_AVLMap_tree__string_pdef cherry_upd56 = p2.defs_and_decls_map;
-      FStarC_AVLMap_tree__string_list_string cherry_upd57 = p2.macro_freenames;
-      FStarC_AVLMap_tree__string_list_passumption cherry_upd58 = p2.trigger_to_assumption;
-      FStarC_AVLMap_tree__string_assumption_remaining_triggers cherry_upd59 = p2.assumption_to_triggers;
-      FStarC_AVLMap_tree__string_passumption cherry_upd60 = p2.assumption_name_map;
-      Prims_list__string cherry_upd61 = p2.ambients;
-      Prims_list__passumption cherry_upd62 = p2.extra_roots;
-      Prims_list__string cherry_upd64 = p2.pruned_ambients;
-      Prims_list__string cherry_upd63;
+      FStarC_AVLMap_tree__string_pdef cherry_upd61 = p2.defs_and_decls_map;
+      FStarC_AVLMap_tree__string_list_string cherry_upd62 = p2.macro_freenames;
+      FStarC_AVLMap_tree__string_list_passumption cherry_upd63 = p2.trigger_to_assumption;
+      FStarC_AVLMap_tree__string_assumption_remaining_triggers cherry_upd64 = p2.assumption_to_triggers;
+      FStarC_AVLMap_tree__string_passumption cherry_upd65 = p2.assumption_name_map;
+      Prims_list__string cherry_upd66 = p2.ambients;
+      Prims_list__passumption cherry_upd67 = p2.extra_roots;
+      Prims_list__string cherry_upd69 = p2.pruned_ambients;
+      Prims_list__string cherry_upd68;
       cherry_string cherry_tmp10;
       cherry_string cherry_tmp11 = a.pa_name;
       cherry_fn cherry_tmp13 = a.pa_resolve;
@@ -2800,19 +2800,19 @@ CHERRY_ABI FStarC_SMTEncoding_Pruning_pruning_state FStarC_SMTEncoding_Pruning_a
       FStarC_RBSet_rbset__string cherry_tmp12 = a.pa_free_names;
       cherry_dec_FStarC_RBSet_rbset__string(cherry_tmp12);
       cherry_tmp10 = cherry_tmp11;
-      cherry_upd63 = cherry_new_Prims_list__string_Cons(cherry_tmp10, cherry_upd64);
-      return (FStarC_SMTEncoding_Pruning_pruning_state){ .defs_and_decls_map = cherry_upd56, .macro_freenames = cherry_upd57, .trigger_to_assumption = cherry_upd58, .assumption_to_triggers = cherry_upd59, .assumption_name_map = cherry_upd60, .ambients = cherry_upd61, .extra_roots = cherry_upd62, .pruned_ambients = cherry_upd63 };
+      cherry_upd68 = cherry_new_Prims_list__string_Cons(cherry_tmp10, cherry_upd69);
+      return (FStarC_SMTEncoding_Pruning_pruning_state){ .defs_and_decls_map = cherry_upd61, .macro_freenames = cherry_upd62, .trigger_to_assumption = cherry_upd63, .assumption_to_triggers = cherry_upd64, .assumption_name_map = cherry_upd65, .ambients = cherry_upd66, .extra_roots = cherry_upd67, .pruned_ambients = cherry_upd68 };
     }
     else {
-      FStarC_AVLMap_tree__string_pdef cherry_upd65 = p2.defs_and_decls_map;
-      FStarC_AVLMap_tree__string_list_string cherry_upd66 = p2.macro_freenames;
-      FStarC_AVLMap_tree__string_list_passumption cherry_upd67 = p2.trigger_to_assumption;
-      FStarC_AVLMap_tree__string_assumption_remaining_triggers cherry_upd68 = p2.assumption_to_triggers;
-      FStarC_AVLMap_tree__string_passumption cherry_upd69 = p2.assumption_name_map;
-      Prims_list__string cherry_upd73 = p2.ambients;
-      Prims_list__passumption cherry_upd71 = p2.extra_roots;
-      Prims_list__string cherry_upd72 = p2.pruned_ambients;
-      Prims_list__string cherry_upd70;
+      FStarC_AVLMap_tree__string_pdef cherry_upd70 = p2.defs_and_decls_map;
+      FStarC_AVLMap_tree__string_list_string cherry_upd71 = p2.macro_freenames;
+      FStarC_AVLMap_tree__string_list_passumption cherry_upd72 = p2.trigger_to_assumption;
+      FStarC_AVLMap_tree__string_assumption_remaining_triggers cherry_upd73 = p2.assumption_to_triggers;
+      FStarC_AVLMap_tree__string_passumption cherry_upd74 = p2.assumption_name_map;
+      Prims_list__string cherry_upd78 = p2.ambients;
+      Prims_list__passumption cherry_upd76 = p2.extra_roots;
+      Prims_list__string cherry_upd77 = p2.pruned_ambients;
+      Prims_list__string cherry_upd75;
       cherry_string cherry_tmp14;
       cherry_string cherry_tmp15 = a.pa_name;
       cherry_fn cherry_tmp17 = a.pa_resolve;
@@ -2820,8 +2820,8 @@ CHERRY_ABI FStarC_SMTEncoding_Pruning_pruning_state FStarC_SMTEncoding_Pruning_a
       FStarC_RBSet_rbset__string cherry_tmp16 = a.pa_free_names;
       cherry_dec_FStarC_RBSet_rbset__string(cherry_tmp16);
       cherry_tmp14 = cherry_tmp15;
-      cherry_upd70 = cherry_new_Prims_list__string_Cons(cherry_tmp14, cherry_upd73);
-      return (FStarC_SMTEncoding_Pruning_pruning_state){ .defs_and_decls_map = cherry_upd65, .macro_freenames = cherry_upd66, .trigger_to_assumption = cherry_upd67, .assumption_to_triggers = cherry_upd68, .assumption_name_map = cherry_upd69, .ambients = cherry_upd70, .extra_roots = cherry_upd71, .pruned_ambients = cherry_upd72 };
+      cherry_upd75 = cherry_new_Prims_list__string_Cons(cherry_tmp14, cherry_upd78);
+      return (FStarC_SMTEncoding_Pruning_pruning_state){ .defs_and_decls_map = cherry_upd70, .macro_freenames = cherry_upd71, .trigger_to_assumption = cherry_upd72, .assumption_to_triggers = cherry_upd73, .assumption_name_map = cherry_upd74, .ambients = cherry_upd75, .extra_roots = cherry_upd76, .pruned_ambients = cherry_upd77 };
     }
   }
   else {
@@ -4379,19 +4379,19 @@ CHERRY_ABI FStarC_AVLMap_tree__string_list_passumption FStarC_AVLMap_remove__str
 }
 
 CHERRY_ABI FStarC_SMTEncoding_Pruning_pruning_state FStarC_SMTEncoding_Pruning_trigger_reached(FStarC_SMTEncoding_Pruning_pruning_state p, cherry_string trig) {
-  FStarC_AVLMap_tree__string_pdef cherry_upd182 = p.defs_and_decls_map;
-  FStarC_AVLMap_tree__string_list_string cherry_upd183 = p.macro_freenames;
-  FStarC_AVLMap_tree__string_list_passumption cherry_upd190 = p.trigger_to_assumption;
-  FStarC_AVLMap_tree__string_assumption_remaining_triggers cherry_upd185 = p.assumption_to_triggers;
-  FStarC_AVLMap_tree__string_passumption cherry_upd186 = p.assumption_name_map;
-  Prims_list__string cherry_upd187 = p.ambients;
-  Prims_list__passumption cherry_upd188 = p.extra_roots;
-  Prims_list__string cherry_upd189 = p.pruned_ambients;
-  FStarC_AVLMap_tree__string_list_passumption cherry_upd184;
-  FStarC_AVLMap_tree__string_list_passumption cherry_tmp1 = FStarC_AVLMap_remove__string_list_passumption_cmp(trig, cherry_upd190);
-  cherry_dec_FStarC_AVLMap_tree__string_list_passumption(cherry_upd190);
-  cherry_upd184 = cherry_tmp1;
-  return (FStarC_SMTEncoding_Pruning_pruning_state){ .defs_and_decls_map = cherry_upd182, .macro_freenames = cherry_upd183, .trigger_to_assumption = cherry_upd184, .assumption_to_triggers = cherry_upd185, .assumption_name_map = cherry_upd186, .ambients = cherry_upd187, .extra_roots = cherry_upd188, .pruned_ambients = cherry_upd189 };
+  FStarC_AVLMap_tree__string_pdef cherry_upd187 = p.defs_and_decls_map;
+  FStarC_AVLMap_tree__string_list_string cherry_upd188 = p.macro_freenames;
+  FStarC_AVLMap_tree__string_list_passumption cherry_upd195 = p.trigger_to_assumption;
+  FStarC_AVLMap_tree__string_assumption_remaining_triggers cherry_upd190 = p.assumption_to_triggers;
+  FStarC_AVLMap_tree__string_passumption cherry_upd191 = p.assumption_name_map;
+  Prims_list__string cherry_upd192 = p.ambients;
+  Prims_list__passumption cherry_upd193 = p.extra_roots;
+  Prims_list__string cherry_upd194 = p.pruned_ambients;
+  FStarC_AVLMap_tree__string_list_passumption cherry_upd189;
+  FStarC_AVLMap_tree__string_list_passumption cherry_tmp1 = FStarC_AVLMap_remove__string_list_passumption_cmp(trig, cherry_upd195);
+  cherry_dec_FStarC_AVLMap_tree__string_list_passumption(cherry_upd195);
+  cherry_upd189 = cherry_tmp1;
+  return (FStarC_SMTEncoding_Pruning_pruning_state){ .defs_and_decls_map = cherry_upd187, .macro_freenames = cherry_upd188, .trigger_to_assumption = cherry_upd189, .assumption_to_triggers = cherry_upd190, .assumption_name_map = cherry_upd191, .ambients = cherry_upd192, .extra_roots = cherry_upd193, .pruned_ambients = cherry_upd194 };
 }
 
 CHERRY_ABI FStar_Pervasives_Native_option__assumption_remaining_triggers FStarC_AVLMap_find__string_assumption_remaining_triggers_cmp(cherry_string key, FStarC_AVLMap_tree__string_assumption_remaining_triggers m) {
@@ -4540,18 +4540,18 @@ CHERRY_ABI FStar_Pervasives_Native_tuple3__pruning_state_bool_list_sym FStarC_SM
       eligible = cherry_tmp10;
     }
     FStarC_SMTEncoding_Pruning_pruning_state cherry_tmp11;
-    FStarC_AVLMap_tree__string_pdef cherry_upd191 = p.defs_and_decls_map;
-    FStarC_AVLMap_tree__string_list_string cherry_upd192 = p.macro_freenames;
-    FStarC_AVLMap_tree__string_list_passumption cherry_upd193 = p.trigger_to_assumption;
-    FStarC_AVLMap_tree__string_assumption_remaining_triggers cherry_upd199 = p.assumption_to_triggers;
-    FStarC_AVLMap_tree__string_passumption cherry_upd195 = p.assumption_name_map;
-    Prims_list__string cherry_upd196 = p.ambients;
-    Prims_list__passumption cherry_upd197 = p.extra_roots;
-    Prims_list__string cherry_upd198 = p.pruned_ambients;
-    FStarC_AVLMap_tree__string_assumption_remaining_triggers cherry_upd194;
+    FStarC_AVLMap_tree__string_pdef cherry_upd196 = p.defs_and_decls_map;
+    FStarC_AVLMap_tree__string_list_string cherry_upd197 = p.macro_freenames;
+    FStarC_AVLMap_tree__string_list_passumption cherry_upd198 = p.trigger_to_assumption;
+    FStarC_AVLMap_tree__string_assumption_remaining_triggers cherry_upd204 = p.assumption_to_triggers;
+    FStarC_AVLMap_tree__string_passumption cherry_upd200 = p.assumption_name_map;
+    Prims_list__string cherry_upd201 = p.ambients;
+    Prims_list__passumption cherry_upd202 = p.extra_roots;
+    Prims_list__string cherry_upd203 = p.pruned_ambients;
+    FStarC_AVLMap_tree__string_assumption_remaining_triggers cherry_upd199;
     cherry_inc_FStarC_SMTEncoding_Pruning_assumption_remaining_triggers(l1);
-    cherry_upd194 = FStarC_AVLMap_add__string_assumption_remaining_triggers_cmp(aname, l1, cherry_upd199);
-    cherry_tmp11 = (FStarC_SMTEncoding_Pruning_pruning_state){ .defs_and_decls_map = cherry_upd191, .macro_freenames = cherry_upd192, .trigger_to_assumption = cherry_upd193, .assumption_to_triggers = cherry_upd194, .assumption_name_map = cherry_upd195, .ambients = cherry_upd196, .extra_roots = cherry_upd197, .pruned_ambients = cherry_upd198 };
+    cherry_upd199 = FStarC_AVLMap_add__string_assumption_remaining_triggers_cmp(aname, l1, cherry_upd204);
+    cherry_tmp11 = (FStarC_SMTEncoding_Pruning_pruning_state){ .defs_and_decls_map = cherry_upd196, .macro_freenames = cherry_upd197, .trigger_to_assumption = cherry_upd198, .assumption_to_triggers = cherry_upd199, .assumption_name_map = cherry_upd200, .ambients = cherry_upd201, .extra_roots = cherry_upd202, .pruned_ambients = cherry_upd203 };
     Prims_list__sym cherry_tmp12;
     Prims_list__sym cherry_tmp13 = l1.already_triggered;
     Prims_list__rbset_string cherry_tmp14 = l1.remaining_triggers;

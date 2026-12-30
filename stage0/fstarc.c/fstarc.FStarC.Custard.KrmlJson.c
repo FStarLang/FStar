@@ -1144,8 +1144,8 @@ static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_Prims_list__tuple2_str
 extern int64_t FStarC_SmallInt_zero;
 extern int64_t FStarC_SmallInt_one;
 CHERRY_ABI cherry_string FStarC_String_substring(cherry_string s, cherry_int start, cherry_int len);
-CHERRY_ABI uint64_t FStarC_Util_open_chan(cherry_string fn, uint32_t mode);
 CHERRY_ABI cherry_string FStarC_Util_file_get_contents(cherry_string f);
+CHERRY_ABI uint64_t FStarC_Util_open_chan(cherry_string fn, uint32_t mode);
 CHERRY_ABI cherry_ref FStarC_StringBuffer_create(cherry_int tmp);
 CHERRY_ABI cherry_ref FStarC_StringBuffer_add(cherry_string s, cherry_ref t);
 CHERRY_ABI void FStarC_Util_create_parent(cherry_string fname);

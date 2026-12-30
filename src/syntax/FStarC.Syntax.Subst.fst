@@ -264,7 +264,7 @@ let rec subst' (s:subst_ts) (t:term) : ML term =
 
 let subst_dec_order' s = function
   | Decreases_lex l -> Decreases_lex (l |> List.map (subst' s))
-  | Decreases_wf (rel, e) -> Decreases_wf (subst' s rel, subst' s e)
+  | Decreases_wf rel e -> Decreases_wf (subst' s rel) (subst' s e)
 
 let subst_flags' s flags : ML _ =
     flags |> List.map (function

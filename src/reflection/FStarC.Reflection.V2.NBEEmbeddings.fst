@@ -163,32 +163,39 @@ let e_aqualv =
         (fun () -> mkConstruct fstar_refl_aqualv_fv [] [])
         (fun () -> fv_as_emb_typ fstar_refl_aqualv_fv)
 
-let e_bqualv =
-    let embed_bqualv cb (q : bqualv) : ML t =
+(* The types in [FStar.Syntax.Data] that are parameterized over the type of
+   terms. Like for lists, their constructors take the parameter as an implicit
+   argument. *)
+let mk_data_emb (ea : embedding 'a) (x : nbe_cbs -> 'b -> ML t) (y : nbe_cbs -> t -> ML (option 'b)) (fv : fv) : embedding 'b =
+    mk_emb x y (fun () -> mkFV fv [] [as_arg (type_of ea)])
+               (fun () -> S.ET_app (I.string_of_lid fv.fv_name, [ea.e_typ ()]))
+
+let e_bqualv' (ea : embedding 'a) : embedding (bqualv' 'a) =
+    let embed_bqualv cb (q : bqualv' 'a) : ML t =
         match q with
-        | Data.BQ_Explicit -> mkConstruct ref_BQ_Explicit.fv [] []
-        | Data.BQ_Implicit -> mkConstruct ref_BQ_Implicit.fv [] []
-        | Data.BQ_Meta t   -> mkConstruct ref_BQ_Meta.fv [] [as_arg (embed e_term cb t)]
-        | Data.BQ_Equality -> mkConstruct ref_BQ_Equality.fv [] []
-        | Data.BQ_TcArg    -> mkConstruct ref_BQ_TcArg.fv [] []
+        | Data.BQ_Explicit -> mkConstruct ref_BQ_Explicit.fv [] [as_iarg (type_of ea)]
+        | Data.BQ_Implicit -> mkConstruct ref_BQ_Implicit.fv [] [as_iarg (type_of ea)]
+        | Data.BQ_Meta t   -> mkConstruct ref_BQ_Meta.fv [] [as_iarg (type_of ea); as_arg (embed ea cb t)]
+        | Data.BQ_Equality -> mkConstruct ref_BQ_Equality.fv [] [as_iarg (type_of ea)]
+        | Data.BQ_TcArg    -> mkConstruct ref_BQ_TcArg.fv [] [as_iarg (type_of ea)]
     in
-    let unembed_bqualv cb (t : t) : ML (option bqualv) =
+    let unembed_bqualv cb (t : t) : ML (option (bqualv' 'a)) =
         match t.nbe_t with
-        | Construct (fv, [], []) when S.fv_eq_lid fv ref_BQ_Explicit.lid -> Some Data.BQ_Explicit
-        | Construct (fv, [], []) when S.fv_eq_lid fv ref_BQ_Implicit.lid -> Some Data.BQ_Implicit
-        | Construct (fv, [], []) when S.fv_eq_lid fv ref_BQ_Equality.lid -> Some Data.BQ_Equality
-        | Construct (fv, [], []) when S.fv_eq_lid fv ref_BQ_TcArg.lid -> Some Data.BQ_TcArg
-        | Construct (fv, [], [(t, _)]) when S.fv_eq_lid fv ref_BQ_Meta.lid ->
-            Option.bind (unembed e_term cb t) (fun t ->
+        | Construct (fv, [], [_]) when S.fv_eq_lid fv ref_BQ_Explicit.lid -> Some Data.BQ_Explicit
+        | Construct (fv, [], [_]) when S.fv_eq_lid fv ref_BQ_Implicit.lid -> Some Data.BQ_Implicit
+        | Construct (fv, [], [_]) when S.fv_eq_lid fv ref_BQ_Equality.lid -> Some Data.BQ_Equality
+        | Construct (fv, [], [_]) when S.fv_eq_lid fv ref_BQ_TcArg.lid -> Some Data.BQ_TcArg
+        | Construct (fv, [], [(t, _); _]) when S.fv_eq_lid fv ref_BQ_Meta.lid ->
+            Option.bind (unembed ea cb t) (fun t ->
             Some (Data.BQ_Meta t))
 
         | _ ->
             Err.log_issue0 Err.Warning_NotEmbedded (Format.fmt1 "Not an embedded bqualv: %s" (t_to_string t));
             None
     in
-    mk_emb embed_bqualv unembed_bqualv
-        (fun () -> mkConstruct fstar_refl_bqualv_fv [] [])
-        (fun () -> fv_as_emb_typ fstar_refl_bqualv_fv)
+    mk_data_emb ea embed_bqualv unembed_bqualv fstar_syntax_bqualv'_fv
+
+let e_bqualv = e_bqualv' e_term
 
 let e_binders = e_list e_binder
 
@@ -801,50 +808,53 @@ let e_binder_view =
 
 (* NB: [FStarC.TypeChecker.NBETerm] has its own [cflag] whose constructors
    shadow the ones from [FStarC.Syntax.Syntax], hence the [S.] prefixes. *)
-let e_decreases_order =
-    let ee cb (d : RD.decreases_order) : ML t =
+let e_decreases_order' (ea : embedding 'a) : embedding (decreases_order' 'a) =
+    let ee cb (d : decreases_order' 'a) : ML t =
         match d with
         | RD.Decreases_lex ts ->
-            mkConstruct ref_Decreases_lex.fv [] [as_arg (embed (e_list e_term) cb ts)]
+            mkConstruct ref_Decreases_lex.fv [] [as_iarg (type_of ea); as_arg (embed (e_list ea) cb ts)]
         | RD.Decreases_wf rel e ->
-            mkConstruct ref_Decreases_wf.fv [] [as_arg (embed e_term cb rel); as_arg (embed e_term cb e)]
+            mkConstruct ref_Decreases_wf.fv [] [as_iarg (type_of ea); as_arg (embed ea cb rel); as_arg (embed ea cb e)]
     in
-    let uu cb (t : t) : ML (option RD.decreases_order) =
+    let uu cb (t : t) : ML (option (decreases_order' 'a)) =
         match t.nbe_t with
-        | Construct (fv, _, [(ts, _)]) when S.fv_eq_lid fv ref_Decreases_lex.lid ->
-            Option.bind (unembed (e_list e_term) cb ts) (fun ts ->
+        | Construct (fv, _, [(ts, _); _]) when S.fv_eq_lid fv ref_Decreases_lex.lid ->
+            Option.bind (unembed (e_list ea) cb ts) (fun ts ->
             Some <| RD.Decreases_lex ts)
 
-        | Construct (fv, _, [(e, _); (rel, _)]) when S.fv_eq_lid fv ref_Decreases_wf.lid ->
-            Option.bind (unembed e_term cb rel) (fun rel ->
-            Option.bind (unembed e_term cb e) (fun e ->
+        | Construct (fv, _, [(e, _); (rel, _); _]) when S.fv_eq_lid fv ref_Decreases_wf.lid ->
+            Option.bind (unembed ea cb rel) (fun rel ->
+            Option.bind (unembed ea cb e) (fun e ->
             Some <| RD.Decreases_wf rel e))
 
         | _ ->
             Err.log_issue0 Err.Warning_NotEmbedded (Format.fmt1 "Not an embedded decreases_order: %s" (t_to_string t));
             None
     in
-    mk_emb' ee uu fstar_refl_decreases_order_fv
+    mk_data_emb ea ee uu fstar_syntax_decreases_order'_fv
 
-let e_cflag =
-    let ee cb (f : RD.cflag) : ML t =
+let e_cflag' (ea : embedding 'a) : embedding (cflag' 'a) =
+    let ee cb (f : cflag' 'a) : ML t =
         match f with
-        | RD.SMTPAT tm -> mkConstruct ref_SMTPAT.fv [] [as_arg (embed e_term cb tm)]
-        | RD.DECREASES d -> mkConstruct ref_DECREASES.fv [] [as_arg (embed e_decreases_order cb d)]
+        | RD.SMTPAT tm -> mkConstruct ref_SMTPAT.fv [] [as_iarg (type_of ea); as_arg (embed ea cb tm)]
+        | RD.DECREASES d -> mkConstruct ref_DECREASES.fv [] [as_iarg (type_of ea); as_arg (embed (e_decreases_order' ea) cb d)]
     in
-    let uu cb (t : t) : ML (option RD.cflag) =
+    let uu cb (t : t) : ML (option (cflag' 'a)) =
         match t.nbe_t with
-        | Construct (fv, _, [(tm, _)]) when S.fv_eq_lid fv ref_SMTPAT.lid ->
-            Option.bind (unembed e_term cb tm) (fun tm -> Some <| RD.SMTPAT tm)
+        | Construct (fv, _, [(tm, _); _]) when S.fv_eq_lid fv ref_SMTPAT.lid ->
+            Option.bind (unembed ea cb tm) (fun tm -> Some <| RD.SMTPAT tm)
 
-        | Construct (fv, _, [(d, _)]) when S.fv_eq_lid fv ref_DECREASES.lid ->
-            Option.bind (unembed e_decreases_order cb d) (fun d -> Some <| RD.DECREASES d)
+        | Construct (fv, _, [(d, _); _]) when S.fv_eq_lid fv ref_DECREASES.lid ->
+            Option.bind (unembed (e_decreases_order' ea) cb d) (fun d -> Some <| RD.DECREASES d)
 
         | _ ->
             Err.log_issue0 Err.Warning_NotEmbedded (Format.fmt1 "Not an embedded cflag: %s" (t_to_string t));
             None
     in
-    mk_emb' ee uu fstar_refl_cflag_fv
+    mk_data_emb ea ee uu fstar_syntax_cflag'_fv
+
+let e_decreases_order = e_decreases_order' e_term
+let e_cflag = e_cflag' e_term
 
 let e_comp_view =
     let embed_comp_view cb (cv : comp_view) : ML t =

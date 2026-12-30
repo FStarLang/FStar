@@ -61,6 +61,22 @@ let cv_flags : comp_view = {
 let flags_round_trip () : Lemma (inspect_comp (pack_comp cv_flags) == cv_flags) =
   assert (inspect_comp (pack_comp cv_flags) == cv_flags) by check ()
 
+(* The normalizer and NBE embed the views separately. *)
+
+let flags_round_trip_nbe () : Lemma (inspect_comp (pack_comp cv_flags) == cv_flags) =
+  assert (inspect_comp (pack_comp cv_flags) == cv_flags)
+    by (norm [nbe; primops; delta; iota; zeta]; trefl ())
+
+let bv_meta : binder_view =
+  { sort = res; qual = BQ_Meta tt; attrs = []; ppname = FStar.Sealed.Inhabited.seal "x" }
+
+let meta_round_trips () : Lemma (inspect_binder (pack_binder bv_meta) == bv_meta) =
+  assert (inspect_binder (pack_binder bv_meta) == bv_meta) by check ()
+
+let meta_round_trips_nbe () : Lemma (inspect_binder (pack_binder bv_meta) == bv_meta) =
+  assert (inspect_binder (pack_binder bv_meta) == bv_meta)
+    by (norm [nbe; primops; delta; iota; zeta]; trefl ())
+
 (* ... and the axiom covers all of them, with no side condition. *)
 
 let inv_accepted (cv : comp_view) : Lemma (inspect_comp (pack_comp cv) == cv) =

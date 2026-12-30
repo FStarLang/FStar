@@ -1302,24 +1302,24 @@ static inline CHERRY_UNUSED void cherry_dec_FStar_Pervasives_Native_option__tupl
 CHERRY_ABI cherry_string FStarC_String_concat(cherry_string separator, Prims_list__string strings);
 CHERRY_ABI Prims_list__string FStarC_String_split(Prims_list__char chars, cherry_string s);
 CHERRY_ABI Prims_list__char FStarC_String_list_of_string(cherry_string s);
-CHERRY_ABI cherry_string FStarC_String_string_onto(cherry_string acc, Prims_list__char l);
+extern FStar_Pprint_document FStar_Pprint_empty;
 CHERRY_ABI FStar_Pprint_document FStar_Pprint_op_Hat_Hat(FStar_Pprint_document x, FStar_Pprint_document y);
-CHERRY_ABI FStar_Pprint_document FStar_Pprint_group(FStar_Pprint_document doc);
+extern FStar_Pprint_document FStar_Pprint_hardline;
+CHERRY_ABI FStar_Pprint_document FStar_Pprint_separate(FStar_Pprint_document sep, Prims_list__document docs);
 CHERRY_ABI FStar_Pprint_document FStar_Pprint_break_(cherry_int n);
 CHERRY_ABI FStar_Pprint_document FStar_Pprint_text(cherry_string s);
-extern FStar_Pprint_document FStar_Pprint_hardline;
-extern FStar_Pprint_document FStar_Pprint_empty;
-CHERRY_ABI FStar_Pprint_document FStar_Pprint_nest(cherry_int j, FStar_Pprint_document doc);
-CHERRY_ABI FStar_Pprint_document FStar_Pprint_op_Hat_Slash_Hat(FStar_Pprint_document x, FStar_Pprint_document y);
 CHERRY_ABI Prims_list__string FStarC_List_rev_acc__string(Prims_list__string l, Prims_list__string acc);
 CHERRY_ABI Prims_list__string FStarC_List_rev__string(Prims_list__string l);
+CHERRY_ABI FStar_Pprint_document FStar_Pprint_group(FStar_Pprint_document doc);
+CHERRY_ABI FStar_Pprint_document FStar_Pprint_nest(cherry_int j, FStar_Pprint_document doc);
+CHERRY_ABI FStar_Pprint_document FStar_Pprint_op_Hat_Slash_Hat(FStar_Pprint_document x, FStar_Pprint_document y);
 CHERRY_ABI cherry_string FStarC_String_substring(cherry_string s, cherry_int start, cherry_int len);
 CHERRY_ABI Prims_list__string FStarC_List_append__string(Prims_list__string l1, Prims_list__string l2);
-CHERRY_ABI cherry_int FStarC_Util_int_of_char(uint32_t c);
-CHERRY_ABI FStar_Pprint_document FStar_Pprint_separate(FStar_Pprint_document sep, Prims_list__document docs);
 CHERRY_ABI Prims_list__document FStarC_List_append__document(Prims_list__document l1, Prims_list__document l2);
 CHERRY_ABI FStar_Pprint_document FStar_Pprint_concat(Prims_list__document docs);
 CHERRY_ABI cherry_string FStar_Pprint_pretty_string(double rfrac, cherry_int width, FStar_Pprint_document doc);
+CHERRY_ABI cherry_string FStarC_String_string_onto(cherry_string acc, Prims_list__char l);
+CHERRY_ABI cherry_int FStarC_Util_int_of_char(uint32_t c);
 extern FStar_Pprint_document FStar_Pprint_comma;
 CHERRY_ABI cherry_string FStar_RealLiteral_to_string(FStar_RealLiteral_real_literal_repr r);
 CHERRY_ABI cherry_int FStarC_List_length_acc__char(Prims_list__char l, cherry_int n);
@@ -7902,11 +7902,11 @@ void cherry_mark_FStarC_Custard_Syntax_verdicts(FStarC_Custard_Syntax_verdicts x
 }
 
 void fstarc_init_globals__FStarC_Custard_Syntax(void) {
-  FStarC_Custard_Syntax_expr_ cherry_tmp1_701;
-  FStarC_Custard_Syntax_constant cherry_tmp2_369 = (FStarC_Custard_Syntax_constant){ .tag = FSTARC_CUSTARD_SYNTAX_CUNIT };
-  cherry_tmp1_701 = cherry_new_FStarC_Custard_Syntax_expr__EConst(cherry_tmp2_369);
-  FStarC_Custard_Syntax_cty cherry_tmp3_329 = CHERRY_SCALAR(FSTARC_CUSTARD_SYNTAX_TUNIT);
-  FStarC_Custard_Syntax_unit_expr = FStarC_Custard_Syntax_mk(cherry_tmp1_701, cherry_tmp3_329, FSTARC_CUSTARD_SYNTAX_E_PURE);
+  FStarC_Custard_Syntax_expr_ cherry_tmp1_702;
+  FStarC_Custard_Syntax_constant cherry_tmp2_370 = (FStarC_Custard_Syntax_constant){ .tag = FSTARC_CUSTARD_SYNTAX_CUNIT };
+  cherry_tmp1_702 = cherry_new_FStarC_Custard_Syntax_expr__EConst(cherry_tmp2_370);
+  FStarC_Custard_Syntax_cty cherry_tmp3_330 = CHERRY_SCALAR(FSTARC_CUSTARD_SYNTAX_TUNIT);
+  FStarC_Custard_Syntax_unit_expr = FStarC_Custard_Syntax_mk(cherry_tmp1_702, cherry_tmp3_330, FSTARC_CUSTARD_SYNTAX_E_PURE);
   cherry_mark_FStarC_Custard_Syntax_expr(FStarC_Custard_Syntax_unit_expr, CHERRY_PERSIST);
 }
 

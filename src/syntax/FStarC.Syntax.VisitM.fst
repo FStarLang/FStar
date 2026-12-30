@@ -241,7 +241,7 @@ let __on_decreases #m {|d : lvm m |} (f : term -> ML (m term)) (cf : cflag) : ML
   match cf with
   | SMTPAT p                         -> SMTPAT <$> f p
   | DECREASES (Decreases_lex l)      -> DECREASES <$> (Decreases_lex <$> mapM f l)
-  | DECREASES (Decreases_wf (r, t))  -> DECREASES <$> (Decreases_wf <$> (Mktuple2 <$> f r <*>  f t))
+  | DECREASES (Decreases_wf r t)  -> DECREASES <$> (Decreases_wf <$> f r <*> f t)
   | f -> return f
 
 let on_sub_comp_typ #m {|d : lvm m |} ct : ML (m _) =

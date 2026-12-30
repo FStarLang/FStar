@@ -28,13 +28,13 @@ static inline CHERRY_UNUSED FStarC_Json_json cherry_new_FStarC_Json_json_JsonLis
 static inline CHERRY_UNUSED FStarC_Json_json cherry_new_FStarC_Json_json_JsonAssoc(Prims_list__tuple2_string_json a0);
 static inline CHERRY_UNUSED Prims_list__tuple2_string_json cherry_new_Prims_list__tuple2_string_json_Cons(FStar_Pervasives_Native_tuple2__string_json a0, Prims_list__tuple2_string_json a1);
 static inline CHERRY_UNUSED Prims_list__json cherry_new_Prims_list__json_Cons(FStarC_Json_json a0, Prims_list__json a1);
-static inline CHERRY_UNUSED void cherry_inc_FStarC_Range_Type_rng(FStarC_Range_Type_rng x);
-static inline CHERRY_UNUSED void cherry_dec_FStarC_Range_Type_rng(FStarC_Range_Type_rng x);
-static inline CHERRY_UNUSED FStarC_Range_Type_range cherry_new_FStarC_Range_Type_range_Mk_range(FStarC_Range_Type_rng a0, FStarC_Range_Type_rng a1);
-static CHERRY_UNUSED FStarC_Range_Type_range cherry_copy_FStarC_Range_Type_range_Mk_range(FStarC_Range_Type_range x);
-static inline CHERRY_UNUSED FStarC_Range_Type_range cherry_unshare_FStarC_Range_Type_range_Mk_range(FStarC_Range_Type_range x);
-void cherry_free_FStarC_Range_Type_range(cherry_obj *x, int m);
-static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_FStarC_Range_Type_range(FStarC_Range_Type_range x);
+static inline CHERRY_UNUSED void cherry_inc_FStar_Range_rng(FStar_Range_rng x);
+static inline CHERRY_UNUSED void cherry_dec_FStar_Range_rng(FStar_Range_rng x);
+static inline CHERRY_UNUSED FStar_Range_range cherry_new_FStar_Range_range_Mk_range(FStar_Range_rng a0, FStar_Range_rng a1);
+static CHERRY_UNUSED FStar_Range_range cherry_copy_FStar_Range_range_Mk_range(FStar_Range_range x);
+static inline CHERRY_UNUSED FStar_Range_range cherry_unshare_FStar_Range_range_Mk_range(FStar_Range_range x);
+void cherry_free_FStar_Range_range(cherry_obj *x, int m);
+static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_FStar_Range_range(FStar_Range_range x);
 
 static inline CHERRY_UNUSED FStarC_Json_json cherry_new_FStarC_Json_json_JsonInt(cherry_int a0) {
   struct FStarC_Json_json_JsonInt_s *c = (struct FStarC_Json_json_JsonInt_s *)cherry_alloc(sizeof(struct FStarC_Json_json_JsonInt_s), FSTARC_JSON_JSONINT);
@@ -74,107 +74,105 @@ static inline CHERRY_UNUSED Prims_list__json cherry_new_Prims_list__json_Cons(FS
   return (Prims_list__json)c;
 }
 
-static inline CHERRY_UNUSED void cherry_inc_FStarC_Range_Type_rng(FStarC_Range_Type_rng x) {
+static inline CHERRY_UNUSED void cherry_inc_FStar_Range_rng(FStar_Range_rng x) {
   (void)x;
   cherry_inc(x.file_name);
   cherry_inc(x.start_pos);
   cherry_inc(x.end_pos);
 }
 
-static inline CHERRY_UNUSED void cherry_dec_FStarC_Range_Type_rng(FStarC_Range_Type_rng x) {
+static inline CHERRY_UNUSED void cherry_dec_FStar_Range_rng(FStar_Range_rng x) {
   (void)x;
   cherry_dec(x.file_name);
   cherry_dec(x.start_pos);
   cherry_dec(x.end_pos);
 }
 
-static inline CHERRY_UNUSED FStarC_Range_Type_range cherry_new_FStarC_Range_Type_range_Mk_range(FStarC_Range_Type_rng a0, FStarC_Range_Type_rng a1) {
-  struct FStarC_Range_Type_range_Mk_range_s *c = (struct FStarC_Range_Type_range_Mk_range_s *)cherry_alloc(sizeof(struct FStarC_Range_Type_range_Mk_range_s), FSTARC_RANGE_TYPE_MK_RANGE);
+static inline CHERRY_UNUSED FStar_Range_range cherry_new_FStar_Range_range_Mk_range(FStar_Range_rng a0, FStar_Range_rng a1) {
+  struct FStar_Range_range_Mk_range_s *c = (struct FStar_Range_range_Mk_range_s *)cherry_alloc(sizeof(struct FStar_Range_range_Mk_range_s), FSTAR_RANGE_MK_RANGE);
   c->def_range = a0;
   c->use_range = a1;
-  return (FStarC_Range_Type_range)c;
+  return (FStar_Range_range)c;
 }
 
-static CHERRY_UNUSED FStarC_Range_Type_range cherry_copy_FStarC_Range_Type_range_Mk_range(FStarC_Range_Type_range x) {
-  struct FStarC_Range_Type_range_Mk_range_s *o = (struct FStarC_Range_Type_range_Mk_range_s *)x;
-  struct FStarC_Range_Type_range_Mk_range_s *c = (struct FStarC_Range_Type_range_Mk_range_s *)cherry_alloc(sizeof(struct FStarC_Range_Type_range_Mk_range_s), FSTARC_RANGE_TYPE_MK_RANGE);
+static CHERRY_UNUSED FStar_Range_range cherry_copy_FStar_Range_range_Mk_range(FStar_Range_range x) {
+  struct FStar_Range_range_Mk_range_s *o = (struct FStar_Range_range_Mk_range_s *)x;
+  struct FStar_Range_range_Mk_range_s *c = (struct FStar_Range_range_Mk_range_s *)cherry_alloc(sizeof(struct FStar_Range_range_Mk_range_s), FSTAR_RANGE_MK_RANGE);
   c->def_range = o->def_range;
   c->use_range = o->use_range;
-  cherry_inc_FStarC_Range_Type_rng(c->def_range);
-  cherry_inc_FStarC_Range_Type_rng(c->use_range);
-  cherry_dec_FStarC_Range_Type_range(x);
-  return (FStarC_Range_Type_range)c;
+  cherry_inc_FStar_Range_rng(c->def_range);
+  cherry_inc_FStar_Range_rng(c->use_range);
+  cherry_dec_FStar_Range_range(x);
+  return (FStar_Range_range)c;
 }
 
-static inline CHERRY_UNUSED FStarC_Range_Type_range cherry_unshare_FStarC_Range_Type_range_Mk_range(FStarC_Range_Type_range x) {
-  return cherry_claim(x) ? x : cherry_copy_FStarC_Range_Type_range_Mk_range(x);
+static inline CHERRY_UNUSED FStar_Range_range cherry_unshare_FStar_Range_range_Mk_range(FStar_Range_range x) {
+  return cherry_claim(x) ? x : cherry_copy_FStar_Range_range_Mk_range(x);
 }
 
-static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_FStarC_Range_Type_range(FStarC_Range_Type_range x) {
-  cherry_dec_with_ptr(x, cherry_free_FStarC_Range_Type_range);
+static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_FStar_Range_range(FStar_Range_range x) {
+  cherry_dec_with_ptr(x, cherry_free_FStar_Range_range);
 }
 
-CHERRY_ABI cherry_int FStarC_Range_Type_max(cherry_int i, cherry_int j);
-CHERRY_ABI cherry_int Prims_min(cherry_int x, cherry_int y);
+CHERRY_ABI cherry_int FStar_Range_max(cherry_int i, cherry_int j);
+CHERRY_ABI cherry_int FStar_Range_min(cherry_int i, cherry_int j);
 CHERRY_ABI FStarC_Order_order FStarC_Order_compare_int(cherry_int i, cherry_int j);
 CHERRY_ABI bool FStarC_Class_Ord_op_Greater_Equals_Question__int(cherry_int x, cherry_int y);
-CHERRY_ABI FStarC_Range_Type_rng FStarC_Range_Type_mk_rng(cherry_string file_name, cherry_int start_pos, cherry_int end_pos);
-CHERRY_ABI FStarC_Range_Type_rng FStarC_Range_Ops_intersect_rng(FStarC_Range_Type_rng r1, FStarC_Range_Type_rng r2);
-CHERRY_ABI FStarC_Range_Type_range FStarC_Range_Ops_intersect_ranges(FStarC_Range_Type_range r1, FStarC_Range_Type_range r2);
-extern cherry_int FStarC_Range_Type_col_limit;
-CHERRY_ABI cherry_int FStarC_Range_Type_pos_line(cherry_int p);
-CHERRY_ABI cherry_int FStarC_Range_Type_pos_col(cherry_int p);
+CHERRY_ABI FStar_Range_rng FStarC_Range_Type_mk_rng(cherry_string file_name, cherry_int start_pos, cherry_int end_pos);
+CHERRY_ABI FStar_Range_rng FStarC_Range_Ops_intersect_rng(FStar_Range_rng r1, FStar_Range_rng r2);
+CHERRY_ABI FStar_Range_range FStarC_Range_Ops_intersect_ranges(FStar_Range_range r1, FStar_Range_range r2);
+extern cherry_int FStar_Range_col_limit;
+CHERRY_ABI cherry_int FStar_Range_pos_line(cherry_int p);
+CHERRY_ABI cherry_int FStar_Range_pos_col(cherry_int p);
 CHERRY_ABI cherry_string FStarC_Format_fmt2(cherry_string spec, cherry_string arg1, cherry_string arg2);
 CHERRY_ABI cherry_string FStarC_Range_Ops_string_of_pos(cherry_int pos);
 CHERRY_ABI cherry_string FStarC_Format_fmt3(cherry_string spec, cherry_string arg1, cherry_string arg2, cherry_string arg3);
-CHERRY_ABI cherry_string FStarC_Range_Ops_string_of_rng(FStarC_Range_Type_rng r);
-CHERRY_ABI cherry_string FStarC_Range_Ops_string_of_use_range(FStarC_Range_Type_range r);
-CHERRY_ABI cherry_string FStarC_Range_Ops_string_of_def_range(FStarC_Range_Type_range r);
+CHERRY_ABI cherry_string FStarC_Range_Ops_string_of_rng(FStar_Range_rng r);
+CHERRY_ABI cherry_string FStarC_Range_Ops_string_of_use_range(FStar_Range_range r);
+CHERRY_ABI cherry_string FStarC_Range_Ops_string_of_def_range(FStar_Range_range r);
 CHERRY_ABI bool FStarC_Options_Ext_enabled(cherry_string k);
 CHERRY_ABI cherry_string FStarC_Find_refind_file(cherry_string f);
-CHERRY_ABI FStarC_Range_Type_rng FStarC_Range_Ops_refind_rng(FStarC_Range_Type_rng r);
-CHERRY_ABI FStarC_Range_Type_range FStarC_Range_Ops_refind_range(FStarC_Range_Type_range r);
-CHERRY_ABI cherry_int FStarC_Range_Type_mk_pos(cherry_int l, cherry_int c);
-CHERRY_ABI FStarC_Range_Type_range FStarC_Range_Type_mk_range(cherry_string f, cherry_int b, cherry_int e);
-CHERRY_ABI FStarC_Range_Type_rng FStarC_Range_Ops_union_rng(FStarC_Range_Type_rng r1, FStarC_Range_Type_rng r2);
-CHERRY_ABI FStarC_Range_Type_range FStarC_Range_Ops_union_ranges(FStarC_Range_Type_range r1, FStarC_Range_Type_range r2);
-CHERRY_ABI FStarC_Range_Type_range FStarC_Range_Ops_set_file_of_range(FStarC_Range_Type_range r, cherry_string f);
+CHERRY_ABI FStar_Range_rng FStarC_Range_Ops_refind_rng(FStar_Range_rng r);
+CHERRY_ABI FStar_Range_range FStarC_Range_Ops_refind_range(FStar_Range_range r);
+CHERRY_ABI cherry_int FStar_Range_mk_pos(cherry_int l, cherry_int c);
+CHERRY_ABI FStar_Range_range FStarC_Range_Type_mk_range(cherry_string f, cherry_int b, cherry_int e);
+CHERRY_ABI FStar_Range_range FStarC_Range_Ops_set_file_of_range(FStar_Range_range r, cherry_string f);
 CHERRY_ABI bool FStarC_Class_Ord_op_Less_Equals_Question__int(cherry_int x, cherry_int y);
-CHERRY_ABI bool FStarC_Range_Ops_rng_included(FStarC_Range_Type_rng r1, FStarC_Range_Type_rng r2);
-CHERRY_ABI bool FStarC_Range_Ops_range_before_pos(FStarC_Range_Type_range m1, cherry_int p);
+CHERRY_ABI bool FStarC_Range_Ops_rng_included(FStar_Range_rng r1, FStar_Range_rng r2);
+CHERRY_ABI bool FStarC_Range_Ops_range_before_pos(FStar_Range_range m1, cherry_int p);
 CHERRY_ABI cherry_int FStarC_Range_Ops_end_of_line(cherry_int p);
-CHERRY_ABI FStarC_Range_Type_range FStarC_Range_Ops_extend_to_end_of_line(FStarC_Range_Type_range r);
+CHERRY_ABI FStar_Range_range FStarC_Range_Ops_extend_to_end_of_line(FStar_Range_range r);
 CHERRY_ABI FStarC_Json_json FStarC_Range_Ops_json_of_pos(cherry_int pos);
 CHERRY_ABI FStarC_Json_json FStarC_Range_Ops_json_of_range_fields(cherry_string file, cherry_int b, cherry_int e);
-CHERRY_ABI FStarC_Json_json FStarC_Range_Ops_json_of_def_range(FStarC_Range_Type_range r);
-CHERRY_ABI cherry_int FStarC_Range_Ops_compare_rng(FStarC_Range_Type_rng r1, FStarC_Range_Type_rng r2);
-CHERRY_ABI cherry_int FStarC_Range_Ops_compare(FStarC_Range_Type_range r1, FStarC_Range_Type_range r2);
-CHERRY_ABI FStarC_Json_json FStarC_Range_Ops_json_of_use_range(FStarC_Range_Type_range r);
-CHERRY_ABI FStarC_Range_Type_range FStarC_Range_Ops_end_range(FStarC_Range_Type_range r);
+CHERRY_ABI FStarC_Json_json FStarC_Range_Ops_json_of_def_range(FStar_Range_range r);
+CHERRY_ABI cherry_int FStarC_Range_Ops_compare_rng(FStar_Range_rng r1, FStar_Range_rng r2);
+CHERRY_ABI cherry_int FStarC_Range_Ops_compare(FStar_Range_range r1, FStar_Range_range r2);
+CHERRY_ABI FStarC_Json_json FStarC_Range_Ops_json_of_use_range(FStar_Range_range r);
+CHERRY_ABI FStar_Range_range FStarC_Range_Ops_end_range(FStar_Range_range r);
 
 CHERRY_ABI bool FStarC_Class_Ord_op_Greater_Equals_Question__int(cherry_int x, cherry_int y) {
   FStarC_Order_order tmp = FStarC_Order_compare_int(x, y);
   return (tmp != FSTARC_ORDER_LT);
 }
 
-CHERRY_ABI FStarC_Range_Type_rng FStarC_Range_Ops_intersect_rng(FStarC_Range_Type_rng r1, FStarC_Range_Type_rng r2) {
+CHERRY_ABI FStar_Range_rng FStarC_Range_Ops_intersect_rng(FStar_Range_rng r1, FStar_Range_rng r2) {
   bool cherry_tmp1;
   cherry_string cherry_tmp2 = r1.file_name;
   cherry_string cherry_tmp3 = r2.file_name;
   cherry_tmp1 = (!(cherry_str_eq(cherry_tmp2, cherry_tmp3)));
   if (cherry_tmp1) {
-    cherry_inc_FStarC_Range_Type_rng(r2);
+    cherry_inc_FStar_Range_rng(r2);
     return r2;
   }
   else {
     cherry_int start_pos;
     cherry_int cherry_tmp4 = r1.start_pos;
     cherry_int cherry_tmp5 = r2.start_pos;
-    start_pos = FStarC_Range_Type_max(cherry_tmp4, cherry_tmp5);
+    start_pos = FStar_Range_max(cherry_tmp4, cherry_tmp5);
     cherry_int end_pos;
     cherry_int cherry_tmp6 = r1.end_pos;
     cherry_int cherry_tmp7 = r2.end_pos;
-    end_pos = Prims_min(cherry_tmp6, cherry_tmp7);
+    end_pos = FStar_Range_min(cherry_tmp6, cherry_tmp7);
     bool tmp;
     cherry_inc(start_pos);
     cherry_inc(end_pos);
@@ -182,7 +180,7 @@ CHERRY_ABI FStarC_Range_Type_rng FStarC_Range_Ops_intersect_rng(FStarC_Range_Typ
     if (tmp) {
       cherry_dec(end_pos);
       cherry_dec(start_pos);
-      cherry_inc_FStarC_Range_Type_rng(r2);
+      cherry_inc_FStar_Range_rng(r2);
       return r2;
     }
     else {
@@ -193,33 +191,33 @@ CHERRY_ABI FStarC_Range_Type_rng FStarC_Range_Ops_intersect_rng(FStarC_Range_Typ
   }
 }
 
-CHERRY_ABI FStarC_Range_Type_range FStarC_Range_Ops_intersect_ranges(FStarC_Range_Type_range r1, FStarC_Range_Type_range r2) {
-  FStarC_Range_Type_rng tmp;
-  FStarC_Range_Type_rng cherry_tmp1 = ((struct FStarC_Range_Type_range_Mk_range_s *)r1)->def_range;
-  FStarC_Range_Type_rng cherry_tmp2 = ((struct FStarC_Range_Type_range_Mk_range_s *)r2)->def_range;
+CHERRY_ABI FStar_Range_range FStarC_Range_Ops_intersect_ranges(FStar_Range_range r1, FStar_Range_range r2) {
+  FStar_Range_rng tmp;
+  FStar_Range_rng cherry_tmp1 = ((struct FStar_Range_range_Mk_range_s *)r1)->def_range;
+  FStar_Range_rng cherry_tmp2 = ((struct FStar_Range_range_Mk_range_s *)r2)->def_range;
   tmp = FStarC_Range_Ops_intersect_rng(cherry_tmp1, cherry_tmp2);
-  FStarC_Range_Type_rng tmp1;
-  FStarC_Range_Type_rng cherry_tmp3 = ((struct FStarC_Range_Type_range_Mk_range_s *)r1)->use_range;
-  FStarC_Range_Type_rng cherry_tmp4 = ((struct FStarC_Range_Type_range_Mk_range_s *)r2)->use_range;
+  FStar_Range_rng tmp1;
+  FStar_Range_rng cherry_tmp3 = ((struct FStar_Range_range_Mk_range_s *)r1)->use_range;
+  FStar_Range_rng cherry_tmp4 = ((struct FStar_Range_range_Mk_range_s *)r2)->use_range;
   tmp1 = FStarC_Range_Ops_intersect_rng(cherry_tmp3, cherry_tmp4);
-  return cherry_new_FStarC_Range_Type_range_Mk_range(tmp, tmp1);
+  return cherry_new_FStar_Range_range_Mk_range(tmp, tmp1);
 }
 
 CHERRY_ABI cherry_string FStarC_Range_Ops_string_of_pos(cherry_int pos) {
   cherry_string tmp;
-  cherry_int cherry_tmp1 = FStarC_Range_Type_pos_line(pos);
+  cherry_int cherry_tmp1 = FStar_Range_pos_line(pos);
   cherry_string cherry_tmp2 = (cherry_string_of_int(cherry_tmp1));
   cherry_dec(cherry_tmp1);
   tmp = cherry_tmp2;
   cherry_string tmp1;
-  cherry_int cherry_tmp3 = FStarC_Range_Type_pos_col(pos);
+  cherry_int cherry_tmp3 = FStar_Range_pos_col(pos);
   cherry_string cherry_tmp4 = (cherry_string_of_int(cherry_tmp3));
   cherry_dec(cherry_tmp3);
   tmp1 = cherry_tmp4;
   CHERRY_MUSTTAIL_ANYSIG return FStarC_Format_fmt2(((cherry_string)&cherry_lit_s_s_00f46080f8), tmp, tmp1);
 }
 
-CHERRY_ABI cherry_string FStarC_Range_Ops_string_of_rng(FStarC_Range_Type_rng r) {
+CHERRY_ABI cherry_string FStarC_Range_Ops_string_of_rng(FStar_Range_rng r) {
   cherry_string tmp;
   cherry_int cherry_tmp1 = r.start_pos;
   tmp = FStarC_Range_Ops_string_of_pos(cherry_tmp1);
@@ -231,17 +229,17 @@ CHERRY_ABI cherry_string FStarC_Range_Ops_string_of_rng(FStarC_Range_Type_rng r)
   CHERRY_MUSTTAIL_ANYSIG return FStarC_Format_fmt3(((cherry_string)&cherry_lit_s_s_s_cde99262ac), cherry_tmp3, tmp, tmp1);
 }
 
-CHERRY_ABI cherry_string FStarC_Range_Ops_string_of_use_range(FStarC_Range_Type_range r) {
-  FStarC_Range_Type_rng cherry_tmp1 = ((struct FStarC_Range_Type_range_Mk_range_s *)r)->use_range;
+CHERRY_ABI cherry_string FStarC_Range_Ops_string_of_use_range(FStar_Range_range r) {
+  FStar_Range_rng cherry_tmp1 = ((struct FStar_Range_range_Mk_range_s *)r)->use_range;
   return FStarC_Range_Ops_string_of_rng(cherry_tmp1);
 }
 
-CHERRY_ABI cherry_string FStarC_Range_Ops_string_of_def_range(FStarC_Range_Type_range r) {
-  FStarC_Range_Type_rng cherry_tmp1 = ((struct FStarC_Range_Type_range_Mk_range_s *)r)->def_range;
+CHERRY_ABI cherry_string FStarC_Range_Ops_string_of_def_range(FStar_Range_range r) {
+  FStar_Range_rng cherry_tmp1 = ((struct FStar_Range_range_Mk_range_s *)r)->def_range;
   return FStarC_Range_Ops_string_of_rng(cherry_tmp1);
 }
 
-CHERRY_ABI FStarC_Range_Type_rng FStarC_Range_Ops_refind_rng(FStarC_Range_Type_rng r) {
+CHERRY_ABI FStar_Range_rng FStarC_Range_Ops_refind_rng(FStar_Range_rng r) {
   bool tmp = FStarC_Options_Ext_enabled(((cherry_string)&cherry_lit_fstar_no_absolut_e376bff048));
   cherry_string tmp1;
   if (tmp) {
@@ -255,95 +253,59 @@ CHERRY_ABI FStarC_Range_Type_rng FStarC_Range_Ops_refind_rng(FStarC_Range_Type_r
     cherry_inc(cherry_tmp2);
     cherry_tmp3 = FStarC_Find_refind_file(cherry_tmp2);
     if (CHERRY_EXN_PENDING()) {
-      cherry_dec_FStarC_Range_Type_rng(r);
-      { FStarC_Range_Type_rng cherry_dummy; memset(&cherry_dummy, 0, sizeof cherry_dummy); return cherry_dummy; }
+      cherry_dec_FStar_Range_rng(r);
+      { FStar_Range_rng cherry_dummy; memset(&cherry_dummy, 0, sizeof cherry_dummy); return cherry_dummy; }
     }
     else {
       tmp1 = cherry_tmp3;
     }
   }
-  FStarC_Range_Type_rng _cu1;
+  FStar_Range_rng _cu1;
   memcpy(&_cu1, &r, sizeof _cu1);
   cherry_dec(_cu1.file_name);
   _cu1.file_name = tmp1;
   return _cu1;
 }
 
-CHERRY_ABI FStarC_Range_Type_range FStarC_Range_Ops_refind_range(FStarC_Range_Type_range r) {
-  FStarC_Range_Type_rng tmp;
-  FStarC_Range_Type_rng cherry_tmp1 = ((struct FStarC_Range_Type_range_Mk_range_s *)r)->def_range;
-  FStarC_Range_Type_rng cherry_tmp2;
-  cherry_inc_FStarC_Range_Type_rng(cherry_tmp1);
+CHERRY_ABI FStar_Range_range FStarC_Range_Ops_refind_range(FStar_Range_range r) {
+  FStar_Range_rng tmp;
+  FStar_Range_rng cherry_tmp1 = ((struct FStar_Range_range_Mk_range_s *)r)->def_range;
+  FStar_Range_rng cherry_tmp2;
+  cherry_inc_FStar_Range_rng(cherry_tmp1);
   cherry_tmp2 = FStarC_Range_Ops_refind_rng(cherry_tmp1);
   if (CHERRY_EXN_PENDING()) {
-    { FStarC_Range_Type_range cherry_dummy; memset(&cherry_dummy, 0, sizeof cherry_dummy); return cherry_dummy; }
+    { FStar_Range_range cherry_dummy; memset(&cherry_dummy, 0, sizeof cherry_dummy); return cherry_dummy; }
   }
   else {
     tmp = cherry_tmp2;
   }
-  FStarC_Range_Type_rng tmp1;
-  FStarC_Range_Type_rng cherry_tmp3 = ((struct FStarC_Range_Type_range_Mk_range_s *)r)->use_range;
-  FStarC_Range_Type_rng cherry_tmp4;
-  cherry_inc_FStarC_Range_Type_rng(cherry_tmp3);
+  FStar_Range_rng tmp1;
+  FStar_Range_rng cherry_tmp3 = ((struct FStar_Range_range_Mk_range_s *)r)->use_range;
+  FStar_Range_rng cherry_tmp4;
+  cherry_inc_FStar_Range_rng(cherry_tmp3);
   cherry_tmp4 = FStarC_Range_Ops_refind_rng(cherry_tmp3);
   if (CHERRY_EXN_PENDING()) {
-    cherry_dec_FStarC_Range_Type_rng(tmp);
-    { FStarC_Range_Type_range cherry_dummy; memset(&cherry_dummy, 0, sizeof cherry_dummy); return cherry_dummy; }
+    cherry_dec_FStar_Range_rng(tmp);
+    { FStar_Range_range cherry_dummy; memset(&cherry_dummy, 0, sizeof cherry_dummy); return cherry_dummy; }
   }
   else {
     tmp1 = cherry_tmp4;
   }
-  return cherry_new_FStarC_Range_Type_range_Mk_range(tmp, tmp1);
+  return cherry_new_FStar_Range_range_Mk_range(tmp, tmp1);
 }
 
-CHERRY_ABI FStarC_Range_Type_rng FStarC_Range_Ops_union_rng(FStarC_Range_Type_rng r1, FStarC_Range_Type_rng r2) {
-  bool cherry_tmp1;
-  cherry_string cherry_tmp2 = r1.file_name;
-  cherry_string cherry_tmp3 = r2.file_name;
-  cherry_tmp1 = (!(cherry_str_eq(cherry_tmp2, cherry_tmp3)));
-  if (cherry_tmp1) {
-    cherry_inc_FStarC_Range_Type_rng(r2);
-    return r2;
-  }
-  else {
-    cherry_int start_pos;
-    cherry_int cherry_tmp4 = r1.start_pos;
-    cherry_int cherry_tmp5 = r2.start_pos;
-    start_pos = Prims_min(cherry_tmp4, cherry_tmp5);
-    cherry_int end_pos;
-    cherry_int cherry_tmp6 = r1.end_pos;
-    cherry_int cherry_tmp7 = r2.end_pos;
-    end_pos = FStarC_Range_Type_max(cherry_tmp6, cherry_tmp7);
-    cherry_string cherry_tmp8 = r1.file_name;
-    cherry_inc(cherry_tmp8);
-    return FStarC_Range_Type_mk_rng(cherry_tmp8, start_pos, end_pos);
-  }
-}
-
-CHERRY_ABI FStarC_Range_Type_range FStarC_Range_Ops_union_ranges(FStarC_Range_Type_range r1, FStarC_Range_Type_range r2) {
-  FStarC_Range_Type_rng tmp;
-  FStarC_Range_Type_rng cherry_tmp1 = ((struct FStarC_Range_Type_range_Mk_range_s *)r1)->def_range;
-  FStarC_Range_Type_rng cherry_tmp2 = ((struct FStarC_Range_Type_range_Mk_range_s *)r2)->def_range;
-  tmp = FStarC_Range_Ops_union_rng(cherry_tmp1, cherry_tmp2);
-  FStarC_Range_Type_rng tmp1;
-  FStarC_Range_Type_rng cherry_tmp3 = ((struct FStarC_Range_Type_range_Mk_range_s *)r1)->use_range;
-  FStarC_Range_Type_rng cherry_tmp4 = ((struct FStarC_Range_Type_range_Mk_range_s *)r2)->use_range;
-  tmp1 = FStarC_Range_Ops_union_rng(cherry_tmp3, cherry_tmp4);
-  return cherry_new_FStarC_Range_Type_range_Mk_range(tmp, tmp1);
-}
-
-CHERRY_ABI FStarC_Range_Type_range FStarC_Range_Ops_set_file_of_range(FStarC_Range_Type_range r, cherry_string f) {
-  FStarC_Range_Type_rng cherry_tmp1;
-  FStarC_Range_Type_rng tmp = ((struct FStarC_Range_Type_range_Mk_range_s *)r)->def_range;
-  cherry_inc_FStarC_Range_Type_rng(tmp);
-  FStarC_Range_Type_rng _cu1;
+CHERRY_ABI FStar_Range_range FStarC_Range_Ops_set_file_of_range(FStar_Range_range r, cherry_string f) {
+  FStar_Range_rng cherry_tmp1;
+  FStar_Range_rng tmp = ((struct FStar_Range_range_Mk_range_s *)r)->def_range;
+  cherry_inc_FStar_Range_rng(tmp);
+  FStar_Range_rng _cu1;
   memcpy(&_cu1, &tmp, sizeof _cu1);
   cherry_dec(_cu1.file_name);
   _cu1.file_name = f;
   cherry_tmp1 = _cu1;
-  FStarC_Range_Type_range _cu2 = cherry_unshare_FStarC_Range_Type_range_Mk_range(r);
-  cherry_dec_FStarC_Range_Type_rng(((struct FStarC_Range_Type_range_Mk_range_s *)_cu2)->def_range);
-  ((struct FStarC_Range_Type_range_Mk_range_s *)_cu2)->def_range = cherry_tmp1;
+  FStar_Range_range _cu2 = cherry_unshare_FStar_Range_range_Mk_range(r);
+  cherry_dec_FStar_Range_rng(((struct FStar_Range_range_Mk_range_s *)_cu2)->def_range);
+  ((struct FStar_Range_range_Mk_range_s *)_cu2)->def_range = cherry_tmp1;
   return _cu2;
 }
 
@@ -352,7 +314,7 @@ CHERRY_ABI bool FStarC_Class_Ord_op_Less_Equals_Question__int(cherry_int x, cher
   return (tmp != FSTARC_ORDER_GT);
 }
 
-CHERRY_ABI bool FStarC_Range_Ops_rng_included(FStarC_Range_Type_rng r1, FStarC_Range_Type_rng r2) {
+CHERRY_ABI bool FStarC_Range_Ops_rng_included(FStar_Range_rng r1, FStar_Range_rng r2) {
   bool cherry_tmp1;
   cherry_string cherry_tmp2 = r1.file_name;
   cherry_string cherry_tmp3 = r2.file_name;
@@ -380,29 +342,29 @@ CHERRY_ABI bool FStarC_Range_Ops_rng_included(FStarC_Range_Type_rng r1, FStarC_R
   }
 }
 
-CHERRY_ABI bool FStarC_Range_Ops_range_before_pos(FStarC_Range_Type_range m1, cherry_int p) {
-  FStarC_Range_Type_rng cherry_tmp2 = ((struct FStarC_Range_Type_range_Mk_range_s *)m1)->def_range;
+CHERRY_ABI bool FStarC_Range_Ops_range_before_pos(FStar_Range_range m1, cherry_int p) {
+  FStar_Range_rng cherry_tmp2 = ((struct FStar_Range_range_Mk_range_s *)m1)->def_range;
   cherry_int cherry_tmp1 = cherry_tmp2.end_pos;
   cherry_inc(cherry_tmp1);
   CHERRY_MUSTTAIL_ANYSIG return FStarC_Class_Ord_op_Greater_Equals_Question__int(p, cherry_tmp1);
 }
 
 CHERRY_ABI cherry_int FStarC_Range_Ops_end_of_line(cherry_int p) {
-  cherry_int cherry_tmp1 = FStarC_Range_Type_pos_line(p);
-  cherry_int cherry_tmp2 = (cherry_int_sub(FStarC_Range_Type_col_limit, CHERRY_INT_SMALL(1)));
-  cherry_int cherry_tmp3 = FStarC_Range_Type_mk_pos(cherry_tmp1, cherry_tmp2);
+  cherry_int cherry_tmp1 = FStar_Range_pos_line(p);
+  cherry_int cherry_tmp2 = (cherry_int_sub(FStar_Range_col_limit, CHERRY_INT_SMALL(1)));
+  cherry_int cherry_tmp3 = FStar_Range_mk_pos(cherry_tmp1, cherry_tmp2);
   cherry_dec(cherry_tmp2);
   cherry_dec(cherry_tmp1);
   return cherry_tmp3;
 }
 
-CHERRY_ABI FStarC_Range_Type_range FStarC_Range_Ops_extend_to_end_of_line(FStarC_Range_Type_range r) {
-  FStarC_Range_Type_rng cherry_tmp2 = ((struct FStarC_Range_Type_range_Mk_range_s *)r)->def_range;
+CHERRY_ABI FStar_Range_range FStarC_Range_Ops_extend_to_end_of_line(FStar_Range_range r) {
+  FStar_Range_rng cherry_tmp2 = ((struct FStar_Range_range_Mk_range_s *)r)->def_range;
   cherry_string cherry_tmp1 = cherry_tmp2.file_name;
-  FStarC_Range_Type_rng cherry_tmp4 = ((struct FStarC_Range_Type_range_Mk_range_s *)r)->def_range;
+  FStar_Range_rng cherry_tmp4 = ((struct FStar_Range_range_Mk_range_s *)r)->def_range;
   cherry_int cherry_tmp3 = cherry_tmp4.start_pos;
   cherry_int cherry_tmp5;
-  FStarC_Range_Type_rng cherry_tmp7 = ((struct FStarC_Range_Type_range_Mk_range_s *)r)->def_range;
+  FStar_Range_rng cherry_tmp7 = ((struct FStar_Range_range_Mk_range_s *)r)->def_range;
   cherry_int cherry_tmp6 = cherry_tmp7.end_pos;
   cherry_tmp5 = FStarC_Range_Ops_end_of_line(cherry_tmp6);
   cherry_inc(cherry_tmp1);
@@ -413,11 +375,11 @@ CHERRY_ABI FStarC_Range_Type_range FStarC_Range_Ops_extend_to_end_of_line(FStarC
 CHERRY_ABI FStarC_Json_json FStarC_Range_Ops_json_of_pos(cherry_int pos) {
   Prims_list__json cherry_tmp1;
   FStarC_Json_json cherry_tmp2;
-  cherry_int cherry_tmp3 = FStarC_Range_Type_pos_line(pos);
+  cherry_int cherry_tmp3 = FStar_Range_pos_line(pos);
   cherry_tmp2 = cherry_new_FStarC_Json_json_JsonInt(cherry_tmp3);
   Prims_list__json cherry_tmp4;
   FStarC_Json_json cherry_tmp5;
-  cherry_int cherry_tmp6 = FStarC_Range_Type_pos_col(pos);
+  cherry_int cherry_tmp6 = FStar_Range_pos_col(pos);
   cherry_tmp5 = cherry_new_FStarC_Json_json_JsonInt(cherry_tmp6);
   Prims_list__json cherry_tmp7 = CHERRY_SCALAR(PRIMS_NIL__JSON);
   cherry_tmp4 = cherry_new_Prims_list__json_Cons(cherry_tmp5, cherry_tmp7);
@@ -445,18 +407,18 @@ CHERRY_ABI FStarC_Json_json FStarC_Range_Ops_json_of_range_fields(cherry_string 
   return cherry_new_FStarC_Json_json_JsonAssoc(cherry_tmp1);
 }
 
-CHERRY_ABI FStarC_Json_json FStarC_Range_Ops_json_of_def_range(FStarC_Range_Type_range r) {
-  FStarC_Range_Type_rng cherry_tmp2 = ((struct FStarC_Range_Type_range_Mk_range_s *)r)->def_range;
+CHERRY_ABI FStarC_Json_json FStarC_Range_Ops_json_of_def_range(FStar_Range_range r) {
+  FStar_Range_rng cherry_tmp2 = ((struct FStar_Range_range_Mk_range_s *)r)->def_range;
   cherry_string cherry_tmp1 = cherry_tmp2.file_name;
-  FStarC_Range_Type_rng cherry_tmp4 = ((struct FStarC_Range_Type_range_Mk_range_s *)r)->def_range;
+  FStar_Range_rng cherry_tmp4 = ((struct FStar_Range_range_Mk_range_s *)r)->def_range;
   cherry_int cherry_tmp3 = cherry_tmp4.start_pos;
-  FStarC_Range_Type_rng cherry_tmp6 = ((struct FStarC_Range_Type_range_Mk_range_s *)r)->def_range;
+  FStar_Range_rng cherry_tmp6 = ((struct FStar_Range_range_Mk_range_s *)r)->def_range;
   cherry_int cherry_tmp5 = cherry_tmp6.end_pos;
   cherry_inc(cherry_tmp1);
   CHERRY_MUSTTAIL_ANYSIG return FStarC_Range_Ops_json_of_range_fields(cherry_tmp1, cherry_tmp3, cherry_tmp5);
 }
 
-CHERRY_ABI cherry_int FStarC_Range_Ops_compare_rng(FStarC_Range_Type_rng r1, FStarC_Range_Type_rng r2) {
+CHERRY_ABI cherry_int FStarC_Range_Ops_compare_rng(FStar_Range_rng r1, FStar_Range_rng r2) {
   cherry_int fcomp;
   cherry_string cherry_tmp1 = r1.file_name;
   cherry_string cherry_tmp2 = r2.file_name;
@@ -473,29 +435,29 @@ CHERRY_ABI cherry_int FStarC_Range_Ops_compare_rng(FStarC_Range_Type_rng r1, FSt
   }
 }
 
-CHERRY_ABI cherry_int FStarC_Range_Ops_compare(FStarC_Range_Type_range r1, FStarC_Range_Type_range r2) {
-  FStarC_Range_Type_rng cherry_tmp1 = ((struct FStarC_Range_Type_range_Mk_range_s *)r1)->def_range;
-  FStarC_Range_Type_rng cherry_tmp2 = ((struct FStarC_Range_Type_range_Mk_range_s *)r2)->def_range;
+CHERRY_ABI cherry_int FStarC_Range_Ops_compare(FStar_Range_range r1, FStar_Range_range r2) {
+  FStar_Range_rng cherry_tmp1 = ((struct FStar_Range_range_Mk_range_s *)r1)->def_range;
+  FStar_Range_rng cherry_tmp2 = ((struct FStar_Range_range_Mk_range_s *)r2)->def_range;
   return FStarC_Range_Ops_compare_rng(cherry_tmp1, cherry_tmp2);
 }
 
-CHERRY_ABI FStarC_Json_json FStarC_Range_Ops_json_of_use_range(FStarC_Range_Type_range r) {
-  FStarC_Range_Type_rng cherry_tmp2 = ((struct FStarC_Range_Type_range_Mk_range_s *)r)->use_range;
+CHERRY_ABI FStarC_Json_json FStarC_Range_Ops_json_of_use_range(FStar_Range_range r) {
+  FStar_Range_rng cherry_tmp2 = ((struct FStar_Range_range_Mk_range_s *)r)->use_range;
   cherry_string cherry_tmp1 = cherry_tmp2.file_name;
-  FStarC_Range_Type_rng cherry_tmp4 = ((struct FStarC_Range_Type_range_Mk_range_s *)r)->use_range;
+  FStar_Range_rng cherry_tmp4 = ((struct FStar_Range_range_Mk_range_s *)r)->use_range;
   cherry_int cherry_tmp3 = cherry_tmp4.start_pos;
-  FStarC_Range_Type_rng cherry_tmp6 = ((struct FStarC_Range_Type_range_Mk_range_s *)r)->use_range;
+  FStar_Range_rng cherry_tmp6 = ((struct FStar_Range_range_Mk_range_s *)r)->use_range;
   cherry_int cherry_tmp5 = cherry_tmp6.end_pos;
   cherry_inc(cherry_tmp1);
   CHERRY_MUSTTAIL_ANYSIG return FStarC_Range_Ops_json_of_range_fields(cherry_tmp1, cherry_tmp3, cherry_tmp5);
 }
 
-CHERRY_ABI FStarC_Range_Type_range FStarC_Range_Ops_end_range(FStarC_Range_Type_range r) {
-  FStarC_Range_Type_rng cherry_tmp2 = ((struct FStarC_Range_Type_range_Mk_range_s *)r)->def_range;
+CHERRY_ABI FStar_Range_range FStarC_Range_Ops_end_range(FStar_Range_range r) {
+  FStar_Range_rng cherry_tmp2 = ((struct FStar_Range_range_Mk_range_s *)r)->def_range;
   cherry_string cherry_tmp1 = cherry_tmp2.file_name;
-  FStarC_Range_Type_rng cherry_tmp4 = ((struct FStarC_Range_Type_range_Mk_range_s *)r)->def_range;
+  FStar_Range_rng cherry_tmp4 = ((struct FStar_Range_range_Mk_range_s *)r)->def_range;
   cherry_int cherry_tmp3 = cherry_tmp4.end_pos;
-  FStarC_Range_Type_rng cherry_tmp6 = ((struct FStarC_Range_Type_range_Mk_range_s *)r)->def_range;
+  FStar_Range_rng cherry_tmp6 = ((struct FStar_Range_range_Mk_range_s *)r)->def_range;
   cherry_int cherry_tmp5 = cherry_tmp6.end_pos;
   cherry_inc(cherry_tmp1);
   cherry_inc(cherry_tmp3);
