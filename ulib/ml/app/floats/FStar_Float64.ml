@@ -15,8 +15,11 @@ let lte x y = x <= y
 
 let ieee_eq x y = x = y
 
-let bit_eq x y = Int64.bits_of_float x = Int64.bits_of_float y
+(* A NaN result's sign and payload depend on an operand order that ocamlopt
+   may swap, so all NaNs are one value, as in [cherry_string_of_float]. *)
+let bit_eq x y =
+  (Float.is_nan x && Float.is_nan y) || Int64.bits_of_float x = Int64.bits_of_float y
 
 let of_literal (s:string) : t = float_of_string s
 
-let to_string = string_of_float
+let to_string x = if Float.is_nan x then "nan" else string_of_float x
