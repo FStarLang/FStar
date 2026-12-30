@@ -362,4 +362,7 @@ let rec be_of_seq_uint32_seq_uint32_of_be n s =
 let slice_seq_uint32_of_be n s lo hi = ()
 
 let be_of_seq_uint32_slice s lo hi =
-  slice_seq_uint32_of_be (S.length s) (be_of_seq_uint32 s) lo hi
+  let b = be_of_seq_uint32 s in
+  slice_seq_uint32_of_be (S.length s) b lo hi;
+  seq_uint32_of_be_be_of_seq_uint32 (S.length s) s;
+  be_of_seq_uint32_seq_uint32_of_be (hi - lo) (S.slice b (4 * lo) (4 * hi))
