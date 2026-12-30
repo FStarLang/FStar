@@ -278,6 +278,7 @@ let signed_int2bv_bv_sext #n #i a =
     assert (S.index av 0 == true);
     assert_norm (S.create i (S.index av 0) == B.ones_vec #i);
     U.ones_from_vec_lemma #i;
+    FStar.Math.Lemmas.distributivity_sub_left (pow2 i) 1 (pow2 n);
     assert (U.from_vec #(i + n) extended == a + pow2 (i + n));
     assert (I.from_vec #(i + n) extended == a);
     FStar.Math.Lemmas.lemma_mod_plus a 1 (pow2 (i + n));
