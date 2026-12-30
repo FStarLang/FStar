@@ -326,12 +326,14 @@ let add_module_completions this_fname deps table : ML CTable.table =
   let this_mod_key =
     Parser.Dep.lowercase_module_name this_fname in
   let this_tgt = Parser.Dep.target_of_file this_fname in
+  // A previous scan may have registered a module that is now ambiguous or gone.
+  let table = CTable.clear_module_paths table in
   List.fold_left (fun table (modname, mod_path) ->
       // modname is the filename part of mod_path, possibly with a target
-      let modname, tgt = FStarC.Target.split_target modname in
+      let modname, _ = FStarC.Target.split_target modname in
       let mod_key = String.lowercase modname in
-      if not (FStarC.Target.implies this_tgt tgt) then
-        table // Not visible from this file's target
+      if Parser.Dep.module_path_for_target this_tgt mod_key <> Some mod_path then
+        table // Only register the file selected for this target
       else if this_mod_key = mod_key then
         table // Exclude current module from completion
       else

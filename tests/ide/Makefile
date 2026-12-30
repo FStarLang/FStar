@@ -2,6 +2,11 @@ FSTAR_ROOT ?= ../..
 SUBDIRS += emacs
 include $(FSTAR_ROOT)/mk/test.mk
 
+all: test_target_lookup
+.PHONY: test_target_lookup
+test_target_lookup:
+	python3 test-target-lookup.py "$(FSTAR_EXE)"
+
 INCR_TEST_FILES := $(wildcard $(FSTAR_ROOT)/ulib/*.fst  $(FSTAR_ROOT)/ulib/*.fsti)
 
 .PHONY: test_incremental test_ide_without_file

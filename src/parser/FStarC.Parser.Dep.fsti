@@ -74,6 +74,10 @@ instance val serializable_parsing_data : FStarC.Serialize.serializable parsing_d
 val deps : Type0
 val copy_deps (d:deps) : ML deps
 val empty_deps (cmd_line_files:list string): ML deps
+(* The interface (or implementation if there is no interface) selected for
+   a lowercase module name in the current module map. Return None
+   for missing or ambiguous modules so completion can skip them. *)
+val module_path_for_target : target:option string -> m:module_name -> ML (option string)
 val cache_file_name: (string -> ML string)
 (* Run [f] with the include directories scanned at most once: within [f],
    [build_inclusion_candidates_list] (and so every module map built) reuses its

@@ -40,6 +40,7 @@ val trie (a:Type0) : Type0
 val table : Type0
 
 val empty : table
+val clear_module_paths : table -> table
 val insert : tbl:table -> host_query:query -> id:string -> c:lid_symbol -> table
 val register_alias : tbl:table -> key:string -> host_query:query -> included_query:query -> ML table
 val register_include : tbl:table -> host_query:query -> included_query:query -> ML table
