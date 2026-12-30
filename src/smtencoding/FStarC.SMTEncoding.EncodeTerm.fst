@@ -455,7 +455,7 @@ let rec encode_const c env : ML _ =
       encode_term syntax_term env
     | Const_string(s, _) -> Term.boxString <| mk_String_const s, []
     | Const_range r -> mk_Range_const r, []
-    | Const_effect -> mk_Term_type mk_U_zero, []
+    | Const_effect -> mkApp("Tm_effect", []), [] (* has type Type0, so it cannot be Type0 itself *)
     | Const_real r -> boxReal (mkReal r), []
     | c -> failwith (Format.fmt1 "Unhandled constant: %s" (show c))
   )
