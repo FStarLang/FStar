@@ -4438,11 +4438,17 @@ and emit_alloc (ind:string) (d:dest) (nm:option string)
      is in bounds of a length of zero. *)
   let dlv = if const_len = Some 0 then "1" else lv in
   (* A null pointer is a zero fill: [{ 0 }] gives a null pointer, whatever the
-     implementation's null happens to be spelled as. *)
+     implementation's null happens to be spelled as.  So is a positive zero
+     [float] or [double]: the cells [{ 0 }] leaves implicit are initialized as
+     a static would be, to positive zero (C11 6.7.9p10).  Not a negative zero,
+     which that would turn positive, and not the half-precision formats, which
+     are spelled through [CUSTARD_*_INIT] and may not convert from [0]. *)
   let zero_init =
     match init.e with
     | EConst (CInt (0, _, _)) -> true
     | EConst (CBool false) -> true
+    | EConst (CFloat (FLNum (false, mag), fw)) ->
+      (Float32? fw || Float64? fw) && Real.mantissa mag = 0
     | EOp ({ po_op = BufNull }, []) -> true
     | _ -> false in
   let const_init = EConst? init.e in
