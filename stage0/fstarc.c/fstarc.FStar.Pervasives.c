@@ -17,11 +17,12 @@ void cherry_mark_FStar_Pervasives_Native_tuple2__string_string(FStar_Pervasives_
 void cherry_mark_Prims_list__tuple2_string_string(Prims_list__tuple2_string_string x, int m);
 void cherry_mark_FStar_Pervasives_either__int_int(FStar_Pervasives_either__int_int x, int m);
 void cherry_mark_FStar_Pprint_document(FStar_Pprint_document x, int m);
+void cherry_free_FStar_Range_range(cherry_obj *x, int m);
+static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_FStar_Range_range(FStar_Range_range x);
+void cherry_mark_FStar_Range_range(FStar_Range_range x, int m);
 void cherry_mark_FStarC_AVLMap_tree__string_option_val(FStarC_AVLMap_tree__string_option_val x, int m);
-void cherry_free_FStarC_Range_Type_range(cherry_obj *x, int m);
-static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_FStarC_Range_Type_range(FStarC_Range_Type_range x);
-void cherry_mark_FStarC_Range_Type_range(FStarC_Range_Type_range x, int m);
 void cherry_mark_Prims_list__issue(Prims_list__issue x, int m);
+void cherry_mark_FStar_Pervasives_either__int_string(FStar_Pervasives_either__int_string x, int m);
 void cherry_mark_FStarC_Ident_ident(FStarC_Ident_ident x, int m);
 void cherry_free_FStarC_Ident_lident(cherry_obj *x, int m);
 static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_FStarC_Ident_lident(FStarC_Ident_lident x);
@@ -445,8 +446,8 @@ static inline CHERRY_UNUSED void cherry_ref_FStar_Pervasives_either__fn_syntax_t
 static CHERRY_ALWAYS_INLINE CHERRY_UNUSED FStar_Pervasives_either__fn_syntax_term_ cherry_ref_FStar_Pervasives_either__fn_syntax_term__peek(cherry_ref r);
 static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_ref_FStar_Pervasives_either__fn_syntax_term__unpeek(cherry_ref r, FStar_Pervasives_either__fn_syntax_term_ x);
 
-static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_FStarC_Range_Type_range(FStarC_Range_Type_range x) {
-  cherry_dec_with_ptr(x, cherry_free_FStarC_Range_Type_range);
+static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_FStar_Range_range(FStar_Range_range x) {
+  cherry_dec_with_ptr(x, cherry_free_FStar_Range_range);
 }
 
 static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_FStarC_Ident_lident(FStarC_Ident_lident x) {
@@ -526,7 +527,7 @@ static inline CHERRY_UNUSED void cherry_inc_FStarC_TypeChecker_NBETerm_t(FStarC_
 static inline CHERRY_UNUSED void cherry_dec_FStarC_TypeChecker_NBETerm_t(FStarC_TypeChecker_NBETerm_t x) {
   (void)x;
   cherry_dec_FStarC_TypeChecker_NBETerm_t_(x.nbe_t);
-  cherry_dec_FStarC_Range_Type_range(x.nbe_r);
+  cherry_dec_FStar_Range_range(x.nbe_r);
 }
 
 static inline CHERRY_UNUSED void cherry_dec_FStar_Pervasives_Native_tuple2__list_tuple2_t_aqual_comp(FStar_Pervasives_Native_tuple2__list_tuple2_t_aqual_comp x) {
@@ -877,6 +878,20 @@ void cherry_mark_FStar_Pervasives_either__int_int(FStar_Pervasives_either__int_i
       cherry_mark(x.val.Inl, m);
       break;
     case FSTAR_PERVASIVES_INR__INT_INT:
+      cherry_mark(x.val.Inr, m);
+      break;
+    default: break;
+  }
+}
+
+void cherry_mark_FStar_Pervasives_either__int_string(FStar_Pervasives_either__int_string x, int m) {
+  (void)m;
+  (void)x;
+  switch (x.tag) {
+    case FSTAR_PERVASIVES_INL__INT_STRING:
+      cherry_mark(x.val.Inl, m);
+      break;
+    case FSTAR_PERVASIVES_INR__INT_STRING:
       cherry_mark(x.val.Inr, m);
       break;
     default: break;
@@ -2969,7 +2984,7 @@ void cherry_mark_FStar_Pervasives_either__exn_range(FStar_Pervasives_either__exn
       cherry_exn_mark(x.val.Inl, m);
       break;
     case FSTAR_PERVASIVES_INR__EXN_RANGE:
-      cherry_mark_FStarC_Range_Type_range(x.val.Inr, m);
+      cherry_mark_FStar_Range_range(x.val.Inr, m);
       break;
     default: break;
   }

@@ -456,8 +456,8 @@ CHERRY_STRING_LIT(cherry_lit_zeta_full_3d4733eb7a, "zeta_full");
 static inline CHERRY_UNUSED Prims_list__string cherry_new_Prims_list__string_Cons(cherry_string a0, Prims_list__string a1);
 void cherry_free_Prims_list__string(cherry_obj *x, int m);
 static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_Prims_list__string(Prims_list__string x);
-void cherry_free_FStarC_Range_Type_range(cherry_obj *x, int m);
-static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_FStarC_Range_Type_range(FStarC_Range_Type_range x);
+void cherry_free_FStar_Range_range(cherry_obj *x, int m);
+static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_FStar_Range_range(FStar_Range_range x);
 void cherry_free_FStarC_Ident_lident(cherry_obj *x, int m);
 static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_FStarC_Ident_lident(FStarC_Ident_lident x);
 void cherry_mark_FStarC_Ident_lident(FStarC_Ident_lident x, int m);
@@ -486,8 +486,8 @@ static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_Prims_list__string(Pri
   cherry_dec_with(x, cherry_free_Prims_list__string);
 }
 
-static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_FStarC_Range_Type_range(FStarC_Range_Type_range x) {
-  cherry_dec_with_ptr(x, cherry_free_FStarC_Range_Type_range);
+static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_FStar_Range_range(FStar_Range_range x) {
+  cherry_dec_with_ptr(x, cherry_free_FStar_Range_range);
 }
 
 static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_FStarC_Ident_lident(FStarC_Ident_lident x) {
@@ -503,10 +503,10 @@ static inline CHERRY_UNUSED void cherry_dec_FStar_RealLiteral_real_literal_repr(
 CHERRY_ABI cherry_string FStarC_Format_fmt1(cherry_string spec, cherry_string arg1);
 CHERRY_ABI uint32_t FStarC_String_get(cherry_string s, cherry_int i);
 CHERRY_ABI Prims_list__string FStarC_List_append__string(Prims_list__string l1, Prims_list__string l2);
-extern FStarC_Range_Type_range FStarC_Range_Type_dummyRange;
-CHERRY_ABI cherry_string FStarC_Range_Ops_string_of_def_range(FStarC_Range_Type_range r);
+extern FStar_Range_range FStarC_Range_Type_dummyRange;
+CHERRY_ABI cherry_string FStarC_Range_Ops_string_of_def_range(FStar_Range_range r);
 CHERRY_ABI cherry_string FStar_RealLiteral_to_string(FStar_RealLiteral_real_literal_repr r);
-CHERRY_ABI FStarC_Ident_lident FStarC_Ident_lid_of_path(Prims_list__string path, FStarC_Range_Type_range pos);
+CHERRY_ABI FStarC_Ident_lident FStarC_Ident_lid_of_path(Prims_list__string path, FStar_Range_range pos);
 CHERRY_ABI FStarC_Ident_lident FStarC_Parser_Const_p2l(Prims_list__string l);
 CHERRY_ABI FStarC_Ident_lident FStarC_Parser_Const_pconst(cherry_string s);
 CHERRY_ABI FStarC_Ident_lident FStarC_Parser_Const_psnconst(cherry_string s);
@@ -923,8 +923,8 @@ CHERRY_ABI cherry_string FStarC_Parser_Const_const_to_string(FStarC_Const_sconst
   }
   else if (x.tag == FSTARC_CONST_CONST_STRING) {
     cherry_string s = x.val.Const_string._0;
-    FStarC_Range_Type_range tmp = x.val.Const_string._1;
-    cherry_dec_FStarC_Range_Type_range(tmp);
+    FStar_Range_range tmp = x.val.Const_string._1;
+    cherry_dec_FStar_Range_range(tmp);
     CHERRY_MUSTTAIL_ANYSIG return FStarC_Format_fmt1(((cherry_string)&cherry_lit_s_a8bed37e29), s);
   }
   else if (x.tag == FSTARC_CONST_CONST_INT) {
@@ -947,9 +947,9 @@ CHERRY_ABI cherry_string FStarC_Parser_Const_const_to_string(FStarC_Const_sconst
     return cherry_tmp5;
   }
   else if (x.tag == FSTARC_CONST_CONST_RANGE) {
-    FStarC_Range_Type_range r_1 = x.val.Const_range;
+    FStar_Range_range r_1 = x.val.Const_range;
     cherry_string cherry_tmp6 = FStarC_Range_Ops_string_of_def_range(r_1);
-    cherry_dec_FStarC_Range_Type_range(r_1);
+    cherry_dec_FStar_Range_range(r_1);
     return cherry_tmp6;
   }
   else if (x.tag == FSTARC_CONST_CONST_RANGE_OF) {

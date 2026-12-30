@@ -24,8 +24,8 @@ void cherry_free_Prims_list__string(cherry_obj *x, int m);
 static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_Prims_list__string(Prims_list__string x);
 void cherry_free_Prims_list__document(cherry_obj *x, int m);
 static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_Prims_list__document(Prims_list__document x);
-void cherry_free_FStarC_Range_Type_range(cherry_obj *x, int m);
-static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_FStarC_Range_Type_range(FStarC_Range_Type_range x);
+void cherry_free_FStar_Range_range(cherry_obj *x, int m);
+static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_FStar_Range_range(FStar_Range_range x);
 static inline CHERRY_UNUSED void cherry_dec_FStar_Pervasives_Native_tuple4__error_code_list_document_range_list_string(FStar_Pervasives_Native_tuple4__error_code_list_document_range_list_string x);
 void cherry_mark_FStar_Pervasives_Native_tuple4__error_code_list_document_range_list_string(FStar_Pervasives_Native_tuple4__error_code_list_document_range_list_string x, int m);
 void cherry_free_FStarC_Parser_AST_term(cherry_obj *x, int m);
@@ -141,16 +141,16 @@ static CHERRY_UNUSED void FStarC_Errors_Error_exn_free(cherry_obj *x, int m);
 static CHERRY_UNUSED void FStarC_Errors_Error_exn_markf(cherry_obj *x, int m);
 extern const cherry_exn_info FStarC_Errors_Error_exn_info;
 static inline CHERRY_UNUSED cherry_exn cherry_exn_new_FStarC_Errors_Error(FStar_Pervasives_Native_tuple4__error_code_list_document_range_list_string f0);
-struct FStarC_Parser_Pratt_Fail_exn_s { cherry_exn_hdr hdr; };
-static CHERRY_UNUSED void FStarC_Parser_Pratt_Fail_exn_free(cherry_obj *x, int m);
-static CHERRY_UNUSED void FStarC_Parser_Pratt_Fail_exn_markf(cherry_obj *x, int m);
-extern const cherry_exn_info FStarC_Parser_Pratt_Fail_exn_info;
-static inline CHERRY_UNUSED cherry_exn cherry_exn_new_FStarC_Parser_Pratt_Fail(void);
 struct FStarC_Effect_Failure_exn_s { cherry_exn_hdr hdr; cherry_string f0; };
 static CHERRY_UNUSED void FStarC_Effect_Failure_exn_free(cherry_obj *x, int m);
 static CHERRY_UNUSED void FStarC_Effect_Failure_exn_markf(cherry_obj *x, int m);
 extern const cherry_exn_info FStarC_Effect_Failure_exn_info;
 static inline CHERRY_UNUSED cherry_exn cherry_exn_new_FStarC_Effect_Failure(cherry_string f0);
+struct FStarC_Parser_Pratt_Fail_exn_s { cherry_exn_hdr hdr; };
+static CHERRY_UNUSED void FStarC_Parser_Pratt_Fail_exn_free(cherry_obj *x, int m);
+static CHERRY_UNUSED void FStarC_Parser_Pratt_Fail_exn_markf(cherry_obj *x, int m);
+extern const cherry_exn_info FStarC_Parser_Pratt_Fail_exn_info;
+static inline CHERRY_UNUSED cherry_exn cherry_exn_new_FStarC_Parser_Pratt_Fail(void);
 
 static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_Prims_list__string(Prims_list__string x) {
   cherry_dec_with(x, cherry_free_Prims_list__string);
@@ -160,14 +160,14 @@ static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_Prims_list__document(P
   cherry_dec_with(x, cherry_free_Prims_list__document);
 }
 
-static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_FStarC_Range_Type_range(FStarC_Range_Type_range x) {
-  cherry_dec_with_ptr(x, cherry_free_FStarC_Range_Type_range);
+static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_FStar_Range_range(FStar_Range_range x) {
+  cherry_dec_with_ptr(x, cherry_free_FStar_Range_range);
 }
 
 static inline CHERRY_UNUSED void cherry_dec_FStar_Pervasives_Native_tuple4__error_code_list_document_range_list_string(FStar_Pervasives_Native_tuple4__error_code_list_document_range_list_string x) {
   (void)x;
   cherry_dec_Prims_list__document(x._2);
-  cherry_dec_FStarC_Range_Type_range(x._3);
+  cherry_dec_FStar_Range_range(x._3);
   cherry_dec_Prims_list__string(x._4);
 }
 
@@ -229,7 +229,7 @@ static inline CHERRY_UNUSED void cherry_dec_FStarC_Parser_Lexer_extra(FStarC_Par
       break;
     case FSTARC_PARSER_LEXER_LEXERROR:
       cherry_dec(x.val.LexError._1);
-      cherry_dec_FStarC_Range_Type_range(x.val.LexError._2);
+      cherry_dec_FStar_Range_range(x.val.LexError._2);
       break;
     default: break;
   }
@@ -522,7 +522,7 @@ extern int64_t FStarC_SmallInt_one;
 CHERRY_ABI int64_t FStarC_SmallInt_max(int64_t a, int64_t b);
 CHERRY_ABI Prims_list__document FStarC_Errors_Msg_mkmsg(cherry_string s);
 extern cherry_fn FStarC_Find_source_file_name;
-CHERRY_ABI FStarC_Range_Type_range FStarC_Range_Type_mk_range(cherry_string f, cherry_int b, cherry_int e);
+CHERRY_ABI FStar_Range_range FStarC_Range_Type_mk_range(cherry_string f, cherry_int b, cherry_int e);
 CHERRY_ABI int64_t FStarC_SmallInt_array_length__token(cherry_iarray arr);
 CHERRY_ABI FStarC_Parser_Pratt_pstate FStarC_Parser_Pratt_mk_pstate(cherry_string fname, cherry_int start_pos, Prims_list__token toks);
 CHERRY_ABI FStarC_Parser_Lexer_token FStarC_SmallInt_array_index__token(cherry_iarray arr, int64_t i);
@@ -556,14 +556,14 @@ CHERRY_ABI FStarC_Parser_Lexer_token FStarC_Parser_Pratt_peek_n(FStarC_Parser_Pr
 CHERRY_ABI FStarC_Parser_TokenKind_token_kind FStarC_Parser_Pratt_peek_kind_n(FStarC_Parser_Pratt_pstate ps, cherry_int n);
 CHERRY_ABI bool FStarC_Parser_Pratt_is(FStarC_Parser_Pratt_pstate ps, FStarC_Parser_TokenKind_token_kind k);
 CHERRY_ABI FStarC_Parser_Lexer_token FStarC_Parser_Pratt_advance(FStarC_Parser_Pratt_pstate ps);
-CHERRY_ABI FStarC_Range_Type_range FStarC_Parser_Pratt_tok_rng(FStarC_Parser_Pratt_pstate ps, FStarC_Parser_Lexer_token t);
+CHERRY_ABI FStar_Range_range FStarC_Parser_Pratt_tok_rng(FStarC_Parser_Pratt_pstate ps, FStarC_Parser_Lexer_token t);
 CHERRY_ABI FStarC_Parser_Lexer_token FStarC_Parser_Pratt_fail__token(FStarC_Parser_Pratt_pstate ps);
 CHERRY_ABI FStarC_Parser_Lexer_token FStarC_Parser_Pratt_expect(FStarC_Parser_Pratt_pstate ps, FStarC_Parser_TokenKind_token_kind k);
 CHERRY_ABI cherry_int FStarC_Parser_Pratt_prev_end(FStarC_Parser_Pratt_pstate ps, int64_t i);
 CHERRY_ABI cherry_int FStarC_Parser_Pratt_span_start(FStarC_Parser_Pratt_pstate ps, int64_t i0, int64_t i1);
 CHERRY_ABI cherry_int FStarC_Parser_Pratt_span_end(FStarC_Parser_Pratt_pstate ps, int64_t i0, int64_t i1);
-CHERRY_ABI FStarC_Range_Type_range FStarC_Parser_Pratt_rng(FStarC_Parser_Pratt_pstate ps, int64_t i0, int64_t i1);
-CHERRY_ABI FStarC_Range_Type_range FStarC_Parser_Pratt_loc(FStarC_Parser_Pratt_pstate ps, int64_t i0);
+CHERRY_ABI FStar_Range_range FStarC_Parser_Pratt_rng(FStarC_Parser_Pratt_pstate ps, int64_t i0, int64_t i1);
+CHERRY_ABI FStar_Range_range FStarC_Parser_Pratt_loc(FStarC_Parser_Pratt_pstate ps, int64_t i0);
 CHERRY_ABI FStarC_Parser_Pratt_grammar FStarC_Parser_Pratt_get_grammar(void);
 CHERRY_ABI Prims_list__leading_rule FStarC_Parser_Pratt_lookup__leading_rule(FStarC_Parser_Pratt_rules__leading_rule rs, FStarC_Parser_Lexer_token t);
 CHERRY_ABI bool FStarC_Parser_Pratt_in_gap(FStarC_Parser_Pratt_ctx ctx, cherry_int l);
@@ -575,10 +575,10 @@ CHERRY_ABI FStar_Pervasives_Native_option__trailing_rule FStarC_Parser_Pratt_fin
 CHERRY_ABI FStarC_Parser_AST_term FStarC_Parser_Pratt_trailing_loop(FStarC_Parser_Pratt_pstate ps, FStarC_Parser_Pratt_ctx ctx, cherry_int min, int64_t i0, FStarC_Parser_AST_term lhs, cherry_int lvl);
 CHERRY_ABI FStarC_Parser_AST_term FStarC_Parser_Pratt_term_at(FStarC_Parser_Pratt_pstate ps, FStarC_Parser_Pratt_ctx ctx, cherry_int min);
 CHERRY_ABI bool FStarC_Parser_Pratt_accept(FStarC_Parser_Pratt_pstate ps, FStarC_Parser_TokenKind_token_kind k);
-CHERRY_ABI FStarC_Range_Type_range FStarC_Parser_Pratt_eps_loc(FStarC_Parser_Pratt_pstate ps, int64_t i0);
+CHERRY_ABI FStar_Range_range FStarC_Parser_Pratt_eps_loc(FStarC_Parser_Pratt_pstate ps, int64_t i0);
 CHERRY_ABI bool FStarC_Parser_Pratt_lookahead__clo1(cherry_fn f);
 CHERRY_ABI bool FStarC_Parser_Pratt_lookahead(FStarC_Parser_Pratt_pstate ps, cherry_fn f);
-CHERRY_ABI FStarC_Range_Type_range FStarC_Parser_Pratt_rng2(FStarC_Parser_Pratt_pstate ps, int64_t a0, int64_t a1, int64_t b0, int64_t b1);
+CHERRY_ABI FStar_Range_range FStarC_Parser_Pratt_rng2(FStarC_Parser_Pratt_pstate ps, int64_t a0, int64_t a1, int64_t b0, int64_t b1);
 CHERRY_ABI int64_t FStarC_AVLMap_height__string_list_trailing_rule(FStarC_AVLMap_tree__string_list_trailing_rule m);
 CHERRY_ABI FStarC_AVLMap_tree__string_list_trailing_rule FStarC_AVLMap_node__string_list_trailing_rule(FStarC_AVLMap_tree__string_list_trailing_rule l, cherry_string key, Prims_list__trailing_rule value, FStarC_AVLMap_tree__string_list_trailing_rule r);
 CHERRY_ABI FStarC_AVLMap_tree__string_list_trailing_rule FStarC_AVLMap_bal__string_list_trailing_rule(FStarC_AVLMap_tree__string_list_trailing_rule l, cherry_string key, Prims_list__trailing_rule value, FStarC_AVLMap_tree__string_list_trailing_rule r);
@@ -1347,23 +1347,6 @@ static inline CHERRY_UNUSED cherry_exn cherry_exn_new_FStarC_Errors_Error(FStar_
   return (cherry_exn)c;
 }
 
-static CHERRY_UNUSED void FStarC_Parser_Pratt_Fail_exn_free(cherry_obj *x, int m) {
-  struct FStarC_Parser_Pratt_Fail_exn_s *c = (struct FStarC_Parser_Pratt_Fail_exn_s *)x;
-  (void)c; (void)m;
-  free(x);
-}
-
-static CHERRY_UNUSED void FStarC_Parser_Pratt_Fail_exn_markf(cherry_obj *x, int m) {
-  struct FStarC_Parser_Pratt_Fail_exn_s *c = (struct FStarC_Parser_Pratt_Fail_exn_s *)x;
-  (void)c; (void)m;
-}
-
-static inline CHERRY_UNUSED cherry_exn cherry_exn_new_FStarC_Parser_Pratt_Fail(void) {
-  struct FStarC_Parser_Pratt_Fail_exn_s *c = (struct FStarC_Parser_Pratt_Fail_exn_s *)cherry_alloc(sizeof(struct FStarC_Parser_Pratt_Fail_exn_s), CHERRY_TAG_EXN);
-  c->hdr.info = &FStarC_Parser_Pratt_Fail_exn_info;
-  return (cherry_exn)c;
-}
-
 static CHERRY_UNUSED void FStarC_Effect_Failure_exn_free(cherry_obj *x, int m) {
   struct FStarC_Effect_Failure_exn_s *c = (struct FStarC_Effect_Failure_exn_s *)x;
   (void)c; (void)m;
@@ -1381,6 +1364,23 @@ static inline CHERRY_UNUSED cherry_exn cherry_exn_new_FStarC_Effect_Failure(cher
   struct FStarC_Effect_Failure_exn_s *c = (struct FStarC_Effect_Failure_exn_s *)cherry_alloc(sizeof(struct FStarC_Effect_Failure_exn_s), CHERRY_TAG_EXN);
   c->hdr.info = &FStarC_Effect_Failure_exn_info;
   c->f0 = f0;
+  return (cherry_exn)c;
+}
+
+static CHERRY_UNUSED void FStarC_Parser_Pratt_Fail_exn_free(cherry_obj *x, int m) {
+  struct FStarC_Parser_Pratt_Fail_exn_s *c = (struct FStarC_Parser_Pratt_Fail_exn_s *)x;
+  (void)c; (void)m;
+  free(x);
+}
+
+static CHERRY_UNUSED void FStarC_Parser_Pratt_Fail_exn_markf(cherry_obj *x, int m) {
+  struct FStarC_Parser_Pratt_Fail_exn_s *c = (struct FStarC_Parser_Pratt_Fail_exn_s *)x;
+  (void)c; (void)m;
+}
+
+static inline CHERRY_UNUSED cherry_exn cherry_exn_new_FStarC_Parser_Pratt_Fail(void) {
+  struct FStarC_Parser_Pratt_Fail_exn_s *c = (struct FStarC_Parser_Pratt_Fail_exn_s *)cherry_alloc(sizeof(struct FStarC_Parser_Pratt_Fail_exn_s), CHERRY_TAG_EXN);
+  c->hdr.info = &FStarC_Parser_Pratt_Fail_exn_info;
   return (cherry_exn)c;
 }
 
@@ -2027,7 +2027,7 @@ CHERRY_ABI FStarC_Parser_Lexer_token FStarC_Parser_Pratt_raise_lex_error__token(
   if (cherry_tmp1.tag == FSTARC_PARSER_LEXER_LEXERROR) {
     FStarC_Errors_Codes_error_code code = cherry_tmp1.val.LexError._0;
     cherry_string msg = cherry_tmp1.val.LexError._1;
-    FStarC_Range_Type_range r = cherry_tmp1.val.LexError._2;
+    FStar_Range_range r = cherry_tmp1.val.LexError._2;
     cherry_exn cherry_tmp2;
     FStar_Pervasives_Native_tuple4__error_code_list_document_range_list_string cherry_tmp3;
     Prims_list__document cherry_tmp4 = FStarC_Errors_Msg_mkmsg(msg);
@@ -2171,7 +2171,7 @@ CHERRY_ABI FStarC_Parser_Lexer_token FStarC_Parser_Pratt_advance(FStarC_Parser_P
   return t;
 }
 
-CHERRY_ABI FStarC_Range_Type_range FStarC_Parser_Pratt_tok_rng(FStarC_Parser_Pratt_pstate ps, FStarC_Parser_Lexer_token t) {
+CHERRY_ABI FStar_Range_range FStarC_Parser_Pratt_tok_rng(FStarC_Parser_Pratt_pstate ps, FStarC_Parser_Lexer_token t) {
   cherry_string cherry_tmp1 = ps.fname;
   cherry_int cherry_tmp2 = t.sp;
   cherry_int cherry_tmp3 = t.ep;
@@ -2299,7 +2299,7 @@ CHERRY_ABI cherry_int FStarC_Parser_Pratt_span_end(FStarC_Parser_Pratt_pstate ps
   }
 }
 
-CHERRY_ABI FStarC_Range_Type_range FStarC_Parser_Pratt_rng(FStarC_Parser_Pratt_pstate ps, int64_t i0, int64_t i1) {
+CHERRY_ABI FStar_Range_range FStarC_Parser_Pratt_rng(FStarC_Parser_Pratt_pstate ps, int64_t i0, int64_t i1) {
   cherry_string cherry_tmp1;
   cherry_string cherry_tmp2 = ps.fname;
   cherry_inc(cherry_tmp2);
@@ -2311,7 +2311,7 @@ CHERRY_ABI FStarC_Range_Type_range FStarC_Parser_Pratt_rng(FStarC_Parser_Pratt_p
   CHERRY_MUSTTAIL_ANYSIG return FStarC_Range_Type_mk_range(cherry_tmp1, cherry_tmp3, cherry_tmp4);
 }
 
-CHERRY_ABI FStarC_Range_Type_range FStarC_Parser_Pratt_loc(FStarC_Parser_Pratt_pstate ps, int64_t i0) {
+CHERRY_ABI FStar_Range_range FStarC_Parser_Pratt_loc(FStarC_Parser_Pratt_pstate ps, int64_t i0) {
   int64_t tmp;
   cherry_ref cherry_tmp1 = ps.idx;
   tmp = cherry_ref_c058d677ec_get(cherry_tmp1);
@@ -2826,7 +2826,7 @@ CHERRY_ABI bool FStarC_Parser_Pratt_accept(FStarC_Parser_Pratt_pstate ps, FStarC
   }
 }
 
-CHERRY_ABI FStarC_Range_Type_range FStarC_Parser_Pratt_eps_loc(FStarC_Parser_Pratt_pstate ps, int64_t i0) {
+CHERRY_ABI FStar_Range_range FStarC_Parser_Pratt_eps_loc(FStarC_Parser_Pratt_pstate ps, int64_t i0) {
   int64_t tmp;
   cherry_ref cherry_tmp1 = ps.idx;
   tmp = cherry_ref_c058d677ec_get(cherry_tmp1);
@@ -2882,7 +2882,7 @@ CHERRY_ABI bool FStarC_Parser_Pratt_lookahead(FStarC_Parser_Pratt_pstate ps, che
   return ok;
 }
 
-CHERRY_ABI FStarC_Range_Type_range FStarC_Parser_Pratt_rng2(FStarC_Parser_Pratt_pstate ps, int64_t a0, int64_t a1, int64_t b0, int64_t b1) {
+CHERRY_ABI FStar_Range_range FStarC_Parser_Pratt_rng2(FStarC_Parser_Pratt_pstate ps, int64_t a0, int64_t a1, int64_t b0, int64_t b1) {
   cherry_string cherry_tmp1;
   cherry_string cherry_tmp2 = ps.fname;
   cherry_inc(cherry_tmp2);
@@ -3166,9 +3166,9 @@ CHERRY_ABI FStarC_Parser_Pratt_rules__trailing_rule FStarC_Parser_Pratt_add_to__
       CHERRY_ASSUME(cherry_tmp1.tag == FSTAR_PERVASIVES_NATIVE_NONE__LIST_TRAILING_RULE, "incomplete match in FStarC.Parser.Pratt.add_to@trailing_rule");
       l = CHERRY_SCALAR(PRIMS_NIL__TRAILING_RULE);
     }
-    cherry_iarray cherry_upd6 = rs.by_kind;
-    FStarC_AVLMap_tree__string_list_trailing_rule cherry_upd8 = rs.by_keyword;
-    FStarC_AVLMap_tree__string_list_trailing_rule cherry_upd7;
+    cherry_iarray cherry_upd11 = rs.by_kind;
+    FStarC_AVLMap_tree__string_list_trailing_rule cherry_upd13 = rs.by_keyword;
+    FStarC_AVLMap_tree__string_list_trailing_rule cherry_upd12;
     Prims_list__trailing_rule cherry_tmp3;
     Prims_list__trailing_rule cherry_tmp4;
     Prims_list__trailing_rule cherry_tmp5 = CHERRY_SCALAR(PRIMS_NIL__TRAILING_RULE);
@@ -3176,26 +3176,26 @@ CHERRY_ABI FStarC_Parser_Pratt_rules__trailing_rule FStarC_Parser_Pratt_add_to__
     Prims_list__trailing_rule cherry_tmp6 = FStar_List_Tot_Base_append__trailing_rule(l, cherry_tmp4);
     cherry_dec_Prims_list__trailing_rule(cherry_tmp4);
     cherry_tmp3 = cherry_tmp6;
-    cherry_upd7 = FStarC_AVLMap_add__string_list_trailing_rule_cmp(s, cherry_tmp3, cherry_upd8);
-    return (FStarC_Parser_Pratt_rules__trailing_rule){ .by_kind = cherry_upd6, .by_keyword = cherry_upd7 };
+    cherry_upd12 = FStarC_AVLMap_add__string_list_trailing_rule_cmp(s, cherry_tmp3, cherry_upd13);
+    return (FStarC_Parser_Pratt_rules__trailing_rule){ .by_kind = cherry_upd11, .by_keyword = cherry_upd12 };
   }
   else {
     cherry_int i;
     cherry_int cherry_tmp7 = FStarC_Parser_TokenKind_kind_index(k);
     cherry_dec_FStarC_Parser_TokenKind_token_kind(k);
     i = cherry_tmp7;
-    cherry_iarray cherry_upd9;
+    cherry_iarray cherry_upd14;
     Prims_list__list_trailing_rule cherry_tmp8;
     Prims_list__list_trailing_rule cherry_tmp9 = FStarC_Parser_Pratt_add_to__go__trailing_rule(rs, x, i, CHERRY_INT_SMALL(0));
     cherry_dec(i);
     cherry_tmp8 = cherry_tmp9;
     cherry_iarray cherry_tmp10 = cherry_iarr_Prims_list__trailing_rule_of_list(cherry_tmp8);
     cherry_dec_Prims_list__list_trailing_rule(cherry_tmp8);
-    cherry_upd9 = cherry_tmp10;
+    cherry_upd14 = cherry_tmp10;
     cherry_iarray cherry_tmp11 = rs.by_kind;
-    FStarC_AVLMap_tree__string_list_trailing_rule cherry_upd10 = rs.by_keyword;
+    FStarC_AVLMap_tree__string_list_trailing_rule cherry_upd15 = rs.by_keyword;
     cherry_iarr_Prims_list__trailing_rule_dec(cherry_tmp11);
-    return (FStarC_Parser_Pratt_rules__trailing_rule){ .by_kind = cherry_upd9, .by_keyword = cherry_upd10 };
+    return (FStarC_Parser_Pratt_rules__trailing_rule){ .by_kind = cherry_upd14, .by_keyword = cherry_upd15 };
   }
 }
 

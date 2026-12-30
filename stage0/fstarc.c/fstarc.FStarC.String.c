@@ -24,8 +24,8 @@ extern cherry_int cherry_str_compare(cherry_string, cherry_string);
 extern cherry_int cherry_str_length(cherry_string);
 extern uint32_t cherry_str_index(cherry_string, cherry_int);
 extern cherry_string cherry_str_sub(cherry_string, cherry_int, cherry_int);
-extern cherry_int FStar_UInt32_v(uint32_t);
 extern cherry_string cherry_str_lowercase_ascii(cherry_string);
+extern cherry_int FStar_UInt32_v(uint32_t);
 extern cherry_string cherry_str_uppercase_ascii(cherry_string);
 
 CHERRY_STRING_LIT(cherry_lit_0000001505, "");
@@ -80,11 +80,11 @@ CHERRY_ABI cherry_int FStarC_String_cont(cherry_string s, int64_t i);
 CHERRY_ABI cherry_int FStarC_String_decode(cherry_string s, int64_t i);
 CHERRY_ABI Prims_list__char FStarC_String_chars_from(cherry_string s, int64_t n, int64_t i, Prims_list__char acc, cherry_int fuel);
 CHERRY_ABI Prims_list__char FStarC_String_list_of_string(cherry_string s);
-CHERRY_ABI cherry_string FStarC_String_string_onto(cherry_string acc, Prims_list__char l);
 CHERRY_ABI cherry_int FStarC_String_compare(cherry_string s1, cherry_string eta);
 CHERRY_ABI uint32_t FStarC_String_get(cherry_string s, cherry_int i);
 CHERRY_ABI cherry_string FStarC_String_substring(cherry_string s, cherry_int start, cherry_int len);
 CHERRY_ABI cherry_string FStarC_String_lowercase(cherry_string s);
+CHERRY_ABI cherry_string FStarC_String_string_onto(cherry_string acc, Prims_list__char l);
 CHERRY_ABI cherry_int FStarC_String_index_of_from(cherry_string s, cherry_int c, int64_t n, int64_t i, cherry_int k, cherry_int fuel);
 CHERRY_ABI cherry_int FStarC_String_index_of(cherry_string s, uint32_t c);
 CHERRY_ABI cherry_string FStarC_String_make(cherry_int i, uint32_t c);
@@ -557,30 +557,6 @@ CHERRY_ABI Prims_list__char FStarC_String_list_of_string(cherry_string s) {
   CHERRY_MUSTTAIL_ANYSIG return FStarC_String_chars_from(s, n, FStarC_SmallInt_zero, cherry_tmp1, cherry_tmp2);
 }
 
-CHERRY_ABI cherry_string FStarC_String_string_onto(cherry_string acc, Prims_list__char l) {
-custard_tail:;
-  if (cherry_tag(l) == PRIMS_NIL__CHAR) {
-    return acc;
-  }
-  else {
-    CHERRY_ASSUME(cherry_tag(l) == PRIMS_CONS__CHAR, "incomplete match in FStarC.String.string_onto");
-    uint32_t c = ((struct Prims_list__char_Cons_s *)l)->hd;
-    Prims_list__char t = ((struct Prims_list__char_Cons_s *)l)->tl;
-    cherry_string cherry_tmp1;
-    cherry_string cherry_tmp2 = (cherry_str_make(CHERRY_INT_SMALL(1), c));
-    cherry_string cherry_tmp3 = (cherry_str_append(acc, cherry_tmp2));
-    cherry_dec(cherry_tmp2);
-    cherry_tmp1 = cherry_tmp3;
-    {
-      cherry_string _ctail2 = cherry_tmp1;
-      Prims_list__char _ctail3 = t;
-      acc = _ctail2;
-      l = _ctail3;
-      goto custard_tail;
-    }
-  }
-}
-
 CHERRY_ABI cherry_int FStarC_String_compare(cherry_string s1, cherry_string eta) {
   return (cherry_str_compare(s1, eta));
 }
@@ -645,6 +621,30 @@ CHERRY_ABI cherry_string FStarC_String_substring(cherry_string s, cherry_int sta
 
 CHERRY_ABI cherry_string FStarC_String_lowercase(cherry_string s) {
   return (cherry_str_lowercase_ascii(s));
+}
+
+CHERRY_ABI cherry_string FStarC_String_string_onto(cherry_string acc, Prims_list__char l) {
+custard_tail:;
+  if (cherry_tag(l) == PRIMS_NIL__CHAR) {
+    return acc;
+  }
+  else {
+    CHERRY_ASSUME(cherry_tag(l) == PRIMS_CONS__CHAR, "incomplete match in FStarC.String.string_onto");
+    uint32_t c = ((struct Prims_list__char_Cons_s *)l)->hd;
+    Prims_list__char t = ((struct Prims_list__char_Cons_s *)l)->tl;
+    cherry_string cherry_tmp1;
+    cherry_string cherry_tmp2 = (cherry_str_make(CHERRY_INT_SMALL(1), c));
+    cherry_string cherry_tmp3 = (cherry_str_append(acc, cherry_tmp2));
+    cherry_dec(cherry_tmp2);
+    cherry_tmp1 = cherry_tmp3;
+    {
+      cherry_string _ctail2 = cherry_tmp1;
+      Prims_list__char _ctail3 = t;
+      acc = _ctail2;
+      l = _ctail3;
+      goto custard_tail;
+    }
+  }
 }
 
 CHERRY_ABI cherry_int FStarC_String_index_of_from(cherry_string s, cherry_int c, int64_t n, int64_t i, cherry_int k, cherry_int fuel) {

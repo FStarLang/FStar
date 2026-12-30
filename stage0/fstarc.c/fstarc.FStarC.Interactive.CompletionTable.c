@@ -4133,13 +4133,13 @@ static bool FStarC_Interactive_CompletionTable_path_elem__eq(FStarC_Interactive_
 static bool FStarC_Interactive_CompletionTable_prefix_match__eq(FStarC_Interactive_CompletionTable_prefix_match a, FStarC_Interactive_CompletionTable_prefix_match b);
 static bool FStarC_Interactive_CompletionTable_trie__lident__eq(FStarC_Interactive_CompletionTable_trie__lident a, FStarC_Interactive_CompletionTable_trie__lident b);
 static bool FStarC_Interactive_CompletionTable_trie__mod_symbol__eq(FStarC_Interactive_CompletionTable_trie__mod_symbol a, FStarC_Interactive_CompletionTable_trie__mod_symbol b);
-static bool FStarC_Range_Type_range__eq(FStarC_Range_Type_range a, FStarC_Range_Type_range b);
-static bool FStarC_Range_Type_rng__eq(FStarC_Range_Type_rng a, FStarC_Range_Type_rng b);
 static bool FStar_Pervasives_Native_option__string__eq(FStar_Pervasives_Native_option__string a, FStar_Pervasives_Native_option__string b);
 static bool FStar_Pervasives_Native_tuple2__path_elem_lident__eq(FStar_Pervasives_Native_tuple2__path_elem_lident a, FStar_Pervasives_Native_tuple2__path_elem_lident b);
 static bool FStar_Pervasives_Native_tuple2__path_elem_mod_symbol__eq(FStar_Pervasives_Native_tuple2__path_elem_mod_symbol a, FStar_Pervasives_Native_tuple2__path_elem_mod_symbol b);
 static bool FStar_Pervasives_Native_tuple2__path_elem_trie_lident__eq(FStar_Pervasives_Native_tuple2__path_elem_trie_lident a, FStar_Pervasives_Native_tuple2__path_elem_trie_lident b);
 static bool FStar_Pervasives_Native_tuple2__path_elem_trie_mod_symbol__eq(FStar_Pervasives_Native_tuple2__path_elem_trie_mod_symbol a, FStar_Pervasives_Native_tuple2__path_elem_trie_mod_symbol b);
+static bool FStar_Range_range__eq(FStar_Range_range a, FStar_Range_range b);
+static bool FStar_Range_rng__eq(FStar_Range_rng a, FStar_Range_rng b);
 static bool Prims_list__ident__eq(Prims_list__ident a, Prims_list__ident b);
 static bool Prims_list__name_collection_lident__eq(Prims_list__name_collection_lident a, Prims_list__name_collection_lident b);
 static bool Prims_list__name_collection_mod_symbol__eq(Prims_list__name_collection_mod_symbol a, Prims_list__name_collection_mod_symbol b);
@@ -4152,7 +4152,7 @@ static bool Prims_list__tuple2_path_elem_trie_lident__eq(Prims_list__tuple2_path
 static bool Prims_list__tuple2_path_elem_trie_mod_symbol__eq(Prims_list__tuple2_path_elem_trie_mod_symbol a, Prims_list__tuple2_path_elem_trie_mod_symbol b);
 
 static bool FStarC_Ident_ident__eq(FStarC_Ident_ident a, FStarC_Ident_ident b) {
-  return cherry_str_eq(a.idText, b.idText) && FStarC_Range_Type_range__eq(a.idRange, b.idRange);
+  return cherry_str_eq(a.idText, b.idText) && FStar_Range_range__eq(a.idRange, b.idRange);
 }
 
 static bool FStarC_Ident_lident__eq(FStarC_Ident_lident a, FStarC_Ident_lident b) {
@@ -4347,25 +4347,6 @@ static bool FStarC_Interactive_CompletionTable_trie__mod_symbol__eq(FStarC_Inter
   return Prims_list__name_collection_mod_symbol__eq(a.bindings, b.bindings) && Prims_list__name_collection_trie_mod_symbol__eq(a.namespaces, b.namespaces);
 }
 
-static bool FStarC_Range_Type_range__eq(FStarC_Range_Type_range a, FStarC_Range_Type_range b) {
-  for (;;) {
-    if (a == b) return true;
-    if (cherry_is_scalar(a) || cherry_is_scalar(b) || a->tag != b->tag) return false;
-    switch (a->tag) {
-      case FSTARC_RANGE_TYPE_MK_RANGE: {
-        struct FStarC_Range_Type_range_Mk_range_s *x = (struct FStarC_Range_Type_range_Mk_range_s *)a, *y = (struct FStarC_Range_Type_range_Mk_range_s *)b;
-        if (!(FStarC_Range_Type_rng__eq(x->def_range, y->def_range) && FStarC_Range_Type_rng__eq(x->use_range, y->use_range))) return false;
-        return true;
-      }
-      default: return false;
-    }
-  }
-}
-
-static bool FStarC_Range_Type_rng__eq(FStarC_Range_Type_rng a, FStarC_Range_Type_rng b) {
-  return cherry_str_eq(a.file_name, b.file_name) && cherry_int_eq(a.start_pos, b.start_pos) && cherry_int_eq(a.end_pos, b.end_pos);
-}
-
 static bool FStar_Pervasives_Native_option__string__eq(FStar_Pervasives_Native_option__string a, FStar_Pervasives_Native_option__string b) {
   if (a.tag != b.tag) return false;
   switch (a.tag) {
@@ -4389,6 +4370,25 @@ static bool FStar_Pervasives_Native_tuple2__path_elem_trie_lident__eq(FStar_Perv
 
 static bool FStar_Pervasives_Native_tuple2__path_elem_trie_mod_symbol__eq(FStar_Pervasives_Native_tuple2__path_elem_trie_mod_symbol a, FStar_Pervasives_Native_tuple2__path_elem_trie_mod_symbol b) {
   return FStarC_Interactive_CompletionTable_path_elem__eq(a._1, b._1) && FStarC_Interactive_CompletionTable_trie__mod_symbol__eq(a._2, b._2);
+}
+
+static bool FStar_Range_range__eq(FStar_Range_range a, FStar_Range_range b) {
+  for (;;) {
+    if (a == b) return true;
+    if (cherry_is_scalar(a) || cherry_is_scalar(b) || a->tag != b->tag) return false;
+    switch (a->tag) {
+      case FSTAR_RANGE_MK_RANGE: {
+        struct FStar_Range_range_Mk_range_s *x = (struct FStar_Range_range_Mk_range_s *)a, *y = (struct FStar_Range_range_Mk_range_s *)b;
+        if (!(FStar_Range_rng__eq(x->def_range, y->def_range) && FStar_Range_rng__eq(x->use_range, y->use_range))) return false;
+        return true;
+      }
+      default: return false;
+    }
+  }
+}
+
+static bool FStar_Range_rng__eq(FStar_Range_rng a, FStar_Range_rng b) {
+  return cherry_str_eq(a.file_name, b.file_name) && cherry_int_eq(a.start_pos, b.start_pos) && cherry_int_eq(a.end_pos, b.end_pos);
 }
 
 static bool Prims_list__ident__eq(Prims_list__ident a, Prims_list__ident b) {
@@ -4899,15 +4899,15 @@ CHERRY_ABI FStarC_Interactive_CompletionTable_table FStarC_Interactive_Completio
 }
 
 CHERRY_ABI FStarC_Interactive_CompletionTable_trie__lident FStarC_Interactive_CompletionTable_trie_include__lam__lident(FStarC_Interactive_CompletionTable_trie__lident tr, FStarC_Interactive_CompletionTable_trie__lident inc, cherry_string label) {
-  Prims_list__name_collection_lident cherry_upd569 = tr.bindings;
-  Prims_list__name_collection_trie_lident cherry_upd568 = tr.namespaces;
-  Prims_list__name_collection_lident cherry_upd567;
+  Prims_list__name_collection_lident cherry_upd574 = tr.bindings;
+  Prims_list__name_collection_trie_lident cherry_upd573 = tr.namespaces;
+  Prims_list__name_collection_lident cherry_upd572;
   FStarC_Interactive_CompletionTable_name_collection__lident cherry_tmp1;
   Prims_list__name_collection_lident cherry_tmp2 = inc.bindings;
   cherry_inc(cherry_tmp2);
   cherry_tmp1 = cherry_new_FStarC_Interactive_CompletionTable_name_collection__lident_ImportedNames(label, cherry_tmp2);
-  cherry_upd567 = cherry_new_Prims_list__name_collection_lident_Cons(cherry_tmp1, cherry_upd569);
-  return (FStarC_Interactive_CompletionTable_trie__lident){ .bindings = cherry_upd567, .namespaces = cherry_upd568 };
+  cherry_upd572 = cherry_new_Prims_list__name_collection_lident_Cons(cherry_tmp1, cherry_upd574);
+  return (FStarC_Interactive_CompletionTable_trie__lident){ .bindings = cherry_upd572, .namespaces = cherry_upd573 };
 }
 
 CHERRY_ABI FStarC_Interactive_CompletionTable_trie__lident FStarC_Interactive_CompletionTable_trie_include__lident(FStarC_Interactive_CompletionTable_trie__lident tr, Prims_list__string host_query, Prims_list__string included_query) {
@@ -4927,15 +4927,15 @@ CHERRY_ABI FStarC_Interactive_CompletionTable_table FStarC_Interactive_Completio
 }
 
 CHERRY_ABI FStarC_Interactive_CompletionTable_trie__lident FStarC_Interactive_CompletionTable_trie_open_namespace__lam__lident(FStarC_Interactive_CompletionTable_trie__lident tr, FStarC_Interactive_CompletionTable_trie__lident inc, cherry_string label) {
-  Prims_list__name_collection_lident cherry_upd570 = tr.bindings;
-  Prims_list__name_collection_trie_lident cherry_upd572 = tr.namespaces;
-  Prims_list__name_collection_trie_lident cherry_upd571;
+  Prims_list__name_collection_lident cherry_upd575 = tr.bindings;
+  Prims_list__name_collection_trie_lident cherry_upd577 = tr.namespaces;
+  Prims_list__name_collection_trie_lident cherry_upd576;
   FStarC_Interactive_CompletionTable_name_collection__trie_lident cherry_tmp1;
   Prims_list__name_collection_trie_lident cherry_tmp2 = inc.namespaces;
   cherry_inc(cherry_tmp2);
   cherry_tmp1 = cherry_new_FStarC_Interactive_CompletionTable_name_collection__trie_lident_ImportedNames(label, cherry_tmp2);
-  cherry_upd571 = cherry_new_Prims_list__name_collection_trie_lident_Cons(cherry_tmp1, cherry_upd572);
-  return (FStarC_Interactive_CompletionTable_trie__lident){ .bindings = cherry_upd570, .namespaces = cherry_upd571 };
+  cherry_upd576 = cherry_new_Prims_list__name_collection_trie_lident_Cons(cherry_tmp1, cherry_upd577);
+  return (FStarC_Interactive_CompletionTable_trie__lident){ .bindings = cherry_upd575, .namespaces = cherry_upd576 };
 }
 
 CHERRY_ABI FStarC_Interactive_CompletionTable_trie__lident FStarC_Interactive_CompletionTable_trie_open_namespace__lident(FStarC_Interactive_CompletionTable_trie__lident tr, Prims_list__string host_query, Prims_list__string included_query) {
@@ -5050,10 +5050,10 @@ CHERRY_ABI Prims_list__name_collection_lident FStarC_Interactive_CompletionTable
 
 CHERRY_ABI FStarC_Interactive_CompletionTable_trie__lident FStarC_Interactive_CompletionTable_trie_insert__clo1__lident(cherry_string id, FStarC_Ident_lident v, FStarC_Interactive_CompletionTable_trie__lident tr1, Prims_list__string tmp) {
   (void)tmp;
-  Prims_list__name_collection_lident cherry_upd575 = tr1.bindings;
-  Prims_list__name_collection_trie_lident cherry_upd574 = tr1.namespaces;
-  Prims_list__name_collection_lident cherry_upd573 = FStarC_Interactive_CompletionTable_names_insert__lident(cherry_upd575, id, v);
-  return (FStarC_Interactive_CompletionTable_trie__lident){ .bindings = cherry_upd573, .namespaces = cherry_upd574 };
+  Prims_list__name_collection_lident cherry_upd580 = tr1.bindings;
+  Prims_list__name_collection_trie_lident cherry_upd579 = tr1.namespaces;
+  Prims_list__name_collection_lident cherry_upd578 = FStarC_Interactive_CompletionTable_names_insert__lident(cherry_upd580, id, v);
+  return (FStarC_Interactive_CompletionTable_trie__lident){ .bindings = cherry_upd578, .namespaces = cherry_upd579 };
 }
 
 CHERRY_ABI FStarC_Interactive_CompletionTable_trie__lident FStarC_Interactive_CompletionTable_trie_insert__lident(FStarC_Interactive_CompletionTable_trie__lident tr, Prims_list__string ns_query, cherry_string id, FStarC_Ident_lident v) {
@@ -5062,10 +5062,10 @@ CHERRY_ABI FStarC_Interactive_CompletionTable_trie__lident FStarC_Interactive_Co
 }
 
 CHERRY_ABI FStarC_Interactive_CompletionTable_table FStarC_Interactive_CompletionTable_insert(FStarC_Interactive_CompletionTable_table tbl, Prims_list__string host_query, cherry_string id, FStarC_Ident_lident c) {
-  FStarC_Interactive_CompletionTable_trie__lident cherry_upd578 = tbl.tbl_lids;
-  FStarC_Interactive_CompletionTable_trie__mod_symbol cherry_upd577 = tbl.tbl_mods;
-  FStarC_Interactive_CompletionTable_trie__lident cherry_upd576 = FStarC_Interactive_CompletionTable_trie_insert__lident(cherry_upd578, host_query, id, c);
-  return (FStarC_Interactive_CompletionTable_table){ .tbl_lids = cherry_upd576, .tbl_mods = cherry_upd577 };
+  FStarC_Interactive_CompletionTable_trie__lident cherry_upd583 = tbl.tbl_lids;
+  FStarC_Interactive_CompletionTable_trie__mod_symbol cherry_upd582 = tbl.tbl_mods;
+  FStarC_Interactive_CompletionTable_trie__lident cherry_upd581 = FStarC_Interactive_CompletionTable_trie_insert__lident(cherry_upd583, host_query, id, c);
+  return (FStarC_Interactive_CompletionTable_table){ .tbl_lids = cherry_upd581, .tbl_mods = cherry_upd582 };
 }
 
 CHERRY_ABI FStar_Pervasives_Native_option__mod_symbol FStarC_Interactive_CompletionTable_btree_find_exact__mod_symbol(FStarC_Interactive_CompletionTable_btree__mod_symbol bt, cherry_string k) {
@@ -5570,15 +5570,15 @@ CHERRY_ABI FStarC_Interactive_CompletionTable_trie__mod_symbol FStarC_Interactiv
 }
 
 CHERRY_ABI FStarC_Interactive_CompletionTable_table FStarC_Interactive_CompletionTable_register_module_path(FStarC_Interactive_CompletionTable_table tbl, bool loaded, cherry_string mod_path, Prims_list__string mod_query) {
-  FStarC_Interactive_CompletionTable_trie__lident cherry_upd585 = tbl.tbl_lids;
-  FStarC_Interactive_CompletionTable_trie__mod_symbol cherry_upd587 = tbl.tbl_mods;
-  FStarC_Interactive_CompletionTable_trie__mod_symbol cherry_upd586;
+  FStarC_Interactive_CompletionTable_trie__lident cherry_upd590 = tbl.tbl_lids;
+  FStarC_Interactive_CompletionTable_trie__mod_symbol cherry_upd592 = tbl.tbl_mods;
+  FStarC_Interactive_CompletionTable_trie__mod_symbol cherry_upd591;
   Prims_list__string cherry_tmp1 = CHERRY_SCALAR(PRIMS_NIL__STRING);
   cherry_fn cherry_tmp2 = cherry_pap_FStarC_Interactive_CompletionTable_register_module_path__clo1_2(mod_path, loaded);
-  FStarC_Interactive_CompletionTable_trie__mod_symbol cherry_tmp3 = FStarC_Interactive_CompletionTable_trie_mutate__mod_symbol(cherry_upd587, mod_query, cherry_tmp1, cherry_tmp2, ((cherry_fn)&cherry_clo_FStarC_Interactive_CompletionTable_register_module_path__lam));
+  FStarC_Interactive_CompletionTable_trie__mod_symbol cherry_tmp3 = FStarC_Interactive_CompletionTable_trie_mutate__mod_symbol(cherry_upd592, mod_query, cherry_tmp1, cherry_tmp2, ((cherry_fn)&cherry_clo_FStarC_Interactive_CompletionTable_register_module_path__lam));
   cherry_dec_fn(cherry_tmp2);
-  cherry_upd586 = cherry_tmp3;
-  return (FStarC_Interactive_CompletionTable_table){ .tbl_lids = cherry_upd585, .tbl_mods = cherry_upd586 };
+  cherry_upd591 = cherry_tmp3;
+  return (FStarC_Interactive_CompletionTable_table){ .tbl_lids = cherry_upd590, .tbl_mods = cherry_upd591 };
 }
 
 CHERRY_ABI Prims_list__tuple2_list_string_list_tuple2_prefix_match_trie FStarC_List_fold_left__e21d28(cherry_fn tmp, cherry_fn tmp1, Prims_list__string tmp2, Prims_list__tuple2_list_string_list_tuple2_prefix_match_trie a, Prims_list__name_collection_trie_mod_symbol l) {
@@ -10156,13 +10156,13 @@ void cherry_mark_FStarC_Interactive_CompletionTable_heap__tuple2_int_list_tuple2
 }
 
 void fstarc_init_globals__FStarC_Interactive_CompletionTable(void) {
-  Prims_list__name_collection_lident cherry_tmp1_617 = CHERRY_SCALAR(PRIMS_NIL__NAME_COLLECTION_LIDENT);
-  Prims_list__name_collection_trie_lident cherry_tmp2_314 = CHERRY_SCALAR(PRIMS_NIL__NAME_COLLECTION_TRIE_LIDENT);
-  FStarC_Interactive_CompletionTable_trie_empty__lident = (FStarC_Interactive_CompletionTable_trie__lident){ .bindings = cherry_tmp1_617, .namespaces = cherry_tmp2_314 };
+  Prims_list__name_collection_lident cherry_tmp1_618 = CHERRY_SCALAR(PRIMS_NIL__NAME_COLLECTION_LIDENT);
+  Prims_list__name_collection_trie_lident cherry_tmp2_315 = CHERRY_SCALAR(PRIMS_NIL__NAME_COLLECTION_TRIE_LIDENT);
+  FStarC_Interactive_CompletionTable_trie_empty__lident = (FStarC_Interactive_CompletionTable_trie__lident){ .bindings = cherry_tmp1_618, .namespaces = cherry_tmp2_315 };
   cherry_mark_FStarC_Interactive_CompletionTable_trie__lident(FStarC_Interactive_CompletionTable_trie_empty__lident, CHERRY_PERSIST);
-  Prims_list__name_collection_mod_symbol cherry_tmp1_618 = CHERRY_SCALAR(PRIMS_NIL__NAME_COLLECTION_MOD_SYMBOL);
-  Prims_list__name_collection_trie_mod_symbol cherry_tmp2_315 = CHERRY_SCALAR(PRIMS_NIL__NAME_COLLECTION_TRIE_MOD_SYMBOL);
-  FStarC_Interactive_CompletionTable_trie_empty__mod_symbol = (FStarC_Interactive_CompletionTable_trie__mod_symbol){ .bindings = cherry_tmp1_618, .namespaces = cherry_tmp2_315 };
+  Prims_list__name_collection_mod_symbol cherry_tmp1_619 = CHERRY_SCALAR(PRIMS_NIL__NAME_COLLECTION_MOD_SYMBOL);
+  Prims_list__name_collection_trie_mod_symbol cherry_tmp2_316 = CHERRY_SCALAR(PRIMS_NIL__NAME_COLLECTION_TRIE_MOD_SYMBOL);
+  FStarC_Interactive_CompletionTable_trie_empty__mod_symbol = (FStarC_Interactive_CompletionTable_trie__mod_symbol){ .bindings = cherry_tmp1_619, .namespaces = cherry_tmp2_316 };
   cherry_mark_FStarC_Interactive_CompletionTable_trie__mod_symbol(FStarC_Interactive_CompletionTable_trie_empty__mod_symbol, CHERRY_PERSIST);
   FStarC_Interactive_CompletionTable_empty = (FStarC_Interactive_CompletionTable_table){ .tbl_lids = FStarC_Interactive_CompletionTable_trie_empty__lident, .tbl_mods = FStarC_Interactive_CompletionTable_trie_empty__mod_symbol };
   cherry_mark_FStarC_Interactive_CompletionTable_table(FStarC_Interactive_CompletionTable_empty, CHERRY_PERSIST);

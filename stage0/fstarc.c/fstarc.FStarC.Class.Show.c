@@ -1302,7 +1302,7 @@ CHERRY_ABI cherry_string FStarC_Class_Show_show__implicit(FStarC_TypeChecker_Com
   FStarC_Syntax_Syntax_ctx_uvar cherry_tmp6 = tmp.imp_uvar;
   FStarC_Syntax_Syntax_version cherry_tmp5 = ((struct FStarC_Syntax_Syntax_ctx_uvar_Mk_ctx_uvar_s *)cherry_tmp6)->ctx_uvar_head1;
   FStarC_Syntax_Syntax_ctx_uvar cherry_tmp8 = tmp.imp_uvar;
-  FStarC_Range_Type_range cherry_tmp7 = ((struct FStarC_Syntax_Syntax_ctx_uvar_Mk_ctx_uvar_s *)cherry_tmp8)->ctx_uvar_head2;
+  FStar_Range_range cherry_tmp7 = ((struct FStarC_Syntax_Syntax_ctx_uvar_Mk_ctx_uvar_s *)cherry_tmp8)->ctx_uvar_head2;
   cherry_inc_FStarC_Syntax_Syntax_version(cherry_tmp5);
   cherry_inc_ptr(cherry_tmp7);
   cherry_tmp2 = (FStar_Pervasives_Native_tuple3__p_uvar_rec_tuple2_option_syntax_term__uvar_decor){ ._1 = cherry_tmp3, ._2 = cherry_tmp5, ._3 = cherry_tmp7 };

@@ -57,8 +57,8 @@ static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_Prims_list__string(Pri
 void cherry_mark_Prims_list__string(Prims_list__string x, int m);
 void cherry_free_Prims_list__document(cherry_obj *x, int m);
 static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_Prims_list__document(Prims_list__document x);
-void cherry_free_FStarC_Range_Type_range(cherry_obj *x, int m);
-static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_FStarC_Range_Type_range(FStarC_Range_Type_range x);
+void cherry_free_FStar_Range_range(cherry_obj *x, int m);
+static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_FStar_Range_range(FStar_Range_range x);
 static inline CHERRY_UNUSED void cherry_dec_FStar_Pervasives_Native_option__range(FStar_Pervasives_Native_option__range x);
 static inline CHERRY_UNUSED void cherry_inc_FStarC_Ident_ident(FStarC_Ident_ident x);
 static inline CHERRY_UNUSED void cherry_dec_FStarC_Ident_ident(FStarC_Ident_ident x);
@@ -163,15 +163,15 @@ static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_Prims_list__document(P
   cherry_dec_with(x, cherry_free_Prims_list__document);
 }
 
-static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_FStarC_Range_Type_range(FStarC_Range_Type_range x) {
-  cherry_dec_with_ptr(x, cherry_free_FStarC_Range_Type_range);
+static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_FStar_Range_range(FStar_Range_range x) {
+  cherry_dec_with_ptr(x, cherry_free_FStar_Range_range);
 }
 
 static inline CHERRY_UNUSED void cherry_dec_FStar_Pervasives_Native_option__range(FStar_Pervasives_Native_option__range x) {
   (void)x;
   switch (x.tag) {
     case FSTAR_PERVASIVES_NATIVE_SOME__RANGE:
-      cherry_dec_FStarC_Range_Type_range(x.val.Some);
+      cherry_dec_FStar_Range_range(x.val.Some);
       break;
     default: break;
   }
@@ -186,7 +186,7 @@ static inline CHERRY_UNUSED void cherry_inc_FStarC_Ident_ident(FStarC_Ident_iden
 static inline CHERRY_UNUSED void cherry_dec_FStarC_Ident_ident(FStarC_Ident_ident x) {
   (void)x;
   cherry_dec(x.idText);
-  cherry_dec_FStarC_Range_Type_range(x.idRange);
+  cherry_dec_FStar_Range_range(x.idRange);
 }
 
 static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_Prims_list__ident(Prims_list__ident x) {
@@ -833,7 +833,7 @@ CHERRY_STATIC_CLOSURE(cherry_clo_FStar_Tactics_V2_Derived_binder_to_string, cher
 static inline CHERRY_UNUSED CHERRY_ABI cherry_string cherry_entry_FStar_Tactics_V2_Derived_fail__string_1(cherry_fn self, cherry_ref p1);
 #define cherry_pap_FStar_Tactics_V2_Derived_fail__term_1_static(v, ...) static struct cherry_envl_e1cbda23fd v = { { { 0, CHERRY_TAG_CLOSURE }, (cherry_code)cherry_entry_FStar_Tactics_V2_Derived_fail__term_1, cherry_envl_e1cbda23fd_dec, cherry_envl_e1cbda23fd_mark, 1 }, __VA_ARGS__ }
 static inline CHERRY_UNUSED CHERRY_ABI FStarC_Syntax_Syntax_syntax__term_ cherry_entry_FStar_Tactics_V2_Derived_fail__term_1(cherry_fn self, cherry_ref p1);
-static inline CHERRY_UNUSED CHERRY_ABI cherry_fn cherry_entry_FStarC_Tactics_V2_Builtins_fixup_range_0(cherry_fn self, FStarC_Range_Type_range p0);
+static inline CHERRY_UNUSED CHERRY_ABI cherry_fn cherry_entry_FStarC_Tactics_V2_Builtins_fixup_range_0(cherry_fn self, FStar_Range_range p0);
 CHERRY_STATIC_CLOSURE(cherry_clo_FStarC_Tactics_V2_Builtins_fixup_range, cherry_entry_FStarC_Tactics_V2_Builtins_fixup_range_0, 1);
 
 static inline CHERRY_UNUSED CHERRY_ABI FStarC_Syntax_Syntax_sigelt cherry_apply_004f6efc47_2(cherry_fn f, FStar_Tactics_NamedView_binder a0, cherry_ref a1) {
@@ -1786,10 +1786,10 @@ static inline CHERRY_UNUSED CHERRY_ABI FStarC_Syntax_Syntax_syntax__term_ cherry
   CHERRY_MUSTTAIL_ANYSIG return FStar_Tactics_V2_Derived_fail__term(env->e0, p1);
 }
 
-static inline CHERRY_UNUSED CHERRY_ABI cherry_fn cherry_entry_FStarC_Tactics_V2_Builtins_fixup_range_0(cherry_fn self, FStarC_Range_Type_range p0) {
+static inline CHERRY_UNUSED CHERRY_ABI cherry_fn cherry_entry_FStarC_Tactics_V2_Builtins_fixup_range_0(cherry_fn self, FStar_Range_range p0) {
   (void)self;
   cherry_fn r = FStarC_Tactics_V2_Builtins_fixup_range(p0);
-  cherry_dec_FStarC_Range_Type_range(p0);
+  cherry_dec_FStar_Range_range(p0);
   return r;
 }
 

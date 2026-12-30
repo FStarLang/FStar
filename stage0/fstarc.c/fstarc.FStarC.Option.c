@@ -37,7 +37,7 @@ static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_FStarC_Syntax_Syntax_b
 
 CHERRY_ABI cherry_string FStarC_Option_dflt__string(cherry_string d, FStar_Pervasives_Native_option__string tmp);
 CHERRY_ABI FStarC_Json_json FStarC_Option_dflt__json(FStarC_Json_json d, FStar_Pervasives_Native_option__json tmp);
-CHERRY_ABI FStarC_Range_Type_range FStarC_Option_dflt__range(FStarC_Range_Type_range d, FStar_Pervasives_Native_option__range tmp);
+CHERRY_ABI FStar_Range_range FStarC_Option_dflt__range(FStar_Range_range d, FStar_Pervasives_Native_option__range tmp);
 CHERRY_ABI void FStarC_Option_iter__string(cherry_fn f, FStar_Pervasives_Native_option__string tmp);
 CHERRY_ABI FStarC_Ident_ident FStarC_Option_dflt__ident(FStarC_Ident_ident d, FStar_Pervasives_Native_option__ident tmp);
 CHERRY_ABI cherry_string FStarC_Option_must__string(FStar_Pervasives_Native_option__string tmp);
@@ -136,9 +136,9 @@ CHERRY_ABI FStarC_Json_json FStarC_Option_dflt__json(FStarC_Json_json d, FStar_P
   }
 }
 
-CHERRY_ABI FStarC_Range_Type_range FStarC_Option_dflt__range(FStarC_Range_Type_range d, FStar_Pervasives_Native_option__range tmp) {
+CHERRY_ABI FStar_Range_range FStarC_Option_dflt__range(FStar_Range_range d, FStar_Pervasives_Native_option__range tmp) {
   if (tmp.tag == FSTAR_PERVASIVES_NATIVE_SOME__RANGE) {
-    FStarC_Range_Type_range x = tmp.val.Some;
+    FStar_Range_range x = tmp.val.Some;
     return x;
   }
   else {

@@ -43,7 +43,7 @@ static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_FStarC_Parser_AST_decl
 }
 
 extern FStar_Pprint_document FStar_Pprint_empty;
-extern FStarC_Range_Type_range FStarC_Range_Type_dummyRange;
+extern FStar_Range_range FStarC_Range_Type_dummyRange;
 CHERRY_ABI cherry_string FStar_Pprint_pretty_string(double rfrac, cherry_int width, FStar_Pprint_document doc);
 CHERRY_ABI FStar_Pprint_document FStarC_Parser_ToDocument_p_term(bool ps, bool pb, FStarC_Parser_AST_term e);
 CHERRY_ABI FStar_Pprint_document FStarC_Parser_ToDocument_p_binder(bool is_atomic, FStarC_Parser_AST_binder b);
@@ -63,7 +63,7 @@ CHERRY_ABI FStar_Pprint_document FStarC_Syntax_Print_Pretty_term_to_doc__clo1(FS
 CHERRY_ABI FStar_Pprint_document FStarC_Syntax_Print_Pretty_term_to_doc(FStarC_Syntax_Syntax_syntax__term_ tm);
 CHERRY_ABI cherry_string FStarC_Syntax_Print_Pretty_term_to_string__clo1(FStarC_Syntax_Syntax_syntax__term_ tm);
 CHERRY_ABI cherry_string FStarC_Syntax_Print_Pretty_term_to_string(FStarC_Syntax_Syntax_syntax__term_ tm);
-CHERRY_ABI FStarC_Parser_AST_binder FStarC_Syntax_Resugar_resugar_binder(FStarC_Syntax_Syntax_binder b, FStarC_Range_Type_range r);
+CHERRY_ABI FStarC_Parser_AST_binder FStarC_Syntax_Resugar_resugar_binder(FStarC_Syntax_Syntax_binder b, FStar_Range_range r);
 CHERRY_ABI cherry_string FStarC_Syntax_Print_Pretty_binder_to_string___clo1(FStarC_Syntax_Syntax_binder b);
 CHERRY_ABI cherry_string FStarC_Syntax_Print_Pretty_binder_to_string_(bool is_arrow, FStarC_Syntax_Syntax_binder b);
 CHERRY_ABI FStarC_Parser_AST_pattern FStarC_Syntax_Resugar_resugar_pat(FStarC_Syntax_Syntax_withinfo_t__pat_ p, Prims_list__bv branch_bv);

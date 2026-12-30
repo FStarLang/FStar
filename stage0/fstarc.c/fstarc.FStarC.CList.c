@@ -15,8 +15,8 @@ typedef struct custard_closure { void (*code)(void); } custard_closure;
 
 void cherry_free_Prims_list__string(cherry_obj *x, int m);
 static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_Prims_list__string(Prims_list__string x);
-void cherry_free_FStarC_Range_Type_range(cherry_obj *x, int m);
-static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_FStarC_Range_Type_range(FStarC_Range_Type_range x);
+void cherry_free_FStar_Range_range(cherry_obj *x, int m);
+static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_FStar_Range_range(FStar_Range_range x);
 void cherry_free_FStarC_Syntax_Syntax_universe(cherry_obj *x, int m);
 static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_FStarC_Syntax_Syntax_universe(FStarC_Syntax_Syntax_universe x);
 void cherry_mark_FStarC_Syntax_Syntax_universe(FStarC_Syntax_Syntax_universe x, int m);
@@ -108,8 +108,8 @@ static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_Prims_list__string(Pri
   cherry_dec_with(x, cherry_free_Prims_list__string);
 }
 
-static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_FStarC_Range_Type_range(FStarC_Range_Type_range x) {
-  cherry_dec_with_ptr(x, cherry_free_FStarC_Range_Type_range);
+static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_FStar_Range_range(FStar_Range_range x) {
+  cherry_dec_with_ptr(x, cherry_free_FStar_Range_range);
 }
 
 static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_FStarC_Syntax_Syntax_universe(FStarC_Syntax_Syntax_universe x) {
@@ -155,7 +155,7 @@ static inline CHERRY_UNUSED void cherry_dec_FStarC_TypeChecker_Common_problem__s
   cherry_dec_Prims_list__binding(x.ctx_gamma);
   cherry_dec_Prims_list__binder(x.ctx_binders);
   cherry_dec_Prims_list__string(x.reason);
-  cherry_dec_FStarC_Range_Type_range(x.loc);
+  cherry_dec_FStar_Range_range(x.loc);
 }
 
 static inline CHERRY_UNUSED void cherry_inc_FStarC_TypeChecker_Common_problem__syntax_comp_(FStarC_TypeChecker_Common_problem__syntax_comp_ x) {
@@ -177,7 +177,7 @@ static inline CHERRY_UNUSED void cherry_dec_FStarC_TypeChecker_Common_problem__s
   cherry_dec_Prims_list__binding(x.ctx_gamma);
   cherry_dec_Prims_list__binder(x.ctx_binders);
   cherry_dec_Prims_list__string(x.reason);
-  cherry_dec_FStarC_Range_Type_range(x.loc);
+  cherry_dec_FStar_Range_range(x.loc);
 }
 
 static inline CHERRY_UNUSED void cherry_inc_FStarC_TypeChecker_Common_prob(FStarC_TypeChecker_Common_prob x) {
@@ -318,7 +318,7 @@ static inline CHERRY_UNUSED void cherry_dec_FStarC_TypeChecker_Common_implicit(F
   cherry_dec(x.imp_reason);
   cherry_dec_FStarC_Syntax_Syntax_ctx_uvar(x.imp_uvar);
   cherry_dec_FStarC_Syntax_Syntax_syntax__term_(x.imp_tm);
-  cherry_dec_FStarC_Range_Type_range(x.imp_range);
+  cherry_dec_FStar_Range_range(x.imp_range);
 }
 
 static inline CHERRY_UNUSED FStarC_CList_clist__implicit cherry_new_FStarC_CList_clist__implicit_CCat(FStarC_CList_clist__implicit a0, FStarC_CList_clist__implicit a1) {

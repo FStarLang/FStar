@@ -13,8 +13,8 @@ typedef struct custard_closure { void (*code)(void); } custard_closure;
 #define CUSTARD_INF INFINITY
 #endif
 
-void cherry_free_FStarC_Range_Type_range(cherry_obj *x, int m);
-static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_FStarC_Range_Type_range(FStarC_Range_Type_range x);
+void cherry_free_FStar_Range_range(cherry_obj *x, int m);
+static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_FStar_Range_range(FStar_Range_range x);
 void cherry_mark_FStarC_Ident_lident(FStarC_Ident_lident x, int m);
 void cherry_free_Prims_list__universe(cherry_obj *x, int m);
 static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_Prims_list__universe(Prims_list__universe x);
@@ -42,8 +42,8 @@ static inline CHERRY_UNUSED void cherry_ref_Prims_list__native_primitive_step_ma
 static CHERRY_ALWAYS_INLINE CHERRY_UNUSED Prims_list__native_primitive_step cherry_ref_Prims_list__native_primitive_step_peek(cherry_ref r);
 static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_ref_Prims_list__native_primitive_step_unpeek(cherry_ref r, Prims_list__native_primitive_step x);
 
-static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_FStarC_Range_Type_range(FStarC_Range_Type_range x) {
-  cherry_dec_with_ptr(x, cherry_free_FStarC_Range_Type_range);
+static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_FStar_Range_range(FStar_Range_range x) {
+  cherry_dec_with_ptr(x, cherry_free_FStar_Range_range);
 }
 
 static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_Prims_list__universe(Prims_list__universe x) {
@@ -56,7 +56,7 @@ static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_Prims_list__tuple2_syn
 
 static inline CHERRY_UNUSED void cherry_dec_FStarC_TypeChecker_Primops_Base_psc(FStarC_TypeChecker_Primops_Base_psc x) {
   (void)x;
-  cherry_dec_FStarC_Range_Type_range(x.psc_range);
+  cherry_dec_FStar_Range_range(x.psc_range);
   cherry_dec_fn(x.psc_subst);
 }
 
@@ -548,8 +548,8 @@ void cherry_mark_FStarC_Tactics_Native_native_primitive_step(FStarC_Tactics_Nati
 }
 
 void fstarc_init_globals__FStarC_Tactics_Native(void) {
-  Prims_list__native_primitive_step cherry_tmp1_608 = CHERRY_SCALAR(PRIMS_NIL__NATIVE_PRIMITIVE_STEP);
-  FStarC_Tactics_Native_compiled_tactics = cherry_ref_Prims_list__native_primitive_step_new(cherry_tmp1_608);
+  Prims_list__native_primitive_step cherry_tmp1_609 = CHERRY_SCALAR(PRIMS_NIL__NATIVE_PRIMITIVE_STEP);
+  FStarC_Tactics_Native_compiled_tactics = cherry_ref_Prims_list__native_primitive_step_new(cherry_tmp1_609);
   cherry_ref_Prims_list__native_primitive_step_mark(FStarC_Tactics_Native_compiled_tactics, CHERRY_PERSIST);
 }
 

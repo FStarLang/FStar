@@ -34,15 +34,16 @@ extern void cherry_proc_arg(cherry_string);
 extern cherry_int cherry_spawn(cherry_string, bool);
 extern cherry_int cherry_waitpid(cherry_int);
 extern bool cherry_file_exists(cherry_string);
+extern double cherry_float_of_string(cherry_string);
+extern cherry_string cherry_file_get_contents(cherry_string);
+extern bool cherry_is_directory(cherry_string);
+extern cherry_string cherry_exn_to_string(cherry_exn);
 extern bool cherry_str_matches_at64(cherry_string, cherry_string, int64_t);
 extern uint64_t cherry_chan_open(cherry_string, uint32_t);
 extern cherry_string cherry_chan_input_line(uint64_t);
 extern bool cherry_chan_eof(uint64_t);
 extern void cherry_chan_close(uint64_t);
 extern cherry_int FStar_UInt32_v(uint32_t);
-extern double cherry_float_of_string(cherry_string);
-extern cherry_string cherry_file_get_contents(cherry_string);
-extern bool cherry_is_directory(cherry_string);
 extern void cherry_set_umask(void);
 extern cherry_int cherry_mkdir(cherry_string);
 extern void cherry_remove_all_in_dir(cherry_string);
@@ -51,7 +52,6 @@ extern void cherry_kill(cherry_int);
 extern void cherry_set_sigint(uint32_t);
 extern cherry_string cherry_file_get_range(cherry_string, uint64_t, uint64_t);
 extern cherry_string cherry_md5_hex_file(cherry_string);
-extern cherry_string cherry_exn_to_string(cherry_exn);
 extern void cherry_remove_file(cherry_string);
 extern uint64_t cherry_spawned_chan(uint32_t);
 extern cherry_string cherry_chan_read_nonblock(uint64_t, uint64_t);
@@ -99,8 +99,8 @@ static inline CHERRY_UNUSED Prims_list__char cherry_new_Prims_list__char_Cons(ui
 static inline CHERRY_UNUSED Prims_list__char cherry_reuse_Prims_list__char_Cons(cherry_obj *w, size_t cap, uint32_t a0, Prims_list__char a1);
 void cherry_free_Prims_list__char(cherry_obj *x, int m);
 static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_Prims_list__char(Prims_list__char x);
-void cherry_free_FStarC_Range_Type_range(cherry_obj *x, int m);
-static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_FStarC_Range_Type_range(FStarC_Range_Type_range x);
+void cherry_free_FStar_Range_range(cherry_obj *x, int m);
+static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_FStar_Range_range(FStar_Range_range x);
 static inline CHERRY_UNUSED void cherry_inc_FStarC_Ident_ident(FStarC_Ident_ident x);
 static inline CHERRY_UNUSED void cherry_dec_FStarC_Ident_ident(FStarC_Ident_ident x);
 void cherry_free_Prims_list__ident(cherry_obj *x, int m);
@@ -364,8 +364,8 @@ static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_Prims_list__char(Prims
   cherry_dec_with(x, cherry_free_Prims_list__char);
 }
 
-static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_FStarC_Range_Type_range(FStarC_Range_Type_range x) {
-  cherry_dec_with_ptr(x, cherry_free_FStarC_Range_Type_range);
+static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_FStar_Range_range(FStar_Range_range x) {
+  cherry_dec_with_ptr(x, cherry_free_FStar_Range_range);
 }
 
 static inline CHERRY_UNUSED void cherry_inc_FStarC_Ident_ident(FStarC_Ident_ident x) {
@@ -377,7 +377,7 @@ static inline CHERRY_UNUSED void cherry_inc_FStarC_Ident_ident(FStarC_Ident_iden
 static inline CHERRY_UNUSED void cherry_dec_FStarC_Ident_ident(FStarC_Ident_ident x) {
   (void)x;
   cherry_dec(x.idText);
-  cherry_dec_FStarC_Range_Type_range(x.idRange);
+  cherry_dec_FStar_Range_range(x.idRange);
 }
 
 static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_Prims_list__ident(Prims_list__ident x) {
@@ -605,7 +605,6 @@ CHERRY_ABI void FStarC_Util_putenv(cherry_string x, cherry_string v);
 CHERRY_ABI void FStarC_List_iter__string_proc_arg(Prims_list__string l);
 CHERRY_ABI cherry_int FStarC_Util_create_process(cherry_string prog, Prims_list__string args);
 CHERRY_ABI FStar_Pervasives_either__int_int FStarC_Util_waitpid(cherry_int pid);
-CHERRY_ABI cherry_string FStarC_String_string_onto(cherry_string acc, Prims_list__char l);
 CHERRY_ABI cherry_int FStarC_Util_blen(cherry_string s);
 CHERRY_ABI cherry_int FStarC_Util_byte(cherry_string s, cherry_int i);
 CHERRY_ABI cherry_int FStarC_Util_parse_int__at(cherry_string s, cherry_int n, cherry_int i);
@@ -615,8 +614,17 @@ CHERRY_ABI FStar_Pervasives_Native_option__int FStarC_Util_parse_int(cherry_stri
 CHERRY_ABI cherry_int FStarC_Util_int_of_string(cherry_string s);
 CHERRY_ABI Prims_list__string FStarC_Util_split(cherry_string str, cherry_string sep);
 CHERRY_ABI FStar_Pervasives_Native_option__int FStarC_Util_safe_int_of_string(cherry_string x);
-CHERRY_ABI bool FStarC_Util_matches_at(cherry_string s, cherry_string sub, cherry_int i);
+CHERRY_ABI bool FStarC_Util_is_space(cherry_int b);
+CHERRY_ABI cherry_int FStarC_Util_skip_space(cherry_string s, cherry_int i, cherry_int n);
 CHERRY_ABI cherry_string FStarC_Util_bsub(cherry_string s, cherry_int i, cherry_int j);
+CHERRY_ABI cherry_int FStarC_Util_skip_space_back(cherry_string s, cherry_int i, cherry_int j);
+CHERRY_ABI cherry_string FStarC_Util_trim(cherry_string s);
+CHERRY_ABI cherry_string FStarC_Util_file_get_contents(cherry_string f);
+CHERRY_ABI Prims_list__string FStarC_Util_splitlines(cherry_string s);
+CHERRY_ABI void FStarC_Util_raise_sigint(void);
+CHERRY_ABI bool FStarC_Util_matches_at(cherry_string s, cherry_string sub, cherry_int i);
+CHERRY_ABI cherry_string FStarC_Util_exn_message(cherry_exn e);
+CHERRY_ABI cherry_string FStarC_String_string_onto(cherry_string acc, Prims_list__char l);
 CHERRY_ABI cherry_string FStarC_Util_substring_from(cherry_string s, cherry_int i);
 extern uint64_t FStarC_Util_not_a_channel;
 CHERRY_ABI uint64_t FStarC_Util_open_chan(cherry_string fn, uint32_t mode);
@@ -625,18 +633,13 @@ CHERRY_ABI Prims_list__string FStarC_Util_file_get_lines__aux(uint64_t ic, Prims
 CHERRY_ABI void FStarC_Util_close_in(uint64_t h);
 CHERRY_ABI Prims_list__string FStarC_Util_file_get_lines(cherry_string f);
 CHERRY_ABI cherry_string FStarC_Util_substring(cherry_string s, cherry_int start, cherry_int len);
+CHERRY_ABI Prims_list__char FStar_List_Tot_Base_map__char(uint32_t tmp, uint32_t tmp1, Prims_list__char x);
+CHERRY_ABI cherry_string FStarC_Util_replace_char(cherry_string s, uint32_t c1, uint32_t c2);
 CHERRY_ABI cherry_int FStarC_Util_int_of_char(uint32_t c);
 CHERRY_ABI bool FStarC_Util_is_letter(uint32_t c);
 CHERRY_ABI bool FStarC_Util_is_digit(uint32_t c);
 CHERRY_ABI Prims_list__string FStarC_Util_replace_bytes(cherry_string s, cherry_int b, cherry_string rep, cherry_int n, cherry_int start, cherry_int i, Prims_list__string acc);
 CHERRY_ABI cherry_string FStarC_Util_replace_chars(cherry_string s, uint32_t c, cherry_string rep);
-CHERRY_ABI bool FStarC_Util_is_space(cherry_int b);
-CHERRY_ABI cherry_int FStarC_Util_skip_space(cherry_string s, cherry_int i, cherry_int n);
-CHERRY_ABI cherry_int FStarC_Util_skip_space_back(cherry_string s, cherry_int i, cherry_int j);
-CHERRY_ABI cherry_string FStarC_Util_trim(cherry_string s);
-CHERRY_ABI cherry_string FStarC_Util_file_get_contents(cherry_string f);
-CHERRY_ABI Prims_list__string FStarC_Util_splitlines(cherry_string s);
-CHERRY_ABI void FStarC_Util_raise_sigint(void);
 CHERRY_ABI cherry_int FStarC_Util_try_mkdir(cherry_string nm);
 CHERRY_ABI void FStarC_Util_remove_all_in_dir(cherry_string nm);
 CHERRY_ABI cherry_int FStarC_String_index_of(cherry_string s, uint32_t c);
@@ -655,8 +658,6 @@ CHERRY_ABI void FStarC_Util_set_sigint_behavior(FStarC_Util_sig_behavior h);
 CHERRY_ABI void FStarC_Util_set_sigint_handler(FStarC_Util_sig_behavior h);
 CHERRY_ABI FStarC_Util_sig_behavior FStarC_Util_sigint_handler_f(cherry_fn f);
 extern cherry_string FStarC_Util_argv0;
-CHERRY_ABI Prims_list__char FStar_List_Tot_Base_map__char(uint32_t tmp, uint32_t tmp1, Prims_list__char x);
-CHERRY_ABI cherry_string FStarC_Util_replace_char(cherry_string s, uint32_t c1, uint32_t c2);
 CHERRY_ABI void FStarC_Util_incr(cherry_ref r);
 CHERRY_ABI uint32_t FStarC_Util_char_of_int(cherry_int n);
 CHERRY_ABI bool FStarC_Util_is_upper(uint32_t c);
@@ -666,7 +667,6 @@ CHERRY_ABI FStar_Pervasives_Native_option__string FStar_List_Tot_Base_assoc__str
 CHERRY_ABI cherry_string FStarC_Util_digest_of_file(cherry_string fname);
 CHERRY_ABI cherry_string FStarC_Util_getcwd(void);
 CHERRY_ABI bool FStarC_Util_is_letter_or_digit(uint32_t c);
-CHERRY_ABI cherry_string FStarC_Util_exn_message(cherry_exn e);
 CHERRY_ABI void FStarC_Util_output_string(uint64_t h, cherry_string s);
 CHERRY_ABI void FStarC_Util_fprint(uint64_t oc, cherry_string fmt, Prims_list__string args);
 extern uint64_t FStarC_Util_stdout;
@@ -2036,6 +2036,150 @@ CHERRY_ABI FStar_Pervasives_Native_option__int FStarC_Util_safe_int_of_string(ch
   }
 }
 
+CHERRY_ABI cherry_string FStarC_Util_stack_dump(void) {
+  return ((cherry_string)&cherry_lit_0000001505);
+}
+
+CHERRY_ABI bool FStarC_Util_is_space(cherry_int b) {
+  bool cherry_tmp1;
+  bool cherry_tmp2;
+  bool cherry_tmp3;
+  bool cherry_tmp4 = (cherry_int_eq(b, CHERRY_INT_SMALL(32)));
+  if (cherry_tmp4) {
+    cherry_tmp3 = true;
+  }
+  else {
+    cherry_tmp3 = (cherry_int_eq(b, CHERRY_INT_SMALL(9)));
+  }
+  if (cherry_tmp3) {
+    cherry_tmp2 = true;
+  }
+  else {
+    cherry_tmp2 = (cherry_int_eq(b, CHERRY_INT_SMALL(10)));
+  }
+  if (cherry_tmp2) {
+    cherry_tmp1 = true;
+  }
+  else {
+    cherry_tmp1 = (cherry_int_eq(b, CHERRY_INT_SMALL(13)));
+  }
+  if (cherry_tmp1) {
+    return true;
+  }
+  else {
+    return (cherry_int_eq(b, CHERRY_INT_SMALL(12)));
+  }
+}
+
+CHERRY_ABI cherry_int FStarC_Util_skip_space(cherry_string s, cherry_int i, cherry_int n) {
+  (void)s;
+  (void)n;
+custard_tail:;
+  bool cherry_tmp1;
+  bool cherry_tmp2 = (cherry_int_lt(i, n));
+  if (cherry_tmp2) {
+    cherry_int cherry_tmp3 = FStarC_Util_byte(s, i);
+    bool cherry_tmp4 = FStarC_Util_is_space(cherry_tmp3);
+    cherry_dec(cherry_tmp3);
+    cherry_tmp1 = cherry_tmp4;
+  }
+  else {
+    cherry_tmp1 = false;
+  }
+  if (cherry_tmp1) {
+    cherry_int cherry_tmp5 = (cherry_int_add_ob(i, CHERRY_INT_SMALL(1)));
+    {
+      cherry_int _ctail1 = cherry_tmp5;
+      i = _ctail1;
+      goto custard_tail;
+    }
+  }
+  else {
+    return i;
+  }
+}
+
+CHERRY_ABI cherry_string FStarC_Util_bsub(cherry_string s, cherry_int i, cherry_int j) {
+  int64_t cherry_tmp1 = (cherry_smallint_of_int(i));
+  int64_t cherry_tmp2 = (cherry_smallint_of_int(j));
+  return (cherry_str_slice64(s, cherry_tmp1, cherry_tmp2));
+}
+
+CHERRY_ABI cherry_int FStarC_Util_skip_space_back(cherry_string s, cherry_int i, cherry_int j) {
+  (void)s;
+  (void)i;
+custard_tail:;
+  bool cherry_tmp1;
+  bool cherry_tmp2 = (cherry_int_lt(i, j));
+  if (cherry_tmp2) {
+    cherry_int cherry_tmp3;
+    cherry_int cherry_tmp4 = (cherry_int_sub(j, CHERRY_INT_SMALL(1)));
+    cherry_int cherry_tmp5 = FStarC_Util_byte(s, cherry_tmp4);
+    cherry_dec(cherry_tmp4);
+    cherry_tmp3 = cherry_tmp5;
+    bool cherry_tmp6 = FStarC_Util_is_space(cherry_tmp3);
+    cherry_dec(cherry_tmp3);
+    cherry_tmp1 = cherry_tmp6;
+  }
+  else {
+    cherry_tmp1 = false;
+  }
+  if (cherry_tmp1) {
+    cherry_int cherry_tmp7 = (cherry_int_sub_ob(j, CHERRY_INT_SMALL(1)));
+    {
+      cherry_int _ctail1 = cherry_tmp7;
+      j = _ctail1;
+      goto custard_tail;
+    }
+  }
+  else {
+    return j;
+  }
+}
+
+CHERRY_ABI cherry_string FStarC_Util_trim(cherry_string s) {
+  cherry_int n = FStarC_Util_blen(s);
+  cherry_int i = FStarC_Util_skip_space(s, CHERRY_INT_SMALL(0), n);
+  cherry_int cherry_tmp1 = FStarC_Util_skip_space_back(s, i, n);
+  cherry_string cherry_tmp2 = FStarC_Util_bsub(s, i, cherry_tmp1);
+  cherry_dec(cherry_tmp1);
+  cherry_dec(i);
+  return cherry_tmp2;
+}
+
+CHERRY_ABI double FStarC_Util_float_of_string(cherry_string s) {
+  return (cherry_float_of_string(s));
+}
+
+CHERRY_ABI cherry_string FStarC_Util_file_get_contents(cherry_string f) {
+  cherry_string s = (cherry_file_get_contents(f));
+  FStarC_Util_check();
+  if (CHERRY_EXN_PENDING()) {
+    cherry_dec(s);
+    { cherry_string cherry_dummy; memset(&cherry_dummy, 0, sizeof cherry_dummy); return cherry_dummy; }
+  }
+  return s;
+}
+
+CHERRY_ABI Prims_list__string FStarC_Util_splitlines(cherry_string s) {
+  bool cherry_tmp1 = (cherry_str_eq(s, ((cherry_string)&cherry_lit_0000001505)));
+  if (cherry_tmp1) {
+    cherry_dec(s);
+    Prims_list__string cherry_tmp2 = CHERRY_SCALAR(PRIMS_NIL__STRING);
+    return cherry_new_Prims_list__string_Cons(((cherry_string)&cherry_lit_0000001505), cherry_tmp2);
+  }
+  else {
+    CHERRY_MUSTTAIL_ANYSIG return FStarC_String_split_on_string(s, ((cherry_string)&cherry_lit_000023b78a));
+  }
+}
+
+CHERRY_ABI void FStarC_Util_raise_sigint(void) {
+  cherry_ref_Prims_bool_set(FStarC_Util_sigint_pending, false);
+  cherry_exn cherry_tmp1 = cherry_exn_new_FStarC_Util_SigInt();
+  cherry_raise(cherry_tmp1);
+  return;
+}
+
 CHERRY_ABI bool FStarC_Util_matches_at(cherry_string s, cherry_string sub, cherry_int i) {
   bool cherry_tmp1;
   bool cherry_tmp2 = (cherry_int_le(CHERRY_INT_SMALL(0), i));
@@ -2057,14 +2201,27 @@ CHERRY_ABI bool FStarC_Util_matches_at(cherry_string s, cherry_string sub, cherr
   }
 }
 
-CHERRY_ABI bool FStarC_Util_starts_with(cherry_string long_, cherry_string short_) {
-  CHERRY_MUSTTAIL_ANYSIG return FStarC_Util_matches_at(long_, short_, CHERRY_INT_SMALL(0));
+CHERRY_ABI cherry_string FStarC_Util_exn_message(cherry_exn e) {
+  cherry_string s = (cherry_exn_to_string(e));
+  cherry_string eff = ((cherry_string)&cherry_lit_FStarC_Effect_Fa_f06c234b30);
+  bool cherry_tmp1;
+  bool cherry_tmp2 = FStarC_Util_matches_at(s, eff, CHERRY_INT_SMALL(0));
+  cherry_dec(eff);
+  cherry_tmp1 = cherry_tmp2;
+  if (cherry_tmp1) {
+    cherry_int cherry_tmp3 = FStarC_Util_blen(s);
+    cherry_string cherry_tmp4 = FStarC_Util_bsub(s, CHERRY_INT_SMALL(14), cherry_tmp3);
+    cherry_dec(cherry_tmp3);
+    cherry_dec(s);
+    return cherry_tmp4;
+  }
+  else {
+    return s;
+  }
 }
 
-CHERRY_ABI cherry_string FStarC_Util_bsub(cherry_string s, cherry_int i, cherry_int j) {
-  int64_t cherry_tmp1 = (cherry_smallint_of_int(i));
-  int64_t cherry_tmp2 = (cherry_smallint_of_int(j));
-  return (cherry_str_slice64(s, cherry_tmp1, cherry_tmp2));
+CHERRY_ABI bool FStarC_Util_starts_with(cherry_string long_, cherry_string short_) {
+  CHERRY_MUSTTAIL_ANYSIG return FStarC_Util_matches_at(long_, short_, CHERRY_INT_SMALL(0));
 }
 
 CHERRY_ABI cherry_string FStarC_Util_substring_from(cherry_string s, cherry_int i) {
@@ -2217,6 +2374,55 @@ CHERRY_ABI cherry_string FStarC_Util_substring(cherry_string s, cherry_int start
   }
 }
 
+CHERRY_ABI Prims_list__char FStar_List_Tot_Base_map__char(uint32_t tmp, uint32_t tmp1, Prims_list__char x) {
+  (void)tmp;
+  (void)tmp1;
+  Prims_list__char custard_result = NULL;
+  Prims_list__char *custard_dst = &custard_result;
+custard_tail:;
+  if (cherry_tag(x) == PRIMS_NIL__CHAR) {
+    *custard_dst = CHERRY_SCALAR(PRIMS_NIL__CHAR);
+    return custard_result;
+  }
+  else {
+    CHERRY_ASSUME(cherry_tag(x) == PRIMS_CONS__CHAR, "incomplete match in FStar.List.Tot.Base.map@char");
+    uint32_t a = ((struct Prims_list__char_Cons_s *)x)->hd;
+    Prims_list__char tl = ((struct Prims_list__char_Cons_s *)x)->tl;
+    Prims_list__char cherry_tmp2;
+    if (cherry_claim(x)) {
+      cherry_tmp2 = x;
+    } else {
+      cherry_inc(((struct Prims_list__char_Cons_s *)x)->tl);
+      cherry_dec_Prims_list__char(x);
+      cherry_tmp2 = NULL;
+    }
+    uint32_t _ct2;
+    if (a == tmp) {
+      _ct2 = tmp1;
+    }
+    else {
+      _ct2 = a;
+    }
+    Prims_list__char custard_trmc_v = cherry_reuse_Prims_list__char_Cons(cherry_tmp2, sizeof(struct Prims_list__char_Cons_s), _ct2, NULL);
+    *custard_dst = custard_trmc_v;
+    custard_dst = &((struct Prims_list__char_Cons_s *)custard_trmc_v)->tl;
+    {
+      Prims_list__char _ctail3 = tl;
+      x = _ctail3;
+      goto custard_tail;
+    }
+  }
+}
+
+CHERRY_ABI cherry_string FStarC_Util_replace_char(cherry_string s, uint32_t c1, uint32_t c2) {
+  Prims_list__char cherry_tmp1;
+  Prims_list__char cherry_tmp2 = FStarC_String_list_of_string(s);
+  cherry_tmp1 = FStar_List_Tot_Base_map__char(c1, c2, cherry_tmp2);
+  cherry_string cherry_tmp3 = FStarC_String_string_onto(((cherry_string)&cherry_lit_0000001505), cherry_tmp1);
+  cherry_dec_Prims_list__char(cherry_tmp1);
+  return cherry_tmp3;
+}
+
 CHERRY_ABI cherry_int FStarC_Util_int_of_char(uint32_t c) {
   return (FStar_UInt32_v((cherry_u32_of_char(c))));
 }
@@ -2335,144 +2541,6 @@ CHERRY_ABI cherry_string FStarC_Util_replace_chars(cherry_string s, uint32_t c, 
   cherry_string cherry_tmp7 = FStarC_String_concat(((cherry_string)&cherry_lit_0000001505), cherry_tmp1);
   cherry_dec_Prims_list__string(cherry_tmp1);
   return cherry_tmp7;
-}
-
-CHERRY_ABI cherry_string FStarC_Util_stack_dump(void) {
-  return ((cherry_string)&cherry_lit_0000001505);
-}
-
-CHERRY_ABI bool FStarC_Util_is_space(cherry_int b) {
-  bool cherry_tmp1;
-  bool cherry_tmp2;
-  bool cherry_tmp3;
-  bool cherry_tmp4 = (cherry_int_eq(b, CHERRY_INT_SMALL(32)));
-  if (cherry_tmp4) {
-    cherry_tmp3 = true;
-  }
-  else {
-    cherry_tmp3 = (cherry_int_eq(b, CHERRY_INT_SMALL(9)));
-  }
-  if (cherry_tmp3) {
-    cherry_tmp2 = true;
-  }
-  else {
-    cherry_tmp2 = (cherry_int_eq(b, CHERRY_INT_SMALL(10)));
-  }
-  if (cherry_tmp2) {
-    cherry_tmp1 = true;
-  }
-  else {
-    cherry_tmp1 = (cherry_int_eq(b, CHERRY_INT_SMALL(13)));
-  }
-  if (cherry_tmp1) {
-    return true;
-  }
-  else {
-    return (cherry_int_eq(b, CHERRY_INT_SMALL(12)));
-  }
-}
-
-CHERRY_ABI cherry_int FStarC_Util_skip_space(cherry_string s, cherry_int i, cherry_int n) {
-  (void)s;
-  (void)n;
-custard_tail:;
-  bool cherry_tmp1;
-  bool cherry_tmp2 = (cherry_int_lt(i, n));
-  if (cherry_tmp2) {
-    cherry_int cherry_tmp3 = FStarC_Util_byte(s, i);
-    bool cherry_tmp4 = FStarC_Util_is_space(cherry_tmp3);
-    cherry_dec(cherry_tmp3);
-    cherry_tmp1 = cherry_tmp4;
-  }
-  else {
-    cherry_tmp1 = false;
-  }
-  if (cherry_tmp1) {
-    cherry_int cherry_tmp5 = (cherry_int_add_ob(i, CHERRY_INT_SMALL(1)));
-    {
-      cherry_int _ctail1 = cherry_tmp5;
-      i = _ctail1;
-      goto custard_tail;
-    }
-  }
-  else {
-    return i;
-  }
-}
-
-CHERRY_ABI cherry_int FStarC_Util_skip_space_back(cherry_string s, cherry_int i, cherry_int j) {
-  (void)s;
-  (void)i;
-custard_tail:;
-  bool cherry_tmp1;
-  bool cherry_tmp2 = (cherry_int_lt(i, j));
-  if (cherry_tmp2) {
-    cherry_int cherry_tmp3;
-    cherry_int cherry_tmp4 = (cherry_int_sub(j, CHERRY_INT_SMALL(1)));
-    cherry_int cherry_tmp5 = FStarC_Util_byte(s, cherry_tmp4);
-    cherry_dec(cherry_tmp4);
-    cherry_tmp3 = cherry_tmp5;
-    bool cherry_tmp6 = FStarC_Util_is_space(cherry_tmp3);
-    cherry_dec(cherry_tmp3);
-    cherry_tmp1 = cherry_tmp6;
-  }
-  else {
-    cherry_tmp1 = false;
-  }
-  if (cherry_tmp1) {
-    cherry_int cherry_tmp7 = (cherry_int_sub_ob(j, CHERRY_INT_SMALL(1)));
-    {
-      cherry_int _ctail1 = cherry_tmp7;
-      j = _ctail1;
-      goto custard_tail;
-    }
-  }
-  else {
-    return j;
-  }
-}
-
-CHERRY_ABI cherry_string FStarC_Util_trim(cherry_string s) {
-  cherry_int n = FStarC_Util_blen(s);
-  cherry_int i = FStarC_Util_skip_space(s, CHERRY_INT_SMALL(0), n);
-  cherry_int cherry_tmp1 = FStarC_Util_skip_space_back(s, i, n);
-  cherry_string cherry_tmp2 = FStarC_Util_bsub(s, i, cherry_tmp1);
-  cherry_dec(cherry_tmp1);
-  cherry_dec(i);
-  return cherry_tmp2;
-}
-
-CHERRY_ABI double FStarC_Util_float_of_string(cherry_string s) {
-  return (cherry_float_of_string(s));
-}
-
-CHERRY_ABI cherry_string FStarC_Util_file_get_contents(cherry_string f) {
-  cherry_string s = (cherry_file_get_contents(f));
-  FStarC_Util_check();
-  if (CHERRY_EXN_PENDING()) {
-    cherry_dec(s);
-    { cherry_string cherry_dummy; memset(&cherry_dummy, 0, sizeof cherry_dummy); return cherry_dummy; }
-  }
-  return s;
-}
-
-CHERRY_ABI Prims_list__string FStarC_Util_splitlines(cherry_string s) {
-  bool cherry_tmp1 = (cherry_str_eq(s, ((cherry_string)&cherry_lit_0000001505)));
-  if (cherry_tmp1) {
-    cherry_dec(s);
-    Prims_list__string cherry_tmp2 = CHERRY_SCALAR(PRIMS_NIL__STRING);
-    return cherry_new_Prims_list__string_Cons(((cherry_string)&cherry_lit_0000001505), cherry_tmp2);
-  }
-  else {
-    CHERRY_MUSTTAIL_ANYSIG return FStarC_String_split_on_string(s, ((cherry_string)&cherry_lit_000023b78a));
-  }
-}
-
-CHERRY_ABI void FStarC_Util_raise_sigint(void) {
-  cherry_ref_Prims_bool_set(FStarC_Util_sigint_pending, false);
-  cherry_exn cherry_tmp1 = cherry_exn_new_FStarC_Util_SigInt();
-  cherry_raise(cherry_tmp1);
-  return;
 }
 
 CHERRY_ABI cherry_int FStarC_Util_try_mkdir(cherry_string nm) {
@@ -2775,55 +2843,6 @@ CHERRY_ABI FStarC_Util_sig_behavior FStarC_Util_sigint_handler_f(cherry_fn f) {
   return (FStarC_Util_sig_behavior){ .tag = FSTARC_UTIL_SIGHANDLE, .val = { .SigHandle = f } };
 }
 
-CHERRY_ABI Prims_list__char FStar_List_Tot_Base_map__char(uint32_t tmp, uint32_t tmp1, Prims_list__char x) {
-  (void)tmp;
-  (void)tmp1;
-  Prims_list__char custard_result = NULL;
-  Prims_list__char *custard_dst = &custard_result;
-custard_tail:;
-  if (cherry_tag(x) == PRIMS_NIL__CHAR) {
-    *custard_dst = CHERRY_SCALAR(PRIMS_NIL__CHAR);
-    return custard_result;
-  }
-  else {
-    CHERRY_ASSUME(cherry_tag(x) == PRIMS_CONS__CHAR, "incomplete match in FStar.List.Tot.Base.map@char");
-    uint32_t a = ((struct Prims_list__char_Cons_s *)x)->hd;
-    Prims_list__char tl = ((struct Prims_list__char_Cons_s *)x)->tl;
-    Prims_list__char cherry_tmp2;
-    if (cherry_claim(x)) {
-      cherry_tmp2 = x;
-    } else {
-      cherry_inc(((struct Prims_list__char_Cons_s *)x)->tl);
-      cherry_dec_Prims_list__char(x);
-      cherry_tmp2 = NULL;
-    }
-    uint32_t _ct2;
-    if (a == tmp) {
-      _ct2 = tmp1;
-    }
-    else {
-      _ct2 = a;
-    }
-    Prims_list__char custard_trmc_v = cherry_reuse_Prims_list__char_Cons(cherry_tmp2, sizeof(struct Prims_list__char_Cons_s), _ct2, NULL);
-    *custard_dst = custard_trmc_v;
-    custard_dst = &((struct Prims_list__char_Cons_s *)custard_trmc_v)->tl;
-    {
-      Prims_list__char _ctail3 = tl;
-      x = _ctail3;
-      goto custard_tail;
-    }
-  }
-}
-
-CHERRY_ABI cherry_string FStarC_Util_replace_char(cherry_string s, uint32_t c1, uint32_t c2) {
-  Prims_list__char cherry_tmp1;
-  Prims_list__char cherry_tmp2 = FStarC_String_list_of_string(s);
-  cherry_tmp1 = FStar_List_Tot_Base_map__char(c1, c2, cherry_tmp2);
-  cherry_string cherry_tmp3 = FStarC_String_string_onto(((cherry_string)&cherry_lit_0000001505), cherry_tmp1);
-  cherry_dec_Prims_list__char(cherry_tmp1);
-  return cherry_tmp3;
-}
-
 CHERRY_ABI void FStarC_Util_incr(cherry_ref r) {
   cherry_int tmp = cherry_ref_Prims_int_get(r);
   cherry_int tmp1 = (cherry_int_add_ob(tmp, CHERRY_INT_SMALL(1)));
@@ -2964,25 +2983,6 @@ CHERRY_ABI cherry_string FStarC_Util_getcwd(void) {
 
 CHERRY_ABI bool FStarC_Util_is_letter_or_digit(uint32_t c) {
   return (FStarC_Util_is_letter(c) || FStarC_Util_is_digit(c));
-}
-
-CHERRY_ABI cherry_string FStarC_Util_exn_message(cherry_exn e) {
-  cherry_string s = (cherry_exn_to_string(e));
-  cherry_string eff = ((cherry_string)&cherry_lit_FStarC_Effect_Fa_f06c234b30);
-  bool cherry_tmp1;
-  bool cherry_tmp2 = FStarC_Util_matches_at(s, eff, CHERRY_INT_SMALL(0));
-  cherry_dec(eff);
-  cherry_tmp1 = cherry_tmp2;
-  if (cherry_tmp1) {
-    cherry_int cherry_tmp3 = FStarC_Util_blen(s);
-    cherry_string cherry_tmp4 = FStarC_Util_bsub(s, CHERRY_INT_SMALL(14), cherry_tmp3);
-    cherry_dec(cherry_tmp3);
-    cherry_dec(s);
-    return cherry_tmp4;
-  }
-  else {
-    return s;
-  }
 }
 
 CHERRY_ABI void FStarC_Util_output_string(uint64_t h, cherry_string s) {

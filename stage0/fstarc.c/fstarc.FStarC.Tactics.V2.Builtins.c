@@ -136,7 +136,7 @@ CHERRY_ABI void FStarC_Tactics_V2_Basic_dup(cherry_ref ps);
 CHERRY_ABI cherry_fn FStarC_Tactics_V2_Basic_ext_enabled(cherry_string k);
 CHERRY_ABI cherry_fn FStarC_Tactics_V2_Basic_ext_getns(cherry_string ns);
 CHERRY_ABI cherry_fn FStarC_Tactics_V2_Basic_ext_getv(cherry_string k);
-CHERRY_ABI cherry_fn FStarC_Tactics_V2_Basic_fixup_range(FStarC_Range_Type_range r);
+CHERRY_ABI cherry_fn FStarC_Tactics_V2_Basic_fixup_range(FStar_Range_range r);
 CHERRY_ABI cherry_fn FStarC_Tactics_V2_Basic_free_uvars(FStarC_Syntax_Syntax_syntax__term_ tm);
 CHERRY_ABI cherry_int FStarC_Tactics_V2_Basic_fresh(cherry_ref ps);
 CHERRY_ABI cherry_fn FStarC_Tactics_V2_Basic_fresh_bv_named(cherry_string nm);
@@ -169,7 +169,7 @@ CHERRY_ABI cherry_fn FStarC_Tactics_V2_Basic_push_bv_dsenv(FStarC_TypeChecker_En
 CHERRY_ABI cherry_fn FStarC_Tactics_V2_Basic_push_module_abbrev(FStarC_TypeChecker_Env_env e, cherry_string n, Prims_list__string m);
 CHERRY_ABI cherry_fn FStarC_Tactics_V2_Basic_push_open_namespace(FStarC_TypeChecker_Env_env e, Prims_list__string ns);
 CHERRY_ABI void FStarC_Tactics_Monad_traise__unit(cherry_exn e, cherry_ref tmp);
-CHERRY_ABI cherry_fn FStarC_Tactics_V2_Basic_range_to_string(FStarC_Range_Type_range r);
+CHERRY_ABI cherry_fn FStarC_Tactics_V2_Basic_range_to_string(FStar_Range_range r);
 CHERRY_ABI cherry_fn FStarC_Tactics_V2_Basic_refine_intro(void);
 CHERRY_ABI cherry_fn FStarC_Tactics_V2_Basic_rename_to(FStarC_Reflection_V2_Data_binding b, cherry_string s);
 CHERRY_ABI cherry_fn FStarC_Tactics_V2_Basic_resolve_name(FStarC_TypeChecker_Env_env e, Prims_list__string n);
@@ -892,7 +892,7 @@ CHERRY_ABI cherry_fn FStarC_Tactics_V2_Builtins_ext_getv(cherry_string x1) {
   CHERRY_MUSTTAIL return FStarC_Tactics_V2_Basic_ext_getv(x1);
 }
 
-CHERRY_ABI cherry_fn FStarC_Tactics_V2_Builtins_fixup_range(FStarC_Range_Type_range x1) {
+CHERRY_ABI cherry_fn FStarC_Tactics_V2_Builtins_fixup_range(FStar_Range_range x1) {
   CHERRY_MUSTTAIL return FStarC_Tactics_V2_Basic_fixup_range(x1);
 }
 
@@ -1040,7 +1040,7 @@ CHERRY_ABI void FStarC_Tactics_V2_Builtins_raise_core(cherry_exn e, cherry_ref t
   CHERRY_TAILCALL_VOID(FStarC_Tactics_Monad_traise__unit(e, tmp));
 }
 
-CHERRY_ABI cherry_fn FStarC_Tactics_V2_Builtins_range_to_string(FStarC_Range_Type_range x1) {
+CHERRY_ABI cherry_fn FStarC_Tactics_V2_Builtins_range_to_string(FStar_Range_range x1) {
   CHERRY_MUSTTAIL return FStarC_Tactics_V2_Basic_range_to_string(x1);
 }
 

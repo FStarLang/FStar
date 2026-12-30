@@ -15,8 +15,8 @@ typedef struct custard_closure { void (*code)(void); } custard_closure;
 
 CHERRY_STRING_LIT(cherry_lit_arity_708b21e610, "arity");
 
-void cherry_free_FStarC_Range_Type_range(cherry_obj *x, int m);
-static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_FStarC_Range_Type_range(FStarC_Range_Type_range x);
+void cherry_free_FStar_Range_range(cherry_obj *x, int m);
+static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_FStar_Range_range(FStar_Range_range x);
 void cherry_free_Prims_list__universe(cherry_obj *x, int m);
 static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_Prims_list__universe(Prims_list__universe x);
 void cherry_free_Prims_list__tuple2_syntax_term__aqual(cherry_obj *x, int m);
@@ -52,8 +52,8 @@ static CHERRY_UNUSED void FStarC_Effect_Failure_exn_markf(cherry_obj *x, int m);
 extern const cherry_exn_info FStarC_Effect_Failure_exn_info;
 static inline CHERRY_UNUSED cherry_exn cherry_exn_new_FStarC_Effect_Failure(cherry_string f0);
 
-static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_FStarC_Range_Type_range(FStarC_Range_Type_range x) {
-  cherry_dec_with_ptr(x, cherry_free_FStarC_Range_Type_range);
+static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_FStar_Range_range(FStar_Range_range x) {
+  cherry_dec_with_ptr(x, cherry_free_FStar_Range_range);
 }
 
 static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_Prims_list__universe(Prims_list__universe x) {
@@ -80,7 +80,7 @@ static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_FStarC_TypeChecker_Env
 
 static inline CHERRY_UNUSED void cherry_dec_FStarC_TypeChecker_Primops_Base_psc(FStarC_TypeChecker_Primops_Base_psc x) {
   (void)x;
-  cherry_dec_FStarC_Range_Type_range(x.psc_range);
+  cherry_dec_FStar_Range_range(x.psc_range);
   cherry_dec_fn(x.psc_subst);
 }
 
@@ -97,7 +97,7 @@ static inline CHERRY_UNUSED void cherry_inc_FStarC_TypeChecker_NBETerm_t(FStarC_
 static inline CHERRY_UNUSED void cherry_dec_FStarC_TypeChecker_NBETerm_t(FStarC_TypeChecker_NBETerm_t x) {
   (void)x;
   cherry_dec_FStarC_TypeChecker_NBETerm_t_(x.nbe_t);
-  cherry_dec_FStarC_Range_Type_range(x.nbe_r);
+  cherry_dec_FStar_Range_range(x.nbe_r);
 }
 
 static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_Prims_list__tuple2_t_aqual(Prims_list__tuple2_t_aqual x) {
@@ -160,11 +160,11 @@ static inline CHERRY_UNUSED void cherry_dec_FStarC_TypeChecker_NBETerm_embedding
 CHERRY_ABI FStarC_Syntax_Syntax_fv FStarC_Syntax_Syntax_lid_as_fv(FStarC_Ident_lident l, FStar_Pervasives_Native_option__fv_qual dq);
 CHERRY_ABI FStarC_TypeChecker_NBETerm_t FStarC_TypeChecker_NBETerm_mkFV(FStarC_Syntax_Syntax_fv i, Prims_list__universe us, Prims_list__tuple2_t_aqual ts);
 CHERRY_ABI FStarC_TypeChecker_Primops_Base_primitive_step FStarC_TypeChecker_Primops_Base_as_primitive_step_nbecbs(bool is_strong, FStar_Pervasives_Native_tuple5__lident_int_int_fn_fn tmp);
-CHERRY_ABI FStarC_Syntax_Syntax_syntax__term_ FStarC_TypeChecker_Primops_Base_embed_simple__bool(FStarC_Syntax_Embeddings_Base_embedding__bool tmp, FStarC_Range_Type_range r, bool x);
+CHERRY_ABI FStarC_Syntax_Syntax_syntax__term_ FStarC_TypeChecker_Primops_Base_embed_simple__bool(FStarC_Syntax_Embeddings_Base_embedding__bool tmp, FStar_Range_range r, bool x);
 CHERRY_ABI FStarC_TypeChecker_NBETerm_t FStarC_TypeChecker_NBETerm_embed__bool(FStarC_TypeChecker_NBETerm_embedding__bool e, FStarC_TypeChecker_NBETerm_nbe_cbs eta, bool eta1);
 extern FStarC_Syntax_Embeddings_Base_embedding__bool FStarC_Syntax_Embeddings_e_bool;
 extern FStarC_TypeChecker_NBETerm_embedding__bool FStarC_TypeChecker_NBETerm_e_bool;
-CHERRY_ABI FStarC_Syntax_Syntax_syntax__term_ FStarC_TypeChecker_Primops_Base_embed_simple__abstract_term(FStarC_Syntax_Embeddings_Base_embedding__abstract_term tmp, FStarC_Range_Type_range r, FStarC_Syntax_Syntax_syntax__term_ x);
+CHERRY_ABI FStarC_Syntax_Syntax_syntax__term_ FStarC_TypeChecker_Primops_Base_embed_simple__abstract_term(FStarC_Syntax_Embeddings_Base_embedding__abstract_term tmp, FStar_Range_range r, FStarC_Syntax_Syntax_syntax__term_ x);
 CHERRY_ABI FStarC_TypeChecker_NBETerm_t FStarC_TypeChecker_NBETerm_embed__abstract_nbe_term(FStarC_TypeChecker_NBETerm_embedding__abstract_nbe_term e, FStarC_TypeChecker_NBETerm_nbe_cbs eta, FStarC_TypeChecker_NBETerm_t eta1);
 extern FStarC_Syntax_Embeddings_Base_embedding__abstract_term FStarC_Syntax_Embeddings_e_abstract_term;
 extern FStarC_TypeChecker_NBETerm_embedding__abstract_nbe_term FStarC_TypeChecker_NBETerm_e_abstract_nbe_term;
@@ -1330,7 +1330,7 @@ CHERRY_ABI FStar_Pervasives_Native_option__syntax_term_ FStarC_TypeChecker_Primo
           else {
             CHERRY_ASSUME(r.tag == FSTAR_PERVASIVES_NATIVE_SOME__BOOL, "incomplete match in FStarC.TypeChecker.Primops.Base.mk3'__interp@abstract_term_bool_abstract_nbe_term");
             FStarC_Syntax_Syntax_syntax__term_ tmp10;
-            FStarC_Range_Type_range cherry_tmp5 = psc.psc_range;
+            FStar_Range_range cherry_tmp5 = psc.psc_range;
             FStarC_Syntax_Syntax_syntax__term_ cherry_tmp6;
             cherry_inc_ptr(cherry_tmp5);
             cherry_tmp6 = FStarC_TypeChecker_Primops_Base_embed_simple__bool(tmp3, cherry_tmp5, r.val.Some);
@@ -1653,7 +1653,7 @@ CHERRY_ABI FStar_Pervasives_Native_option__syntax_term_ FStarC_TypeChecker_Primo
             CHERRY_ASSUME(r.tag == FSTAR_PERVASIVES_NATIVE_SOME__ABSTRACT_TERM, "incomplete match in FStarC.TypeChecker.Primops.Base.mk3'__interp@abstract_term_abstract_nbe_term");
             FStarC_Syntax_Syntax_syntax__term_ v3 = r.val.Some;
             FStarC_Syntax_Syntax_syntax__term_ tmp10;
-            FStarC_Range_Type_range cherry_tmp5 = psc.psc_range;
+            FStar_Range_range cherry_tmp5 = psc.psc_range;
             FStarC_Syntax_Syntax_syntax__term_ cherry_tmp6;
             cherry_inc_ptr(cherry_tmp5);
             cherry_tmp6 = FStarC_TypeChecker_Primops_Base_embed_simple__abstract_term(tmp3, cherry_tmp5, v3);
@@ -1947,7 +1947,7 @@ CHERRY_ABI FStar_Pervasives_Native_option__syntax_term_ FStarC_TypeChecker_Primo
               CHERRY_ASSUME(r.tag == FSTAR_PERVASIVES_NATIVE_SOME__ABSTRACT_TERM, "incomplete match in FStarC.TypeChecker.Primops.Base.mk4'__interp@abstract_term_abstract_nbe_term");
               FStarC_Syntax_Syntax_syntax__term_ v4 = r.val.Some;
               FStarC_Syntax_Syntax_syntax__term_ tmp13;
-              FStarC_Range_Type_range cherry_tmp6 = psc.psc_range;
+              FStar_Range_range cherry_tmp6 = psc.psc_range;
               FStarC_Syntax_Syntax_syntax__term_ cherry_tmp7;
               cherry_inc_ptr(cherry_tmp6);
               cherry_tmp7 = FStarC_TypeChecker_Primops_Base_embed_simple__abstract_term(tmp4, cherry_tmp6, v4);

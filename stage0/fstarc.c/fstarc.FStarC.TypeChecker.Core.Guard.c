@@ -19,8 +19,8 @@ CHERRY_STRING_LIT(cherry_lit_witness_guard_s_79ff84ad46, "witness_guard %s: %s f
 
 void cherry_free_Prims_list__document(cherry_obj *x, int m);
 static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_Prims_list__document(Prims_list__document x);
-void cherry_free_FStarC_Range_Type_range(cherry_obj *x, int m);
-static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_FStarC_Range_Type_range(FStarC_Range_Type_range x);
+void cherry_free_FStar_Range_range(cherry_obj *x, int m);
+static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_FStar_Range_range(FStar_Range_range x);
 void cherry_free_FStarC_Syntax_Syntax_universe(cherry_obj *x, int m);
 static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_FStarC_Syntax_Syntax_universe(FStarC_Syntax_Syntax_universe x);
 void cherry_free_Prims_list__universe(cherry_obj *x, int m);
@@ -89,8 +89,8 @@ static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_Prims_list__document(P
   cherry_dec_with(x, cherry_free_Prims_list__document);
 }
 
-static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_FStarC_Range_Type_range(FStarC_Range_Type_range x) {
-  cherry_dec_with_ptr(x, cherry_free_FStarC_Range_Type_range);
+static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_FStar_Range_range(FStar_Range_range x) {
+  cherry_dec_with_ptr(x, cherry_free_FStar_Range_range);
 }
 
 static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_FStarC_Syntax_Syntax_universe(FStarC_Syntax_Syntax_universe x) {
@@ -307,7 +307,7 @@ CHERRY_ABI FStarC_TypeChecker_CommonBase_guard_formula FStarC_TypeChecker_Common
 CHERRY_ABI bool FStarC_Syntax_Util_is_t_false(FStarC_Syntax_Syntax_syntax__term_ t);
 CHERRY_ABI FStarC_Syntax_Syntax_syntax__term_ FStarC_Syntax_Util_mk_disj(FStarC_Syntax_Syntax_syntax__term_ phi1, FStarC_Syntax_Syntax_syntax__term_ phi2);
 CHERRY_ABI FStarC_Syntax_Syntax_syntax__term_ FStarC_Syntax_Util_mk_conj_l(Prims_list__syntax_term_ phi);
-CHERRY_ABI FStarC_Syntax_Syntax_syntax__term_ FStarC_TypeChecker_VCUtil_label(Prims_list__document reason, FStarC_Range_Type_range r, FStarC_Syntax_Syntax_syntax__term_ f);
+CHERRY_ABI FStarC_Syntax_Syntax_syntax__term_ FStarC_TypeChecker_VCUtil_label(Prims_list__document reason, FStar_Range_range r, FStarC_Syntax_Syntax_syntax__term_ f);
 CHERRY_ABI cherry_int FStarC_List_length_acc__syntax_term_(Prims_list__syntax_term_ l, cherry_int n);
 CHERRY_ABI FStarC_Syntax_Syntax_syntax__term_ FStarC_TypeChecker_Core_Cache_compress_shared(FStarC_Syntax_Syntax_syntax__term_ t);
 CHERRY_ABI FStar_Pervasives_Native_option__syntax_term_ FStarC_TypeChecker_Core_Monad_and_pre(FStar_Pervasives_Native_option__syntax_term_ p1, FStar_Pervasives_Native_option__syntax_term_ p2);
@@ -322,7 +322,7 @@ CHERRY_ABI FStarC_Syntax_Syntax_syntax__term_ FStarC_Syntax_Util_b2t(FStarC_Synt
 CHERRY_ABI Prims_list__syntax_term_ FStarC_TypeChecker_Core_Facts_dedup_facts(Prims_list__syntax_term_ fs);
 CHERRY_ABI FStarC_Syntax_Syntax_syntax__term_ FStarC_TypeChecker_Core_Guard_close_with_definition(FStarC_Syntax_Syntax_binder x, FStarC_Syntax_Syntax_universe u, FStarC_Syntax_Syntax_syntax__term_ t, FStarC_Syntax_Syntax_syntax__term_ g);
 extern Prims_list__document FStarC_TypeChecker_Err_exhaustiveness_check;
-CHERRY_ABI FStar_Pervasives_Native_option__syntax_term_ FStarC_TypeChecker_Core_Guard_exhaustiveness_obligation(FStarC_Range_Type_range r, FStarC_Syntax_Syntax_syntax__term_ path_condition);
+CHERRY_ABI FStar_Pervasives_Native_option__syntax_term_ FStarC_TypeChecker_Core_Guard_exhaustiveness_obligation(FStar_Range_range r, FStarC_Syntax_Syntax_syntax__term_ path_condition);
 CHERRY_ABI FStarC_TypeChecker_Core_Monad___result__tuple2_option_guard_entry_option_syntax_term_ FStarC_TypeChecker_Core_Cache_raw_lookup_guard(FStarC_Syntax_Syntax_syntax__term_ e, FStarC_TypeChecker_Core_Base_context ctx0, FStarC_TypeChecker_Core_Monad_cache_t cache0);
 CHERRY_ABI bool FStarC_TypeChecker_Core_Cache_context_included(Prims_list__binding g0, Prims_list__binding g1);
 CHERRY_ABI FStarC_TypeChecker_Core_Monad___result__tuple2_unit_option_syntax_term_ FStarC_TypeChecker_Core_Guard_guard__lam(FStarC_TypeChecker_Core_Base_context tmp, FStarC_TypeChecker_Core_Monad_cache_t cache);
@@ -916,13 +916,13 @@ CHERRY_ABI FStarC_Syntax_Syntax_syntax__term_ FStarC_TypeChecker_Core_Guard_clos
   CHERRY_MUSTTAIL_ANYSIG return FStarC_Syntax_Util_mk_forall(u, cherry_tmp7, g_);
 }
 
-CHERRY_ABI FStar_Pervasives_Native_option__syntax_term_ FStarC_TypeChecker_Core_Guard_exhaustiveness_obligation(FStarC_Range_Type_range r, FStarC_Syntax_Syntax_syntax__term_ path_condition) {
+CHERRY_ABI FStar_Pervasives_Native_option__syntax_term_ FStarC_TypeChecker_Core_Guard_exhaustiveness_obligation(FStar_Range_range r, FStarC_Syntax_Syntax_syntax__term_ path_condition) {
   bool tmp;
   bool cherry_tmp1;
   cherry_inc_ptr(path_condition);
   cherry_tmp1 = FStarC_Syntax_Util_is_t_false(path_condition);
   if (CHERRY_EXN_PENDING()) {
-    cherry_dec_FStarC_Range_Type_range(r);
+    cherry_dec_FStar_Range_range(r);
     cherry_dec_FStarC_Syntax_Syntax_syntax__term_(path_condition);
     { FStar_Pervasives_Native_option__syntax_term_ cherry_dummy; memset(&cherry_dummy, 0, sizeof cherry_dummy); return cherry_dummy; }
   }
@@ -930,7 +930,7 @@ CHERRY_ABI FStar_Pervasives_Native_option__syntax_term_ FStarC_TypeChecker_Core_
     tmp = cherry_tmp1;
   }
   if (tmp) {
-    cherry_dec_FStarC_Range_Type_range(r);
+    cherry_dec_FStar_Range_range(r);
     cherry_dec_FStarC_Syntax_Syntax_syntax__term_(path_condition);
     return CHERRY_SCALAR(FSTAR_PERVASIVES_NATIVE_NONE__SYNTAX_TERM_);
   }
@@ -938,7 +938,7 @@ CHERRY_ABI FStar_Pervasives_Native_option__syntax_term_ FStarC_TypeChecker_Core_
     FStarC_Syntax_Syntax_syntax__term_ tmp1;
     FStarC_Syntax_Syntax_syntax__term_ cherry_tmp2 = FStarC_Syntax_Util_mk_imp(path_condition, FStarC_Syntax_Util_t_false);
     if (CHERRY_EXN_PENDING()) {
-      cherry_dec_FStarC_Range_Type_range(r);
+      cherry_dec_FStar_Range_range(r);
       { FStar_Pervasives_Native_option__syntax_term_ cherry_dummy; memset(&cherry_dummy, 0, sizeof cherry_dummy); return cherry_dummy; }
     }
     else {

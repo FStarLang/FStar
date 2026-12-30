@@ -4878,22 +4878,22 @@ CHERRY_ABI FStarC_Custard_Syntax_decl FStarC_Custard_Rename_rn_terms(FStarC_Hash
       tmp5 = cherry_tmp18;
     }
     FStarC_Custard_Syntax_dlet tmp6;
-    FStarC_Custard_Syntax_name cherry_upd846 = l.dl_name;
+    FStarC_Custard_Syntax_name cherry_upd851 = l.dl_name;
     Prims_list__string cherry_tmp19 = l.dl_typars;
     Prims_list__binder_43bfb4 cherry_tmp20 = l.dl_binders;
     FStarC_Custard_Syntax_cty cherry_tmp21 = l.dl_ret;
-    FStarC_Custard_Syntax_eff cherry_upd850 = l.dl_eff;
+    FStarC_Custard_Syntax_eff cherry_upd855 = l.dl_eff;
     FStarC_Custard_Syntax_expr cherry_tmp22 = l.dl_body;
-    Prims_list__flag_ffbff8 cherry_upd852 = l.dl_flags;
+    Prims_list__flag_ffbff8 cherry_upd857 = l.dl_flags;
     cherry_dec_Prims_list__string(cherry_tmp19);
     cherry_dec_Prims_list__binder_43bfb4(cherry_tmp20);
     cherry_dec_FStarC_Custard_Syntax_cty(cherry_tmp21);
     cherry_dec_FStarC_Custard_Syntax_expr(cherry_tmp22);
-    Prims_list__string cherry_upd847 = typars;
-    Prims_list__binder_43bfb4 cherry_upd848 = binders;
-    FStarC_Custard_Syntax_cty cherry_upd849 = tmp4;
-    FStarC_Custard_Syntax_expr cherry_upd851 = tmp5;
-    tmp6 = (FStarC_Custard_Syntax_dlet){ .dl_name = cherry_upd846, .dl_typars = cherry_upd847, .dl_binders = cherry_upd848, .dl_ret = cherry_upd849, .dl_eff = cherry_upd850, .dl_body = cherry_upd851, .dl_flags = cherry_upd852 };
+    Prims_list__string cherry_upd852 = typars;
+    Prims_list__binder_43bfb4 cherry_upd853 = binders;
+    FStarC_Custard_Syntax_cty cherry_upd854 = tmp4;
+    FStarC_Custard_Syntax_expr cherry_upd856 = tmp5;
+    tmp6 = (FStarC_Custard_Syntax_dlet){ .dl_name = cherry_upd851, .dl_typars = cherry_upd852, .dl_binders = cherry_upd853, .dl_ret = cherry_upd854, .dl_eff = cherry_upd855, .dl_body = cherry_upd856, .dl_flags = cherry_upd857 };
     return (FStarC_Custard_Syntax_decl){ .tag = FSTARC_CUSTARD_SYNTAX_DLET, .val = { .DLet = tmp6 } };
   }
   else if (d.tag == FSTARC_CUSTARD_SYNTAX_DEXTERNAL) {
@@ -5335,9 +5335,9 @@ void cherry_mark_FStarC_Custard_Rename_scope(FStarC_Custard_Rename_scope x, int 
 }
 
 void fstarc_init_globals__FStarC_Custard_Rename(void) {
-  Prims_list__tuple2_string_string cherry_tmp1_743 = CHERRY_SCALAR(PRIMS_NIL__TUPLE2_STRING_STRING);
-  Prims_list__string cherry_tmp2_400 = CHERRY_SCALAR(PRIMS_NIL__STRING);
-  FStarC_Custard_Rename_empty_scope = (FStarC_Custard_Rename_scope){ .sub = cherry_tmp1_743, .used = cherry_tmp2_400 };
+  Prims_list__tuple2_string_string cherry_tmp1_744 = CHERRY_SCALAR(PRIMS_NIL__TUPLE2_STRING_STRING);
+  Prims_list__string cherry_tmp2_401 = CHERRY_SCALAR(PRIMS_NIL__STRING);
+  FStarC_Custard_Rename_empty_scope = (FStarC_Custard_Rename_scope){ .sub = cherry_tmp1_744, .used = cherry_tmp2_401 };
   cherry_mark_FStarC_Custard_Rename_scope(FStarC_Custard_Rename_empty_scope, CHERRY_PERSIST);
 }
 

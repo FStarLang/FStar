@@ -20,9 +20,9 @@ static inline CHERRY_UNUSED Prims_list__string cherry_new_Prims_list__string_Con
 void cherry_free_Prims_list__string(cherry_obj *x, int m);
 static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_Prims_list__string(Prims_list__string x);
 void cherry_mark_Prims_list__string(Prims_list__string x, int m);
-void cherry_free_FStarC_Range_Type_range(cherry_obj *x, int m);
-static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_FStarC_Range_Type_range(FStarC_Range_Type_range x);
-void cherry_mark_FStarC_Range_Type_range(FStarC_Range_Type_range x, int m);
+void cherry_free_FStar_Range_range(cherry_obj *x, int m);
+static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_FStar_Range_range(FStar_Range_range x);
+void cherry_mark_FStar_Range_range(FStar_Range_range x, int m);
 void cherry_mark_FStarC_Ident_ident(FStarC_Ident_ident x, int m);
 void cherry_mark_Prims_list__ident(Prims_list__ident x, int m);
 void cherry_free_FStarC_Ident_lident(cherry_obj *x, int m);
@@ -91,8 +91,8 @@ static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_Prims_list__string(Pri
   cherry_dec_with(x, cherry_free_Prims_list__string);
 }
 
-static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_FStarC_Range_Type_range(FStarC_Range_Type_range x) {
-  cherry_dec_with_ptr(x, cherry_free_FStarC_Range_Type_range);
+static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_FStar_Range_range(FStar_Range_range x) {
+  cherry_dec_with_ptr(x, cherry_free_FStar_Range_range);
 }
 
 static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_FStarC_Ident_lident(FStarC_Ident_lident x) {
@@ -150,7 +150,7 @@ static inline CHERRY_UNUSED void cherry_dec_FStarC_Reflection_V2_Data_vconst(FSt
       cherry_dec(x.val.C_String);
       break;
     case FSTARC_REFLECTION_V2_DATA_C_RANGE:
-      cherry_dec_FStarC_Range_Type_range(x.val.C_Range);
+      cherry_dec_FStar_Range_range(x.val.C_Range);
       break;
     case FSTARC_REFLECTION_V2_DATA_C_REFLECT:
       cherry_dec_Prims_list__string(x.val.C_Reflect);
@@ -222,7 +222,7 @@ void cherry_mark_FStarC_Reflection_V2_Data_vconst(FStarC_Reflection_V2_Data_vcon
       cherry_mark(x.val.C_String, m);
       break;
     case FSTARC_REFLECTION_V2_DATA_C_RANGE:
-      cherry_mark_FStarC_Range_Type_range(x.val.C_Range, m);
+      cherry_mark_FStar_Range_range(x.val.C_Range, m);
       break;
     case FSTARC_REFLECTION_V2_DATA_C_REFLECT:
       cherry_mark_Prims_list__string(x.val.C_Reflect, m);
@@ -543,10 +543,10 @@ void cherry_mark_FStarC_Reflection_V2_Data_binder_view(FStarC_Reflection_V2_Data
 }
 
 void fstarc_init_globals__FStarC_Reflection_V2_Data(void) {
-  Prims_list__string cherry_tmp1_815;
-  Prims_list__string cherry_tmp2_450 = CHERRY_SCALAR(PRIMS_NIL__STRING);
-  cherry_tmp1_815 = cherry_new_Prims_list__string_Cons(((cherry_string)&cherry_lit_Tot_c057f236aa), cherry_tmp2_450);
-  FStarC_Reflection_V2_Data_tot_effect_name = cherry_new_Prims_list__string_Cons(((cherry_string)&cherry_lit_Prims_6ebee02d34), cherry_tmp1_815);
+  Prims_list__string cherry_tmp1_817;
+  Prims_list__string cherry_tmp2_452 = CHERRY_SCALAR(PRIMS_NIL__STRING);
+  cherry_tmp1_817 = cherry_new_Prims_list__string_Cons(((cherry_string)&cherry_lit_Tot_c057f236aa), cherry_tmp2_452);
+  FStarC_Reflection_V2_Data_tot_effect_name = cherry_new_Prims_list__string_Cons(((cherry_string)&cherry_lit_Prims_6ebee02d34), cherry_tmp1_817);
   cherry_mark_Prims_list__string(FStarC_Reflection_V2_Data_tot_effect_name, CHERRY_PERSIST);
 }
 

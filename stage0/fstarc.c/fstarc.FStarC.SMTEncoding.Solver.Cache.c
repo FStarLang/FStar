@@ -662,8 +662,8 @@ cherry_ref FStarC_SMTEncoding_Solver_Cache_query_cache_ref;
 void fstarc_init_globals__FStarC_SMTEncoding_Solver_Cache(void) {
   FStarC_RBSet_empty__t = CHERRY_SCALAR(FSTARC_RBSET_L__INT64);
   cherry_mark_FStarC_RBSet_rbset__int64(FStarC_RBSet_empty__t, CHERRY_PERSIST);
-  FStarC_RBSet_rbset__int64 tmp_47 = FStarC_Class_Setlike_empty__t_rbset_t();
-  FStarC_SMTEncoding_Solver_Cache_query_cache_ref = cherry_ref_FStarC_RBSet_rbset__int64_new(tmp_47);
+  FStarC_RBSet_rbset__int64 tmp_51 = FStarC_Class_Setlike_empty__t_rbset_t();
+  FStarC_SMTEncoding_Solver_Cache_query_cache_ref = cherry_ref_FStarC_RBSet_rbset__int64_new(tmp_51);
   cherry_ref_FStarC_RBSet_rbset__int64_mark(FStarC_SMTEncoding_Solver_Cache_query_cache_ref, CHERRY_PERSIST);
 }
 

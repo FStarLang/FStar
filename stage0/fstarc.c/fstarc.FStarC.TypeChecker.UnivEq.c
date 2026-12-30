@@ -21,14 +21,14 @@ CHERRY_STRING_LIT(cherry_lit_Unable_to_unify_0a05832949, "Unable to unify univer
 CHERRY_STRING_LIT(cherry_lit_Unable_to_unify_6231e50b97, "Unable to unify universes: %s and %s");
 CHERRY_STRING_LIT(cherry_lit_Unable_to_unify_da3f9759e7, "Unable to unify universes: %s and %s (%s)");
 
-void cherry_free_FStarC_Range_Type_range(cherry_obj *x, int m);
-static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_FStarC_Range_Type_range(FStarC_Range_Type_range x);
+void cherry_free_FStar_Range_range(cherry_obj *x, int m);
+static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_FStar_Range_range(FStar_Range_range x);
 static inline CHERRY_UNUSED void cherry_inc_FStarC_Syntax_Syntax_version(FStarC_Syntax_Syntax_version x);
 static inline CHERRY_UNUSED void cherry_dec_FStarC_Syntax_Syntax_version(FStarC_Syntax_Syntax_version x);
 static inline CHERRY_UNUSED FStarC_Syntax_Syntax_universe cherry_reuse_FStarC_Syntax_Syntax_universe_U_succ(cherry_obj *w, size_t cap, FStarC_Syntax_Syntax_universe a0);
 static inline CHERRY_UNUSED FStarC_Syntax_Syntax_universe cherry_new_FStarC_Syntax_Syntax_universe_U_max(Prims_list__universe a0);
 static inline CHERRY_UNUSED FStarC_Syntax_Syntax_universe cherry_reuse_FStarC_Syntax_Syntax_universe_U_max(cherry_obj *w, size_t cap, Prims_list__universe a0);
-static inline CHERRY_UNUSED FStarC_Syntax_Syntax_universe cherry_new_FStarC_Syntax_Syntax_universe_U_unif(int64_t a0, FStarC_Syntax_Syntax_version a1, FStarC_Range_Type_range a2);
+static inline CHERRY_UNUSED FStarC_Syntax_Syntax_universe cherry_new_FStarC_Syntax_Syntax_universe_U_unif(int64_t a0, FStarC_Syntax_Syntax_version a1, FStar_Range_range a2);
 void cherry_free_FStarC_Syntax_Syntax_universe(cherry_obj *x, int m);
 static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_FStarC_Syntax_Syntax_universe(FStarC_Syntax_Syntax_universe x);
 void cherry_mark_FStarC_Syntax_Syntax_universe(FStarC_Syntax_Syntax_universe x, int m);
@@ -75,8 +75,8 @@ static CHERRY_UNUSED void FStarC_Effect_Failure_exn_markf(cherry_obj *x, int m);
 extern const cherry_exn_info FStarC_Effect_Failure_exn_info;
 static inline CHERRY_UNUSED cherry_exn cherry_exn_new_FStarC_Effect_Failure(cherry_string f0);
 
-static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_FStarC_Range_Type_range(FStarC_Range_Type_range x) {
-  cherry_dec_with_ptr(x, cherry_free_FStarC_Range_Type_range);
+static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_FStar_Range_range(FStar_Range_range x) {
+  cherry_dec_with_ptr(x, cherry_free_FStar_Range_range);
 }
 
 static inline CHERRY_UNUSED void cherry_inc_FStarC_Syntax_Syntax_version(FStarC_Syntax_Syntax_version x) {
@@ -123,7 +123,7 @@ static inline CHERRY_UNUSED FStarC_Syntax_Syntax_universe cherry_reuse_FStarC_Sy
   return (FStarC_Syntax_Syntax_universe)c;
 }
 
-static inline CHERRY_UNUSED FStarC_Syntax_Syntax_universe cherry_new_FStarC_Syntax_Syntax_universe_U_unif(int64_t a0, FStarC_Syntax_Syntax_version a1, FStarC_Range_Type_range a2) {
+static inline CHERRY_UNUSED FStarC_Syntax_Syntax_universe cherry_new_FStarC_Syntax_Syntax_universe_U_unif(int64_t a0, FStarC_Syntax_Syntax_version a1, FStar_Range_range a2) {
   struct FStarC_Syntax_Syntax_universe_U_unif_s *c = (struct FStarC_Syntax_Syntax_universe_U_unif_s *)cherry_alloc(sizeof(struct FStarC_Syntax_Syntax_universe_U_unif_s), FSTARC_SYNTAX_SYNTAX_U_UNIF);
   c->_0 = a0;
   c->_1 = a1;
@@ -159,7 +159,7 @@ static inline CHERRY_UNUSED void cherry_inc_FStar_Pervasives_Native_tuple3__p_uv
 static inline CHERRY_UNUSED void cherry_dec_FStar_Pervasives_Native_tuple3__p_uvar_rec_option_universe_version_range(FStar_Pervasives_Native_tuple3__p_uvar_rec_option_universe_version_range x) {
   (void)x;
   cherry_dec_FStarC_Syntax_Syntax_version(x._2);
-  cherry_dec_FStarC_Range_Type_range(x._3);
+  cherry_dec_FStar_Range_range(x._3);
 }
 
 static inline CHERRY_UNUSED void cherry_inc_FStar_Pervasives_Native_tuple2__universe_universe(FStar_Pervasives_Native_tuple2__universe_universe x) {
@@ -834,7 +834,7 @@ CHERRY_ABI void FStarC_TypeChecker_UnivEq_commit_univ(FStar_Pervasives_Native_tu
   if (cherry_tag(u) == FSTARC_SYNTAX_SYNTAX_U_UNIF) {
     int64_t _1 = ((struct FStarC_Syntax_Syntax_universe_U_unif_s *)u)->_0;
     FStarC_Syntax_Syntax_version _2 = ((struct FStarC_Syntax_Syntax_universe_U_unif_s *)u)->_1;
-    FStarC_Range_Type_range _3 = ((struct FStarC_Syntax_Syntax_universe_U_unif_s *)u)->_2;
+    FStar_Range_range _3 = ((struct FStarC_Syntax_Syntax_universe_U_unif_s *)u)->_2;
     cherry_inc_FStarC_Syntax_Syntax_version(_2);
     cherry_inc_ptr(_3);
     cherry_dec_FStarC_Syntax_Syntax_universe(u);
@@ -869,7 +869,7 @@ CHERRY_ABI bool FStarC_TypeChecker_UnivEq_solve_universe_eq__occurs_univ__clo1__
   if (cherry_tag(cherry_tmp2) == FSTARC_SYNTAX_SYNTAX_U_UNIF) {
     int64_t _1 = ((struct FStarC_Syntax_Syntax_universe_U_unif_s *)cherry_tmp2)->_0;
     FStarC_Syntax_Syntax_version _2 = ((struct FStarC_Syntax_Syntax_universe_U_unif_s *)cherry_tmp2)->_1;
-    FStarC_Range_Type_range _3 = ((struct FStarC_Syntax_Syntax_universe_U_unif_s *)cherry_tmp2)->_2;
+    FStar_Range_range _3 = ((struct FStarC_Syntax_Syntax_universe_U_unif_s *)cherry_tmp2)->_2;
     cherry_inc_FStarC_Syntax_Syntax_version(_2);
     cherry_inc_ptr(_3);
     cherry_dec_FStarC_Syntax_Syntax_universe(cherry_tmp2);
@@ -1410,10 +1410,10 @@ custard_tail:;
       if (cherry_tag(cherry_tmp3._1) == FSTARC_SYNTAX_SYNTAX_U_UNIF) {
         int64_t _1 = ((struct FStarC_Syntax_Syntax_universe_U_unif_s *)cherry_tmp3._1)->_0;
         FStarC_Syntax_Syntax_version _2 = ((struct FStarC_Syntax_Syntax_universe_U_unif_s *)cherry_tmp3._1)->_1;
-        FStarC_Range_Type_range _3 = ((struct FStarC_Syntax_Syntax_universe_U_unif_s *)cherry_tmp3._1)->_2;
+        FStar_Range_range _3 = ((struct FStarC_Syntax_Syntax_universe_U_unif_s *)cherry_tmp3._1)->_2;
         int64_t _11 = ((struct FStarC_Syntax_Syntax_universe_U_unif_s *)cherry_tmp3._2)->_0;
         FStarC_Syntax_Syntax_version _21 = ((struct FStarC_Syntax_Syntax_universe_U_unif_s *)cherry_tmp3._2)->_1;
-        FStarC_Range_Type_range _31 = ((struct FStarC_Syntax_Syntax_universe_U_unif_s *)cherry_tmp3._2)->_2;
+        FStar_Range_range _31 = ((struct FStarC_Syntax_Syntax_universe_U_unif_s *)cherry_tmp3._2)->_2;
         cherry_dec_FStarC_TypeChecker_Env_env(env);
         FStar_Pervasives_Native_tuple3__p_uvar_rec_option_universe_version_range v1;
         cherry_inc_FStarC_Syntax_Syntax_version(_2);
@@ -1453,7 +1453,7 @@ custard_tail:;
     if (cherry_tag(cherry_tmp3._1) == FSTARC_SYNTAX_SYNTAX_U_UNIF) {
       int64_t _1_1 = ((struct FStarC_Syntax_Syntax_universe_U_unif_s *)cherry_tmp3._1)->_0;
       FStarC_Syntax_Syntax_version _2_1 = ((struct FStarC_Syntax_Syntax_universe_U_unif_s *)cherry_tmp3._1)->_1;
-      FStarC_Range_Type_range _3_1 = ((struct FStarC_Syntax_Syntax_universe_U_unif_s *)cherry_tmp3._1)->_2;
+      FStar_Range_range _3_1 = ((struct FStarC_Syntax_Syntax_universe_U_unif_s *)cherry_tmp3._1)->_2;
       FStarC_Syntax_Syntax_universe u = cherry_tmp3._2;
       FStar_Pervasives_Native_tuple3__p_uvar_rec_option_universe_version_range v1_1;
       cherry_inc_FStarC_Syntax_Syntax_version(_2_1);
@@ -1498,8 +1498,8 @@ custard_tail:;
         FStarC_Syntax_Syntax_version cherry_tmp28 = v1_1._2;
         cherry_inc_FStarC_Syntax_Syntax_version(cherry_tmp28);
         cherry_tmp27 = cherry_tmp28;
-        FStarC_Range_Type_range cherry_tmp29;
-        FStarC_Range_Type_range cherry_tmp30 = v1_1._3;
+        FStar_Range_range cherry_tmp29;
+        FStar_Range_range cherry_tmp30 = v1_1._3;
         FStarC_Syntax_Syntax_version cherry_tmp31 = v1_1._2;
         cherry_dec_FStarC_Syntax_Syntax_version(cherry_tmp31);
         cherry_tmp29 = cherry_tmp30;
@@ -1545,7 +1545,7 @@ custard_tail:;
       FStarC_Syntax_Syntax_universe u_1 = cherry_tmp3._1;
       int64_t _1_2 = ((struct FStarC_Syntax_Syntax_universe_U_unif_s *)cherry_tmp3._2)->_0;
       FStarC_Syntax_Syntax_version _2_2 = ((struct FStarC_Syntax_Syntax_universe_U_unif_s *)cherry_tmp3._2)->_1;
-      FStarC_Range_Type_range _3_2 = ((struct FStarC_Syntax_Syntax_universe_U_unif_s *)cherry_tmp3._2)->_2;
+      FStar_Range_range _3_2 = ((struct FStarC_Syntax_Syntax_universe_U_unif_s *)cherry_tmp3._2)->_2;
       FStar_Pervasives_Native_tuple3__p_uvar_rec_option_universe_version_range v1_2;
       cherry_inc_FStarC_Syntax_Syntax_version(_2_2);
       cherry_inc_ptr(_3_2);
@@ -1589,8 +1589,8 @@ custard_tail:;
         FStarC_Syntax_Syntax_version cherry_tmp40 = v1_2._2;
         cherry_inc_FStarC_Syntax_Syntax_version(cherry_tmp40);
         cherry_tmp39 = cherry_tmp40;
-        FStarC_Range_Type_range cherry_tmp41;
-        FStarC_Range_Type_range cherry_tmp42 = v1_2._3;
+        FStar_Range_range cherry_tmp41;
+        FStar_Range_range cherry_tmp42 = v1_2._3;
         FStarC_Syntax_Syntax_version cherry_tmp43 = v1_2._2;
         cherry_dec_FStarC_Syntax_Syntax_version(cherry_tmp43);
         cherry_tmp41 = cherry_tmp42;

@@ -18,8 +18,8 @@ extern int64_t cherry_smallint_of_int(cherry_int);
 extern cherry_int cherry_smallint_to_int(int64_t);
 extern bool cherry_file_exists(cherry_string);
 extern cherry_int cherry_str_length(cherry_string);
-extern cherry_string cherry_basename(cherry_string);
 extern bool cherry_is_directory(cherry_string);
+extern cherry_string cherry_basename(cherry_string);
 
 CHERRY_STRING_LIT(cherry_lit_0000001505, "");
 CHERRY_STRING_LIT(cherry_lit_000023b7ae, ".");
@@ -522,6 +522,8 @@ CHERRY_ABI FStar_Pervasives_Native_option__string FStarC_Util_expand_environment
 extern bool FStarC_Platform_windows;
 CHERRY_ABI FStar_Pervasives_Native_option__string FStarC_Find_lib_root(void);
 CHERRY_ABI FStar_Pervasives_Native_option__string FStarC_Find_locate_fstarc_cui(void);
+CHERRY_ABI Prims_list__string FStarC_List_rev_acc__string(Prims_list__string l, Prims_list__string acc);
+CHERRY_ABI Prims_list__string FStarC_List_rev__string(Prims_list__string l);
 CHERRY_ABI cherry_int FStarC_HashTable_nbuckets__string_option_string(FStarC_HashTable_tbl__string_option_string m);
 CHERRY_ABI void FStarC_Array_set__list_tuple2_string_option(cherry_ref arr, int64_t i, Prims_list__tuple2_string_option_string x);
 CHERRY_ABI void FStarC_List_iter__t(Prims_list__int64 l);
@@ -530,16 +532,10 @@ CHERRY_ABI void FStarC_Array_set__list_tuple2_string_string(cherry_ref arr, int6
 CHERRY_ABI void FStarC_List_iter__t_7820df(Prims_list__int64 l);
 CHERRY_ABI void FStarC_Find_clear(void);
 CHERRY_ABI void FStarC_Find_set_with_fstarc(bool b);
-CHERRY_ABI Prims_list__string FStarC_List_rev_acc__string(Prims_list__string l, Prims_list__string acc);
-CHERRY_ABI Prims_list__string FStarC_List_rev__string(Prims_list__string l);
 CHERRY_ABI void FStarC_Find_set_odir(cherry_string path);
 CHERRY_ABI void FStarC_Find_set_no_default_includes(bool b);
 CHERRY_ABI uint32_t FStarC_String_get(cherry_string s, cherry_int i);
 CHERRY_ABI void FStarC_Find_set_cache_dir(cherry_string path);
-CHERRY_ABI cherry_string FStarC_Util_substring_from(cherry_string s, cherry_int i);
-CHERRY_ABI Prims_list__string FStarC_Find_get_include_path(void);
-CHERRY_ABI void FStarC_Find_set_include_path(Prims_list__string path);
-CHERRY_ABI void FStarC_Find_set_file_list(Prims_list__string files);
 CHERRY_ABI int64_t FStarC_HashTable_index__string(int64_t n, cherry_string key);
 CHERRY_ABI FStar_Pervasives_Native_option__option_string FStarC_HashTable_find_in__string_option_string(cherry_string key, Prims_list__tuple2_string_option_string l);
 CHERRY_ABI FStar_Pervasives_Native_option__list_tuple2_string_option_string FStarC_HashTable_replace_in__string_option_string(cherry_string key, FStar_Pervasives_Native_option__string value, Prims_list__tuple2_string_option_string l);
@@ -582,9 +578,10 @@ CHERRY_ABI FStar_Pervasives_Native_option__string FStarC_Find_find_file__lam(che
 extern cherry_fn FStarC_Find_find_file;
 CHERRY_ABI cherry_string FStarC_Find_refind_file__clo1(cherry_string f);
 CHERRY_ABI cherry_string FStarC_Find_refind_file(cherry_string f);
-CHERRY_ABI FStar_Pervasives_Native_option__string FStarC_Find_get_odir(void);
-CHERRY_ABI FStar_Pervasives_Native_option__string FStarC_Find_get_cache_dir(void);
-CHERRY_ABI cherry_int FStarC_Find_epoch(void);
+CHERRY_ABI cherry_string FStarC_Util_substring_from(cherry_string s, cherry_int i);
+CHERRY_ABI Prims_list__string FStarC_Find_get_include_path(void);
+CHERRY_ABI void FStarC_Find_set_include_path(Prims_list__string path);
+CHERRY_ABI void FStarC_Find_set_file_list(Prims_list__string files);
 CHERRY_ABI Prims_list__module_include_path FStarC_List_map__module_include_path(Prims_list__module_include_path l);
 CHERRY_ABI cherry_ref FStarC_Array_make__list_tuple2_string_module_include_path_kind(int64_t n, Prims_list__tuple2_string_module_include_path_kind x);
 CHERRY_ABI FStar_Pervasives_Native_option__module_include_path_kind FStarC_HashTable_find_in__string_module_include_path_kind(cherry_string key, Prims_list__tuple2_string_module_include_path_kind l);
@@ -605,6 +602,10 @@ CHERRY_ABI FStar_Pervasives_Native_option__string FStarC_Find_find_source_root(F
 CHERRY_ABI FStar_Pervasives_Native_option__string FStarC_Find_relative_source_path_normalized(cherry_string filename);
 CHERRY_ABI FStar_Pervasives_Native_option__string FStarC_Find_relative_source_path(cherry_string filename);
 CHERRY_ABI cherry_string FStarC_Util_replace_char(cherry_string s, uint32_t c1, uint32_t c2);
+CHERRY_ABI cherry_string FStarC_Find_module_path_of_file(cherry_string filename);
+CHERRY_ABI FStar_Pervasives_Native_option__string FStarC_Find_get_odir(void);
+CHERRY_ABI FStar_Pervasives_Native_option__string FStarC_Find_get_cache_dir(void);
+CHERRY_ABI cherry_int FStarC_Find_epoch(void);
 CHERRY_ABI cherry_string FStarC_Find_prepend_cache_dir(cherry_string fpath);
 CHERRY_ABI FStar_Pervasives_Native_option__string FStarC_HashTable_find_in__string(cherry_string key, Prims_list__tuple2_string_string l);
 CHERRY_ABI FStar_Pervasives_Native_option__list_tuple2_string_string FStarC_HashTable_replace_in__string(cherry_string key, cherry_string value, Prims_list__tuple2_string_string l);
@@ -2512,28 +2513,6 @@ CHERRY_ABI void FStarC_Find_set_cache_dir(cherry_string path) {
   cherry_ref_FStar_Pervasives_Native_option__string_set(FStarC_Find__cache_dir, cherry_tmp2);
 }
 
-CHERRY_ABI Prims_list__string FStarC_Find_get_include_path(void) {
-  return cherry_ref_Prims_list__string_get(FStarC_Find__include);
-}
-
-CHERRY_ABI void FStarC_Find_set_include_path(Prims_list__string path) {
-  FStarC_Find_clear();
-  if (CHERRY_EXN_PENDING()) {
-    cherry_dec_Prims_list__string(path);
-    return;
-  }
-  cherry_ref_Prims_list__string_set(FStarC_Find__include, path);
-}
-
-CHERRY_ABI void FStarC_Find_set_file_list(Prims_list__string files) {
-  FStarC_Find_clear();
-  if (CHERRY_EXN_PENDING()) {
-    cherry_dec_Prims_list__string(files);
-    return;
-  }
-  cherry_ref_Prims_list__string_set(FStarC_Find__file_list, files);
-}
-
 CHERRY_ABI FStar_Pervasives_Native_option__string FStarC_Find_cached_fun__option_string(FStarC_HashTable_tbl__string_option_string cache, cherry_fn f, cherry_string s) {
   cherry_ref tmp;
   cherry_ref cherry_tmp1 = ((struct FStarC_HashTable_tbl__string_option_string_Mk_tbl_s *)cache)->data;
@@ -3573,16 +3552,26 @@ CHERRY_ABI cherry_string FStarC_Find_refind_file(cherry_string f) {
   }
 }
 
-CHERRY_ABI FStar_Pervasives_Native_option__string FStarC_Find_get_odir(void) {
-  return cherry_ref_FStar_Pervasives_Native_option__string_get(FStarC_Find__odir);
+CHERRY_ABI Prims_list__string FStarC_Find_get_include_path(void) {
+  return cherry_ref_Prims_list__string_get(FStarC_Find__include);
 }
 
-CHERRY_ABI FStar_Pervasives_Native_option__string FStarC_Find_get_cache_dir(void) {
-  return cherry_ref_FStar_Pervasives_Native_option__string_get(FStarC_Find__cache_dir);
+CHERRY_ABI void FStarC_Find_set_include_path(Prims_list__string path) {
+  FStarC_Find_clear();
+  if (CHERRY_EXN_PENDING()) {
+    cherry_dec_Prims_list__string(path);
+    return;
+  }
+  cherry_ref_Prims_list__string_set(FStarC_Find__include, path);
 }
 
-CHERRY_ABI cherry_int FStarC_Find_epoch(void) {
-  return cherry_ref_Prims_int_get(FStarC_Find__epoch);
+CHERRY_ABI void FStarC_Find_set_file_list(Prims_list__string files) {
+  FStarC_Find_clear();
+  if (CHERRY_EXN_PENDING()) {
+    cherry_dec_Prims_list__string(files);
+    return;
+  }
+  cherry_ref_Prims_list__string_set(FStarC_Find__file_list, files);
 }
 
 CHERRY_ABI Prims_list__module_include_path FStarC_List_map__module_include_path(Prims_list__module_include_path l) {
@@ -4479,6 +4468,45 @@ CHERRY_ABI FStar_Pervasives_Native_option__string FStarC_Find_relative_source_pa
   return cherry_tmp2;
 }
 
+CHERRY_ABI cherry_string FStarC_Find_module_path_of_file(cherry_string filename) {
+  FStar_Pervasives_Native_option__string tmp;
+  FStar_Pervasives_Native_option__string cherry_tmp1 = FStarC_Find_relative_source_path(filename);
+  if (CHERRY_EXN_PENDING()) {
+    { cherry_string cherry_dummy; memset(&cherry_dummy, 0, sizeof cherry_dummy); return cherry_dummy; }
+  }
+  else {
+    tmp = cherry_tmp1;
+  }
+  cherry_string path;
+  if (tmp.tag == FSTAR_PERVASIVES_NATIVE_SOME__STRING) {
+    cherry_string path_1 = tmp.val.Some;
+    path = path_1;
+  }
+  else {
+    CHERRY_ASSUME(tmp.tag == FSTAR_PERVASIVES_NATIVE_NONE__STRING, "incomplete match in FStarC.Find.module_path_of_file");
+    path = (cherry_basename(filename));
+  }
+  cherry_string cherry_tmp2;
+  cherry_string cherry_tmp3 = FStarC_Util_replace_char(path, 92, 46);
+  cherry_dec(path);
+  cherry_tmp2 = cherry_tmp3;
+  cherry_string cherry_tmp4 = FStarC_Util_replace_char(cherry_tmp2, 47, 46);
+  cherry_dec(cherry_tmp2);
+  return cherry_tmp4;
+}
+
+CHERRY_ABI FStar_Pervasives_Native_option__string FStarC_Find_get_odir(void) {
+  return cherry_ref_FStar_Pervasives_Native_option__string_get(FStarC_Find__odir);
+}
+
+CHERRY_ABI FStar_Pervasives_Native_option__string FStarC_Find_get_cache_dir(void) {
+  return cherry_ref_FStar_Pervasives_Native_option__string_get(FStarC_Find__cache_dir);
+}
+
+CHERRY_ABI cherry_int FStarC_Find_epoch(void) {
+  return cherry_ref_Prims_int_get(FStarC_Find__epoch);
+}
+
 CHERRY_ABI cherry_string FStarC_Find_prepend_cache_dir(cherry_string fpath) {
   FStar_Pervasives_Native_option__string tmp = cherry_ref_FStar_Pervasives_Native_option__string_get(FStarC_Find__cache_dir);
   if (tmp.tag == FSTAR_PERVASIVES_NATIVE_NONE__STRING) {
@@ -5079,24 +5107,24 @@ void fstarc_init_globals__FStarC_Find(void) {
 
 void fstarc_init_globals__FStarC_Find_2(void) {
   cherry_ref cached;
-  cherry_ref cherry_tmp1_35 = FStarC_Find_cache_state.full_include;
-  cherry_inc_ptr(cherry_tmp1_35);
-  cached = cherry_tmp1_35;
+  cherry_ref cherry_tmp1_34 = FStarC_Find_cache_state.full_include;
+  cherry_inc_ptr(cherry_tmp1_34);
+  cached = cherry_tmp1_34;
   FStarC_Find_full_include_path = cherry_pap_FStarC_Find_full_include_path__clo1_1(cached);
   cherry_mark_fn(FStarC_Find_full_include_path, CHERRY_PERSIST);
   FStarC_HashTable_tbl__string_option_string cached_1;
-  FStarC_HashTable_tbl__string_option_string cherry_tmp1_36 = FStarC_Find_cache_state.resolved_files;
-  cherry_inc_ptr(cherry_tmp1_36);
-  cached_1 = cherry_tmp1_36;
+  FStarC_HashTable_tbl__string_option_string cherry_tmp1_35 = FStarC_Find_cache_state.resolved_files;
+  cherry_inc_ptr(cherry_tmp1_35);
+  cached_1 = cherry_tmp1_35;
   FStarC_Find_find_file = cherry_pap_FStarC_Find_cached_fun__option_string_2(cached_1, ((cherry_fn)&cherry_clo_FStarC_Find_find_file__lam));
   cherry_mark_fn(FStarC_Find_find_file, CHERRY_PERSIST);
 }
 
 void fstarc_init_globals__FStarC_Find_3(void) {
   cherry_ref cached_2;
-  cherry_ref cherry_tmp1_40 = FStarC_Find_cache_state.normalized_include_paths;
-  cherry_inc_ptr(cherry_tmp1_40);
-  cached_2 = cherry_tmp1_40;
+  cherry_ref cherry_tmp1_38 = FStarC_Find_cache_state.normalized_include_paths;
+  cherry_inc_ptr(cherry_tmp1_38);
+  cached_2 = cherry_tmp1_38;
   FStarC_Find_normalized_module_include_paths = cherry_pap_FStarC_Find_normalized_module_include_paths__clo1_1(cached_2);
   cherry_mark_fn(FStarC_Find_normalized_module_include_paths, CHERRY_PERSIST);
 }

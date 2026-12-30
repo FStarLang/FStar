@@ -901,10 +901,10 @@ void fstarc_init_globals__FStarC_Hooks(void) {
   if (CHERRY_EXN_PENDING()) {
     cherry_exn_uncaught();
   }
-  FStar_Pervasives_Native_option__fn_cf8dfe cherry_tmp2_449 = (FStar_Pervasives_Native_option__fn_cf8dfe){ .tag = FSTAR_PERVASIVES_NATIVE_SOME__FN_CF8DFE, .val = { .Some = ((cherry_fn)&cherry_clo_FStarC_Hooks_lazy_chooser) } };
-  cherry_ref_FStar_Pervasives_Native_option__fn_cf8dfe_set(FStarC_Syntax_Syntax_lazy_chooser, cherry_tmp2_449);
-  FStar_Pervasives_Native_option__fn_826438 cherry_tmp3_403 = (FStar_Pervasives_Native_option__fn_826438){ .tag = FSTAR_PERVASIVES_NATIVE_SOME__FN_826438, .val = { .Some = ((cherry_fn)&cherry_clo_FStarC_Class_Show_show__syntax_term_) } };
-  cherry_ref_FStar_Pervasives_Native_option__fn_826438_set(FStarC_Syntax_Util_tts_f, cherry_tmp3_403);
+  FStar_Pervasives_Native_option__fn_cf8dfe cherry_tmp2_451 = (FStar_Pervasives_Native_option__fn_cf8dfe){ .tag = FSTAR_PERVASIVES_NATIVE_SOME__FN_CF8DFE, .val = { .Some = ((cherry_fn)&cherry_clo_FStarC_Hooks_lazy_chooser) } };
+  cherry_ref_FStar_Pervasives_Native_option__fn_cf8dfe_set(FStarC_Syntax_Syntax_lazy_chooser, cherry_tmp2_451);
+  FStar_Pervasives_Native_option__fn_826438 cherry_tmp3_405 = (FStar_Pervasives_Native_option__fn_826438){ .tag = FSTAR_PERVASIVES_NATIVE_SOME__FN_826438, .val = { .Some = ((cherry_fn)&cherry_clo_FStarC_Class_Show_show__syntax_term_) } };
+  cherry_ref_FStar_Pervasives_Native_option__fn_826438_set(FStarC_Syntax_Util_tts_f, cherry_tmp3_405);
   FStar_Pervasives_Native_option__fn_59c09f cherry_tmp4_357 = (FStar_Pervasives_Native_option__fn_59c09f){ .tag = FSTAR_PERVASIVES_NATIVE_SOME__FN_59C09F, .val = { .Some = ((cherry_fn)&cherry_clo_FStarC_Class_PP_pp__syntax_term_) } };
   cherry_ref_FStar_Pervasives_Native_option__fn_59c09f_set(FStarC_Syntax_Util_ttd_f, cherry_tmp4_357);
   FStar_Pervasives_Native_option__embedding_binder cherry_tmp5_296 = (FStar_Pervasives_Native_option__embedding_binder){ .tag = FSTAR_PERVASIVES_NATIVE_SOME__EMBEDDING_BINDER, .val = { .Some = FStarC_Reflection_V2_Embeddings_e_binder } };

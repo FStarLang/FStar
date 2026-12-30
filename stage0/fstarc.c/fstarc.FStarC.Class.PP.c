@@ -38,13 +38,13 @@ static CHERRY_ALWAYS_INLINE CHERRY_UNUSED void cherry_dec_FStarC_Parser_AST_decl
 }
 
 CHERRY_ABI FStar_Pprint_document FStar_Pprint_op_Hat_Hat(FStar_Pprint_document x, FStar_Pprint_document y);
-CHERRY_ABI FStar_Pprint_document FStar_Pprint_group(FStar_Pprint_document doc);
 CHERRY_ABI FStar_Pprint_document FStar_Pprint_break_(cherry_int n);
 CHERRY_ABI FStar_Pprint_document FStar_Pprint_text(cherry_string s);
+CHERRY_ABI FStar_Pprint_document FStar_Pprint_arbitrary_string(cherry_string s);
+CHERRY_ABI FStar_Pprint_document FStar_Pprint_group(FStar_Pprint_document doc);
 CHERRY_ABI FStar_Pprint_document FStar_Pprint_nest(cherry_int j, FStar_Pprint_document doc);
 CHERRY_ABI FStar_Pprint_document FStar_Pprint_op_Hat_Slash_Hat(FStar_Pprint_document x, FStar_Pprint_document y);
-CHERRY_ABI FStar_Pprint_document FStar_Pprint_arbitrary_string(cherry_string s);
-CHERRY_ABI cherry_string FStarC_Range_Ops_string_of_def_range(FStarC_Range_Type_range r);
+CHERRY_ABI cherry_string FStarC_Range_Ops_string_of_def_range(FStar_Range_range r);
 extern FStar_Pprint_document FStar_Pprint_comma;
 CHERRY_ABI FStar_Pprint_document FStar_Pprint_parens(FStar_Pprint_document d);
 extern FStar_Pprint_document FStar_Pprint_semi;
@@ -64,7 +64,7 @@ CHERRY_ABI cherry_string FStarC_Syntax_Print_uvar_to_string(FStar_Pervasives_Nat
 CHERRY_ABI FStar_Pprint_document FStarC_Class_PP_pp__ident(FStarC_Ident_ident tmp);
 CHERRY_ABI FStar_Pprint_document FStarC_Class_PP_pp__int(cherry_int tmp);
 CHERRY_ABI FStar_Pprint_document FStarC_Class_PP_pp__tuple3_p_uvar_rec_tuple2_version_range(FStar_Pervasives_Native_tuple3__p_uvar_rec_tuple2_option_syntax_term__uvar_decor tmp);
-CHERRY_ABI FStar_Pprint_document FStarC_Class_PP_pp__range(FStarC_Range_Type_range tmp);
+CHERRY_ABI FStar_Pprint_document FStarC_Class_PP_pp__range(FStar_Range_range tmp);
 CHERRY_ABI FStar_Pprint_document FStar_Pprint_brackets(FStar_Pprint_document d);
 CHERRY_ABI FStar_Pprint_document FStarC_Class_PP_gbrackets(FStar_Pprint_document a);
 CHERRY_ABI FStar_Pprint_document FStarC_Class_PP_pp__guard_t(FStarC_TypeChecker_Common_guard_t tmp);
@@ -170,7 +170,7 @@ CHERRY_ABI FStar_Pprint_document FStarC_Class_PP_pp__tuple3_p_uvar_rec_tuple2_ve
   return cherry_tmp2;
 }
 
-CHERRY_ABI FStar_Pprint_document FStarC_Class_PP_pp__range(FStarC_Range_Type_range tmp) {
+CHERRY_ABI FStar_Pprint_document FStarC_Class_PP_pp__range(FStar_Range_range tmp) {
   cherry_string tmp1 = FStarC_Range_Ops_string_of_def_range(tmp);
   CHERRY_MUSTTAIL_ANYSIG return FStar_Pprint_text(tmp1);
 }
@@ -256,8 +256,8 @@ CHERRY_ABI FStar_Pprint_document FStarC_Class_PP_pp__list_int(Prims_list__int tm
 FStar_Pprint_document FStarC_Class_PP_comma_space;
 
 void fstarc_init_globals__FStarC_Class_PP(void) {
-  FStar_Pprint_document cherry_tmp1_614 = FStar_Pprint_break_(CHERRY_INT_SMALL(1));
-  FStarC_Class_PP_comma_space = FStar_Pprint_op_Hat_Hat(FStar_Pprint_comma, cherry_tmp1_614);
+  FStar_Pprint_document cherry_tmp1_615 = FStar_Pprint_break_(CHERRY_INT_SMALL(1));
+  FStarC_Class_PP_comma_space = FStar_Pprint_op_Hat_Hat(FStar_Pprint_comma, cherry_tmp1_615);
   cherry_mark_FStar_Pprint_document(FStarC_Class_PP_comma_space, CHERRY_PERSIST);
 }
 
