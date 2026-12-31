@@ -1193,11 +1193,11 @@ and mkPrelude z3options : ML string =
                                               (Prec t1 t2))\n\
                                       :pattern ((Prims.precedes u0 u1 Prims.lex_t Prims.lex_t t1 t2)))))\n" in
 
+   (* [Type u] also has other types, such as [x:Type (u+1){x == Type u}] *)
    let tm_type_typing =
-     "(assert (forall ((u Universe) (t Term))\n\
-                (! (iff (HasType (Tm_type u) t)\n\
-                        (= t (Tm_type (U_succ u))))\n\
-                   :pattern ((HasType (Tm_type u) t)))))\n\
+     "(assert (forall ((u Universe))\n\
+                (! (HasType (Tm_type u) (Tm_type (U_succ u)))\n\
+                   :pattern ((HasType (Tm_type u) (Tm_type (U_succ u)))))))\n\
       (assert (HasType Tm_effect (Tm_type U_zero)))\n"   in
    basic
    ^ bcons

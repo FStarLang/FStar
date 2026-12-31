@@ -476,6 +476,7 @@ let modulo_addition_lemma (a:int) (n:pos) (b:int) = lemma_mod_plus a b n
 (* Lemma: Modulo distributivity under special condition *)
 let lemma_mod_sub (a:int) (n:pos) (b:int) =
   neg_mul_left b n;
+  assert (a - b * n == a + (-b) * n);
   lemma_mod_plus a (-b) n
 
 let mod_mult_exact (a:int) (n:pos) (q:pos) =
@@ -671,6 +672,7 @@ let pow2_multiplication_modulo_lemma_2 a b c =
 
 let pow2_modulo_division_lemma_1 a b c =
   pow2_plus (c - b) b;
+  assert (pow2 c == pow2 b * pow2 (c - b));
   modulo_division_lemma a (pow2 b) (pow2 (c - b))
 
 let pow2_modulo_division_lemma_2 a b c =
