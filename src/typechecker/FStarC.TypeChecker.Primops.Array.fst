@@ -102,7 +102,7 @@ let ops : list primitive_step =
                          Thunk.mk (fun _ ->
                            NBETerm.mk_t <| NBETerm.FV (S.lid_as_fv PC.immutable_array_of_list_lid None,
                                                       universes,
-                                                      [NBETerm.as_arg l]))))
+                                                      [NBETerm.as_arg l; NBETerm.as_iarg elt_t]))))
          (fun  universes elt_t (l, lst) ->
             let blob = FStar.ImmutableArray.Base.of_list #NBETerm.t lst in
             Some (universes, elt_t, (l, FStar.Dyn.mkdyn blob)))

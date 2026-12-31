@@ -53,6 +53,10 @@ CUSTARD_TESTS += MonoDyn
 CUSTARD_TESTS += MatchGuard
 CUSTARD_TESTS += Magic
 CUSTARD_TESTS += HigherKind
+CUSTARD_TESTS += IArrayDyn
+FLAGS_IArrayDyn = --warn_error -367
+CUSTARD_TESTS += IArrayAny
+FLAGS_IArrayAny = --warn_error -367
 CUSTARD_TESTS += Literals
 CUSTARD_TESTS += RetArity
 CUSTARD_TESTS += Realized
@@ -4668,9 +4672,10 @@ all: $(addprefix $(CHERRY_DIR)/, $(addsuffix .chran, \
 # realizations written for OCaml (Externs, KeyNames, BytesFS, ExnName), file
 # input (IOUtf8), reify
 # (Reify), an impure effect whose box is a function (Effects), and a
-# constructor matched out of any at an instance only its uses say (AnyPat).
+# constructor matched out of any at an instance only its uses say (AnyPat,
+# IArrayAny).
 CHERRY_OCAML_SKIP = Externs KeyNames FunctorHashtbl FunctorClass Reify \
-  BytesFS ExnName Effects AnyPat IOUtf8 CompileTimeExtern
+  BytesFS ExnName Effects AnyPat IOUtf8 CompileTimeExtern IArrayAny
 
 $(CHERRY_DIR)/%.chdiff: $(CHERRY_DIR)/%.chexe %.out.expected
 	$(call msg, "DIFF-ASAN", $(basename $(notdir $@)))

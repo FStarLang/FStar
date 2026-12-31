@@ -79,3 +79,12 @@ let test_attrs_unquoted () =
 
 let test_attrs_quoted () =
   assert_norm (0 < IA.length attrs_arr /\ IA.index attrs_arr 0 == quoted_one)
+
+// NBE must read an unreduced [of_list] back with its element type, as the
+// non-NBE primop does
+let of_list_has_two_args (steps:list norm_step) : Tac unit =
+  let t = norm_term steps (`(IA.of_list #int [0;1;2])) in
+  guard (L.length (snd (collect_app t)) = 2)
+
+let test_of_list_readback () = assert True by (of_list_has_two_args [primops])
+let test_of_list_readback_nbe () = assert True by (of_list_has_two_args [primops; nbe])
