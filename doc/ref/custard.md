@@ -2856,8 +2856,15 @@ Phase 4 passes, in order:
    with no short description; `p_f` for `p.f`; `f_result` for a call of `f`;
    `plus_result` or `add_result` for an operator; and `tmp` for anything else.
    Such a `let` is never named just `r`, because `r` is in scope and the
-   result would be `r1`.  `rename_let` on the binding still wins.  The karamel
+   result would be `r1`.  A derived name is cut to 40 characters by
+   truncating the `f` in `f_result`, not by dropping the `_result`.  `rename_let` on the binding still wins.  The karamel
    backends keep every `uu__` name, because karamel inlines on that prefix.
+
+   For `KrmlC` and `KrmlRust`, the globals a definition refers to also count
+   as taken by its locals, whoever named them.  karamel prints a local
+   verbatim, and a global without its module in Rust and under `-no-prefix` in
+   C, so in `let f = f(x); f(y)` the second call would be of the local.  The
+   other backends keep locals away from globals when printing.
 
    It runs last, after every pass that might invent a name, so what a reader
    sees is stable under everything that happened before it.

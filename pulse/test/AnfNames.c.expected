@@ -49,6 +49,16 @@ uint32_t AnfNames_calls(uint32_t *r) {
   return (next_result - next_result1);
 }
 
+uint32_t AnfNames_next_with_a_name_that_is_rather_long(uint32_t *r) {
+  return AnfNames_next(r);
+}
+
+uint32_t AnfNames_long_calls(uint32_t *r) {
+  uint32_t next_with_a_name_that_is_rather_l_result = AnfNames_next_with_a_name_that_is_rather_long(r);
+  uint32_t next_with_a_name_that_is_rather_l_result1 = AnfNames_next_with_a_name_that_is_rather_long(r);
+  return (next_with_a_name_that_is_rather_l_result - next_with_a_name_that_is_rather_l_result1);
+}
+
 void AnfNames_clash(uint32_t *a, size_t i, size_t j, uint32_t a_j) {
   uint32_t a_j1 = a[j];
   a[i] = a_j1;

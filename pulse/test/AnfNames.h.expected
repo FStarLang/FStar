@@ -28,6 +28,8 @@ void AnfNames_swap(uint32_t *a, size_t i, size_t j);
 void AnfNames_slice_copy(Pulse_Lib_Slice_slice__uint32 s, size_t i, size_t j);
 void AnfNames_swap_next(uint32_t *a, size_t *i);
 uint32_t AnfNames_calls(uint32_t *r);
+uint32_t AnfNames_next_with_a_name_that_is_rather_long(uint32_t *r);
+uint32_t AnfNames_long_calls(uint32_t *r);
 void AnfNames_clash(uint32_t *a, size_t i, size_t j, uint32_t a_j);
 FStar_Pervasives_Native_tuple2__uint32_uint32 AnfNames_pair(uint32_t *r);
 uint32_t AnfNames_pattern(uint32_t *r);

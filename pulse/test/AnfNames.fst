@@ -60,6 +60,23 @@ fn calls (r: ref UInt32.t)
   UInt32.sub_mod (next r) (next r)
 }
 
+fn next_with_a_name_that_is_rather_long (r: ref UInt32.t)
+  requires r |-> 'v
+  returns x: UInt32.t
+  ensures exists* w. r |-> w
+{
+  next r
+}
+
+(* Too long for [f_result]: [f] is truncated. *)
+fn long_calls (r: ref UInt32.t)
+  requires r |-> 'v
+  returns x: UInt32.t
+  ensures exists* w. r |-> w
+{
+  UInt32.sub_mod (next_with_a_name_that_is_rather_long r) (next_with_a_name_that_is_rather_long r)
+}
+
 (* The derived name is already taken. *)
 fn clash (a: array UInt32.t) (i j: SZ.t) (a_j: UInt32.t) (#s: erased (Seq.seq UInt32.t))
   requires a |-> s

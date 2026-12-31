@@ -3562,6 +3562,15 @@ RSGREP_RustTup += "pub fn swap(p: (u32, u32)) -> (u32, u32)"
 # the representation this test is about.
 RSNOGREP_RustTup += "pub struct __uint32_t_uint32_t"
 
+# A local must not capture the function of the same name that its scope calls.
+# The compilers are the real check; the greps pin that only such locals are renamed.
+KRML_TESTS += KrmlShadow
+RUST_TESTS += KrmlShadow
+FLAGS_KrmlShadow = --custard_entry_module KrmlShadow
+RSGREP_KrmlShadow += "pub fn param(twice1: u32) -> u32"
+RSGREP_KrmlShadow += "pub fn unrelated(twice: u32) -> u32"
+KGREP_KrmlShadow += "param(uint32_t twice1)" "unrelated(uint32_t twice)"
+
 # Section 65.  Two F* modules, two karamel files, two [rename=] bundles, and a
 # reference across the boundary.  The bundles are spelled the way EverParse
 # spells theirs: an api module on the left of the [=], a pattern on the right.
