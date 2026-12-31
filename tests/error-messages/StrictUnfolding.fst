@@ -23,7 +23,7 @@ let project #a (x:option a{Some? x}) =
   match x with
   | Some v -> v
 
-let test1 (x:option (x:int{x = 0}){Some? x}) =
+let test1 (x:option int{Some? x /\ Some?.v x == 0}) =
   assert (project x == 0) //this doesn't reduce since x does not have a constant head symbol
     by (dump "A";
         norm [delta; iota];

@@ -54,6 +54,8 @@ let two_failures (#cells:N.arena) (observed failed now:Q.history cells)
   if H.current now = Q.node_of p then (
     H.same_node observed now (S.length observed.H.nodes - 1) (S.length now.H.nodes - 1);
     assert (S.length observed.H.nodes == S.length now.H.nodes);
+    assert (S.length observed.H.nodes <= S.length failed.H.nodes);
+    assert (S.length failed.H.nodes <= S.length now.H.nodes);
     assert (S.length failed.H.nodes == S.length now.H.nodes);
     assert (H.current failed == H.current now);
     assert (failed.H.validated);

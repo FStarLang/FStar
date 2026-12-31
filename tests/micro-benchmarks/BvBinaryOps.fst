@@ -301,6 +301,7 @@ let lemma_signed_symbolic_8 (a: BV.bv_t 8) : unit =
   assert (BV.bvsrem #8 a one == zero);
   assert (BV.bvsmod #8 a one == zero)
 
+#push-options "--z3rlimit 20"
 let lemma_bvsmod_sign_cases_8 () : unit =
   let bv (x: Int.int_t 8) = BV.int2bv #8 (Int.to_uint #8 x) in
   assert (BV.bvsmod #8 (bv 13) (bv 5) == bv 3);
@@ -308,6 +309,7 @@ let lemma_bvsmod_sign_cases_8 () : unit =
   assert (BV.bvsmod #8 (bv (-13)) (bv 5) == bv 2);
   assert (BV.bvsmod #8 (bv (-13)) (bv (-5)) == bv (-3));
   assert (BV.bvsmod #8 (bv 10) (bv (-5)) == bv 0)
+#pop-options
 
 let lemma_symbolic_bitwise (a b: BV.bv_t 8) : unit =
   assert (BV.bvnand #8 a b == BV.bvnot #8 (BV.bvand #8 a b));

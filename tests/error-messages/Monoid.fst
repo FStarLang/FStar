@@ -159,6 +159,8 @@ let _ =
     PropExt.apply (neg (p /\ q)) (neg p \/ neg q)
   in
   forall_intro_2 mult_lemma_helper ;
+  assert_norm (monoid_morphism_unit_lemma neg conjunction_monoid disjunction_monoid) ;
+  assert_norm (monoid_morphism_mult_lemma neg conjunction_monoid disjunction_monoid) ;
   intro_monoid_morphism neg conjunction_monoid disjunction_monoid
 
 let _ =
@@ -169,6 +171,8 @@ let _ =
     PropExt.apply (neg (p \/ q)) (neg p /\ neg q)
   in
   forall_intro_2 mult_lemma_helper ;
+  assert_norm (monoid_morphism_unit_lemma neg disjunction_monoid conjunction_monoid) ;
+  assert_norm (monoid_morphism_mult_lemma neg disjunction_monoid conjunction_monoid) ;
   intro_monoid_morphism neg disjunction_monoid conjunction_monoid
 
 (* Definition of a left action *)
