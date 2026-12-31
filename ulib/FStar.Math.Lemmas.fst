@@ -694,6 +694,7 @@ let modulo_add p a b c =
 let lemma_mod_twice a p = lemma_mod_mod (a % p) a p
 
 let modulo_sub p a b c =
+  assert (-a + (a + b) == b /\ -a + (a + c) == c);
   modulo_add p (-a) (a + b) (a + c)
 
 let mod_add_both (a:int) (b:int) (x:int) (n:pos) =
