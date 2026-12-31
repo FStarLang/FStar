@@ -33,7 +33,6 @@ module BU = FStarC.Util
 module U  = FStarC.Syntax.Util
 module N  = FStarC.TypeChecker.Normalize
 module C  = FStarC.Parser.Const
-module TcUtil = FStarC.TypeChecker.Util
 
 (* Returns Some (x,y) if there are distinct x,y in the list such that
   f x y is false, None otherwise. *)
@@ -356,41 +355,6 @@ let check_erasable env quals (r:Range.t) se =
           and abbreviations for non-informative types.";
         ]
   end
-
-(*
- *  Given `val t : Type` in an interface
- *  and   `let t = e`    in the corresponding implementation
- *  The val declaration should contains the `must_erase_for_extraction` attribute
- *  if and only if `e` is a type that's non-informative (e..g., unit, t -> unit, etc.)
- *)
-let check_must_erase_attribute env se =
-  if Options.ide() then () else
-  match se.sigel with
-  | Sig_let {lbs; lids=l} ->
-    begin
-       snd lbs |> List.iter (fun lb ->
-           let lbname = Inr?.v lb.lbname in
-           let has_iface_val = Env.has_iface_val env lbname.fv_name in
-           if has_iface_val
-           then
-               let must_erase = TcUtil.must_erase_for_extraction env lb.lbdef in
-               let has_attr = Env.fv_has_attr env lbname C.must_erase_for_extraction_attr in
-               if must_erase && not has_attr
-               then log_issue lbname Error_MustEraseMissing [
-                        text (Format.fmt1 "Values of type ‘%s’ will be erased during extraction, \
-                               but its interface hides this fact." (show lbname));
-                        text (Format.fmt1 "Add the ‘must_erase_for_extraction’ \
-                               attribute to the ‘val %s’ declaration for this symbol in the interface" (show lbname));
-                      ]
-               else if has_attr && not must_erase
-               then log_issue lbname Error_MustEraseMissing [
-                        text (Format.fmt1 "Values of type ‘%s’ cannot be erased during extraction, \
-                               but the ‘must_erase_for_extraction’ attribute claims that it can."
-                               (show lbname));
-                        text "Please remove the attribute.";
-                      ])
-  end
-  | _ -> ()
 
 let check_typeclass_instance_attribute env (rng:Range.t) se =
   let is_tc_instance =

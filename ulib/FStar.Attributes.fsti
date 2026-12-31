@@ -116,9 +116,6 @@ val plugin (x: int) : Tot unit
     elaborate and typecheck, but unfold before verification. *)
 val tcnorm : unit
 
-[@@deprecated "use [@@erasable] instead"]
-val must_erase_for_extraction : unit
-
 (** When attached a top-level definition, the typechecker will succeed
     if and only if checking the definition results in an error. The
     error number list is actually OPTIONAL. If present, it will be
