@@ -2,5 +2,4 @@
   - Expected failure:
   - Ill-typed term
   - ref int is not equal to the expected type int
-  - See also WithLocalError.fst(13,2-13,24)
 

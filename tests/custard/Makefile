@@ -50,6 +50,7 @@ CUSTARD_TESTS += MonoHoles
 CUSTARD_TESTS += MonoPolyCaller
 CUSTARD_TESTS += DepParams
 CUSTARD_TESTS += MonoDyn
+CUSTARD_TESTS += RangeConst
 CUSTARD_TESTS += MatchGuard
 CUSTARD_TESTS += Magic
 CUSTARD_TESTS += HigherKind

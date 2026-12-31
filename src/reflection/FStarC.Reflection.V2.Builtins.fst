@@ -305,19 +305,21 @@ let rec pack_pat p : ML S.pat =
   | Pat_Dot_Term eopt -> wrap <| Pat_dot_term eopt
 
 // TODO: pass in range?
+(* The views keep no range, so the terms must not take one from their leaves:
+   [range_of_term] would show it. *)
 let pack_ln (tv:term_view) : ML term =
     match tv with
     | Tv_Var bv ->
-        S.bv_to_name { bv with sort = S.tun }
+        S.bv_to_name (S.set_range_of_bv { bv with sort = S.tun } Range.dummyRange)
 
     | Tv_BVar bv ->
-        S.bv_to_tm { bv with sort = S.tun }
+        S.bv_to_tm (S.set_range_of_bv { bv with sort = S.tun } Range.dummyRange)
 
     | Tv_FVar fv ->
-        S.fv_to_tm fv
+        mk (Tm_fvar fv) Range.dummyRange
 
     | Tv_UInst (fv, us) ->
-      mk_Tm_uinst (S.fv_to_tm fv) us
+      mk_Tm_uinst (mk (Tm_fvar fv) Range.dummyRange) us
 
     | Tv_App (l, a) ->
         U.mk_app l [a]
