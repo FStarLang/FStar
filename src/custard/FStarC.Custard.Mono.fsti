@@ -118,6 +118,10 @@ val is_erased_term (env:TcEnv.env) (t:term) : ML bool
     half of the rule dropped it.  See section 83. *)
 val classes_to_string (env:TcEnv.env) (bs:binders) (cs:list bclass) : ML string
 
+(** [impure_codomain env c]: the test {!keep_thunk} applies to [c], impure in
+    Custard's sense (section 7.2) rather than in F*'s. *)
+val impure_codomain (env:TcEnv.env) (c:comp) : ML bool
+
 (** [keep_thunk env bs c flags] is [flags] with its last entry cleared when
     dropping every binder would turn the definition into a value, or when the
     codomain is impure and so a partial application of it would silently

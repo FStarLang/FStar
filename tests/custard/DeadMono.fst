@@ -24,4 +24,16 @@ let rec big (n:nat) : list nat = if n = 0 then [] else n :: big (n - 1)
 
 let go (u:U32.t) : U32.t = U32.logor (impl (big 5000) u) (impl (big 6000) u)
 
-let main () : U32.t = if U32.(go 3ul =^ 3ul) then 0ul else 1ul
+(* [d] is [Mono] and dead too, but [f] is also passed as a value, at the arrow
+   type that keeps [d]: it must be eta-expanded, or [k d 2ul] passes the
+   dictionary as [x]. *)
+class cls = { tag : U32.t }
+
+instance cls0 : cls = { tag = 0ul }
+
+let f (d:cls) (x:U32.t) : r:U32.t{r == x} = x
+
+let apply (d:cls) (k: (d:cls -> x:U32.t -> r:U32.t{r == x})) : U32.t = k d 2ul
+
+let main () : U32.t =
+  if U32.(go 3ul =^ 3ul && apply cls0 f =^ 2ul && f cls0 3ul =^ 3ul) then 0ul else 1ul

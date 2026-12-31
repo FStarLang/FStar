@@ -2564,9 +2564,19 @@ and binder_classes (st:state) (l:Ident.lident) : ML (list bclass) =
               (* Section 19.4: [lbdef] is what makes the classification as
                  long as the definition really is.  [lbtyp] stops at an
                  abbreviation in the codomain; the lambda does not. *)
-              Mono.classify_def (tcenv st) (se.sigattrs @ lb.lbattrs)
-                                lb.lbtyp (Some lb.lbdef)
-                                (compile_time_demanded st lb.lbdef)
+              let cs = Mono.classify_def (tcenv st) (se.sigattrs @ lb.lbattrs)
+                                         lb.lbtyp (Some lb.lbdef)
+                                         (compile_time_demanded st lb.lbdef) in
+              (* Section 3.1.  A specialization takes no [Mono] argument, so
+                 with no [Poly] binder it has no parameter and would be a value
+                 whose impure body runs once, not at each call.  It is given a
+                 [unit] one: {!specialize} binds it, {!app_of_fv'} passes it.
+                 Not for an external, which is not specialized. *)
+              if Cons? cs && not (List.existsb Poly? cs) && not (is_external_value st l se)
+                 && Mono.impure_codomain (tcenv st)
+                      (snd (Mono.arrow_formals_unfold (tcenv st) lb.lbtyp))
+              then HashTable.add st.bflags ("thunk:" ^ key) [true];
+              cs
             | None -> [])
          (* An [assume val] has no body, so rule 4c has nothing to say about
             it.  Section 85's rule 4d used to (section 138). *)
@@ -4366,14 +4376,17 @@ and heap_eta_app (st:state) (fv:fv) (args:args) : ML (option expr) =
     let n0 = List.length args in
     if n0 >= List.length bs || n0 >= List.length flags then None
     else if not (List.existsb (fun b -> b) (snd (List.splitAt n0 flags))) then None
-    else
-      let pre, post = List.splitAt n0 bs in
-      let subst = List.map2 (fun (b:S.binder) (a, _) -> NT (b.binder_bv, a)) pre args in
-      let post = SS.subst_binders subst post in
-      let post_args = post |> List.map (fun (b:S.binder) ->
-                        (S.bv_to_name b.binder_bv, U.aqual_of_binder b)) in
-      let app = S.mk_Tm_app (S.fv_to_tm fv) (args @ post_args) Range.dummyRange in
-      Some (expr_of_term st (U.abs post app None))
+    else Some (eta_expand st fv args bs)
+
+(* [fv args] as a lambda over the binders of [bs] that [args] stops short of. *)
+and eta_expand (st:state) (fv:fv) (args:args) (bs:binders) : ML expr =
+  let pre, post = List.splitAt (List.length args) bs in
+  let subst = List.map2 (fun (b:S.binder) (a, _) -> NT (b.binder_bv, a)) pre args in
+  let post = SS.subst_binders subst post in
+  let post_args = post |> List.map (fun (b:S.binder) ->
+                    (S.bv_to_name b.binder_bv, U.aqual_of_binder b)) in
+  let app = S.mk_Tm_app (S.fv_to_tm fv) (args @ post_args) Range.dummyRange in
+  expr_of_term st (U.abs post app None)
 
 (* Section 5.1: a term whose *result* is non-informative is replaced by [()]
    without ever being looked at.  This has to happen before the spine is
@@ -4682,6 +4695,19 @@ and app_of_fv' (st:state) (fv:fv) (args:args) : ML expr =
     | Some e -> e
     | None ->
     let cs = binder_classes st l in
+    (* Section 30.14.  Rule 8 deletes a dead [Mono] binder from the definition
+       but not from its arrow type, which keeps it unless it is erased or unit.
+       A use that stops in front of one would be a function one parameter
+       short of the arrow it is received at, so it is eta-expanded, as in
+       {!heap_eta_app}, and the saturated call inside deletes the argument. *)
+    let n0 = List.length args in
+    let ub = binder_flags st "u:" l Mono.unit_binders in
+    let dead = cs |> List.mapi (fun i c ->
+                 i >= n0 && i < List.length ub && Dropped? c && not (List.nth ub i)) in
+    match lookup_lid_typ st l with
+    | Some ((_, ty), _) when List.mem true dead ->
+      eta_expand st fv args (fst (Mono.arrow_formals_unfold (tcenv st) ty))
+    | _ ->
     let margs, msubst, rest, holes = split_mono_args st l cs args in
     (* Unstubbed here as well as in {!request}, which keys [st.emitted] by the
        unstubbed name: {!callee_sig} and {!callee_eff} must look it up under
@@ -4709,6 +4735,9 @@ and app_of_fv' (st:state) (fv:fv) (args:args) : ML expr =
        argument is the one [map_optM] will pass -- would put them too early.
        Only the front is the same position in both. *)
     let hargs = List.map (fun (v:S.bv) -> expr_of_term st (S.bv_to_name v)) holes in
+    (* Section 3.1: the [()] for the [unit] parameter {!binder_classes} gave
+       the specialization, which {!specialize} binds after the holes. *)
+    let hargs = if Nil? holes && is_thunk_clone st l then hargs @ [unit_expr] else hargs in
     if heap_closures ()
     then heap_call st l cs (string_of_key key) hd hd_ty hargs args
     else
@@ -4724,6 +4753,9 @@ and app_of_fv' (st:state) (fv:fv) (args:args) : ML expr =
       let e = List.fold_left (fun e a -> join_eff e a.eff)
                              (callee_eff st (string_of_key key) (List.length rest)) rest in
       mk (EApp (hd, rest)) (apply_result st hd_ty (List.length rest)) e)
+
+and is_thunk_clone (st:state) (l:Ident.lident) : ML bool =
+  HashTable.mem st.bflags ("thunk:" ^ Ident.string_of_lid l)
 
 (* Section 135.  The positions a top-level callee's own parameters consume, and
    which of them are not passed: what {!extract_letbinding} recorded, or, for a
@@ -6484,7 +6516,7 @@ and eta_safe (t:term) : ML bool =
   | _ -> false
 
 and specialize (st:state) (ty:typ) (def:term) (cs:list bclass) (margs:list (int & term))
-               (n_holes:int)
+               (n_holes:int) (thunk:bool)
   : ML (term & comp & list bclass & binders) =
   (* Section 3.2c.  Each [Mono] argument arrives abstracted over the same
      [n_holes] runtime values, so they are re-opened under *one* shared set of
@@ -6626,6 +6658,9 @@ and specialize (st:state) (ty:typ) (def:term) (cs:list bclass) (margs:list (int 
       (show (List.length poly))
       (show (List.length (List.filter Dropped? polycs)))
       (show (List.length spine));
+  (* Section 3.1: the [unit] parameter {!binder_classes} decided on, after the
+     holes, which is where {!app_of_fv'} passes it. *)
+  let hbs = if thunk then hbs @ [S.mk_binder (S.new_bv None S.t_unit)] else hbs in
   (* Before the [Poly] binders: see the call site in {!app_of_fv'}. *)
   let poly = hbs @ poly in
   let polycs = List.map (fun _ -> Poly) hbs @ polycs in
@@ -6682,8 +6717,11 @@ and extract_letbinding (st:state) (l:Ident.lident) (nm:name) (lb:letbinding)
      definition and cannot see where, so this is what a lifted kernel is
      named after. *)
   Builtins.set_current_decl (Some nm);
+  let thunk = n_holes = 0 && is_thunk_clone st l in
   let def, c, polycs, poly = Prof.timed "specialize"
-    (fun () -> specialize st lb.lbtyp lb.lbdef cs margs n_holes) in
+    (fun () -> specialize st lb.lbtyp lb.lbdef cs margs n_holes thunk) in
+  (* The thunk is bound and passed like a hole, so it is counted as one. *)
+  let n_holes = if thunk then n_holes + 1 else n_holes in
   let bs, body, rc = U.abs_formals def in
   bs |> List.iter (fun (b:S.binder) ->
           HashTable.add st.defbinders (show b.binder_bv.index) ());

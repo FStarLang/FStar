@@ -507,9 +507,11 @@ binders that come from a definition's own lambdas rather than from its type
 consult; those keep the older, purely non-informative test
 (`Mono.is_erased_binder`), which never touches a unit-shaped binder.
 
-A known gap: a definition all of whose binders are `Mono` has the same problem,
-and would need a thunk inserted at the definition and forced at each call site;
-v1 does not do this.
+A definition with no `Poly` binder has the same problem in each of its
+specializations, which take no `Mono` argument.  Unless its codomain is pure, a
+specialization is therefore given a `unit` parameter after the holes of §3.2c,
+and each call site passes `()` there.  An external is not specialized, so this
+does not apply to it.
 
 The classification is *not* affected by whether the argument at a call site
 happens to be a literal: `f 3` where `n` is `Poly` does not specialize.  We
