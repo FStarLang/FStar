@@ -558,7 +558,11 @@ Guidelines for the changelog:
     branch and in the later ones: with `val f (x:int) : ML (b:bool{b ==> x > 0})`,
     the branch `| y when f y -> ...` knows `y > 0`. Such a branch does not count
     for exhaustiveness. An effectful clause is still error 236 if its effect, or
-    that of the match, is reifiable (e.g., `Tac`). The reflected syntax has no
+    that of the match, is reifiable (e.g., `Tac`).
+
+    The effect of a clause used to be ignored in lax code: a function annotated
+    as total whose only effect is that of a clause is now rejected (error 34)
+    there too, and must be annotated with that effect. The reflected syntax has no
     `when` clauses: `inspect` returns `Tv_Unsupp` on a match with some, rather
     than silently dropping them. Pulse's own `match` statement does not support
     them.
