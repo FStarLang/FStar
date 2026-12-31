@@ -523,3 +523,29 @@ type use_unused_5 =
 noeq
 type use_unused_5' =
   | MkUseUnused5': (test_unused_5 nat use_unused_5' -> nat) -> use_unused_5'
+
+// [intro] copies the annotation to the lambda, and only Core checks its body
+[@@expect_failure [12]]
+let test_unused_tac : ([@@@unused] a:Type0) -> Type0 =
+  _ by (let open FStar.Tactics.V2 in
+        let a = intro () in exact (`((`#(binding_to_term a)) -> False)))
+
+[@@expect_failure [12]]
+let test_unused_tac_refined : (g:(([@@@unused] a:Type0) -> Type0){True}) =
+  _ by (let open FStar.Tactics.V2 in
+        refine_intro ();
+        let a = intro () in exact (`((`#(binding_to_term a)) -> False));
+        trivial ())
+
+let test_unused_tac_ok : ([@@@unused] a:Type0) -> Type0 =
+  _ by (let open FStar.Tactics.V2 in
+        let _ = intro () in exact (`nat))
+
+[@@expect_failure [12]]
+let test_strictly_positive_tac : ([@@@strictly_positive] a:Type0) -> Type0 =
+  _ by (let open FStar.Tactics.V2 in
+        let a = intro () in exact (`((`#(binding_to_term a)) -> False)))
+
+let test_strictly_positive_tac_ok : ([@@@strictly_positive] a:Type0) -> Type0 =
+  _ by (let open FStar.Tactics.V2 in
+        let a = intro () in exact (`(list (`#(binding_to_term a)))))

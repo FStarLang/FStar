@@ -218,6 +218,20 @@ let maybe_relate_after_unfolding (g:Env.env) t0 t1 : ML side =
   else
     Right
 
+(* As in [TcTerm.tc_abs]. [g] has [xs] pushed. *)
+let check_abs_binders_positivity (g:env) (xs:binders) (body:term) : ML (result unit) =
+  let ok (b:binder) =
+    Options.no_positivity () ||
+    ((not (U.is_binder_unused b) ||
+      FStarC.TypeChecker.Positivity.name_unused_in_type g.tcenv b.binder_bv body) &&
+     (not (U.is_binder_strictly_positive b) ||
+      FStarC.TypeChecker.Positivity.name_strictly_positive_in_type g.tcenv b.binder_bv body))
+  in
+  match List.tryFind (fun b -> not (ok b)) xs with
+  | None -> return ()
+  | Some b ->
+    fail_str (Format.fmt1 "Binder %s is marked unused or strictly positive, but its use in the definition is not" (show b))
+
 (*** The checker *)
 
 (** Relating types:
@@ -1355,6 +1369,7 @@ and do_check (g:env) (e:term)
     let xs, body, _ = U.abs_one_group_ln e in
     let g', xs, body = open_term_binders g xs body in
     let! us = with_context "abs binders" None (fun _ -> check_binders g xs) in
+    check_abs_binders_positivity g' xs body;!
     (* A body ascribed with a computation type, e.g. [Lemma ... [SMTPat ...]],
        gives the function that computation type as written, flags,
        decreases clause and all: they are part of the function's type (the
@@ -1880,8 +1895,9 @@ and check_against_typ_synth_aux (g:env) (e:term) (t:typ)
          against the arrow's computation type, rather than having its type
          synthesized and then related to the arrow: the body, e.g. a [let]
          binding a local SMT lemma, may then scope over the goal. *)
-      let _, xs, body = open_term_binders g xs body in
+      let g', xs, body = open_term_binders g xs body in
       let! us = with_context "abs binders" None (fun _ -> check_binders g xs) in
+      check_abs_binders_positivity g' xs body;!
       let sub = List.map2 (fun (f:binder) (x:binder) -> NT(f.binder_bv, S.bv_to_name x.binder_bv)) formals xs in
       (* As by TcTerm (see [TcTerm.tc_abs_check_binders]), the annotation of
          each binder is related to its expected type in the scope of the
