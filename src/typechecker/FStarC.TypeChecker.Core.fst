@@ -982,11 +982,13 @@ let rec check_relation' (g:env) (rel:relation) (t0 t1:typ)
         let relate_branch br0 br1 (_:unit)
           : ML (result unit)
           = match br0, br1 with
-            | (p0, None, body0), (p1, None, body1) ->
+            | (p0, w0, _), (p1, w1, _) ->
               if not (S.eq_pat p0 p1)
               then fail_str "patterns not equal"
+              else if Some? w0 <> Some? w1
+              then fail_str "only one of the branches has a when clause"
               else begin
-                let g', (p0, _, body0), (p1, _, body1) = open_branches_eq_pat g (p0, None, body0) (p1, None, body1) in
+                let g', (p0, w0, body0), (_, w1, body1) = open_branches_eq_pat g br0 br1 in
                 match PatternUtils.raw_pat_as_exp g.tcenv p0 with
                 | Some (pe, bvs0) ->
                   let bs0 = List.map S.mk_binder bvs0 in
@@ -1011,12 +1013,24 @@ let rec check_relation' (g:env) (rel:relation) (t0 t1:typ)
                     | None -> g', U.t_true
                     | Some h -> push_hypothesis g' h, h
                   in
+                  let relate_bodies (_:unit) : ML (result unit) =
+                    match w0, w1 with
+                    | Some w0, Some w1 ->
+                      with_context "when clause" None (fun _ ->
+                        check_relation g'' EQUALITY w0 w1) ;!
+                      (* An effectful clause is not a hypothesis *)
+                      let! hw =
+                        match! type_of_for_hypothesis g'' w0 with
+                        | Some (eff_w, _) when is_tot_or_ghost_eff eff_w -> return (U.b2t w0)
+                        | _ -> return U.t_true in
+                      weaken_branch g'' hw (check_relation (push_hypothesis g'' hw) rel body0 body1)
+                    | _ -> check_relation g'' rel body0 body1
+                  in
                   with_context "relate_branch" None (fun _ ->
                     with_binders g bs0 us
-                      (weaken_branch g' hyp (check_relation g'' rel body0 body1)))
+                      (weaken_branch g' hyp (relate_bodies ())))
                 | _ -> fail_str "raw_pat_as_exp failed in check_equality match rule"
              end
-            | _ -> fail_str "Core does not support branches with when"
         in
         handle_with
           (check_relation g EQUALITY e0 e1 ;!
@@ -2388,6 +2402,16 @@ and check_letrec_defs (g:env) (lbs:list letbinding) (us:list universe)
      pattern matched, and [p_i] does), with the variables of [p_i] in scope
      and [sc == p_i] assumed:
        G, bs_i, sc == p_i |- b_i : t[p_i/as_x]     (or [=] when [eq])
+     (for a branch [p_i when w_i -> b_i],
+       G, bs_i, sc == p_i |- w_i : bool
+       G, bs_i, sc == p_i, w_i |- b_i : t[p_i/as_x]
+     and the path condition of the branches after it is that [p_i] did not
+     match, or that it did and [w_i] is false.
+     An effectful [w_i] cannot be a hypothesis: if its type is
+     [b:bool{phi}], then [phi[true/b]] is one of [b_i], and all that is known
+     in the branches after it is that [p_i] did not match, or that it did and
+     [phi[false/b]]. Its effect cannot be reifiable, as reifying a match does
+     not sequence it.)
      the patterns are exhaustive
      -----------------------------------------------------------------------
      G |- match sc as as_x returns t with ... : t[sc/as_x]
@@ -2434,8 +2458,9 @@ and check_match (g:env) (r:R.t) (sc:term) (ret:option (binder & typ & bool)) (br
           return (Some (as_x, returns_ty, eq))
     in
     (* The type the branch with pattern [p] (and expression [pat_exp]) is
-       checked against, where [prev] are the patterns of the branches before
-       it: [returns_ty], at [pat_exp].
+       checked against, where [prev] are the patterns (and [when] clauses) of
+       the branches before it, and [w] is its [when] clause: [returns_ty], at
+       [pat_exp].
 
        The annotation TcTerm elaborates for an effectful match (see
        [TcTerm.elaborated_match_returns]) is [x:t{match sc with | p_1 ->
@@ -2446,8 +2471,11 @@ and check_match (g:env) (r:R.t) (sc:term) (ret:option (binder & typ & bool)) (br
        only simpler: for a pure branch [b_i], [phi_i] includes [x == b_i],
        which is then proved syntactically, whereas the SMT solver may not
        see two occurrences of [b_i] to be equal (e.g., when they contain
-       lambdas), and no longer has to reduce the match. *)
-    let at_pattern (g:env) (as_x:binder) (returns_ty:typ) (prev:list pat) (p:pat) (pat_exp:term) : ML typ =
+       lambdas), and no longer has to reduce the match. For a branch with an
+       effectful [when] clause, or after one, the formula has a disjunction
+       to choose from: any choice is sound, as it implies the disjunction. *)
+    let at_pattern (g:env) (as_x:binder) (returns_ty:typ) (prev:list prev_branch)
+                   (p:pat) (w:option term) (w_effectful:bool) (pat_exp:term) : ML typ =
       let t = Subst.subst [NT(as_x.binder_bv, pat_exp)] returns_ty in
       (* A renaming of the variables of [pf] to those of [p], if they are the
          same pattern. *)
@@ -2473,33 +2501,78 @@ and check_match (g:env) (r:R.t) (sc:term) (ret:option (binder & typ & bool)) (br
           else None
         | _ -> None
       in
-      let rec branch_formula (prev:list pat) (fbrs:list branch) : ML (option term) =
+      (* The same, also requiring their [when] clauses to be equal. *)
+      let branch_rename (pf:pat) (wf:option term) (p:pat) (w:option term) : ML (option (list subst_elt)) =
+        match pat_rename pf p with
+        | None -> None
+        | Some s ->
+          match wf, w with
+          | None, None -> Some s
+          | Some wf, Some w when TEQ.eq_tm g.tcenv (Subst.subst s wf) w = TEQ.Equal -> Some s
+          | _ -> None
+      in
+      let match_on_sc (phi:term) : ML (option (list branch)) =
+        match (Subst.compress (U.unmeta phi)).n with
+        | Tm_match {scrutinee=sf; brs} when TEQ.eq_tm g.tcenv sf sc = TEQ.Equal -> Some brs
+        | _ -> None
+      in
+      (* The pattern and formula of [match sc with | pf -> phif | _ -> False]
+         (or without the last branch, if [pf] is a variable). *)
+      let only_branch (phi:term) : ML (option (pat & term)) =
+        match match_on_sc phi with
+        | Some (br :: rest) ->
+          let pf, wf, phif = Subst.open_branch br in
+          let rest_ok =
+            match rest with
+            | [] -> Pat_var? pf.v
+            | [({v=Pat_var _}, None, f)] -> U.is_t_false f
+            | _ -> false in
+          if None? wf && rest_ok then Some (pf, phif) else None
+        | _ -> None
+      in
+      let rec at_formula (prev:list prev_branch) (phi:term) : ML (option term) =
+        match match_on_sc phi with
+        | Some fbrs -> branch_formula prev fbrs
+        | None ->
+          let hd, args = U.head_and_args_full (U.unmeta phi) in
+          match (U.un_uinst hd).n, args with
+          | Tm_fvar fv, [(phi0, _); (phi1, _)] when S.fv_eq_lid fv PC.or_lid ->
+            (match only_branch phi0 with
+             | None -> None
+             | Some (pf, phif) ->
+               match prev with
+               | q :: prev ->
+                 if q.prev_effectful && Some? (pat_rename pf q.prev_pat)
+                 then Some (Option.dflt phi1 (at_formula prev phi1))
+                 else None
+               | [] ->
+                 if not w_effectful then None
+                 else Option.map (fun s -> Subst.subst s phif) (pat_rename pf p))
+          | _ -> None
+      and branch_formula (prev:list prev_branch) (fbrs:list branch) : ML (option term) =
         match fbrs with
         | [] -> None
         | fbr :: fbrs ->
           let pf, wf, phif = Subst.open_branch fbr in
-          if Some? wf then None
-          else match pf.v with
-          | Pat_var y -> Some (Subst.subst [NT(y, sc)] phif)
+          match pf.v, wf with
+          | Pat_var y, None ->
+            let phif = Subst.subst [NT(y, sc)] phif in
+            Some (Option.dflt phif (at_formula prev phif))
           | _ ->
             match prev with
             | q :: prev ->
-              if Some? (pat_rename pf q) then branch_formula prev fbrs else None
+              if Some? (branch_rename pf wf q.prev_pat q.prev_when) then branch_formula prev fbrs else None
             | [] ->
-              (match pat_rename pf p with
+              (match branch_rename pf wf p w with
                | Some s -> Some (Subst.subst s phif)
                | None -> None)
       in
       match (Subst.compress t).n with
       | Tm_refine {b=x; phi} ->
         let x, phi = Subst.open_term_bv x phi in
-        (match (Subst.compress (U.unmeta phi)).n with
-         | Tm_match {scrutinee=sf; brs=fbrs}
-             when TEQ.eq_tm g.tcenv sf sc = TEQ.Equal ->
-           (match branch_formula prev fbrs with
-            | Some phi -> U.refine x phi
-            | None -> t)
-         | _ -> t)
+        (match at_formula prev phi with
+         | Some phi -> U.refine x phi
+         | None -> t)
       | _ -> t
     in
     (* The facts [fb] about the branch [b] taken under [cond], or else
@@ -2527,7 +2600,7 @@ and check_match (g:env) (r:R.t) (sc:term) (ret:option (binder & typ & bool)) (br
     let branches0 = branches in
     (* Returns the effect of the branches, the annotation (which the first
        branch provides when there is none), and the facts about the branches. *)
-    let rec check_branches (prev:list pat) (path_condition:typ) (ret:option (binder & typ & bool))
+    let rec check_branches (prev:list prev_branch) (path_condition:typ) (ret:option (binder & typ & bool))
                            (acc_eff:eff) (branches:list branch)
       : ML (result (eff & option (binder & typ & bool) & list (Thunk.t (list term))))
       = match branches with
@@ -2537,22 +2610,58 @@ and check_match (g:env) (r:R.t) (sc:term) (ret:option (binder & typ & bool)) (br
            | None -> return (acc_eff, ret, [])
            | Some phi -> guard g phi ;! return (acc_eff, ret, []))
 
-        | (p, None, b) :: rest ->
-          let _, (p, _, b) = open_branch g (p, None, b) in
+        | br :: rest ->
+          let _, (p, w, b) = open_branch g br in
           let! (bs, us) = with_context "check_pat" None (fun _ -> check_pat g p t_sc) in
           let! branch_condition = pattern_branch_condition g sc t_sc p in
           let pat_exp = PatternUtils.raw_pat_as_exp g.tcenv p |> Option.must |> fst in
           let pat_sc_eq = U.mk_eq2 u_sc t_sc sc pat_exp in
-          let hyp, this, next_path_condition =
-              branch_conditions path_condition branch_condition pat_sc_eq
-          in
+          let hyp, _, _, _ = branch_conditions path_condition branch_condition pat_sc_eq None in
           let g_h = push_branch_hypothesis g hyp in
           let g'0 = push_binders g_h bs in
-          let g' = push_hypothesis g'0 pat_sc_eq in
+          let g'1 = push_hypothesis g'0 pat_sc_eq in
+          (* The [when] clause is checked knowing that the pattern matches, and
+             what is known when it holds is one more hypothesis of the branch. *)
+          let! eff_w, when_cond =
+            match w with
+            | None -> return (ETot, None)
+            | Some w ->
+              weaken_branch g hyp
+              (with_binders g_h bs us
+                (weaken_branch g'0 pat_sc_eq
+                  (with_context "when clause" (Some (CtxTerm w)) (fun _ ->
+                    let! eff_w, t_w, _ = check_against_typ_synth g'1 w S.t_bool in
+                    let to_sc = Subst.subst (pattern_projection_subst g sc t_sc p) in
+                    let cond =
+                      if is_tot_or_ghost_eff eff_w
+                      then { when_true = U.b2t w; when_true_sc = U.b2t (to_sc w); when_false_sc = None }
+                      else
+                        let result_is (b:term) : ML typ =
+                          match t_w with
+                          | None -> U.t_true
+                          | Some t_w ->
+                            U.refinement_hypothesis (N.normalize_refinement N.whnf_steps g'1.tcenv t_w) b in
+                        let when_true = result_is U.exp_true_bool in
+                        { when_true;
+                          when_true_sc = to_sc when_true;
+                          when_false_sc = Some (to_sc (result_is U.exp_false_bool)) }
+                    in
+                    return (eff_w, Some cond)))))
+          in
+          let w_effectful = not (is_tot_or_ghost_eff eff_w) in
+          let _, cond, this, next_path_condition =
+              branch_conditions path_condition branch_condition pat_sc_eq when_cond
+          in
+          let g', hyp_w =
+            match when_cond with
+            | None -> g'1, U.t_true
+            | Some { when_true } -> push_hypothesis g'1 when_true, when_true
+          in
           let! eff_br, tbr, fb =
             weaken_branch g hyp
             (with_binders g_h bs us
               (weaken_branch g'0 pat_sc_eq
+                 (weaken_branch g'1 hyp_w
                  (with_context "branch" (Some (CtxTerm b)) (fun _ ->
                   match ret with
                   | None ->
@@ -2560,7 +2669,7 @@ and check_match (g:env) (r:R.t) (sc:term) (ret:option (binder & typ & bool)) (br
                     check_no_escape bs tbr;!
                     return (eff_br, tbr, fb)
                   | Some (as_x, returns_ty, eq) ->
-                    let expected = at_pattern g' as_x returns_ty prev p pat_exp in
+                    let expected = at_pattern g' as_x returns_ty prev p w w_effectful pat_exp in
                     if eq
                     then (
                       let! eff_br, tbr, fb = check_f "branch" g' b in
@@ -2571,24 +2680,33 @@ and check_match (g:env) (r:R.t) (sc:term) (ret:option (binder & typ & bool)) (br
                     else (
                       let! eff_br, fb = check_against_typ g' b expected in
                       return (eff_br, expected, fb)
-                    ))))) in
+                    )))))) in
           let ret =
             match ret with
             | None -> Some (S.mk_binder (S.new_bv None t_sc), tbr, false)
             | Some _ -> ret
           in
+          let! acc_eff = join_eff g eff_w acc_eff in
           let! acc_eff = join_eff g eff_br acc_eff in
-          let fb = branch_facts bs us hyp this fb in
+          let fb = branch_facts bs us cond this fb in
           (* Branches after a wildcard are dead code, checked, as by TcTerm,
              under the (false) path condition: their facts are not needed. *)
-          let! eff, ret, more_fb = check_branches (prev @ [p]) next_path_condition ret acc_eff rest in
-          let more_fb = match p.v with | Pat_var _ -> [] | _ -> more_fb in
-          return (eff, ret, fb :: more_fb)
-
-        | (_, Some w, _) :: _ ->
-          with_context "when clause" (Some (CtxTerm w)) (fun _ ->
-            fail_code Errors.Fatal_WhenClauseNotSupported
-              (Errors.mkmsg "When clauses are not yet supported in --verify mode; they will be some day"))
+          let! eff, ret, more_fb = check_branches (prev @ [{prev_pat=p; prev_when=w; prev_effectful=w_effectful}])
+                                                  next_path_condition ret acc_eff rest in
+          let more_fb = match p.v, w with | Pat_var _, None -> [] | _ -> more_fb in
+          (* See the comment of this function; [eff] includes the effects of
+             all the branches. *)
+          (match w, eff with
+           | Some w, EEff m when w_effectful && Env.is_reifiable_effect g.tcenv m ->
+             with_context "when clause" (Some (CtxTerm w)) (fun _ ->
+               fail_code Errors.Fatal_WhenClauseNotSupported [
+                 text "The when clause" ^/^ fquotes (pp w) ^/^ text "has effect" ^/^ pp (eff_to_lid eff_w)
+                 ^/^ text "and the match has effect" ^/^ pp m;
+                 text "Effectful when clauses are not supported in a match with a reifiable effect.";
+                 text "Bind its result before the match, or use a conditional in the branch."
+               ])
+           | _ ->
+             return (eff, ret, fb :: more_fb))
     in
     (* Matching on a constructor of an erasable type is ghost, as in [TcTerm.tc_pat]. *)
     let rec erasable (p:pat) : ML bool =
@@ -2741,12 +2859,14 @@ and pattern_branch_condition (g:env) (scrutinee:term) (t_sc:typ) (pat:pat)
     match bc with
     | None -> return None
     | Some bc ->
-      let projs = pattern_var_projections g scrutinee (Thunk.mkv (Some t_sc)) pat in
-      let sub =
-        List.fold_left
-          (fun (sub:list subst_elt) (x, t) -> sub @ [NT(x, Subst.subst sub t)])
-          [] projs in
-      return (Some (Subst.subst sub bc))
+      return (Some (Subst.subst (pattern_projection_subst g scrutinee t_sc pat) bc))
+
+(* The projections of [scrutinee], for the variables of [pat]. *)
+and pattern_projection_subst (g:env) (scrutinee:term) (t_sc:typ) (pat:pat)
+  : ML (list subst_elt)
+  = List.fold_left
+      (fun (sub:list subst_elt) (x, t) -> sub @ [NT(x, Subst.subst sub t)])
+      [] (pattern_var_projections g scrutinee (Thunk.mkv (Some t_sc)) pat)
 
 (* Each variable of [pat], as a projection of [scrutinee] (of type [t_sc],
    if known), in the order they are bound. *)

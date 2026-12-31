@@ -239,6 +239,11 @@ let rec inspect_ln (t:term) : ML term_view =
         | Inl bv -> Tv_Let (isrec, lb.lbattrs, S.mk_binder bv, lb.lbdef, t2)
         end
 
+    // The view has no when clauses. Dropping them would give this match the
+    // same view as one without them, which is a different term.
+    | Tm_match {brs} when List.existsb (fun (_, w, _) -> Some? w) brs ->
+        Tv_Unsupp
+
     | Tm_match {scrutinee=t; ret_opt; brs} ->
         let brs = List.map (function (pat, _, t) -> (inspect_pat pat, t)) brs in
         Tv_Match (t, ret_opt, brs)

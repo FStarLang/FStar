@@ -811,8 +811,8 @@ let rec lower_any (e:expr) : ML expr =
 
 (* The concrete type every arm puts into any, when they all do (an arm that
    does not return does not count). *)
-and common_mk (brs:list branch) : option cty =
-  let rec go (acc:option cty) (brs:list branch) : option cty =
+and common_mk (brs:list branch) : ML (option cty) =
+  let rec go (acc:option cty) (brs:list branch) : ML (option cty) =
     match brs with
     | [] -> acc
     | (_, _, b) :: rest ->
@@ -2505,7 +2505,7 @@ let record_updates (p:program) : ML program =
     | ECtor (cn, args) when Cons? args ->
       (match HashTable.try_find !ctor_tbl (string_of_name cn) with
        | Some fs when List.length fs = List.length args && same_boxed e.ty e.ty ->
-         let src (f:string) (a:expr) : option string =
+         let src (f:string) (a:expr) : ML (option string) =
            match a.e with
            | EProj ({ e = EVar x; ty = t }, _, g) when g = f && same_boxed t e.ty -> Some x
            | _ -> None in

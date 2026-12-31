@@ -197,6 +197,10 @@ let deep_compress_safe (t:T.term) : r:T.term { t == r } =
 let no_uvars_in_term (t:T.term) : Dv bool =
   ml_dv (fun () -> Basic.no_uvars_in_term (co t))
 
+let free_vars (t:T.term) : list nat =
+  ml_tot (fun () -> co (List.map (fun (x:S.bv) -> x.index)
+                                 (FStarC.Class.Setlike.elems (Free.names (co t)))))
+
 (* Tm_app is unary in FStarC.Syntax.Syntax, so every application is already
    in unary form and there is nothing to do here. *)
 let deep_transform_to_unary_applications (t:T.term) : r:T.term { t == r } = t

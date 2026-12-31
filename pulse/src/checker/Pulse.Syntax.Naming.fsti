@@ -49,8 +49,10 @@ let rec r_freevars (e:R.term)
     | R.Tv_Type _
     | R.Tv_Const _
     | R.Tv_Unknown
-    | R.Tv_Unsupp
     | R.Tv_BVar _ -> Set.empty
+    | R.Tv_Unsupp ->
+      L.fold_right (fun x s -> Set.union (Set.singleton x) s)
+                   (Pulse.RuntimeUtils.free_vars e) Set.empty
     | R.Tv_Var x -> Set.singleton (RT.namedv_uniq x)
     | R.Tv_App e1 (e2, _) ->
       Set.union (r_freevars e1) (r_freevars e2)

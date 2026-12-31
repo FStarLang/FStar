@@ -9,9 +9,6 @@ open SplitStableLo
    functions in the opposite order, and has a guarded match and a global of its
    own. *)
 
-(* When clauses are only accepted without verification. *)
-#set-options "--admit_smt_queries true"
-
 let own : ref (list string) =
   alloc (match string_of_int (FStar.List.Tot.length [1; 2; 3]) with
           | "3" -> ["three"]

@@ -2,10 +2,6 @@ module CherryGuards
 module U32 = FStar.UInt32
 open FStar.All
 
-(* When clauses are only accepted without verification, as in the compiler's
-   own sources, which are checked with --lax. *)
-#set-options "--admit_smt_queries true"
-
 let hide (#a: Type) (x: a) : ML a = x
 
 (* Many guarded branches: each guard must not copy the branches after it. *)
@@ -49,6 +45,8 @@ exception Other
 let thrower (k: int) : ML int =
   if k = 0 then 0 else if k < 4 then raise (Code k) else raise Other
 
+(* The handlers are incomplete, which is only accepted without verification. *)
+#push-options "--admit_smt_queries true"
 let handled (k: int) : ML int =
   try thrower k with
   | Code n when n = 1 -> 10
@@ -58,6 +56,7 @@ let outer (k: int) : ML int =
   try handled k with
   | Code _ -> 30
   | Other -> 40
+#pop-options
 
 let try_guards () : ML bool =
   outer (hide 0) = 0 && outer (hide 1) = 10 && outer (hide 2) = 20 &&

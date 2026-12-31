@@ -280,7 +280,6 @@ and branch_matches env b1 b2 : ML eq_result =
     let (p2, w2, t2) = b2 in
     if eq_pat p1 p2
     then begin
-         // We check the `when` branches too, even if unsupported for now
          if eq_tm env t1 t2 = Equal && related_by (fun t1 t2 -> eq_tm env t1 t2 = Equal) w1 w2
          then Equal
          else Unknown

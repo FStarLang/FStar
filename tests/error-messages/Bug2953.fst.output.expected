@@ -1,4 +1,23 @@
-* Info at Bug2953.fst(14,21-14,31):
+* Info at Bug2953.fst(24,11-24,22):
   - Expected failure:
-  - When clauses are not yet supported in --verify mode; they will be some day
+  - The when clause
+    ‘Bug2953.effectful y’
+    has effect
+    FStar.Tactics.Effect.TAC
+    and the match has effect
+    FStar.Tactics.Effect.TAC
+  - Effectful when clauses are not supported in a match with a reifiable effect.
+  - Bind its result before the match, or use a conditional in the branch.
+
+* Info at Bug2953.fst(29,81-29,83):
+  - Expected failure:
+  - Assertion failed
+  - The SMT solver could not prove the query.
+  - Failed to prove:
+      (match x as _ returns Prims.int with
+        | y when y > 0 -> 1
+        | _ -> 2) ==
+      1
+  - In context: x: Prims.int
+  - See also Bug2953.fst(29,28-29,78)
 

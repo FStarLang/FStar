@@ -835,11 +835,11 @@ let rec resugar_term_base' (env: DsEnv.env) (t : S.term) : ML A.term =
           end
     end
 
-    | Tm_match {scrutinee=e; ret_opt=None; brs=[(pat, wopt, t)]} ->
+    | Tm_match {scrutinee=e; ret_opt=None; brs=[(pat, None, t)]} ->
       (* for match expressions that have exactly 1 branch, instead of printing them as `match e with | P -> e1`
         it would be better to print it as `let P = e in e1`. *)
       (* only do it when pat is not Pat_disj since ToDocument only expects disjunctivePattern in Match and TryWith *)
-      let pat, wopt, t = SS.open_branch (pat, wopt, t) in
+      let pat, _, t = SS.open_branch (pat, None, t) in
       let branch_bv = FStarC.Syntax.Free.names t in
       let bnds = [None, (resugar_pat' env pat branch_bv, resugar_term' env e)] in
       let body = resugar_term' env t in
@@ -858,6 +858,9 @@ let rec resugar_term_base' (env: DsEnv.env) (t : S.term) : ML A.term =
       let resugar_branch (pat, wopt,b) =
         let pat, wopt, b = SS.open_branch (pat, wopt, b) in
         let branch_bv = FStarC.Syntax.Free.names b in
+        let branch_bv = match wopt with
+          | None -> branch_bv
+          | Some w -> union branch_bv (FStarC.Syntax.Free.names w) in
         let pat = resugar_pat' env pat branch_bv in
         let wopt = match wopt with
           | None -> None

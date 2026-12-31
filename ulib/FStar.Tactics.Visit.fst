@@ -37,6 +37,8 @@ let on_sort_simple_binder (f : term -> Tac term) (b:simple_binder) : Tac simple_
 
 let rec visit_tm (ff : term -> Tac term) (t : term) : Tac term =
   let tv = inspect_ln t in
+  (* Packing [Tv_Unsupp] does not give [t] back. *)
+  if Tv_Unsupp? tv then ff t else
   let tv' =
     match tv with
     | Tv_FVar _

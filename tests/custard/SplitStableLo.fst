@@ -3,9 +3,6 @@ open FStar.All
 
 (* See SplitStable.fst. *)
 
-(* When clauses are only accepted without verification. *)
-#set-options "--admit_smt_queries true"
-
 type t =
   | A of int
   | B of string
