@@ -1105,6 +1105,14 @@ and encode_term (t:typ) (env:env_t) : ML (term         (* encoding of t, expects
              in
 
              let tsym = "Non_total_Tm_arrow_" ^ tkey_hash in
+             (* [tsym] has no universe arguments *)
+             let universe =
+               let u = env.tcenv.universe_of env.tcenv t0 in
+               let ut = U.type_with_u u in
+               if is_empty (Free.univnames ut) && is_empty (Free.univs ut)
+               then encode_universe u
+               else mk_U_unknown
+             in
              (* We need to compute all free variables of this arrow
              expression and parametrize the encoding wrt to them. See
              issue #3028 *)
@@ -1145,7 +1153,7 @@ and encode_term (t:typ) (env:env_t) : ML (term         (* encoding of t, expects
                    forall v1 .. vn, (v1 hasType t1 /\ ... vn hasType tn) ==> tapp hasType Type *)
                 (* NB: we use the conlusion (HasType tapp Type) as the pattern. Though Z3
                 will probably pick the same one if left empty. *)
-                let concl = mk_HasType tapp (mk_Term_type mk_U_unknown) in //NS: REVIEW! Can we give it a more precise universe
+                let concl = mk_HasType tapp (mk_Term_type universe) in
                 let body = mkImp (mk_and_l fv_guards, concl) in
                 (* We furthermore must close over any variable that is
                 still free in the axiom. This can happen since the types
