@@ -6216,7 +6216,7 @@ and extract_sigelt_body (st:state) (l:Ident.lident) (nm:name) (margs:list (int &
      | Some lb ->
        (* A type abbreviation is a [Sig_let] too; it must not become a value. *)
        if is_type_sig st lb.lbtyp
-       then (let d = Prof.timed "abbrev" (fun () -> extract_type_abbrev st nm lb) in
+       then (let d = Prof.timed "abbrev" (fun () -> extract_type_abbrev st l nm lb) in
              if is_erasable st se || is_prop_sig st lb.lbtyp
              then with_erased_flag d else d)
        else Prof.timed "letbinding"
@@ -6429,7 +6429,7 @@ and is_prop_sig (st:state) (t:typ) : ML bool =
   | Tm_fvar fv -> S.fv_eq_lid fv PC.prop_lid
   | _ -> false
 
-and extract_type_abbrev (st:state) (nm:name) (lb:letbinding) : ML decl =
+and extract_type_abbrev (st:state) (l:Ident.lident) (nm:name) (lb:letbinding) : ML decl =
   let bs, body, _ = U.abs_formals lb.lbdef in
   (* An abbreviation may be *under-abstracted*: [let mymon = writer (list
      primitive_step)] has kind [Type -> Type] but no binders at all.  The IR
@@ -6448,10 +6448,17 @@ and extract_type_abbrev (st:state) (nm:name) (lb:letbinding) : ML decl =
       let args = extra |> List.map (fun (b:S.binder) -> S.as_arg (S.bv_to_name b.binder_bv)) in
       bs @ extra, U.mk_app body args
   in
+  (* The parameters are the binders a use keeps an argument for, decided on
+     the kind's binders as the [Tm_fvar] case of [ty_of_typ] does.  The
+     lambda may spell a binder's sort otherwise -- [f:kind] for the kind's
+     value-indexed arity [f:U8.t -> Type0] (section 18.2) -- and then
+     [Layout.resolve] substitutes the uses' arguments for the wrong
+     parameters. *)
+  let keep = fst (U.arrow_formals lb.lbtyp)
+             |> List.map (fun b -> not (keeps_param st l b)) in
   DType {
     dt_name   = nm;
-    dt_params = bs |> List.collect (fun b ->
-                  if Mono.is_type_param (tcenv st) b then [name_of_bv b.binder_bv] else []);
+    dt_params = drop_flagged keep bs |> List.map (fun (b:S.binder) -> name_of_bv b.binder_bv);
     dt_body   = TAbbrev (ty_of_typ st body);
     dt_flags  = [];
   }

@@ -117,6 +117,11 @@ CUSTARD_TESTS += SpecArgNormUnfold
 FLAGS_SpecArgNormUnfold = --custard_norm_budget 20000
 NOGREP_NormForExtraction += "type normForExtraction_ast"
 CUSTARD_TESTS += Mymon
+# Section 18.2: an abbreviation's parameters are read off its kind, as its
+# uses' arguments are, even where its lambda spells a binder's sort otherwise.
+# --warn_error -367: the [any] of [sel b] is what lets the wrong type run.
+CUSTARD_TESTS += AbbrevKindParam
+FLAGS_AbbrevKindParam = --warn_error -367
 CUSTARD_TESTS += Reify
 CUSTARD_TESTS += AssumedProj
 CUSTARD_TESTS += LetShare
