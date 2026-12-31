@@ -546,6 +546,10 @@ let rec translate (cfg:config) (bs:list t) (e:term) : ML t =
         debug (fun () -> Format.print_string "Eliminated assertion\n");
         mk_t (Constant Unit)
 
+      | Tm_constant FC.Const_range_of, [_] ->
+        (* As in [Normalize.reduce_primops], not the range of the value of [e] *)
+        embed e_range { iapp = iapp cfg; translate = translate cfg [] } e.pos
+
       | _ ->
         let args = erase_spec_args cfg.core_cfg head args in
         let args = maybe_erase_erasable_args cfg.core_cfg head args in
@@ -930,7 +934,8 @@ and iapp (cfg : config) (f:t) (args:args) : ML t =
     match args with
     | [(t, _); (r, _)] -> (
       match unembed e_range callbacks r with
-      | Some rr -> { t with nbe_r = rr }
+      (* As [Subst.set_use_range] in the normalizer *)
+      | Some rr -> { t with nbe_r = Range.set_use_range t.nbe_r (Range.use_range rr) }
       | None -> magic()
       )
     | _ ->      failwith ("NBE ill-typed application Const_set_range_of: " ^ t_to_string f)

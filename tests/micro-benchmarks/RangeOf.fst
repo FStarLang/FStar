@@ -43,3 +43,46 @@ let _ = assert (r1 == r3) // Succeeds, even if opaque they are definitionally eq
 (* These two fail since they are only typeable if fully applied *)
 (* let r = range_of *)
 (* let s = set_range_of *)
+
+(* [set_range_of] only sets the use range of a term, in NBE as in the
+   normalizer, so [explode] (which reads the def range) gives the same
+   answer in both. NBE used to replace the whole range, proving False. *)
+let r0 : range = mk_range "x" 100 1 100 2
+let r4 : range = range_of (set_range_of 1 r0)
+let line (r:range) : int = let (_, l, _, _, _) = explode r in l
+
+[@@expect_failure [19]]
+let nbe_set_range_of_differs () : Lemma False =
+  norm_spec [delta; primops; iota; zeta] (line r4);
+  norm_spec [nbe; delta; primops; iota; zeta] (line r4);
+  assert (norm [delta; primops; iota; zeta] (line r4) <> norm [nbe; delta; primops; iota; zeta] (line r4))
+
+let nbe_set_range_of_agrees ()
+  : Lemma (norm [delta; primops; iota; zeta] (line r4) == norm [nbe; delta; primops; iota; zeta] (line r4)) =
+  norm_spec [delta; primops; iota; zeta] (line r4);
+  norm_spec [nbe; delta; primops; iota; zeta] (line r4)
+
+(* Ranges are observable through [explode], so [range_of e] must reduce to the
+   same range whatever reduction strategy is used: the range of the [range_of]
+   application itself, not that of the value [e] reduces to. NBE used to give
+   the range of the argument at each call site of [f], although [f 1 == f 2]. *)
+let f (x:int) : range = range_of x
+
+let f_const () = assert (f 1 == f 2)
+
+[@@expect_failure [19]]
+let nbe_differ () =
+  assert (line (f 1) <>
+          line (f 2)) by (FStar.Tactics.V2.norm [nbe; delta; zeta; iota; primops])
+
+let nbe_same () =
+  assert (line (f 1) ==
+          line (f 2)) by (FStar.Tactics.V2.norm [nbe; delta; zeta; iota; primops])
+
+let norm_same () =
+  assert (line (f 1) ==
+          line (f 2)) by (FStar.Tactics.V2.compute ())
+
+let nbe_norm_agree () =
+  assert (line (f 1) == 69) by (FStar.Tactics.V2.norm [nbe; delta; zeta; iota; primops]);
+  assert (line (f 1) == 69) by (FStar.Tactics.V2.compute ())
