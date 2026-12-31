@@ -60,3 +60,39 @@ let _ =
       | e -> raise e
     in ()
   end
+
+let keep (#a:Type) (x:a) : Type0 = True
+
+exception Ex3 of term
+
+(* A uvar created in a [catch] that fails escapes in the exception; it
+   must not be usable once the transaction is rolled back, even after a
+   later [catch] opens a newer transaction. *)
+[@@expect_failure [334]]
+let bad () : Lemma False =
+  assert False by begin
+    let u =
+      match catch #term (fun () -> raise (Ex3 (uvar_env (cur_env ()) (Some (`squash False))))) with
+      | Inl (Ex3 u) -> u
+      | _ -> fail "no"
+    in
+    let _ = catch #unit (fun () -> ()) in
+    let _ = tcut (mk_e_app (`keep) [u]) in
+    smt ();
+    smt ()
+  end
+
+(* A uvar created in a [catch] that succeeds is still usable. *)
+let good () : Lemma True =
+  assert True by begin
+    let u =
+      match catch #term (fun () -> uvar_env (cur_env ()) (Some (`int))) with
+      | Inr u -> u
+      | _ -> fail "no"
+    in
+    let _ = catch #unit (fun () -> ()) in
+    if not (unify u (`1)) then fail "unify";
+    let _ = tcut (`(`#u == 1)) in
+    smt ();
+    trivial ()
+  end

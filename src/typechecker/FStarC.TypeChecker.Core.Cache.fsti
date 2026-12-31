@@ -37,6 +37,7 @@ open FStarC.Effect
 open FStarC.Syntax.Syntax
 open FStarC.TypeChecker.Core.Base
 open FStarC.TypeChecker.Core.Monad
+module Env = FStarC.TypeChecker.Env
 module HashTable = FStarC.HashTable
 
 (*** The global cache *)
@@ -80,6 +81,10 @@ val initial_cache : cache_t
    substitutions and solved uvars compressed, sharing all of the term that
    already is. *)
 val cache_key (t:term) : ML term
+
+(* [g] with the types in its context compressed in the same way. A tactic can
+   undo the solution of a uvar, so an entry must not depend on it. *)
+val compress_context (g:Env.env) : ML Env.env
 
 (* Whether the context [g0] is included in [g1], so that what holds in
    [g0] holds in [g1]. *)

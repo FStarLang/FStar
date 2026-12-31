@@ -56,3 +56,37 @@ let test3 () = assert True by (
   let w = must <| call_subtac_tm g tac_tm u goal in
   dump ("witness = " ^ term_to_string w)
 )
+
+(* Solves the uvar [w] with (), owing its type as a goal, and then fails. *)
+let solve_and_fail (w:term) () : Tac unit =
+  let _ = unify_guard_env (cur_env ()) w (`()) in
+  fail "stop"
+
+(* The goal owed for [w], here False, is dropped with the failed subtactic, so
+the solution must be too. *)
+[@@expect_failure [217]]
+let test4 () : Lemma False = assert False by (
+  let g = cur_env () in
+  let w = cur_witness () in
+  let u = must <| universe_of g (`unit) in
+  let _ = call_subtac g (solve_and_fail w) u (`unit) in
+  dismiss ()
+)
+
+[@@expect_failure [217]]
+let test5 () : Lemma False = assert False by (
+  let g = cur_env () in
+  let w = cur_witness () in
+  let u = must <| universe_of g (`unit) in
+  let _ = call_subtac_tm g (mk_e_app (`solve_and_fail) [quote w]) u (`unit) in
+  dismiss ()
+)
+
+(* The goal is still open after the failure, and can be proven. *)
+let test6 () = assert True by (
+  let g = cur_env () in
+  let w = cur_witness () in
+  let u = must <| universe_of g (`unit) in
+  let _ = call_subtac g (solve_and_fail w) u (`unit) in
+  trivial ()
+)

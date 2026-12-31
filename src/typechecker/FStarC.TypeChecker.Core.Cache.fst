@@ -241,6 +241,20 @@ and compress_letbinding_shared (lb:letbinding) : ML letbinding =
    only cause cache misses. *)
 let cache_key (t:term) : ML term = compress_shared t
 
+let compress_context (g:Env.env) : ML Env.env =
+  let compress_binding (b:binding) : ML binding =
+    match b with
+    | Binding_var x ->
+      let x' = compress_bv_shared x in
+      if BU.physical_equality x x' then b else Binding_var x'
+    | Binding_lid (l, (us, t)) ->
+      let t' = compress_shared t in
+      if BU.physical_equality t t' then b else Binding_lid (l, (us, t'))
+    | _ -> b
+  in
+  let gamma = map_shared compress_binding g.gamma in
+  if BU.physical_equality g.gamma gamma then g else { g with gamma = gamma }
+
 let rec context_included (g0 g1: list binding) : ML bool =
   if BU.physical_equality g0 g1 then true else
   match g0, g1 with
