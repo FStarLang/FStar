@@ -645,11 +645,9 @@ let has_implementation (file_system_map:files_for_module_name) (key:module_name)
     Some? (implementation_of_internal file_system_map key)
 
 
-(*
- * Public interface
- *)
-let cache_file_name =
-    let checked_file_and_exists_flag fn =
+(* The flag is true if the file is in this build's output location. *)
+let cache_file_location =
+    let locate fn =
       let mname = fn |> module_name_of_file in
       (* The checked file of a target-specific file keeps its target, e.g.
          [A-ocaml.fst] -> [A-ocaml.fst.checked]. *)
@@ -687,10 +685,9 @@ let cache_file_name =
       match Find.find_file (cache_fn |> Filepath.basename) with
       | Some path ->
         let expected_cache_file = Find.prepend_cache_dir cache_fn in
-        if Some? (Options.dep()) //if we're in the dependence analysis
-            && not (Options.should_be_already_cached mname) //and checked file is in the
-            && (not (Filepath.file_exists expected_cache_file) //wrong spot ... complain
-                || not (Filepath.paths_to_same_file path expected_cache_file))
+        let local = Filepath.file_exists expected_cache_file &&
+                    Filepath.paths_to_same_file path expected_cache_file in
+        if Some? (Options.dep()) && not (Options.should_be_already_cached mname) && not local
         then (
           let open FStarC.Pprint in
           let open FStarC.Errors.Msg in
@@ -703,14 +700,9 @@ let cache_file_name =
             ]
         );
 
-        (* This expression morally just returns [path], but prefers
-         * the path in [expected_cache_file] is possible to give
-         * preference to relative filenames. This is mostly since
-         * GNU make doesn't resolve paths in targets, so we try
-         * to keep target paths relative. See issue #1978. *)
-        if Filepath.file_exists expected_cache_file && Filepath.paths_to_same_file path expected_cache_file
-        then expected_cache_file
-        else path
+        (* Keep the relative target name when both paths refer to the same
+           file. GNU Make compares targets by name. See #1978. *)
+        if local then expected_cache_file, true else path, false
       | None ->
         if !dbg_CheckedFiles then
           Format.print1 "find_file(%s) returned None\n" (cache_fn |> Filepath.basename);
@@ -718,10 +710,10 @@ let cache_file_name =
           raise_error0 FStarC.Errors.Error_AlreadyCachedAssertionFailure [
              text (Format.fmt1 "Expected %s to be already checked but could not find it." mname)
            ];
-        Find.prepend_cache_dir cache_fn
+        Find.prepend_cache_dir cache_fn, true
     in
     let memo = HashTable.create 100 in
-    let memo (f: string -> ML string) x =
+    let memo (f: string -> ML (string & bool)) x =
       match HashTable.try_find memo x with
       | Some res -> res
       | None ->
@@ -729,7 +721,9 @@ let cache_file_name =
         HashTable.add memo x res;
         res
     in
-    memo checked_file_and_exists_flag
+    memo locate
+
+let cache_file_name fn = fst (cache_file_location fn)
 
 
 let file_of_dep (file_system_map:files_for_module_name)
@@ -3091,11 +3085,11 @@ let print_full (outc : out_channel) (deps:deps) : ML unit =
             else
               let inputs = checked_inputs deps file_name in
               let files = List.map cache_file_name inputs in
-              let target = cache_file_name file_name in
+              let target, local = cache_file_location file_name in
               let sources = source_deps deps file_name in
               all_sources := file_name :: sources @ inputs @ !all_sources;
               print_entry (norm_path target) (file_name :: sources @ files);
-              target :: all_checked_files
+              (target, local) :: all_checked_files
           in
         profile process_one_key "FStarC.Parser.Dep.process_one_key")
         []
@@ -3126,24 +3120,33 @@ let print_full (outc : out_channel) (deps:deps) : ML unit =
              (Format.fmt1 "Interface %s is admitted without an implementation" (module_name_of_file fsti)));
     print_all "ALL_FST_FILES" all_fst_files;
     print_all "ALL_FSTI_FILES" all_fsti_files;
-    print_all "ALL_CHECKED_FILES" all_checked_files;
+    print_all "ALL_CHECKED_FILES" (List.map fst all_checked_files);
 
     let sources = remove_dups_fast !all_sources in
+    (* A client's search path can change independently of an installed
+       library. Rebuilding shared checked files here can invalidate the
+       dependency hashes of other clients during a parallel build. *)
+    let local_files = List.filter_map (fun (f, local) -> if local then Some f else None) all_checked_files in
+    let targets =
+      if List.length local_files = List.length all_checked_files
+      then "$(" ^ pre_tag ^ "ALL_CHECKED_FILES)"
+      else String.concat " " (List.map norm_path local_files)
+    in
     let manifest = "$(lastword $(MAKEFILE_LIST))" in
     (* Adding or removing a file on the search path can select an older
        source. Keep the change time across make's restart, even if the new
        graph contains no re-exports. Regular edits use the edges above. *)
     let changed = manifest ^ ".inputs" in
-    if Cons? all_checked_files then begin
+    if Cons? local_files then begin
       pr ("ifneq (,$(wildcard " ^ changed ^ "))\n");
-      pr ("$(" ^ pre_tag ^ "ALL_CHECKED_FILES): " ^ changed ^ "\nendif\n")
+      pr (targets ^ ": " ^ changed ^ "\nendif\n")
     end;
     if Cons? sources then begin
       let roots = List.unique (Find.module_include_paths_normalized ()) in
       let dirs = List.map (fun (d:Find.module_include_path) -> d.dir) roots in
       let manifests = List.map (fun dir -> Filepath.join_paths dir "fstar.include") dirs in
       let found, missing = List.partition Filepath.file_exists manifests in
-      if Cons? found then print_entry ("$(" ^ pre_tag ^ "ALL_CHECKED_FILES)") found;
+      if Cons? found && Cons? local_files then print_entry targets found;
       let inputs = found @ sources in
       print_entry manifest inputs;
       List.iter (fun f -> print_entry (norm_path f) []) inputs;

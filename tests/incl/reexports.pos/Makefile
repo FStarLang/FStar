@@ -3,7 +3,7 @@ include ../Makefile.sub
 # Checking Test must succeed without checked files for Library.Api and Extra.
 COLD_FSTAR = $(FSTAR) --cache_dir $(OUTPUT_DIR)/cold --already_cached Prims,FStar,Library.Api,Extra
 
-check-pos: check-deps check-incremental check-search
+check-pos: check-deps check-incremental check-search check-shared
 check-deps: $(wildcard *.fst *.fsti)
 	mkdir -p $(OUTPUT_DIR)/cold $(CACHE_DIR)
 	$(FSTAR) --dep full Test.fst Shadow.fst -o $(OUTPUT_DIR)/deps.mk
@@ -72,4 +72,30 @@ check-search:
 	grep -q 'api.fsti.checked' $(SEARCH_DIR)/cache/Probe.fst.checked
 	cd '$(SEARCH_DIR)/lib[1]/new' && mv api.fsti api.saved && mv N/Sub/A.fst A.saved
 
-.PHONY: check-deps check-incremental check-search
+SHARED_DIR := $(OUTPUT_DIR)/shared
+CHECK_SHARED = $(MAKE) -C $(SHARED_DIR) -f "$(CURDIR)/incremental.mk" SEARCH=lib
+
+check-shared:
+	mkdir -p $(SHARED_DIR)/cache $(SHARED_DIR)/lib
+	cd $(SHARED_DIR) && \
+	  printf '%s\n' 'module Probe' 'let n = Api.n' > Probe.fst && \
+	  printf '%s\n' 'module Api' 'include Provider' > lib/Api.fst && \
+	  printf '%s\n' 'module Provider' 'let n = 1' > lib/Provider.fst && \
+	  printf '%s\n' installed > lib/Provider.fst.checked && \
+	  printf '%s\n' stale > cache/Probe.fst.checked && \
+	  touch -t 200001010000 Probe.fst lib/*.fst && \
+	  touch -t 200001010001 lib/Provider.fst.checked && \
+	  touch -t 200001010002 cache/Probe.fst.checked && \
+	  touch -t 200001010003 lib/fstar.include
+	+$(CHECK_SHARED)
+	grep -qx installed $(SHARED_DIR)/lib/Provider.fst.checked
+	grep -q 'Provider.fst.checked' $(SHARED_DIR)/cache/Probe.fst.checked
+	cd $(SHARED_DIR) && touch -t 200001010000 lib/fstar.include && \
+	  printf '%s\n' stale > cache/Probe.fst.checked && \
+	  touch -t 200001010002 cache/Probe.fst.checked && \
+	  touch -t 200001010003 deps.mk.inputs
+	+$(CHECK_SHARED)
+	grep -qx installed $(SHARED_DIR)/lib/Provider.fst.checked
+	grep -q 'Provider.fst.checked' $(SHARED_DIR)/cache/Probe.fst.checked
+
+.PHONY: check-deps check-incremental check-search check-shared
