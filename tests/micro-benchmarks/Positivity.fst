@@ -319,6 +319,28 @@ noeq
 type reject_indexing_use2 : Type u#1 =
   | MkRejectIndexingUse: a:Type u#0 -> indexing2 reject_indexing_use2 (raise_t a) -> reject_indexing_use2
 
+//The refinement of an arrow in the codomain of another arrow is checked too
+[@@expect_failure [3]]
+noeq
+type neg_refined_codomain =
+  | MkNegRC : (unit -> g:(unit -> unit){forall (v:neg_refined_codomain). False}) -> neg_refined_codomain
+
+assume
+val something_prop ([@@@strictly_positive] t:Type) : prop
+
+noeq
+type pos_refined_codomain =
+  | MkPosRC : (unit -> g:(unit -> unit){something_prop pos_refined_codomain}) -> pos_refined_codomain
+
+noeq
+type non_uniform_refined_codomain (a:Type) =
+  | MkNURC : (unit -> g:(unit -> unit){something_prop (non_uniform_refined_codomain (a & a))}) -> non_uniform_refined_codomain a
+
+[@@expect_failure [3]]
+noeq
+type reject_non_uniform_refined_codomain_use =
+  | MkRNURCU : non_uniform_refined_codomain reject_non_uniform_refined_codomain_use -> reject_non_uniform_refined_codomain_use
+
 [@@expect_failure [3]]
 noeq
 type mut1 =
@@ -549,3 +571,35 @@ let test_strictly_positive_tac : ([@@@strictly_positive] a:Type0) -> Type0 =
 let test_strictly_positive_tac_ok : ([@@@strictly_positive] a:Type0) -> Type0 =
   _ by (let open FStar.Tactics.V2 in
         let a = intro () in exact (`(list (`#(binding_to_term a)))))
+
+// A parameter of an inductive type can be unused
+type test_unused_6 ([@@@unused] a:Type0) =
+  | MkTestUnused6: nat -> test_unused_6 a
+noeq
+type use_unused_6 =
+  | MkUseUnused6: (test_unused_6 use_unused_6 -> nat) -> use_unused_6
+
+// But not a field or an index, since matching on the constructor recovers them
+[@@expect_failure [3]]
+noeq
+type test_unused_field =
+  | MkTestUnusedField: ([@@@unused] a:Type0) -> test_unused_field
+[@@expect_failure [3]]
+noeq
+type test_unused_index : ([@@@unused] a:Type0) -> Type u#1 =
+  | MkTestUnusedIndex: a:Type0 -> a -> test_unused_index a
+// A use of the parameter in an index of the result type counts too:
+// [unused_index a true] has a value exactly when [a] does
+[@@expect_failure [3]]
+type unused_index ([@@@unused] a:Type0) : bool -> Type0 =
+  | MkUnusedIndex : unused_index a (t2b (exists (x:a). True))
+
+type unused_index_ok ([@@@unused] a:Type0) : bool -> Type0 =
+  | MkUnusedIndexOk : b:bool -> unused_index_ok a b
+
+[@@expect_failure [3]]
+type sp_param_index ([@@@strictly_positive] a:Type0) : Type0 -> Type0 =
+  | MkSpParamIndex : sp_param_index a a
+
+type sp_param_index_ok ([@@@strictly_positive] a:Type0) : list a -> Type0 =
+  | MkSpParamIndexOk : l:list a -> sp_param_index_ok a l
