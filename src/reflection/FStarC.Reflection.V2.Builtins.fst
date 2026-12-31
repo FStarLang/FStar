@@ -869,12 +869,19 @@ let compare_string s1 s2 = String.compare s1 s2
 
 let push_binder e b = Env.push_binders e [b]
 let push_namedv e b : ML Env.env = Env.push_binders e [S.mk_binder b]
+let push_binding e (b:RD.binding) : ML Env.env =
+  push_namedv e (pack_namedv { uniq = b.uniq; sort = Sealed.seal b.sort; ppname = b.ppname })
+
+(* A negative index names no bound variable, so it substitutes nothing,
+   as in [DB], [DT] and [UN]. [inspect_bv] returns the index as a [nat]. *)
+let drop_negative_indices (s : list subst_elt) : ML (list subst_elt) =
+  List.filter (fun e -> match e with NM (_, i) | UD (_, i) -> i >= 0 | _ -> true) s
 
 let subst_term (s : list subst_elt) (t : term) : ML term =
-  SS.subst s t
+  SS.subst (drop_negative_indices s) t
 
 let subst_comp (s : list subst_elt) (c : comp) : ML comp =
-  SS.subst_comp s c
+  SS.subst_comp (drop_negative_indices s) c
 
 let range_of_term (t:term) = t.pos
 let range_of_sigelt (s:sigelt) = s.sigrng

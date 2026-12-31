@@ -39,6 +39,7 @@ module Range   = FStarC.Range
 type goal = {
     goal_main_env: env;
     goal_ctx_uvar : ctx_uvar;
+    goal_ty : typ; // See [goal_type_snapshot]
     opts    : FStarC.Options.optionstate; // option state for this particular goal
     is_guard : bool; // Marks whether this goal arose from a guard during tactic runtime
                      // We make the distinction to be more user-friendly at times
@@ -106,6 +107,9 @@ val goal_env: goal -> env
 val goal_range: goal -> Range.t
 val goal_witness: goal -> ML term
 val goal_type: goal -> ML term
+(* The [goal_type] of userspace. It is total there, so it must not see
+   [goal_with_type] change the type of the uvar. *)
+val goal_type_snapshot: goal -> term
 val goal_opts: goal -> Options.optionstate
 val goal_with_env: goal -> env -> ML goal
 val is_guard : goal -> bool
@@ -116,7 +120,7 @@ val set_label : string -> goal -> goal
 val goals_of     : proofstate -> list goal
 val smt_goals_of : proofstate -> list goal
 
-val mk_goal: env -> ctx_uvar -> FStarC.Options.optionstate -> bool -> string -> goal
+val mk_goal: env -> ctx_uvar -> FStarC.Options.optionstate -> bool -> string -> ML goal
 
 val goal_of_goal_ty : env -> typ -> ML (goal & guard_t)
 val goal_of_implicit : env -> implicit -> ML goal

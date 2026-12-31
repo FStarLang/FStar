@@ -68,6 +68,7 @@ let goal_range (g:goal) = g.goal_main_env.range
 let goal_witness (g:goal) : ML _ =
     FStarC.Syntax.Syntax.mk (Tm_uvar (g.goal_ctx_uvar, {subst_lists=[]; subst_shift=0; subst_use_range=NoUseRange})) Range.dummyRange
 let goal_type (g:goal) : ML _ = U.ctx_uvar_typ g.goal_ctx_uvar
+let goal_type_snapshot (g:goal) = g.goal_ty
 let goal_opts (g:goal) = g.opts
 
 let goal_with_env (g:goal) env : ML goal =
@@ -83,9 +84,10 @@ let set_label l g = { g with label = l }
 let goals_of     ps : list goal = ps.goals
 let smt_goals_of ps : list goal = ps.smt_goals
 
-let mk_goal env u o b l = {
+let mk_goal env u o b l : ML goal = {
     goal_main_env=env;
     goal_ctx_uvar=u;
+    goal_ty=U.ctx_uvar_typ u;
     opts=o;
     is_guard=b;
     label=l;

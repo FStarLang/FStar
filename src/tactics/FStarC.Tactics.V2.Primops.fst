@@ -66,7 +66,7 @@ let ops = [
   mk_tot_step_1 0 "goals_of" goals_of goals_of;
   mk_tot_step_1 0 "smt_goals_of" smt_goals_of smt_goals_of;
   mk_tot_step_1 0 "goal_env" goal_env goal_env;
-  mk_tot_step_1 0 "goal_type" goal_type goal_type;
+  mk_tot_step_1 0 "goal_type" goal_type_snapshot goal_type_snapshot;
   mk_tot_step_1 0 "goal_witness" goal_witness goal_witness;
   mk_tot_step_1 0 "is_guard" is_guard is_guard;
   mk_tot_step_1 0 "get_label" get_label get_label;

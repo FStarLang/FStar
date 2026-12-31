@@ -194,7 +194,9 @@ let e_any =
         un
         (fun () -> S.t_term) // not correct
         show
-        (fun () -> ET_app (PC.term_lid |> Ident.string_of_lid, []))
+        (* Not the emb_typ of [term]: [lazy_unembed] would take a list embedded
+           with reflection's [e_term] for one of [e_any]. *)
+        (fun () -> ET_app ("_any", []))
 
 let e_unit =
     let em (u:unit) rng _shadow _norm : ML term = { U.exp_unit with pos = rng } in
