@@ -1645,9 +1645,11 @@ and encode_term (t:typ) (env:env_t) : ML (term         (* encoding of t, expects
                     let a_name = "typing_"^fsym in
                     [Util.mkAssume(mkForall t0.pos ([[f]], cvars, f_has_t), Some a_name, a_name)]
                 in
+                (* Two lambdas are equal when their bodies agree on the domain,
+                   so the equation may only be used there. *)
                 let interp_f =
                   let a_name = "interpretation_" ^fsym in
-                  Util.mkAssume(mkForall t0.pos ([[app]], vars@cvars, mkEq(app, body)), Some a_name, a_name)
+                  Util.mkAssume(mkForall t0.pos ([[app]], vars@cvars, mkImp(mk_and_l guards, mkEq(app, body))), Some a_name, a_name)
                 in
                 let f_decls = (fdecl::typing_f)@[interp_f] in
                 f, decls@decls'@decls''@(mk_decls fsym tkey_hash f_decls (decls@decls'@decls''))

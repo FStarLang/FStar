@@ -1086,7 +1086,7 @@ let encode_top_level_let :
                                 (show binders)
                                 (show body);
                 (* Encode binders *)
-                let vars, _binder_guards, env', binder_decls, _ = encode_binders None binders env' in
+                let vars, guards, env', binder_decls, _ = encode_binders None binders env' in
                 let vars, app =
                     if fvb.fvb_thunked
                     && vars = []
@@ -1106,10 +1106,9 @@ let encode_top_level_let :
                   | _ -> false
                 in
                 let make_eqn pat app body =
-                    //NS 05.25: This used to be mkImp(mk_and_l guards, mkEq(app, body))),
-                    //But the guard is unnecessary given the pattern
+                    //As for a lambda, the equation may only be used on the domain
                     Util.mkAssume(mkForall (S.range_of_lbname lbn)
-                                           ([[pat]], vars, mkEq(app,body)),
+                                           ([[pat]], vars, mkImp(mk_and_l guards, mkEq(app,body))),
                                   Some (Format.fmt1 "Equation for %s" (string_of_lid flid)),
                                   ("equation_" ^ fvb.smt_id))
                 in
