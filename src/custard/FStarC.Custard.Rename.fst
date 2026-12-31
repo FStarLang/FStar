@@ -22,6 +22,7 @@ open FStarC.List
 open FStarC.Class.Show
 open FStarC.Custard.Syntax
 
+module B = FStarC.Custard.Builtins
 module HashTable = FStarC.HashTable
 module String = FStarC.String
 module Util = FStarC.Util
@@ -181,12 +182,25 @@ and rn_pats (fields:HashTable.t string string) (s:scope) (ps:list pat) : ML (lis
 (* Past this length a derived name is harder to read than what it describes. *)
 let max_hint_length : int = 40
 
+(* The first [n] characters of [s], less any [_] the cut leaves at the end. *)
+let truncate_hint (n:int) (s:string) : ML string =
+  let rec trim_end (s:string) : ML string =
+    if Util.ends_with s "_"
+    then trim_end (String.substring s 0 (String.length s - 1)) else s in
+  if String.length s <= n then s else trim_end (String.substring s 0 n)
+
+(* [a_b], cut to [max_hint_length].  [a] is cut first, and [b] only past half
+   of the length.  Falling back on [a] alone would not do: that is the name of
+   something else, such as the function whose result this is. *)
 let join_hint (a b:string) : ML string =
   let rec trim (s:string) : ML string =
     if Util.starts_with s "_"
     then trim (String.substring s 1 (String.length s - 1)) else s in
-  let r = a ^ "_" ^ trim b in
-  if String.length r > max_hint_length then a else r
+  let b = trim b in
+  let room (s:string) : ML int = max_hint_length - 1 - String.length s in
+  let half = max_hint_length / 2 in
+  let b = truncate_hint (if room a > half then room a else half) b in
+  truncate_hint (room b) a ^ "_" ^ b
 
 let value_hint (a:string) : ML string =
   if Util.ends_with a "_val" then a else join_hint a "val"
@@ -405,6 +419,33 @@ let free_tvars_decl (bs:list binder) (ret:cty) (body:expr) : ML (list string) =
   ex body;
   !acc
 
+(* The names a definition's locals must avoid because it refers to a global so
+   called.  karamel prints a local verbatim, and a global without its module in
+   Rust and under [-no-prefix] in C, so a local of that name captures it.  The
+   other backends rename locals away from globals when printing. *)
+let captured_globals (body:expr) : ML (list string) =
+  let is_krml = match Options.codegen_name () with
+                | "KrmlC" | "KrmlRust" -> true
+                | _ -> false in
+  if not is_krml then []
+  else begin
+    let acc : ref (list string) = alloc [] in
+    let add (x:string) : ML unit =
+      if not (List.existsb (fun y -> y = x) !acc) then acc := x :: !acc in
+    let rec go (x:expr) : ML unit =
+      (match x.e with
+       | EQual (n, _) ->
+         (* As [PrintKrml.lident_of_name] spells it. *)
+         let _, id = B.krml_compat_name n.ns n.id in
+         add (match n.spec with
+              | None -> id
+              | Some s -> id ^ "__" ^ s)
+       | _ -> ());
+      iter_children go x in
+    go body;
+    !acc
+  end
+
 let rn_terms (fields:HashTable.t string string) (d:decl) : ML decl =
   match d with
   | DType _ -> d
@@ -418,9 +459,10 @@ let rn_terms (fields:HashTable.t string string) (d:decl) : ML decl =
     let free = free_tvars_decl l.dl_binders l.dl_ret l.dl_body |> List.filter (fun x ->
                  not (List.existsb (fun y -> y = x) l.dl_typars)) in
     let _, ts = bind_all ts free in
+    let scope0 = { empty_scope with used = captured_globals l.dl_body } in
     (* Type and value names share a namespace in neither backend, so a value
        binder is free to reuse a type variable's name. *)
-    let binders, s = rn_binders ts empty_scope l.dl_binders in
+    let binders, s = rn_binders ts scope0 l.dl_binders in
     DLet { l with dl_typars = typars;
                   dl_binders = binders;
                   dl_ret = rn_cty ts l.dl_ret;
