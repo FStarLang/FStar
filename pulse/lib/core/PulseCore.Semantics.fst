@@ -630,7 +630,9 @@ let rec apply_hom_thread_dv (#st:state u#s)
        let g : step_fn st true (p':st.pred & thread #st true (hom p')) p (fun x -> dfst x) =
          fun frame s0 ->
            let rs = f frame s0 in
-           (| (| _, TDelay () (fun _ -> apply_hom_thread_dv hom hom_act (TRes?.next rs)) |), TRes?.s1 rs |)
+           let t' : thread #st true (hom (TRes?.p rs)) =
+             TDelay () (fun _ -> apply_hom_thread_dv hom hom_act (TRes?.next rs)) in
+           (| (| TRes?.p rs, t' |), TRes?.s1 rs |)
        in
        TAct (fun frame s0 ->
          let (| (| p', t' |), s1 |) = hom_act g frame s0 in
@@ -656,7 +658,9 @@ let rec apply_hom_dv (#st:state u#s)
        let g : step_fn st true (p':st.pred & tree #st true a q' (hom p')) p (fun x -> dfst x) =
          fun frame s0 ->
            let rs = k frame s0 in
-           (| (| _, Delay () (fun _ -> apply_hom_dv hom hom_act hom_thread (Res?.next rs)) |), Res?.s1 rs |)
+           let f' : tree #st true a q' (hom (Res?.p rs)) =
+             Delay () (fun _ -> apply_hom_dv hom hom_act hom_thread (Res?.next rs)) in
+           (| (| Res?.p rs, f' |), Res?.s1 rs |)
        in
        Act (fun frame s0 ->
          let (| (| p', f' |), s1 |) = hom_act g frame s0 in

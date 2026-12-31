@@ -410,6 +410,38 @@ let h_forall (#a:Type u#b) (f: (a -> slprop u#a)) : slprop u#a =
 
 let h_refine p r = h_and p (as_slprop r)
 
+(* [as_slprop] is only defined on affine propositions. These lemmas save proving
+   that a connective is affine every time its definition is used. *)
+
+let interp_emp (h:heap u#a)
+  : Lemma (interp emp h)
+          [SMTPat (interp emp h)]
+  = ()
+
+let interp_pts_to_iff (#a:Type u#a) (#pcm:pcm a) (r:ref a pcm) (v:a) (h:heap u#a)
+  : Lemma (interp (pts_to r v) h <==>
+           Addr? r /\
+           h `contains_addr` (Addr?._0 r) /\
+           pts_to_cell pcm v (select_addr h (Addr?._0 r)))
+          [SMTPat (interp (pts_to r v) h)]
+  = norm_spec [zeta; iota; delta_only [`%pts_to; `%interp; `%as_slprop; `%FStar.FunctionalExtensionality.on; `%FStar.FunctionalExtensionality.on_domain]]
+      (interp (pts_to r v) h)
+
+let interp_star (p q:slprop u#a) (h:heap u#a)
+  : Lemma (interp (p `star` q) h <==>
+           (exists (h0 h1:heap u#a).
+             h0 `disjoint` h1 /\
+             h == join h0 h1 /\
+             interp p h0 /\
+             interp q h1))
+          [SMTPat (interp (p `star` q) h)]
+  = ()
+
+let interp_h_exists (#a:Type u#b) (f:a -> slprop u#a) (h:heap u#a)
+  : Lemma (interp (h_exists f) h <==> (exists x. h_exists_body f h x))
+          [SMTPat (interp (h_exists f) h)]
+  = ()
+
  ////////////////////////////////////////////////////////////////////////////////
 //properties of equiv
 ////////////////////////////////////////////////////////////////////////////////
@@ -1268,4 +1300,5 @@ let erase_action_result_identity
     let (| y, h2 |) = erase_action_result act h in
     x == reveal y /\ h1 == h2
 )
-= ()
+= norm_spec [zeta; iota; delta_only [`%erase_action_result; `%refined_pre_action_as_action]]
+    (erase_action_result act h)
