@@ -739,6 +739,15 @@ val lookup_aq : bv -> antiquotations -> ML term
 // This is set in FStarC.Main.main, where all modules are in-scope.
 val lazy_chooser : ref (option (lazy_kind -> lazyinfo -> ML term))
 
+(* Is the term computed by [lazy_chooser] equal to the embedded value? For
+   instance, an embedded universe is unfolded to an application of
+   [pack_universe] to its view, which is indeed that universe. For the other
+   kinds, the unfolding loses information (or is just a placeholder), so
+   distinct values may have the same unfolding, and it must not be used to
+   decide if two values are equal. The attributes, qualifiers, options and range
+   of a sigelt are not part of its view, for example. *)
+val lazy_is_complete : lazy_kind -> bool
+
 val mod_name: modul -> lident
 
 type path = list string

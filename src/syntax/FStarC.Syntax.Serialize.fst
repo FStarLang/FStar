@@ -284,7 +284,7 @@ let deser_doc (r:reader) : ML Pprint.document =
 
 let rec ser_term (w:writer) (t:term) : ML unit =
   match t.n with
-  | Tm_lazy i ->
+  | Tm_lazy i when lazy_is_complete i.lkind ->
     (match !lazy_chooser with
      | Some f -> ser_term w (f i.lkind i)
      | None -> unexpected "a lazy term (no lazy_chooser)")
@@ -332,7 +332,9 @@ and ser_term_node (w:writer) (t:term) : ML unit =
   | Tm_unknown -> write_tag w 15uy
   | Tm_uvar _ -> unexpected "a unification variable"
   | Tm_delayed _ -> unexpected "a delayed substitution"
-  | Tm_lazy _ -> unexpected "a lazy term"
+  (* We cannot write the embedded value. Its unfolding is only a placeholder,
+     shared with other values, so we write an opaque term instead. *)
+  | Tm_lazy i -> write_tag w 16uy; ser_term w i.ltyp; ser w i.rng
 
 and ser_bv (w:writer) (x:bv) : ML unit =
   write_shared #bv #deq_bv #hashable_bv bv_slot w x ser_bv_node
@@ -527,6 +529,13 @@ and deser_term_node (r:reader) : ML term =
       let aqs = deser_list deser_term r in
       Tm_quoted (tm, {qkind; antiquotations = (shift, aqs)})
     | 15uy -> Tm_unknown
+    | 16uy ->
+      let ltyp = deser_term r in
+      let rng = deser r in
+      (* Embedded values are compared by the identity of their blobs, so this
+         must be a fresh one. No embedding uses this kind. *)
+      let blob = FStar.Dyn.mkdyn (mk_ref ()) in
+      Tm_lazy {blob; lkind = Lazy_extension "opaque"; ltyp; rng}
     | t -> bad_tag "term" t
   in
   mk t' pos

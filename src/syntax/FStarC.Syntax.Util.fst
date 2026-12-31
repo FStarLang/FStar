@@ -1367,7 +1367,7 @@ let rec term_eq_dbg (dbg : bool) (t1 t2 : term) : ML bool =
   | Tm_name x      , Tm_name y      -> check "name"  (x.index = y.index)
   | Tm_fvar x      , Tm_fvar y      -> check "fvar"  (fv_eq x y)
   | Tm_constant c1 , Tm_constant c2 -> check "const" (eq_const c1 c2)
-  | Tm_type _, Tm_type _ -> true // x = y
+  | Tm_type u1, Tm_type u2 -> check "type" (eq_univs u1 u2)
 
   | Tm_abs {b=b1;body=t1;rc_opt=k1}, Tm_abs {b=b2;body=t2;rc_opt=k2} ->
     (check "abs binders"  (binder_eq_dbg dbg b1 b2)) &&
@@ -1383,7 +1383,9 @@ let rec term_eq_dbg (dbg : bool) (t1 t2 : term) : ML bool =
 
   | Tm_app {hd=f1; arg=a1}, Tm_app {hd=f2; arg=a2} ->
     (check "app head"  (term_eq_dbg dbg f1 f2)) &&
-    (check "app args"  (arg_eq_dbg dbg a1 a2))
+    (check "app args"  (arg_eq_dbg dbg a1 a2)) &&
+    (* The value of [range_of e] is the position of [e]. *)
+    (check "range_of"  (not (TermKey.is_range_of f1) || (fst a1).pos = (fst a2).pos))
 
   | Tm_match {scrutinee=t1;brs=bs1},
     Tm_match {scrutinee=t2;brs=bs2} ->
@@ -1391,6 +1393,8 @@ let rec term_eq_dbg (dbg : bool) (t1 t2 : term) : ML bool =
     (check "match head"     (term_eq_dbg dbg t1 t2)) &&
     (check "match branches" (eqlist (branch_eq_dbg dbg) bs1 bs2))
 
+  | Tm_lazy i1, Tm_lazy i2 when not (lazy_is_complete i1.lkind && lazy_is_complete i2.lkind) ->
+    check "lazy" (Hash.equal_term t1 t2)
   | Tm_lazy _, _ -> check "lazy_l" (term_eq_dbg dbg (unlazy t1) t2)
   | _, Tm_lazy _ -> check "lazy_r" (term_eq_dbg dbg t1 (unlazy t2))
 
@@ -1406,7 +1410,7 @@ let rec term_eq_dbg (dbg : bool) (t1 t2 : term) : ML bool =
 
   | Tm_quoted (qt1, qi1), Tm_quoted (qt2, qi2) ->
     (check "tm_quoted qi"      (quote_info_eq_dbg dbg qi1 qi2)) &&
-    (check "tm_quoted payload" (term_eq_dbg dbg qt1 qt2))
+    (check "tm_quoted payload" (TermKey.equal_quoted_term qt1 qt2))
 
   | Tm_meta {tm=t1; meta=m1}, Tm_meta {tm=t2; meta=m2} ->
     begin match m1, m2 with

@@ -57,6 +57,7 @@ module FC = FStarC.Const
 module TcComm = FStarC.TypeChecker.Common
 module TEQ = FStarC.TypeChecker.TermEqAndSimplify
 module SynHash = FStarC.Syntax.Hash
+module TermKey = FStarC.Syntax.TermKey
 module CList = FStarC.CList
 module Free = FStarC.Syntax.Free
 module UnivEq = FStarC.TypeChecker.UnivEq
@@ -1868,26 +1869,6 @@ let obligation_acceptable (wl:worklist) (orig:prob) (bs:binders) (phi:unit -> ML
 let has_typeclass_constraint (u:ctx_uvar) (wl:worklist)
   : ML bool
   = wl.typeclass_variables |> for_any (fun v -> UF.equiv v.ctx_uvar_head u.ctx_uvar_head)
-
-(* This function returns true for those lazykinds that
-are "complete" in the sense that unfolding them does not
-lose any information. For instance, embedded universes
-are complete, since we embed them as applications of pack over a view,
-and checking equality of such terms is equivalent to checking equality
-of the views. Embedded proofstates are definitely not.
-
-This is probably not the place for this function though. *)
-let lazy_complete_repr (k:lazy_kind) : ML bool =
-  match k with
-  | Lazy_bv
-  | Lazy_namedv
-  | Lazy_binder
-  | Lazy_letbinding
-  | Lazy_fvar
-  | Lazy_comp
-  | Lazy_sigelt
-  | Lazy_universe -> true
-  | _ -> false
 
 let has_free_uvars (t:term) : ML bool =
   not (Setlike.is_empty (Free.uvars_uncached t))
@@ -4206,8 +4187,19 @@ let solve_t'_aux (problem:tprob) (wl:worklist) : ML solution =
       | _, Tm_meta _ ->
         solve_t' ({problem with rhs=U.unmeta t2}) wl
 
-      | Tm_quoted (t1, _), Tm_quoted (t2, _) ->
-        solve (solve_prob orig [] wl)
+      | Tm_quoted (qt1, qi1), Tm_quoted (qt2, qi2) ->
+        let shift1, aqs1 = qi1.antiquotations in
+        let shift2, aqs2 = qi2.antiquotations in
+        if TermKey.equal_quoted_term qt1 qt2
+        && qi1.qkind = qi2.qkind
+        && shift1 = shift2
+        && List.length aqs1 = List.length aqs2
+        then
+          let probs, wl = List.fold_left2 (fun (probs, wl) aq1 aq2 ->
+              let p, wl = mk_t_problem wl [] orig aq1 EQ aq2 "antiquotation" in
+              p::probs, wl) ([], wl) aqs1 aqs2 in
+          solve (attempt probs (solve_prob orig [] wl))
+        else giveup wl (Thunk.mkv "different quotations") orig
 
       | Tm_bvar _, _
       | _, Tm_bvar _ -> failwith "Only locally nameless! We should never see a de Bruijn variable"
@@ -4753,8 +4745,11 @@ let solve_t'_aux (problem:tprob) (wl:worklist) : ML solution =
                             (tag_of t1) (tag_of t2) (show t1) (show t2))
 
       | Tm_lazy li1, Tm_lazy li2 when li1.lkind =? li2.lkind
-                                   && lazy_complete_repr li1.lkind ->
+                                   && lazy_is_complete li1.lkind ->
         solve_t' ({problem with lhs = U.unfold_lazy li1; rhs = U.unfold_lazy li2}) wl
+
+      | Tm_lazy _, Tm_lazy _ when SynHash.equal_term t1 t2 ->
+        solve (solve_prob orig [] wl)
 
       | _ -> giveup wl (Thunk.mk (fun () -> "head tag mismatch: " ^ tag_of t1 ^ " vs " ^ tag_of t2)) orig
 

@@ -28,16 +28,16 @@ open FStarC.Class.Hashable
    syntactic: it does not look through delayed substitutions, solved uvars or
    lazy terms. *)
 val ext_hash_term (t:term) : H.hash_code
-(* Is this the [range_of] constant? The value of [range_of e] is the position of
-   [e], so unlike everywhere else, the position must be taken into account when
-   comparing such applications. The equalities below do so. *)
+(* See FStarC.Syntax.TermKey. The equalities below take the position of the
+   argument into account. *)
 val is_range_of (t:term) : ML bool
 
 (* Syntactic equality, consistent with ext_hash_term: equal terms have equal
    hash codes. Like the hash code, it does not look through delayed
    substitutions, solved uvars or lazy terms, so it is only complete on deeply
    compressed terms. Uvars are compared by their unique id, and names by their
-   index (ignoring their sorts). *)
+   index (ignoring their sorts). The contents of quotations are compared by
+   FStarC.Syntax.TermKey.equal_quoted_term. *)
 val equal_term (t0 t1:term) : ML bool
 
 (* Like equal_term, but compressing every subterm first: equality up to

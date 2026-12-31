@@ -1105,7 +1105,7 @@ type sigelt_typing : env -> sigelt -> Type0 =
     ty : R.typ ->
     (* no tm: only a proof of existence *)
     squash (exists (tm:R.term). nonempty (typing g (denote_term tm) (E_Total, denote_term ty))) ->
-    sigelt_typing g (pack_sigelt (Sg_Let false [pack_lb ({ lb_fv = fv; lb_us = us; lb_typ = ty; lb_def = (`_) })]))
+    sigelt_typing g (pack_sigelt (Sg_Let false [pack_lb ({ lb_fv = fv; lb_us = us; lb_typ = ty; lb_def = pack_ln Tv_Unknown })]))
 
 (**
  * The type of the top-level tactic that would splice-in the definitions.
