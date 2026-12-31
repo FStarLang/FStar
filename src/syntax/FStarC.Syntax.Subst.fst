@@ -198,13 +198,11 @@ let tag_with_range (t : term) (s : subst_ts) : ML term =
       then t
       else begin
       let r = Range.set_use_range t.pos (Range.use_range r) in
-      let t' = match t.n with
-        | Tm_bvar bv -> Tm_bvar (setPos r bv)
-        | Tm_name bv -> Tm_name (setPos r bv)
-        | Tm_fvar fv -> Tm_fvar (setPos r fv)
-        | t' -> t' in
-      (* Only ranges change, so the hash code is still the right one. *)
-      {t with n=t'; pos=r}
+      match t.n with
+      | Tm_bvar bv -> mk (Tm_bvar (setPos r bv)) r
+      | Tm_name bv -> mk (Tm_name (setPos r bv)) r
+      | Tm_fvar fv -> mk (Tm_fvar (setPos r fv)) r
+      | _ -> {t with pos=r}
       end
 
 let tag_lid_with_range l s =

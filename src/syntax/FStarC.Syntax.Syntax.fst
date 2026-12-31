@@ -220,12 +220,14 @@ let rec mix_all (l:list H.hash_code) : H.hash_code =
   | [] -> hc 1229
   | h::hs -> H.mix h (mix_all hs)
 
-let rec hash_list (f:'a -> ML H.hash_code) (l:list 'a) : ML H.hash_code =
+(* The function comes last and is only applied to elements of the list, so that
+   the hash functions of recursive types are seen to terminate. *)
+let rec hash_list (l:list 'a) (f:(x:'a{x << l} -> H.hash_code)) : H.hash_code =
   match l with
   | [] -> hc 1229
-  | x::xs -> H.mix (f x) (hash_list f xs)
+  | x::xs -> H.mix (f x) (hash_list xs f)
 
-let hash_option (f:'a -> ML H.hash_code) (o:option 'a) : ML H.hash_code =
+let hash_option (o:option 'a) (f:(x:'a{x << o} -> H.hash_code)) : H.hash_code =
   match o with
   | None -> hc 1237
   | Some x -> H.mix (hc 1249) (f x)
@@ -237,11 +239,11 @@ let hash_lid (l:lident) : H.hash_code = hash_of_lid l
 let hash_fv (fv:fv) : H.hash_code = hash_lid fv.fv_name
 let hash_bv (b:bv) : H.hash_code = b.sort.hash_code
 
-let rec hash_universe (u:universe) : ML H.hash_code =
+let rec hash_universe (u:universe) : H.hash_code =
   match u with
   | U_zero -> hc 179
   | U_succ u -> H.mix (hc 181) (hash_universe u)
-  | U_max us -> H.mix (hc 191) (hash_list hash_universe us)
+  | U_max us -> H.mix (hc 191) (hash_list us (fun u -> hash_universe u))
   | U_bvar i -> H.mix (hc 193) (hc i)
   | U_name i -> H.mix (hc 197) (hash_ident i)
   | U_unif (u, _, _) -> H.mix (hc 199) (hc (Unionfind.puf_unique_id u))
@@ -259,7 +261,12 @@ let hash_sw (s:signedness) (w:width) : H.hash_code =
      | Int64 -> hc 577
      | Sizet -> hc 583)
 
-let hash_constant (c:sconst) : ML H.hash_code =
+(* Only the start of the range, consistently with Range.compare. *)
+let hash_range (r:range) : H.hash_code =
+  let p = Range.start_of_range r in
+  mix3 (H.of_string (Range.file_of_range r)) (hc (Range.line_of_pos p)) (hc (Range.col_of_pos p))
+
+let hash_constant (c:sconst) : H.hash_code =
   match c with
   | Const_effect -> hc 283
   | Const_unit -> hc 293
@@ -273,17 +280,17 @@ let hash_constant (c:sconst) : ML H.hash_code =
   | Const_string (s, _) -> H.mix (hc 349) (H.of_string s)
   | Const_range_of -> hc 353
   | Const_set_range_of -> hc 359
-  | Const_range r -> H.mix (hc 367) (H.of_string (Range.string_of_range r))
+  | Const_range r -> H.mix (hc 367) (hash_range r)
   | Const_reify _ -> hc 367
   | Const_reflect l -> H.mix (hc 373) (hash_lid l)
 
-let hash_aqual (aq:aqual) : ML H.hash_code =
+let hash_aqual (aq:aqual) : H.hash_code =
   hash_bool (Q_Implicit? aq)
 
-let hash_arg_parts (t:term) (aq:aqual) : ML H.hash_code =
+let hash_arg_parts (t:term) (aq:aqual) : H.hash_code =
   H.mix t.hash_code (hash_aqual aq)
 
-let hash_arg (a:arg) : ML H.hash_code =
+let hash_arg (a:arg) : H.hash_code =
   let t, aq = a in
   hash_arg_parts t aq
 
@@ -295,58 +302,58 @@ let hash_bqual (bq:bqual) : H.hash_code =
   | BQ_Equality -> hc 433
   | BQ_TcArg -> hc 439
 
-let hash_binder (b:binder) : ML H.hash_code =
+let hash_binder (b:binder) : H.hash_code =
   mix3 (hash_bv b.binder_bv) (hash_bqual b.binder_qual)
-       (hash_list hash_of b.binder_attrs)
+       (hash_list b.binder_attrs hash_of)
 
-let hash_ascription (a:ascription) : ML H.hash_code =
+let hash_ascription (a:ascription) : H.hash_code =
   let tc, tacopt, _ = a in
   H.mix
     (match tc with
      | Inl t -> t.hash_code
      | Inr c -> c.hash_code)
-    (hash_option hash_of tacopt)
+    (hash_option tacopt hash_of)
 
-let hash_match_returns (x:match_returns_ascription) : ML H.hash_code =
+let hash_match_returns (x:match_returns_ascription) : H.hash_code =
   let b, asc = x in
   H.mix (hash_binder b) (hash_ascription asc)
 
-let rec hash_pat (p:pat) : ML H.hash_code =
+let rec hash_pat (p:pat) : H.hash_code =
   match p.v with
   | Pat_constant c -> H.mix (hc 89) (hash_constant c)
   | Pat_cons (fv, us, args) ->
-    mix4 (hc 97) (hash_fv fv) (hash_option (hash_list hash_universe) us)
-         (hash_list (fun (pb : pat & bool) -> H.mix (hash_pat (fst pb)) (hash_bool (snd pb))) args)
+    mix4 (hc 97) (hash_fv fv) (hash_option us (fun us -> hash_list us hash_universe))
+         (hash_list args (fun (p, b) -> H.mix (hash_pat p) (hash_bool b)))
   | Pat_var bv -> H.mix (hc 101) (hash_bv bv)
-  | Pat_dot_term t -> H.mix (hc 107) (hash_option hash_of t)
+  | Pat_dot_term t -> H.mix (hc 107) (hash_option t hash_of)
 
-let hash_branch (br:branch) : ML H.hash_code =
+let hash_branch (br:branch) : H.hash_code =
   let p, w, t = br in
-  mix4 (hc 83) (hash_pat p) (hash_option hash_of w) t.hash_code
+  mix4 (hc 83) (hash_pat p) (hash_option w hash_of) t.hash_code
 
 let hash_lbname (l:lbname) : H.hash_code =
   match l with
   | Inl bv -> hash_ident bv.ppname
   | Inr fv -> hash_fv fv
 
-let hash_lb (lb:letbinding) : ML H.hash_code =
+let hash_lb (lb:letbinding) : H.hash_code =
   mix_all [hc 79;
            hash_lbname lb.lbname;
-           hash_list hash_ident lb.lbunivs;
+           hash_list lb.lbunivs hash_ident;
            lb.lbtyp.hash_code;
            hash_lid lb.lbeff;
            lb.lbdef.hash_code;
-           hash_list hash_of lb.lbattrs]
+           hash_list lb.lbattrs hash_of]
 
-let hash_flag (f:cflag) : ML H.hash_code =
+let hash_flag (f:cflag) : H.hash_code =
   match f with
   | SMTPAT p -> H.mix (hc 971) p.hash_code
-  | DECREASES (Decreases_lex ts) -> H.mix (hc 1013) (hash_list hash_of ts)
+  | DECREASES (Decreases_lex ts) -> H.mix (hc 1013) (hash_list ts hash_of)
   | DECREASES (Decreases_wf t0 t1) -> H.mix (hc 2341) (H.mix t0.hash_code t1.hash_code)
 
-let hash_rc (rc:residual_comp) : ML H.hash_code =
-  mix3 (hash_lid rc.residual_effect) (hash_option hash_of rc.residual_typ)
-       (hash_list hash_flag rc.residual_flags)
+let hash_rc (rc:residual_comp) : H.hash_code =
+  mix3 (hash_lid rc.residual_effect) (hash_option rc.residual_typ hash_of)
+       (hash_list rc.residual_flags hash_flag)
 
 let hash_meta_source_info (m:meta_source_info) : H.hash_code =
   match m with
@@ -356,47 +363,46 @@ let hash_meta_source_info (m:meta_source_info) : H.hash_code =
   | Meta_smt_pat -> hc 1063
   | Machine_integer (s, w) -> H.mix (hc 1069) (hash_sw s w)
 
-let hash_meta (m:metadata) : ML H.hash_code =
+let hash_meta (m:metadata) : H.hash_code =
   match m with
   | Meta_pattern (ts, args) ->
-    mix3 (hc 1019) (hash_list hash_of ts) (hash_list (hash_list hash_arg) args)
+    mix3 (hc 1019) (hash_list ts hash_of) (hash_list args (fun args -> hash_list args hash_arg))
   | Meta_named l -> H.mix (hc 1021) (hash_lid l)
   (* The message is not hashed: rendering it would be too costly to do eagerly.
      The range is, as labels that differ only in their range are common (e.g.
      the same refinement checked at several places), and colliding hashes
      evict each other in a FStarC.HashMap. Consistent with Range.compare. *)
   | Meta_labeled (_, r, _) ->
-    let p = Range.start_of_range r in
-    mix4 (hc 1031) (H.of_string (Range.file_of_range r)) (hc (Range.line_of_pos p)) (hc (Range.col_of_pos p))
+    H.mix (hc 1031) (hash_range r)
   | Meta_desugared msi -> H.mix (hc 1033) (hash_meta_source_info msi)
   | Meta_monadic (m, t) -> mix3 (hc 1039) (hash_lid m) t.hash_code
   | Meta_monadic_lift (m0, m1, t) -> mix4 (hc 1069) (hash_lid m0) (hash_lid m1) t.hash_code
 
-let hash_quoteinfo (qi:quoteinfo) : ML H.hash_code =
-  H.mix (hash_bool (Quote_static? qi.qkind)) (hash_list hash_of (snd qi.antiquotations))
+let hash_quoteinfo (qi:quoteinfo) : H.hash_code =
+  H.mix (hash_bool (Quote_static? qi.qkind)) (hash_list (snd qi.antiquotations) hash_of)
 
-let hash_term' (t:term') : ML H.hash_code =
+let hash_term' (t:term') : H.hash_code =
   match t with
   | Tm_bvar bv -> H.mix (hc 3) (hc bv.index)
   | Tm_name bv -> H.mix (hc 5) (hc bv.index)
   | Tm_fvar fv -> H.mix (hc 7) (hash_fv fv)
-  | Tm_uinst (t, us) -> H.mix (hc 11) (H.mix t.hash_code (hash_list hash_universe us))
+  | Tm_uinst (t, us) -> H.mix (hc 11) (H.mix t.hash_code (hash_list us hash_universe))
   | Tm_constant sc -> H.mix (hc 13) (hash_constant sc)
   | Tm_type u -> H.mix (hc 17) (hash_universe u)
   | Tm_abs {b; body; rc_opt} ->
-    mix4 (hc 19) (hash_binder b) body.hash_code (hash_option hash_rc rc_opt)
+    mix4 (hc 19) (hash_binder b) body.hash_code (hash_option rc_opt hash_rc)
   | Tm_arrow {b; comp} -> mix3 (hc 23) (hash_binder b) comp.hash_code
   | Tm_refine {b; phi} -> mix3 (hc 29) (hash_bv b) phi.hash_code
   (* The pair is taken apart here, where it is stored flat in the node, so
      that hashing it does not build a tuple. *)
   | Tm_app {hd; arg=(t, aq)} -> mix3 (hc 31) hd.hash_code (hash_arg_parts t aq)
   | Tm_match {scrutinee; ret_opt; brs; rc_opt} ->
-    mix5 (hc 37) (hash_option hash_match_returns ret_opt) scrutinee.hash_code
-         (hash_list hash_branch brs) (hash_option hash_rc rc_opt)
+    mix5 (hc 37) (hash_option ret_opt hash_match_returns) scrutinee.hash_code
+         (hash_list brs hash_branch) (hash_option rc_opt hash_rc)
   | Tm_ascribed {tm; asc; eff_opt} ->
-    mix4 (hc 43) tm.hash_code (hash_ascription asc) (hash_option hash_lid eff_opt)
+    mix4 (hc 43) tm.hash_code (hash_ascription asc) (hash_option eff_opt hash_lid)
   | Tm_let {lbs=(false, [lb]); body} -> mix3 (hc 47) (hash_lb lb) body.hash_code
-  | Tm_let {lbs=(_, lbs); body} -> mix3 (hc 51) (hash_list hash_lb lbs) body.hash_code
+  | Tm_let {lbs=(_, lbs); body} -> mix3 (hc 51) (hash_list lbs hash_lb) body.hash_code
   | Tm_uvar (ctx_u, _) ->
     let u, _, _ = ctx_u.ctx_uvar_head in
     H.mix (hc 53) (hc (Unionfind.puf_unique_id u))
@@ -409,23 +415,23 @@ let hash_term' (t:term') : ML H.hash_code =
 
 (* NB: the source effect name is presentation only and not hashed,
    see comp_typ. *)
-let hash_comp' (c:comp') : ML H.hash_code =
+let hash_comp' (c:comp') : H.hash_code =
   match c with
   | Comp ct ->
-    mix4 (hc 823) (hash_lid ct.effect_name) ct.result_typ.hash_code (hash_list hash_flag ct.flags)
+    mix4 (hc 823) (hash_lid ct.effect_name) ct.result_typ.hash_code (hash_list ct.flags hash_flag)
 
 (*********************************************************************************)
 (* Syntax builders *)
 (*********************************************************************************)
 
 (* Constructors for each term form; NO HASH CONSING; just makes all the auxiliary data at each node *)
-let mk (t:term') r : ML term = {
+let mk (t:term') r : term = {
     n=t;
     pos=r;
     hash_code=hash_term' t;
 }
 
-private let mk_comp_ (c:comp') r : ML comp = {
+private let mk_comp_ (c:comp') r : comp = {
     n=c;
     pos=r;
     hash_code=hash_comp' c;
@@ -460,7 +466,7 @@ let mk_sigelt (e: sigelt') = {
     sigopts = None;
     sigopens_and_abbrevs = [] }
 
-let rec mk_Tm_app (t1:typ) (args:list arg) p =
+let rec mk_Tm_app (t1:typ) (args:list arg) p : Tot term (decreases args) =
     match args with
     | [] -> t1
     | arg::args -> mk_Tm_app (mk (Tm_app {hd=t1; arg}) p) args p
@@ -499,15 +505,15 @@ let mk_Tm_uinst (t:term) (us:universes) =
 
 let extend_app_n t args' r = mk_Tm_app t args' r
 let extend_app t arg r = extend_app_n t [arg] r
-let mk_Tm_delayed lr pos : ML term = mk (Tm_delayed {tm=fst lr; substs=snd lr}) pos
-let mk_Comp (ct:comp_typ) : ML comp = mk_comp_ (Comp ct) ct.result_typ.pos
-let mk_comp' (c:comp') (r:range) : ML comp = mk_comp_ c r
+let mk_Tm_delayed lr pos : term = mk (Tm_delayed {tm=fst lr; substs=snd lr}) pos
+let mk_Comp (ct:comp_typ) : comp = mk_comp_ (Comp ct) ct.result_typ.pos
+let mk_comp' (c:comp') (r:range) : comp = mk_comp_ c r
 
 (* [Tot] and [GTot] are ordinary effect names now. *)
-let mk_Total t : ML comp =
+let mk_Total t : comp =
   mk_Comp ({effect_name=PC.primitive_pure_lid; result_typ=t; flags=[];
             source_effect_name=PC.primitive_pure_lid})
-let mk_GTotal t : ML comp =
+let mk_GTotal t : comp =
   mk_Comp ({effect_name=PC.primitive_ghost_lid; result_typ=t; flags=[];
             source_effect_name=PC.primitive_ghost_lid})
 
@@ -527,8 +533,8 @@ let set_range_of_bv x r = {x with ppname = set_id_range r x.ppname }
 
 let order_univ_name x y = String.compare (Ident.string_of_id x) (Ident.string_of_id y)
 
-let bv_to_tm   bv : ML term = mk (Tm_bvar bv) (range_of_bv bv)
-let bv_to_name bv : ML term = mk (Tm_name bv) (range_of_bv bv)
+let bv_to_tm   bv : term = mk (Tm_bvar bv) (range_of_bv bv)
+let bv_to_name bv : term = mk (Tm_name bv) (range_of_bv bv)
 let binders_to_names (bs:binders) : ML (list term) = bs |> List.map (fun b -> bv_to_name b.binder_bv)
 
 let tun : term = mk (Tm_unknown) dummyRange
@@ -667,7 +673,7 @@ let trivial_post (t:typ) : ML term =
   mk (Tm_abs {b=null_binder t; body=trivial_pre; rc_opt=Some post_rc}) t.pos
 
 (* [Tac] is an abbreviation of [TAC], and a [comp_typ] records the root. *)
-let mk_Tac t : ML comp =
+let mk_Tac t : comp =
   mk_Comp ({ effect_name = PC.effect_TAC_lid; result_typ = t; flags = [];
              source_effect_name = PC.effect_Tac_lid })
 
