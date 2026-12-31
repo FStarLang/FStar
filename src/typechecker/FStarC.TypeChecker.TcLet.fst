@@ -93,6 +93,13 @@ let run_postprocess env (se : sigelt) : ML sigelt =
       let env = Env.push_univ_vars env univnames in
 
       let lbdef = Env.postprocess env tau lbtyp lbdef in
+      (* The equality proof says nothing about the effect: a total definition
+         must stay total, as in [CtrlRewrite.__do_rewrite]. *)
+      if CoreCheck.enabled env && U.is_pure_effect lb.lbeff then begin
+        match Core.check_term env lbdef lbtyp true with
+        | Inl _ -> ()
+        | Inr err -> CoreCheck.raise_core_error env "this postprocessed definition" err
+      end;
       let lbdef = SS.close_univ_vars univnames lbdef in
 
       let lbtyp =
