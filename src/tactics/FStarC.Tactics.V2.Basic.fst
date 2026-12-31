@@ -238,10 +238,11 @@ let proc_guard_formula
   if !dbg_Tac then
     Format.print2 "Guard policy is %s, trying to discharge %s\n"
       (show ps.guard_policy) (show f);
+  (* With [e.admit] the guard is not proven, so Core must not cache it *)
   let commit_guard_token () =
     match tok with
-    | Some tok -> Core.commit_guard tok
-    | None -> ()
+    | Some tok when not e.admit -> Core.commit_guard tok
+    | _ -> ()
   in
   match ps.guard_policy with
   | Drop ->
@@ -875,7 +876,7 @@ let intro () : ML (tac RD.binding) = wrap_err "intro" <| (
 literal arrow. *)
 let intros (max:int) : ML (tac (list RD.binding)) = wrap_err "intros" <| (
     let! goal = cur_goal in
-    let bs, c = U.arrow_formals_comp_ln (goal_type goal) in
+    let bs, c = U.arrow_formals_comp_ln_strict (goal_type goal) in
     let bs, c =
       (* if user specified a max, maybe trim the bs list and repackage into c *)
       if max >= 0
@@ -1422,6 +1423,8 @@ let grewrite (t1 t2 : term) : ML (tac unit) = wrap_err "grewrite" <| (focus (
     let env = goal_env goal in
     let! t1, typ1, g1  = __tc env t1 in
     let! t2, typ2, g2  = __tc env t2 in
+    proc_guard "grewrite g1" env g1 None (Some (should_check_goal_uvar goal)) (rangeof goal) ;!
+    proc_guard "grewrite g2" env g2 None (Some (should_check_goal_uvar goal)) (rangeof goal) ;!
 
     (* Remove top level refinements. We just need to create an equality between t1 and t2,,
     one of them could have a refined type and that should not matter. *)
@@ -1439,6 +1442,11 @@ let grewrite (t1 t2 : term) : ML (tac unit) = wrap_err "grewrite" <| (focus (
     let u = env.universe_of env typ1 in
     let goal_t' = replace t1 t2 goal_t in
 
+    (* [t_trefl] trusts that the goal [t1 == t2] below is well-typed *)
+    (match core_check env t2 typ1 true with
+     | Inl None -> return ()
+     | Inl (Some (f, tok)) -> proc_guard_formula "grewrite t2" env f (Some tok) (Some (should_check_goal_uvar goal)) (rangeof goal)
+     | Inr _ -> fail "Types do not match") ;!
     let! g_eq =
       (* However, retain the original, possibly refined, of t1 for this equality. *)
       mk_irrelevant_goal "grewrite.eq" env (U.mk_eq2 u typ1 t1 t2) None
@@ -1673,7 +1681,8 @@ let _t_trefl (allow_guards:bool) (l : term) (r : term)  : ML (tac unit) =
             match Core.compute_term_type env t with
             | Inr _ -> false
             | Inl (_, t_ty, guard) -> (  // ignoring effect, ghost is ok
-              FStarC.TypeChecker.Core.commit_guard_and_tok_opt guard; //intentionally admit guard; goal is well-typed
+              if not env.admit then
+                FStarC.TypeChecker.Core.commit_guard_and_tok_opt guard; //intentionally admit guard; goal is well-typed
               match Core.check_term_subtyping true true env ty t_ty with
               | Inl None -> //unconditional subtype
                 mark_uvar_as_already_checked u;

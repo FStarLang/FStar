@@ -64,3 +64,36 @@ let test_term_eq (m n o : int) =
     // This fails because of the annotated return types turn out different in each side. Should fix
     //assert_by_tactic (liftM1' guard (liftM2' term_eq (quote (fun m -> m + o)) (quote (fun n -> n + o)))) True;
     ()
+
+(* The equality goal of grewrite must be well-typed: [trefl] would solve the
+   witness uvar, of type pos, with -1 unchecked. *)
+let pos = x:int{x > 0}
+
+let rewrite_witness (rw : term -> Tac unit) : Tac unit =
+    apply_raw (`FStar.Tactics.Logic.Lemmas.__witness);
+    rw (cur_witness ());
+    later ();
+    trefl ()
+
+[@@expect_failure [19; 19]]
+let test_grewrite_witness () =
+    assert (exists (x:pos). x < 0) by rewrite_witness (fun w -> grewrite w (`((-1) <: pos)))
+
+[@@expect_failure [19]]
+let test_grewrite_witness_unrefined () =
+    assert (exists (x:pos). x < 0) by rewrite_witness (fun w -> grewrite w (`(-1)))
+
+[@@expect_failure [19]]
+let test_grewrite_witness_lhs () =
+    assert (exists (x:pos). x < 0) by rewrite_witness (fun w -> grewrite (`((-1) <: pos)) w)
+
+let test_grewrite_witness_ok () =
+    assert (exists (x:pos). x > 1) by rewrite_witness (fun w -> grewrite w (`2))
+
+// t2 : typ1 can follow from the hypotheses
+let test_grewrite_eq_refined (p : int -> prop) (x : pos) (_ : squash (p 1)) =
+    assert (eq2 #pos x 1 ==> p x)
+        by (let b = implies_intro () in
+            norm [];
+            grewrite_eq b;
+            smt ())
