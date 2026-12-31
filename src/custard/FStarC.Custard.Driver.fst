@@ -353,7 +353,7 @@ let unit_entries (keys:list (string & string)) (homes:HashTable.t string string)
                    Unit.ue_home =
                      HashTable.try_find homes (string_of_name (name_of_decl d)) }])
 
-let write_unit_iface (st:Extract.state) (homes:HashTable.t string string)
+let write_unit_iface (deps:Dep.deps) (st:Extract.state) (homes:HashTable.t string string)
                      (hdr_file:option string) (init:option string)
                      (targets:list (string & string))
                      (c_names:list (string & string))
@@ -367,17 +367,19 @@ let write_unit_iface (st:Extract.state) (homes:HashTable.t string string)
     Extract.exported_keys st |> List.iter (fun (n, k) -> HashTable.add keys n k);
     let names = HashTable.create 100 in
     targets |> List.iter (fun (n, c) -> HashTable.add names n c);
+    let roots = Dep.command_line_files deps in
+    let loaded = Dep.all_files deps in
+    let sources = List.map Find.refind_file roots @ loaded @
+      List.collect (Dep.source_deps deps) (roots @ loaded) in
     let i = {
       Unit.ui_header = {
         Unit.uh_version = Unit.current_version;
         Unit.uh_name    = u;
         Unit.uh_backend = Options.codegen_name ();
         Unit.uh_options = Unit.layout_options ();
-        (* Section 115.  The files this unit's IR was extracted from.
-           {!Extract.loaded_digests} covers what the loader pulled in on
-           demand; the run's own command-line sources are not among them --
-           they were type-checked by the ordinary pipeline in this very run --
-           and they are exactly the ones an edit is most likely to touch. *)
+        (* Section 115.  The loader records files it reads on demand.
+           The checker supplies the other inputs. In fly mode its list of
+           loaded files excludes the root. *)
         (* Section 116.  Recorded as *absolute* paths.  They were recorded as
            the producer spelled them, which is a path relative to the
            producer's working directory; the consumer resolves it against its
@@ -387,8 +389,9 @@ let write_unit_iface (st:Extract.state) (homes:HashTable.t string string)
            meaningful with the directory it was written in, and an absolute
            one carries that with it. *)
         Unit.uh_digests = (Extract.loaded_digests st @
-          (Options.file_list () |> List.map (fun f -> (f, BU.digest_of_file f))))
-          |> List.map (fun (f, d) -> (FStarC.Filepath.normalize_file_path f, d));
+          (sources |> List.map (fun f -> (f, BU.digest_of_file f))))
+          |> List.map (fun (f, d) -> (FStarC.Filepath.normalize_file_path f, d))
+          |> List.unique;
         Unit.uh_no_prefix = Options.custard_c_no_prefix ();
         Unit.uh_header  = hdr_file;
         Unit.uh_init    = init;
@@ -696,7 +699,7 @@ let run_phases (deps:Dep.deps) (env:TcEnv.env) : ML unit =
           (Options.custard_cherry () && Options.custard_split ()))
       then C.unit_c_names cu (List.map fst imports @ prog)
       else [] in
-    write_unit_iface st homes hdr_file init targets c_names prog infos mono);
+    write_unit_iface deps st homes hdr_file init targets c_names prog infos mono);
   if Options.custard_dump_ir () then
     Format.print_string (program_to_string prog ^ "\n");
   if Options.custard_warn_any () then warn_any prog;

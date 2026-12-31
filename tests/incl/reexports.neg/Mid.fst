@@ -1,0 +1,3 @@
+module Mid
+
+include Name

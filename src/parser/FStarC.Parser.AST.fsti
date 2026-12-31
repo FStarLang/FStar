@@ -237,6 +237,7 @@ type dep_scan_callbacks = {
    scan_pattern: pattern -> ML unit;
    add_lident: lident -> ML unit;
    add_open: lident -> ML unit;
+   with_open: lident -> (unit -> ML unit) -> ML unit;
 }
 
 type to_be_desugared = {

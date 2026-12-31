@@ -655,12 +655,23 @@ let write_full_buffer_fragment_progress (di:Incremental.fragment_progress) =
     | FullBufferFinished ->
       write_progress (Some "full-buffer-finished") []
 
-let trunc_modul (m: SS.modul) (pred : SS.sigelt -> ML bool) : ML (bool & SS.modul) =
-  let rec filter decls acc : ML (bool & list SS.sigelt) =
+let trunc_modul (m: SS.modul) (pred : SS.sigelt -> ML bool) : ML (option SS.sigelt & SS.modul) =
+  let from_iface (d:SS.sigelt) =
+    let file = Range.file_of_range d.SS.sigrng in
+    not m.is_interface && file <> "" && Parser.Dep.is_interface file
+  in
+  let rec filter decls acc : ML (option SS.sigelt & list SS.sigelt) =
     match decls with
-    | [] -> false, List.rev acc
+    | [] -> None, List.rev acc
     | d::ds ->
-      if pred d then true, List.rev acc else filter ds (d::acc) in
+      if not (pred d) then filter ds (d::acc) else
+      (* Stop before an interleaved val, but restore the scope recorded
+         at the matching definition in the implementation. *)
+      let stop =
+        if not (from_iface d) then d else
+        Option.dflt d (List.find (fun se -> not (from_iface se) && pred se) ds)
+      in
+      Some stop, List.rev acc in
   let found, decls = filter m.declarations [] in
   found, { m with SS.declarations = decls }
 
@@ -674,15 +685,16 @@ let load_partial_checked_file (env: TcEnv.env) (filename: string) (until_lid: st
       | [] -> false
       | lid::lids -> if string_of_lid lid = until_lid then true else pred lids in
     pred (Syntax.Util.lids_of_sigelt se) in
-  let found_decl, m = trunc_modul tc_result.checked_module pred in
-  if not found_decl then failwith ("did not find declaration with lident " ^ until_lid) else
+  let stop, m = trunc_modul tc_result.checked_module pred in
+  match stop with
+  | None -> failwith ("did not find declaration with lident " ^ until_lid)
+  | Some stop ->
   let _, env = with_dsenv_of_tcenv env <|
-      FStarC.ToSyntax.ToSyntax.add_partial_modul_to_env m tc_result.mii in
+      FStarC.ToSyntax.ToSyntax.add_partial_modul_to_env stop m tc_result.mii in
   let env = FStarC.TypeChecker.Tc.load_partial_checked_module env m in
   let _, env = with_dsenv_of_tcenv env (fun ds -> (), DsEnv.set_current_module ds m.name) in
   let env = FStarC.TypeChecker.Env.set_current_module env m.name in
   ignore (FStarC.SMTEncoding.Encode.encode_modul env m);
-  // TODO: opens / includes
   env, m
 
 let run_load_partial_file st decl_name: ML ((query_status & json) & either repl_state int) =

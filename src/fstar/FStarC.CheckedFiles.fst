@@ -42,7 +42,7 @@ let debug (f:unit -> ML unit) : ML unit = if !dbg then f () else ()
  * Bumped whenever the format of checked files changes, see the container
  * format below and FStarC.Serialize.
  *)
-let cache_version_number = 109
+let cache_version_number = 110
 
 (*
  * Abbreviation for what we store in the checked files (stages as described below)
@@ -88,6 +88,8 @@ open FStarC.Serialize
 open FStarC.Syntax.Serialize
 open FStarC.SMTEncoding.Serialize
 
+exception IncorrectVersion
+
 instance _ : serializable checked_file_entry_stage1 = {
   ser = (fun w e ->
     ser w e.version;
@@ -95,6 +97,7 @@ instance _ : serializable checked_file_entry_stage1 = {
     ser w e.parsing_data);
   deser = (fun r ->
     let version : int = deser r in
+    if version <> cache_version_number then raise IncorrectVersion;
     let digest : string = deser r in
     let parsing_data : Parser.Dep.parsing_data = deser r in
     { version; digest; parsing_data });
@@ -215,11 +218,11 @@ let try_load (#a:Type) (fn:string) (f:string & int & int & int -> ML a) : ML (op
   with
   | _ -> None
 
-let load_stage1 (fn:string) : ML (option (string & checked_file_entry_stage1)) =
+let load_stage1 (fn:string) : ML (option (either string (string & checked_file_entry_stage1))) =
   try_load fn (fun (dig, l1, _, _) ->
     let s = BU.file_get_range fn header_size l1 in
-    let s1 : checked_file_entry_stage1 = deser_at s 0 l1 in
-    (dig, s1))
+    try Inr (dig, deser_at s 0 l1) with
+    | IncorrectVersion -> Inl (Format.fmt1 "checked file %s has incorrect version" fn))
 
 let load_stages (fn:string)
   : ML (option (string & checked_file_entry_stage1 & checked_file_entry_stage2)) =
@@ -262,6 +265,11 @@ let dump_cache_keys tag =
   if !dbg then Format.print2 "(%s) Cache contains %s\n" tag (show (HashTable.keys mcache))
  
 
+let source_digest fn =
+  match Parser.Frontend.read_vfs_entry fn with
+  | Some (_, contents) -> BU.digest_of_string contents
+  | None -> BU.digest_of_file fn
+
 (*
  * Load a checked file into the cache
  *
@@ -274,7 +282,12 @@ let load_checked_file (fn:string) (checked_fn:string) : ML cache_t =
       Format.print1
         "Trying to load checked file result %s\n"
         checked_fn);
-  let elt = checked_fn |> try_find_in_cache in
+  let elt =
+    match try_find_in_cache checked_fn with
+    | Some (Invalid _, _) when Options.ide () -> None
+    | cached ->
+      if Some? (Parser.Frontend.read_vfs_entry fn) then None else cached
+  in
   if elt |> Some?
   then (
     //already loaded
@@ -284,26 +297,24 @@ let load_checked_file (fn:string) (checked_fn:string) : ML cache_t =
     if not (Filepath.file_exists checked_fn)
     then let msg = Format.fmt1 "checked file %s does not exist" checked_fn in
          add_and_return (Invalid msg, Inl msg)
-    else let entry :option (string & checked_file_entry_stage1) = load_stage1 checked_fn in
+    else let entry = load_stage1 checked_fn in
          match entry with
          | None ->
            let msg = Format.fmt1 "checked file %s is corrupt" checked_fn in
            add_and_return (Invalid msg, Inl msg)
-         | Some (checked_digest, x) ->
-           if x.version <> cache_version_number
-           then let msg = Format.fmt1 "checked file %s has incorrect version" checked_fn in
-                add_and_return (Invalid msg, Inl msg)
-           else let current_digest = BU.digest_of_file fn in
-                if x.digest <> current_digest
-                then begin
-                  debug (fun _ ->
-                    Format.print4 "Checked file %s is stale since incorrect digest of %s, \
-                      expected: %s, found: %s\n"
-                      checked_fn fn current_digest x.digest);
-                  let msg = Format.fmt2 "checked file %s is stale (digest mismatch for %s)" checked_fn fn in
-                  add_and_return (Invalid msg, Inl msg)
-                end
-                else add_and_return (Unknown checked_digest, Inr x.parsing_data)
+         | Some (Inl msg) -> add_and_return (Invalid msg, Inl msg)
+         | Some (Inr (checked_digest, x)) ->
+           let current_digest = source_digest fn in
+           if x.digest <> current_digest
+           then begin
+             debug (fun _ ->
+               Format.print4 "Checked file %s is stale since incorrect digest of %s, \
+                 expected: %s, found: %s\n"
+                 checked_fn fn current_digest x.digest);
+             let msg = Format.fmt2 "checked file %s is stale (digest mismatch for %s)" checked_fn fn in
+             add_and_return (Invalid msg, Inl msg)
+           end
+           else add_and_return (Unknown checked_digest, Inr x.parsing_data)
 
 (*
  * Either the reason because of which dependences are stale/invalid
@@ -317,7 +328,12 @@ let hash_dependences (deps:Dep.deps) (fn:string) (deps_of_fn:list string): ML (e
     | _ -> fn
   in
   let module_name = Dep.lowercase_module_name fn in
-  let source_hash = BU.digest_of_file fn in
+  (* Reordering includes can change a binding without changing binary_deps. *)
+  let source_hash f =
+    match Dep.source_deps deps f with
+    | [] -> source_digest f
+    | sources -> BU.digest_of_string (String.concat "" (List.map source_digest (f :: sources)))
+  in
   let interface_source_file_name =
     if Dep.is_implementation fn
     then Dep.interface_of deps (Dep.module_key_of_file fn)
@@ -328,28 +344,36 @@ let hash_dependences (deps:Dep.deps) (fn:string) (deps_of_fn:list string): ML (e
          not (Dep.is_interface fn &&
               Dep.lowercase_module_name fn = module_name)) in
   let binary_deps =
+    match interface_source_file_name with
+    | None -> binary_deps
+    | Some iface ->
+      let covered f =
+        List.existsb (fun other ->
+          other = f || (Dep.is_interface f && Dep.is_implementation other &&
+                        Dep.lowercase_module_name f = Dep.lowercase_module_name other)) binary_deps
+      in
+      List.append binary_deps (Dep.deps_of deps iface |> List.filter (fun f -> not (covered f)))
+  in
+  let binary_deps =
     FStarC.List.sortWith
       (fun fn1 fn2 ->
        String.compare (Dep.lowercase_module_name fn1)
                       (Dep.lowercase_module_name fn2))
     binary_deps in
   (* The implementation's checked file records the digest of its interface's
-     *source*, not of the interface's checked file. Every dependence of the
-     interface is also a dependence of the implementation, so they are already
-     accounted for in [binary_deps]; and the interface's checked file may
-     legitimately have been produced under a different dependence graph (e.g.
-     one where the implementation's `friend` declarations did not widen an
-     interface dependence into a dependence on an implementation). *)
+     source. The two files may use different members of one re-export.
+     Include both sets of dependencies. A friend implementation also
+     covers its interface. *)
   let maybe_add_iface_hash out =
     match interface_source_file_name with
-    | None -> Inr (("source", source_hash)::out)
+    | None -> Inr (("source", source_hash fn)::out)
     | Some iface ->
       let iface =
         match Find.find_file iface with
         | Some f -> f
         | None -> iface
       in
-      Inr (("source", source_hash)::("interface", BU.digest_of_file iface)::out)
+      Inr (("source", source_hash fn)::("interface", source_hash iface)::out)
   in
 
   let rec hash_deps out (l:list string) : ML (either string (list (string & string))) = match l with
@@ -444,11 +468,14 @@ let load_checked_file_with_tc_result
   let elt = load_checked_file fn checked_fn in  //first step, in case some client calls it directly
   match elt with
   | Invalid msg, _ -> Inl msg
-  | Valid _, _ -> (
+  (* An IDE edit can change the export selected by a previous lookup
+     while the importing file stays unchanged. Check the inputs again. *)
+  | Valid _, _ when not (Options.ide ()) -> (
     match load_tc_result checked_fn with
     | None -> vanished ()
     | Some (_, tc_result) -> Inr tc_result
   )
+  | Valid checked_digest, parsing_data
   | Unknown checked_digest, parsing_data ->
     match hash_dependences deps fn (Dep.deps_of deps fn) with
     | Inl msg ->
@@ -460,8 +487,9 @@ let load_checked_file_with_tc_result
     | None -> vanished ()
     | Some (deps_dig, tc_result) ->
       let module_name = fn |> Dep.module_name_of_file in
+      let inputs = List.filter (fun (name, _) -> name = "source" || name = "interface") in
       if deps_dig = deps_dig'
-      || Options.should_be_already_cached module_name
+      || (Options.should_be_already_cached module_name && inputs deps_dig = inputs deps_dig')
       then begin
         //mark the tc data of the file as valid
         let elt = (Valid checked_digest, parsing_data) in
@@ -759,7 +787,7 @@ let store_module_to_cache env fn parsing_data_and_direct_deps tc_result : ML uni
     let digest = hash_dependences (TcEnv.dep_graph env) fn deps_of_fn in
     match digest with
     | Inr hashes ->
-      let stage1 = {version=cache_version_number; digest=(BU.digest_of_file fn); parsing_data=parsing_data} in
+      let stage1 = {version=cache_version_number; digest=(source_digest fn); parsing_data=parsing_data} in
       let stored = {stored_checked_module=tc_result.checked_module;
                     stored_mii=tc_result.mii;
                     stored_smt_index=tc_result.smt_encoding.me_index;

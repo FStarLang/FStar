@@ -651,22 +651,22 @@ let module_is_defined env lid : ML _ =
     lid_is_curmod env lid ||
     List.existsb (fun x -> lid_equals lid (fst x)) env.modules
 
-let resolve_module_name env lid (honor_ns: bool) : ML (option lident) =
+let resolve_module_name_with env lid (honor_ns: bool) (missing:lident -> ML (option lident))
+    : ML (option lident) =
+    (* Try each re-export at its place in scope. A later namespace may
+       shadow a loaded module with the same short name. *)
+    let resolve m = if module_is_defined env m then Some m else missing m in
     let nslen = List.length (ns_of_lid lid) in
     let rec aux (l:list scope_mod) : ML (option lident) = match l with
-        | [] ->
-          if module_is_defined env lid
-          then Some lid
-          else None
+        | [] -> resolve lid
 
         | Open_module_or_namespace ((ns, Open_namespace, restriction),_) :: q
           when honor_ns ->
           let new_lid = lid_of_path (path_of_lid ns @ path_of_lid lid) (range_of_lid lid)
           in
-          if module_is_defined env new_lid
-          then
-               Some new_lid
-          else aux q
+          (match resolve new_lid with
+           | Some m -> Some m
+           | None -> aux q)
 
         | Module_abbrev (name, modul) :: _
           when nslen = 0 && (string_of_id name) = (string_of_id (ident_of_lid lid)) ->
@@ -677,6 +677,9 @@ let resolve_module_name env lid (honor_ns: bool) : ML (option lident) =
 
     in
     aux env.scope_mods
+
+let resolve_module_name env lid honor_ns =
+  resolve_module_name_with env lid honor_ns (fun _ -> None)
 
 let is_open env lid open_kind : ML _ =
   List.existsb (function
@@ -734,7 +737,13 @@ let resolve_in_open_namespaces''_gen
   match ns_of_lid lid with
   | _ :: _ ->
     (* A qualified name is never overloaded: it names exactly one thing. *)
-    begin match resolve_module_name env (set_lid_range (lid_of_ids (ns_of_lid lid)) (range_of_lid lid)) true with
+    let missing m =
+      if is_exported_id_termtype eikind
+      then Dep.forwarded_module env.dep_graph m (ident_of_lid lid)
+      else None
+    in
+    let modul = set_lid_range (lid_of_ids (ns_of_lid lid)) (range_of_lid lid) in
+    begin match resolve_module_name_with env modul true missing with
     | None -> []
     | Some modul ->
         begin match find_in_module_with_includes eikind f_module Cont_fail env modul (ident_of_lid lid) with
@@ -1595,11 +1604,11 @@ let push_namespace' env ns restriction : ML _ =
         else fail()
       )
       else (
-        if module_names |>
-          BU.for_some
+        if BU.for_some
             (fun m ->
               BU.starts_with (Ident.string_of_lid m ^ ".")
-                              (Ident.string_of_lid ns ^ "."))
+                              (Ident.string_of_lid ns ^ ".")) module_names ||
+           Dep.forwarded_namespace env.dep_graph ns module_names
         then (ns, Open_namespace)
         else fail()
       )
@@ -1610,12 +1619,7 @@ let push_namespace' env ns restriction : ML _ =
      env.ds_hooks.ds_push_open_hook env (ns', kd, restriction);
      push_scope_mod env (Open_module_or_namespace ((ns', kd, restriction), false))
 
-let push_include' env ns restriction : ML _ =
-    (* similarly to push_namespace in the case of modules, we allow
-       module abbrevs, but not namespace resolution *)
-    let ns0 = ns in
-    match resolve_module_name env ns false with
-    | Some ns ->
+let push_resolved_include env ns restriction : ML _ =
       (* Reject self-inclusion. Unlike `open`, which just adds a scope hint
          for name resolution, `include` re-exports symbols by merging the
          included module's trans_exported_ids into the current module's
@@ -1626,7 +1630,6 @@ let push_include' env ns restriction : ML _ =
       env.ds_hooks.ds_push_include_hook env ns;
       (* from within the current module, include is equivalent to open *)
       let env = push_scope_mod env (Open_module_or_namespace ((ns, Open_module, restriction),false)) in
-      (* update the list of includes *)
       let curmod = string_of_lid (current_module env) in
       let () = match HashTable.try_find env.includes curmod with
       | None -> ()
@@ -1655,7 +1658,13 @@ let push_include' env ns restriction : ML _ =
         raise_error ns Errors.Fatal_IncludeModuleNotPrepared
           (Format.fmt1 "include: Module %s was not prepared" (string_of_lid ns))
       end
-    | _ ->
+
+let push_include' env ns restriction : ML _ =
+    match resolve_module_name env ns false with
+    | Some lid ->
+      (* An alias points to its definition. Replay needs the include site. *)
+      push_resolved_include env (set_lid_range lid (range_of_lid ns)) restriction
+    | None ->
       raise_error ns Errors.Fatal_ModuleNotFound
         (Format.fmt1 "include: Module %s cannot be found" (string_of_lid ns))
 
@@ -1942,6 +1951,12 @@ let as_includes : option (list (lident & restriction)) -> ML (ref (list (lident 
     | None -> mk_ref []
     | Some l -> mk_ref l
 
+let set_inclusion_info (env:env) (m:lident) (mii:module_inclusion_info) : ML unit =
+  let name = string_of_lid m in
+  HashTable.add env.exported_ids name (as_exported_id_set mii.mii_exported_ids);
+  HashTable.add env.trans_exported_ids name (as_exported_id_set mii.mii_trans_exported_ids);
+  HashTable.add env.includes name (as_includes mii.mii_includes)
+
 let inclusion_info env (l:lident) : ML _ =
    let mname = FStarC.Ident.string_of_lid l in
    let as_ids_opt m =
@@ -2004,12 +2019,7 @@ let prepare_module_or_interface no_prelude intf admitted env mname (mii:module_i
     (* [scope_mods] is a stack, so reverse the order *)
     let auto_open = namespace_scope_of_module mname @ List.rev auto_open in
 
-    (* Create new empty set of exported identifiers for the current module, for 'include' *)
-    let () = HashTable.add env.exported_ids (string_of_lid mname) (as_exported_id_set mii.mii_exported_ids) in
-    (* Create new empty set of transitively exported identifiers for the current module, for 'include' *)
-    let () = HashTable.add env.trans_exported_ids (string_of_lid mname) (as_exported_id_set mii.mii_trans_exported_ids) in
-    (* Create new empty list of includes for the current module *)
-    let () = HashTable.add env.includes (string_of_lid mname) (as_includes mii.mii_includes) in
+    set_inclusion_info env mname mii;
     let env' = {
       env with curmodule=Some mname;
       sigmap=env.sigmap;
@@ -2058,6 +2068,60 @@ let prepare_module_or_interface no_prelude intf admitted env mname (mii:module_i
         else
           //we have an interface for this module already; if we're not interactive then do not export any symbols from this module
           prep (push env) mii, true //push a context so that we can pop it when we're done // FIXME PUSH POP
+
+let replay_cached_module e (m:modul) (mii:module_inclusion_info) (stop:option sigelt)
+                         (push_sigelt:env -> sigelt -> ML env) : ML env =
+  let initial = if None? stop then mii else {default_mii with mii_no_prelude=mii.mii_no_prelude} in
+  let env, pop_when_done = prepare_module_or_interface false false false e m.name initial in
+  let env = set_current_module env m.name in
+  let env = match stop with
+    | None ->
+      let env = List.fold_left push_sigelt env m.declarations in
+      (* Replaying a local name can undo a later include. The final export
+         sets record which names and fields remain visible. *)
+      if Some? mii.mii_exported_ids then set_inclusion_info env m.name mii;
+      finish env m
+    | Some cutoff ->
+      (* A partial IDE load cannot use the final export sets. Each sigelt
+         records its scope, newest first. An include also appears as an
+         open, so use its source location to distinguish the two. *)
+      let includes = Option.dflt [] mii.mii_includes in
+      let restore e = function
+        | Inr (id, l) -> push_module_abbrev e id l
+        | Inl op ->
+          let l, _, restriction = op in
+          let included = List.existsML (fun (ns, _) ->
+            lid_equals ns l && Range.compare (range_of_lid ns) (range_of_lid l) = 0) includes in
+          let e =
+            if included then push_resolved_include e l restriction
+            else (
+              e.ds_hooks.ds_push_open_hook e op;
+              push_scope_mod e (Open_module_or_namespace (op, false)))
+          in
+          reshadow_iface_defs e
+      in
+      (* Replay only the new entries. Interleaved interface declarations
+         have their own scope. Generated declarations can have no range. *)
+      let before e count (se:sigelt) =
+        (* The type checker keeps the scope on the members of a bundle. *)
+        let scope = match se.sigel with
+          | Sig_bundle {ses=first::_} -> first.sigopens_and_abbrevs
+          | _ -> se.sigopens_and_abbrevs
+        in
+        let n = List.length scope in
+        let file = Range.file_of_range se.sigrng in
+        if n <= count || (not m.is_interface && file <> "" && Dep.is_interface file)
+        then e, count
+        else
+          let added, _ = List.splitAt (n - count) scope in
+          List.fold_left restore e (List.rev added), n
+      in
+      let env, count = List.fold_left (fun (e, count) se ->
+        let e, count = before e count se in
+        push_sigelt e se, count) (env, List.length (opens_and_abbrevs env)) m.declarations in
+      fst (before env count cutoff)
+  in
+  if pop_when_done then export_interface m.name env else env
 
 let enter_monad_scope env mname : ML _ =
   match env.curmonad with

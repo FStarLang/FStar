@@ -87,9 +87,10 @@ endif
 
 # The extraction targets of each module M in this directory, named as F*
 # names the OCaml module (dots become underscores).  These rules only give
-# the prerequisite, so that $< in the recipes below is M's checked file.
+# the prerequisites. Keep M's checked file first for $<. Custard also
+# reads the modules that supply initializers.
 define extraction_targets
-$(OUTPUT_DIR)/$(subst .,_,$(1)).ml $(OUTPUT_DIR)/$(subst .,_,$(1)).fs $(OUTPUT_DIR)/$(subst .,_,$(1)).krml: $(CACHE_DIR)/$(1).fst.checked
+$(OUTPUT_DIR)/$(subst .,_,$(1)).ml $(OUTPUT_DIR)/$(subst .,_,$(1)).fs $(OUTPUT_DIR)/$(subst .,_,$(1)).krml: $(CACHE_DIR)/$(1).fst.checked $$(ALL_CHECKED_FILES)
 endef
 $(foreach f,$(filter %.fst,$(FSTAR_FILES)),$(eval $(call extraction_targets,$(basename $(notdir $(f))))))
 
@@ -185,7 +186,7 @@ endif
 SUBDIRS_CLEAN += $(SUBDIRS)
 clean: $(addsuffix .__clean, $(SUBDIRS_CLEAN))
 __clean:
-	rm -rf $(OUTPUT_DIR) $(CACHE_DIR) .depend
+	rm -rf $(OUTPUT_DIR) $(CACHE_DIR) .depend .depend.inputs
 clean: __clean
 
 __extract: $(patsubst %.fst,$(OUTPUT_DIR)/%.ml,$(EXTRACT))

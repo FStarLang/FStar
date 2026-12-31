@@ -29,6 +29,8 @@ type open_kind = | Open_module | Open_namespace
 type parsing_data_elt =
   | P_begin_module of lident  //begin_module
   | P_open of (*let open*)bool & lident  //record_open
+  | P_end_open
+  | P_include of lident
   | P_implicit_open_module_or_namespace of (open_kind & lid)  //record_open_module_or_namespace
   | P_dep of bool & lident  //add_dep_on_module, bool=true iff it's a friend dependency
   | P_alias of ident & lident  //record_module_alias
@@ -90,6 +92,13 @@ val is_valid_namespace (d:deps) (ns:lident) : ML bool
 val interface_of : deps -> module_name:string -> ML (option string)  //return value is the file name
 val implementation_of : deps -> module_name:string -> ML (option string)  //return value is the file name
 val prelude : list (open_kind & lid)
+(* For a qualified use of m.id, the range of m identifies the importing file. *)
+val forwarded_module (d:deps) (m:lident) (id:ident) : ML (option lident)
+(* The only loaded module under ns may have been a re-export. *)
+val forwarded_namespace (d:deps) (ns:lident) (loaded:list lident) : ML bool
+(* Source files consulted to resolve includes. A change can alter name resolution
+   even when the set of checked dependencies stays the same. *)
+val source_deps (d:deps) (filename:string) : ML (list string)
 
 // Scan decls for dependences, key feature for fly_deps
 // Typically, ds is just a single decl
@@ -115,6 +124,8 @@ val collect: list string -> (string -> ML (option parsing_data)) -> ML (list str
 val topological_order: deps -> (module_name -> ML module_name) -> ML (list module_name)
 val parsing_data_of_modul: deps -> filename:string -> option AST.modul -> ML (parsing_data & list string)
 val deps_of : deps -> string -> ML (list string)
+(* Extraction also needs the imports that supply only initializers. *)
+val full_deps_of : deps -> string -> ML (list string)
 val deps_of_modul : deps -> module_name -> ML (list module_name)  // list of modules that this module depends on
 val parsing_data_of: deps -> string -> ML parsing_data
 val populate_parsing_data: filename:string -> FStarC.Parser.AST.modul -> dep_graph:deps -> ML unit
@@ -128,3 +139,4 @@ val deps_has_implementation: deps -> target:option string -> module_name:Ident.l
    ambiguous. *)
 val module_key_for_target: deps -> target:option string -> m:module_name -> ML module_name
 val all_files: deps -> ML (list string)
+val command_line_files: deps -> ML (list string)

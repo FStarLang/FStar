@@ -95,6 +95,11 @@ let candidate_files (deps:Dep.deps) (m:string) : ML (list string) =
    the type-checking environment, so this stays compatible with section 4.2's
    laziness: it reads checked files, it does not push their declarations. *)
 let cache_primed : HashTable.t string unit = HashTable.create 100
+let loaded_files : HashTable.t string unit = HashTable.create 100
+
+let record_source (deps:Dep.deps) (fn:string) : ML unit =
+  HashTable.add loaded_files fn ();
+  Dep.source_deps deps fn |> List.iter (fun f -> HashTable.add loaded_files f ())
 
 (* [load_module_from_cache] reads the whole checked file every time, even one
    that is already [Valid], and an unmarshalled module goes straight to the
@@ -124,7 +129,9 @@ let rec prime_cache' (load_self:bool) (deps:Dep.deps) (env:TcEnv.env) (fn:string
        | None -> ());
     Dep.deps_of deps fn |> List.iter (prime_cache deps env);
     if load_self then
-      Prof.timed "cachefile" (fun () -> ignore (Ch.load_module_from_cache env fn))
+      match Prof.timed "cachefile" (fun () -> Ch.load_module_from_cache env fn) with
+      | Some _ -> record_source deps fn
+      | None -> ()
 
 and prime_cache deps env fn : ML unit = prime_cache' true deps env fn
 
@@ -134,8 +141,6 @@ and prime_cache deps env fn : ML unit = prime_cache' true deps env fn
    loaded and [ensure_loaded] would register the interface again on every
    request -- an Error 47 the second time around. *)
 let iface_only : HashTable.t string unit = HashTable.create 10
-
-let loaded_files : HashTable.t string unit = HashTable.create 100
 
 (* Whether [m] has an implementation for the current target.  [module_is_loaded]
    asks this for every name extraction resolves, and the dependency graph and
@@ -185,7 +190,7 @@ let rec ensure_loaded (deps:Dep.deps) (env:TcEnv.env) (m:string) : ML TcEnv.env 
         | Some tcr -> (fn, tcr)
     in
     let fn, tcr = first_usable (candidate_files deps m) in
-    HashTable.add loaded_files fn ();
+    record_source deps fn;
     (* Desugaring [m]'s declarations resolves the names they mention, so every
        module [m] depends on has to be in the desugaring environment first --
        [FStarC.TypeChecker.NBETerm]'s [val]s say [ML], which lives in
@@ -200,7 +205,7 @@ let rec ensure_loaded (deps:Dep.deps) (env:TcEnv.env) (m:string) : ML TcEnv.env 
        module's dependences include its own interface. *)
     HashTable.add loading (String.lowercase m) ();
     let env =
-      Dep.deps_of deps fn |> List.fold_left (fun env dfn ->
+      Dep.full_deps_of deps fn |> List.fold_left (fun env dfn ->
         let dm = Dep.module_name_of_file dfn in
         if String.lowercase dm = String.lowercase m then env
         else ensure_loaded deps env dm) env in

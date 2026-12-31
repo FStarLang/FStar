@@ -59,7 +59,8 @@ val ast_modul_to_modul:          AST.modul -> ML (withenv Syntax.modul)
 val decls_to_sigelts:            list AST.decl -> ML (withenv sigelts)
 val partial_ast_modul_to_modul:  option S.modul -> AST.modul -> ML (withenv Syntax.modul)
 
-val add_partial_modul_to_env: Syntax.modul
+val add_partial_modul_to_env: until:Syntax.sigelt
+                    -> Syntax.modul
                     -> module_inclusion_info
                     -> ML (withenv unit)
 val add_modul_to_env: Syntax.modul

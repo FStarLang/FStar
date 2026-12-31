@@ -29,6 +29,20 @@ Guidelines for the changelog:
     followed by a valid tag are now read this way.  See
     `doc/ref/targets.md`.
 
+## Dependency analysis
+
+  * For a qualified name such as `List.length`, F* can follow unrestricted
+    `include` declarations and load the module that defines the name.
+    The build still tracks the source files used to resolve the name.
+    This changes the `.checked` format and invalidates older caches.
+    Extraction keeps the full import order for module initializers. Build
+    `ALL_CHECKED_FILES` from `--dep full` before extracting a program.
+    If a proof relies on facts or instances from a module that is no
+    longer loaded, add an explicit `open` of that module.
+    Partial loads in the IDE restore the opens, includes and module
+    abbreviations in scope at the requested declaration.
+    See [#1977](https://github.com/FStarLang/FStar/issues/1977).
+
 ## Custard is the only extraction backend
 
   * The legacy extraction pipeline (`src/extraction`: the per-module OCaml,

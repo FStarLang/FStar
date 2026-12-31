@@ -63,12 +63,21 @@ depend: .depend
 include .depend
 endif
 
+# Custard runs module initializers even when the checker skips an import.
+# Share one prerequisite across output formats and modules.
+ifneq ($(strip $(ALL_CHECKED_FILES)),)
+CUSTARD_CHECKED_STAMP := $(CACHE_DIR)/.all-checked
+$(CUSTARD_CHECKED_STAMP): $(ALL_CHECKED_FILES)
+	@mkdir -p $(@D)
+	@touch $@
+endif
+
 # The extraction targets of each module M in this directory, named as F*
 # names the OCaml module (dots become underscores).  These rules only give
 # the prerequisite, so that $< in the recipes below is M's checked file;
 # a client can still override the recipe for a given target.
 define extraction_targets
-$(OUTPUT_DIR)/$(subst .,_,$(1)).ml $(OUTPUT_DIR)/$(subst .,_,$(1)).fs $(OUTPUT_DIR)/$(subst .,_,$(1)).krml $(OUTPUT_DIR)/$(1).cherry.c: $(CACHE_DIR)/$(1).fst.checked
+$(OUTPUT_DIR)/$(subst .,_,$(1)).ml $(OUTPUT_DIR)/$(subst .,_,$(1)).fs $(OUTPUT_DIR)/$(subst .,_,$(1)).krml $(OUTPUT_DIR)/$(1).cherry.c: $(CACHE_DIR)/$(1).fst.checked $(CUSTARD_CHECKED_STAMP)
 endef
 $(foreach f,$(filter %.fst,$(FSTAR_FILES)),$(eval $(call extraction_targets,$(basename $(notdir $(f))))))
 
@@ -227,20 +236,11 @@ endif
 SUBDIRS_CLEAN += $(SUBDIRS)
 clean: $(addsuffix .__clean, $(SUBDIRS_CLEAN))
 __clean:
-	rm -rf $(OUTPUT_DIR) $(CACHE_DIR) .depend
+	rm -rf $(OUTPUT_DIR) $(CACHE_DIR) .depend .depend.inputs
 clean: __clean
 
-# The rules above name only the root's own checked file, but Custard reads
-# the whole program, so the output would otherwise depend on which other
-# checked files happened to have been built yet
-# (tests/bug-reports/closed/RemoveUnusedTyparsIFace is that case).  This is
-# the same statement mk/custard-extract.mk makes with $(ALL_CHECKED_FILES).
-#
-# Attached to the concrete targets rather than to the pattern rules above.
-# Adding a prerequisite to a pattern rule makes it a *different* rule from a
-# client's identically-named override -- both survive and make picks this
-# one -- which is the trap §49.6 of doc/ref/custard.md describes.  It is
-# order-only so that $< is still the root's checked file.
+# Keep the root first for $<. Use concrete targets so clients can override
+# the pattern rules (see §49.6 of doc/ref/custard.md).
 RUN_CHERRY := $(filter-out $(NO_CHERRY),$(RUN))
 CUSTARD_EXTRACT_TARGETS := \
   $(patsubst %.fst,$(OUTPUT_DIR)/%.ml,$(EXTRACT) $(BUILD) $(RUN)) \
@@ -248,7 +248,7 @@ CUSTARD_EXTRACT_TARGETS := \
   $(patsubst %.ml.expected,$(OUTPUT_DIR)/%.ml,$(wildcard *.ml.expected)) \
   $(patsubst %.fs.expected,$(OUTPUT_DIR)/%.fs,$(wildcard *.fs.expected)) \
   $(patsubst %.fst,$(OUTPUT_DIR)/%.cherry.c,$(RUN_CHERRY))
-$(sort $(CUSTARD_EXTRACT_TARGETS)): | $(ALL_CHECKED_FILES)
+$(sort $(CUSTARD_EXTRACT_TARGETS)): $(or $(CUSTARD_CHECKED_STAMP),$(ALL_CHECKED_FILES))
 
 __extract: $(patsubst %.fst,$(OUTPUT_DIR)/%.ml,$(EXTRACT))
 extract: __extract

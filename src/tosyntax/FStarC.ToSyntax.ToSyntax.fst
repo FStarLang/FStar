@@ -3973,7 +3973,7 @@ let partial_ast_modul_to_modul modul a_modul : ML (withenv S.modul) =
         let env, modul = desugar_partial_modul modul env a_modul in
         modul, env)
 
-let add_modul_to_env_core (finish: bool) (m:Syntax.modul)
+let add_modul_to_env_core (stop:option Syntax.sigelt) (m:Syntax.modul)
                      (mii:module_inclusion_info) : ML (withenv unit) =
   fun en ->
       (* An effect is just a name -- no universes, no binders -- so there is
@@ -3985,13 +3985,7 @@ let add_modul_to_env_core (finish: bool) (m:Syntax.modul)
             push_reflect_effect env se.sigquals ed.mname se.sigrng
           | _ -> Env.push_sigelt_force env se
       in
-      let en, pop_when_done = Env.prepare_module_or_interface false false false en m.name mii in
-      let en = List.fold_left
-                    push_sigelt
-                    (Env.set_current_module en m.name)
-                    m.declarations in
-      let en = if finish then Env.finish en m else en in
-      (), (if pop_when_done then export_interface m.name en else en)
+      (), Env.replay_cached_module en m mii stop push_sigelt
 
-let add_partial_modul_to_env = add_modul_to_env_core false
-let add_modul_to_env = add_modul_to_env_core true
+let add_partial_modul_to_env stop = add_modul_to_env_core (Some stop)
+let add_modul_to_env = add_modul_to_env_core None

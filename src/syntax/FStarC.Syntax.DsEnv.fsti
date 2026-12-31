@@ -148,6 +148,8 @@ val default_mii : module_inclusion_info
 instance val serializable_mii : FStarC.Serialize.serializable module_inclusion_info
 val inclusion_info: env -> lident -> ML module_inclusion_info
 val prepare_module_or_interface: no_prelude:bool -> is_interface:bool -> is_admitted:bool -> env -> lident -> module_inclusion_info -> ML (env & bool) //pop the context when done desugaring
+val replay_cached_module: env -> modul -> module_inclusion_info -> option sigelt
+                        -> (env -> sigelt -> ML env) -> ML env
 val enter_monad_scope: env -> ident -> ML env
 val fail_or:  env -> (lident -> ML (option 'a)) -> lident -> ML 'a
 val fail_or2: env -> (ident -> ML (option 'a)) -> ident -> ML 'a
