@@ -3261,6 +3261,7 @@ FLAGS_NoUnfold = --custard_no_unfold NoUnfold.byte_pair
 GREP_NoUnfold += "type noUnfold_byte_pair = (FStar_UInt8.t) noUnfold_pair"
 GREP_NoUnfold += "let noUnfold_swap (p : noUnfold_byte_pair) : noUnfold_byte_pair"
 NOGREP_NoUnfold += "noUnfold_flag_pair"
+CUSTARD_TESTS += NoUnfoldNewtype
 
 C_TESTS += CNoUnfold
 FLAGS_CNoUnfold = --custard_entry CNoUnfold.swap \
@@ -3893,6 +3894,11 @@ FLAGS_DynPartial = --warn_error -367
 # out of an [any] it was never put into.
 CUSTARD_TESTS += CoerceLamRes CoerceCtor
 FLAGS_CoerceLamRes = --warn_error -367
+# Section 5.4: on OCaml a coercion is a bare [Obj.magic] whatever is on the
+# other side, so a machine integer that reaches a type variable through an
+# [any] comes out of it unchanged.
+CUSTARD_TESTS += CoerceInt
+FLAGS_CoerceInt = --warn_error -367
 
 # Matches nested in each other's last branch, too deep for a printer that
 # emits a trailing branch twice per level (PrintC's trial emission in [trim]).
