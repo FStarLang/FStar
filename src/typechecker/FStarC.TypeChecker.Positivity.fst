@@ -801,11 +801,18 @@ let rec ty_strictly_positive_in_type (env:env)
       
       match (SS.compress in_type).n with
       | Tm_fvar _
-      | Tm_uinst _ 
+      | Tm_uinst _ ->
+        //constants are fine, except for a mutual that is a definition that did not unfold
+        (match term_as_fv_or_name in_type with
+         | Some (Inl (fv, _)) ->
+           not (L.existsML (lid_equals fv.fv_name) mutuals)
+           || None? (lookup_definition [NoDelta] env fv.fv_name)
+         | _ -> true)
+
       | Tm_type _ ->
         debug_positivity env (fun _ ->
-          "Checking strict positivity in an fvar/Tm_uinst/Tm_type, return true");
-        true  //Type, and fvar constants are fine
+          "Checking strict positivity in a Tm_type, return true");
+        true
       
       | Tm_ascribed {tm=t}
       | Tm_meta {tm=t} ->

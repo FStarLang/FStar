@@ -69,9 +69,15 @@ let rec exn_to_int (n:nat) : Type0 = if n = 0 then (exn -> int) else exn_to_int 
 [@@(expect_failure [3])]
 exception H5 of exn_to_int 1
 
+irreducible let hidden : (t:Type0{t == (exn -> bool)}) = exn -> bool
+[@@(expect_failure [3])]
+exception H6 of hidden
+
 (* Good ones: exn strictly positive behind other names *)
 noeq type tree = | Node : list exn -> tree
 exception G5 of tree
 exception G6 of (int -> list tree)
 exception G7 of box & exn'
 exception G8 of FStar.Pervasives.result int
+irreducible let hidden_int : Type0 = int
+exception G9 of hidden_int
