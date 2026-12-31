@@ -748,17 +748,17 @@ val withinfo: 'a -> range -> withinfo_t 'a
 
 (* Constructors for each term form; NO HASH CONSING; just makes all the auxiliary data at each node,
    i.e. the hash code. Computations are built with mk_Comp or mk_comp'. *)
-val mk: term' -> range -> ML term
+val mk: term' -> range -> term
 
 val mk_lb :         (lbname & list univ_name & lident & typ & term & list attribute & range) -> letbinding
 val default_sigmeta: sig_metadata
 val mk_sigelt:      sigelt' -> sigelt // FIXME check uses
-val mk_Tm_app:      term -> args -> range -> ML term
+val mk_Tm_app:      term -> args -> range -> term
 
 (* n-ary lambda / arrow from ALREADY-CLOSED binders, at an explicit range.
    These do not close anything; see FStarC.Syntax.Util.abs / arrow for the
    variants that close their binders. *)
-val mk_Tm_abs:      binders -> term -> option residual_comp -> range -> ML term
+val mk_Tm_abs:      binders -> term -> option residual_comp -> range -> term
 val mk_Tm_arrow:    binders -> comp -> range -> ML term
 
 (* This raises an exception if the term is not a Tm_fvar,
@@ -768,14 +768,14 @@ val mk_Tm_arrow:    binders -> comp -> range -> ML term
  * for non-typechecked terms, just use `mk`. *)
 val mk_Tm_uinst:    term -> universes -> ML term
 
-val extend_app_n:   term -> args -> range -> ML term
-val extend_app:     term -> arg -> range -> ML term
-val mk_Tm_delayed:  (term & subst_ts) -> range -> ML term
-val mk_Comp:        comp_typ -> ML comp
+val extend_app_n:   term -> args -> range -> term
+val extend_app:     term -> arg -> range -> term
+val mk_Tm_delayed:  (term & subst_ts) -> range -> term
+val mk_Comp:        comp_typ -> comp
 (* Like mk_Comp, at an explicit range. *)
-val mk_comp':       comp' -> range -> ML comp
-val mk_Total:       typ -> ML comp
-val mk_GTotal:      typ -> ML comp
+val mk_comp':       comp' -> range -> comp
+val mk_Total:       typ -> comp
+val mk_GTotal:      typ -> comp
 
 val order_bv:        bv -> bv -> int
 val bv_eq:           bv -> bv -> bool
@@ -784,8 +784,8 @@ val range_of_bv:     bv -> range
 val set_range_of_bv: bv -> range -> bv
 val order_univ_name: univ_name -> univ_name -> int
 
-val bv_to_tm:       bv -> ML term
-val bv_to_name:     bv -> ML term
+val bv_to_tm:       bv -> term
+val bv_to_name:     bv -> term
 val binders_to_names: binders -> ML (list term)
 
 val tun:      term
@@ -839,7 +839,7 @@ val trivial_pre :   term
 val post_rc :       residual_comp
 (* [fun (_:t) -> True], the trivial postcondition at result type [t] *)
 val trivial_post :  typ -> ML term
-val mk_Tac :        typ -> ML comp
+val mk_Tac :        typ -> comp
 val fv_eq            : fv -> fv -> bool
 val fv_eq_lid        : fv -> lident -> bool
 val lid_of_fv        : fv -> lid
@@ -857,7 +857,7 @@ val eq_pat : pat -> pat -> ML bool
 val delta_constant  : delta_depth
 val delta_equational: delta_depth
 val fvconst         : lident -> fv
-val tconst          : lident -> ML term
+val tconst          : lident -> term
 val tabbrev         : lident -> ML term
 val tdataconstr     : lident -> ML term
 val t_unit          : term
