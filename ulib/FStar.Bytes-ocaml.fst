@@ -114,13 +114,14 @@ let xor_idempotent _ _ _ = admit ()
 let utf8_encode _ = admit ()
 
 (* The result must re-encode to the argument, so an ill-formed sequence
-   comes back as [None] *)
-[@@custard_extern "(fun x -> if String.is_valid_utf_8 x then Some x else None)"]
+   comes back as [None], and so does one of [pow2 30] characters or more
+   (a character is a byte that is not a continuation byte 0b10xxxxxx) *)
+[@@custard_extern "(fun x -> let n = ref 0 in String.iter (fun c -> if Char.code c land 0xc0 <> 0x80 then incr n) x; if String.is_valid_utf_8 x && !n < 1 lsl 30 then Some x else None)"]
 let iutf8_opt _ = admit ()
 
 (* Some helpers to deal with the conversion from hex literals to bytes and
    conversely. Mostly for tests. *)
-[@@custard_extern "(fun s -> let digit c = match c with '0'..'9' -> Some (Char.code c - Char.code '0') | 'a'..'f' -> Some (10 + Char.code c - Char.code 'a') | 'A'..'F' -> Some (10 + Char.code c - Char.code 'A') | _ -> None in let n = String.length s in if n mod 2 <> 0 then None else let b = Bytes.create (n / 2) in let rec go i = if i >= n / 2 then Some (Bytes.to_string b) else match digit s.[2 * i], digit s.[2 * i + 1] with | Some hi, Some lo -> Bytes.set b i (Char.chr (hi lsl 4 + lo)); go (i + 1) | _ -> None in go 0)"]
+[@@custard_extern "(fun s -> let digit c = match c with '0'..'9' -> Some (Char.code c - Char.code '0') | 'a'..'f' -> Some (10 + Char.code c - Char.code 'a') | 'A'..'F' -> Some (10 + Char.code c - Char.code 'A') | _ -> None in let n = String.length s in if n mod 2 <> 0 || n / 2 >= 0x100000000 then None else let b = Bytes.create (n / 2) in let rec go i = if i >= n / 2 then Some (Bytes.to_string b) else match digit s.[2 * i], digit s.[2 * i + 1] with | Some hi, Some lo -> Bytes.set b i (Char.chr (hi lsl 4 + lo)); go (i + 1) | _ -> None in go 0)"]
 let bytes_of_hex _ = admit ()
 
 let string_of_hex s =
@@ -139,5 +140,5 @@ let hex_of_bytes b = hex_of_string b
 [@@custard_extern "(fun s -> let b = Buffer.create 1024 in String.iter (fun c -> Buffer.add_string b (Printf.sprintf \"%02X\" (Char.code c))) s; Buffer.contents b)"]
 let print_bytes _ = admit ()
 
-[@@custard_extern "(fun s -> s)"]
+[@@custard_extern "(fun s -> if String.length s < 0x100000000 then s else Stdlib.failwith \"FStar.Bytes.bytes_of_string: 2^32 bytes or more\")"]
 let bytes_of_string _ = admit ()

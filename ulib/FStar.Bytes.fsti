@@ -267,13 +267,15 @@ val xor_idempotent:
   -> b2:lbytes (U32.v n)
   -> Lemma (ensures (xor n (xor n b1 b2) b2 == b1))
 
+(* A character takes up to 4 bytes and [bytes] are shorter than [pow2 32],
+   so only strings of fewer than [pow2 30] characters can be encoded. *)
 val utf8_encode:
-    s:string{Str.maxlen s (pow2 30)}
+    s:string{Str.maxlen s (pow2 30 - 1)}
   -> b:bytes{length b <= 4 * Str.length s}
 
 val iutf8_opt:
     m:bytes
-  -> (option (s:string{Str.maxlen s (pow2 30) /\ utf8_encode s == m}))
+  -> (option (s:string{Str.maxlen s (pow2 30 - 1) /\ utf8_encode s == m}))
 
 // missing post on the length of the results (exact on constant arguments)
 (* [None] if the argument is not an even-length sequence of hex digits *)

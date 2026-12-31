@@ -42,16 +42,16 @@ module FStar.Pprint
    that the document did not spell out as text.  Text is written as is, and
    advances the column by its apparent length, newline characters included.
 
-   Lengths and offsets are in bytes, as in the OCaml library, except for
-   [utf8string], whose length is its number of code points, and the fancy
-   strings, whose length is given.  The string splitting functions
-   ([lines], [words], [split], [url]) work on bytes too.
+   Lengths are in bytes, as in the OCaml library, except for [utf8string],
+   whose length is its number of code points, and the fancy strings, whose
+   length is given.  The offsets of [substring] and [fancysubstring] are in
+   code points.  The string splitting functions ([lines], [words], [split],
+   [url]) work on bytes, and split only at ASCII ones.
 
    Known differences with the OCaml build:
    - [doc_of_char c] for a code point above 255 renders [c] between quotes
      (the OCaml build fails on such characters).
-   - Negative [nest] amounts and out-of-bounds [substring] arguments are not
-     checked; the bounds of a substring are clamped to the string. *)
+   - Negative [nest] amounts are not checked. *)
 
 open FStar.Char
 
@@ -121,14 +121,18 @@ let doc_of_string s = text s
 
 let doc_of_bool b = if b then Text "true" 4 else Text "false" 5
 
-let substring s ofs len =
-  if ofs < 0 || len <= 0 then Empty else text (byte_sub s ofs len)
+(* In characters: a byte offset could cut one in two *)
+private let sub_chars (s:string) (ofs len:int) : string =
+  let n = String.length s in
+  if ofs < 0 || len <= 0 || ofs >= n then ""
+  else String.sub s ofs (if len > n - ofs then n - ofs else len)
+
+let substring s ofs len = text (sub_chars s ofs len)
 
 let fancystring s apparent_length = Text s apparent_length
 
 let fancysubstring s ofs len apparent_length =
-  if ofs < 0 || len < 0 then Text "" apparent_length
-  else Text (byte_sub s ofs len) apparent_length
+  Text (sub_chars s ofs len) apparent_length
 
 let utf8string s = if s = "" then Empty else Text s (String.length s)
 
