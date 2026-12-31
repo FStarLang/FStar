@@ -20,6 +20,7 @@ module U8  = FStar.UInt8
 module U16 = FStar.UInt16
 module U32 = FStar.UInt32
 module U64 = FStar.UInt64
+module SZ  = FStar.SizeT
 module C   = FStar.Int.Cast
 
 // int32_to_int8 / int64_to_int32 are marked deprecated in ulib because C only
@@ -91,8 +92,36 @@ let round_trips () : I32.t =
  &&& chk 52l (U64.eq (C.uint32_to_uint64 (C.uint64_to_uint32 u64big)) 0x9abcdef0uL)
  &&& chk 53l (I64.eq (C.int32_to_int64 (C.int64_to_int32 big64)) (-1698898192L))
 
+type flag = bool
+
+/// `true` is 1 and `false` is 0 at every width. The operand is a parameter, a
+/// comparison, a connective, or has an abbreviation of `bool` as its type.
+let bools (t:bool{t}) (f:bool{not f}) (g:flag{g}) (x:U32.t{U32.v x = 7}) : I32.t =
+     chk 60l (U8.eq (C.bool_to_uint8 t) 1uy)
+ &&& chk 61l (U8.eq (C.bool_to_uint8 f) 0uy)
+ &&& chk 62l (U16.eq (C.bool_to_uint16 t) 1us)
+ &&& chk 63l (U16.eq (C.bool_to_uint16 f) 0us)
+ &&& chk 64l (U32.eq (C.bool_to_uint32 t) 1ul)
+ &&& chk 65l (U32.eq (C.bool_to_uint32 f) 0ul)
+ &&& chk 66l (U64.eq (C.bool_to_uint64 t) 1uL)
+ &&& chk 67l (U64.eq (C.bool_to_uint64 f) 0uL)
+ &&& chk 68l (I8.eq (C.bool_to_int8 t) 1y)
+ &&& chk 69l (I8.eq (C.bool_to_int8 f) 0y)
+ &&& chk 70l (I16.eq (C.bool_to_int16 t) 1s)
+ &&& chk 71l (I16.eq (C.bool_to_int16 f) 0s)
+ &&& chk 72l (I32.eq (C.bool_to_int32 t) 1l)
+ &&& chk 73l (I32.eq (C.bool_to_int32 f) 0l)
+ &&& chk 74l (I64.eq (C.bool_to_int64 t) 1L)
+ &&& chk 75l (I64.eq (C.bool_to_int64 f) 0L)
+ &&& chk 76l (SZ.eq (SZ.bool_to_sizet t) 1sz)
+ &&& chk 77l (SZ.eq (SZ.bool_to_sizet f) 0sz)
+ &&& chk 78l (U32.eq (C.bool_to_uint32 g) 1ul)
+ &&& chk 79l (U32.eq (U32.add (U32.div x 2ul) (C.bool_to_uint32 (U32.rem x 2ul <> 0ul))) 4ul)
+ &&& chk 80l (SZ.eq (SZ.bool_to_sizet (U32.lt x 7ul || (f && t))) 0sz)
+
 let main () : I32.t =
      widening ()
  &&& narrowing ()
  &&& sign_changes ()
  &&& round_trips ()
+ &&& bools true false true 7ul

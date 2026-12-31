@@ -63,6 +63,12 @@ Guidelines for the changelog:
     `a[i]`, `r_val` for `!r`, `f_result` for a call of `f`, `plus_result` for
     `x + y`. Extracted code that is checked in will change accordingly.
 
+  * New conversions from `bool` to machine integers, giving 1 for `true` and
+    0 for `false`: `FStar.Int.Cast.bool_to_uint32` (and the other signed and
+    unsigned widths up to 64 bits) and `FStar.SizeT.bool_to_sizet` (issue
+    #5176). They are compiled to a cast in C, `(uint32_t)b`, whereas the
+    conditional `if b then 1ul else 0ul` needs a temporary.
+
   * `--codegen C`/`Cherry`: a global that must be assigned at run time (by
     the generated `<unit>_init_globals`, or `custard_init_globals` without
     `--custard_unit`) is now an error (401) when the output has no generated
@@ -629,6 +635,26 @@ Guidelines for the changelog:
     search should be determined by the non-fundep arguments alone. Remove the
     attribute together with the instances that needed it; see
     `Pulse.Class.PtsTo` for an example.
+
+  * The assumed lemmas about the reflection views no longer claim more than
+    the compiler guarantees (see #4370). Inspecting a term loses information
+    such as ranges, so properties of terms should be stated using
+    `FStar.Reflection.TermSpec` instead of `==`.
+    - The `pack_inspect_*` lemmas are removed. Use the corresponding
+      `inspect_pack_*` lemma, or compare denotations (e.g. `denote_term`).
+    - `inspect_pack_inv` requires `packable tv`, which excludes `Tv_Unsupp`,
+      `Tv_Uvar`, and `Tv_UInst _ []` (use `Tv_FVar`).
+      `NamedView.pack_ctor_matches` has the same precondition.
+      `inspect_pack_sigelt` excludes `Sg_Inductive`.
+    - `FStar.Reflection.TermEq.univ_eq u1 u2` now implies
+      `denote_universe u1 == denote_universe u2`, not `u1 == u2`.
+    - In `TermSpec`, `Us_Name` only contains the name, and `Ts_Unsupp`
+      contains the unsupported term.
+    - `pack_fv` keeps names apart if their components contain dots:
+      `["a.b"; "c"]` and `["a"; "b"; "c"]` are different names. Pass one
+      component per list element.
+    - `inspect_ln` returns `Tv_Unsupp` instead of crashing on `Effect`,
+      `range_of` and `set_range_of`.
 
   * Typeclass resolution is now implemented natively in the typechecker
     (`FStarC.TypeChecker.TcResolve`) instead of as a tactic. It only builds

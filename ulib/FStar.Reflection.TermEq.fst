@@ -12,17 +12,15 @@ if the proof fails, try annotating these with the same type" *)
 #set-options "--warn_error -290"
 
 (*
-This module used to establish concrete term equality (==) via a
-comparator, relying on the axiom [pack_inspect_inv]. It now establishes
-*denotational* equality: [term_eq] guarantees that the two terms have the
-same [denote_term] image, and [term_eq_dec] decides it for faithful
-terms. Crucially, the term comparator no longer uses [pack_inspect_inv];
-it only uses the [inspect]/[pack] round-trips on the leaves (bv, namedv,
-fv, ident, universe, binder, comp), which remain valid.
+This module decides *denotational* equality: [term_eq] guarantees that the
+two terms have the same [denote_term] image, and [term_eq_dec] decides it for
+faithful terms; [univ_eq] and [univ_eq_dec] do the same for universes and
+[denote_universe]. We never conclude that the terms themselves are equal
+([==]): they can differ in ranges, which are visible to pure code.
 
 The framework is generalized to carry, per type, a relation [r] that the
-comparator establishes. Leaves keep the [==] relation ([eqrel]); the
-mutual term block uses the denotational relations [teq], [aqeq], etc.
+comparator establishes: [==] ([eqrel]) for plain data such as constants, and
+the denotational relations [teq], [ueq], [aqeq], etc. for syntax.
 *)
 
 let rec memP_allP #a #b (top:b) (pred : (x:a{x << top}) -> prop) (x : a) (l : list a{l << top})
@@ -75,7 +73,7 @@ type cmpres' (#t:Type) (r : t -> t -> prop) (x y : t) = c:_cmpres{valid r c x y}
 
 let eqrel (#t:Type) : t -> t -> prop = fun x y -> x == y
 
-(* The [==] world, used by the leaves. *)
+(* The [==] world, used by plain data. *)
 type cmpres (#t:Type) (x y : t) = cmpres' eqrel x y
 type comparator_for (t:Type) = x:t -> y:t -> cmpres x y
 
@@ -146,41 +144,10 @@ let rel_either (#a #b:Type) (ra : a -> a -> prop) (rb : b -> b -> prop)
   | Inr x, Inr y -> rb x y
   | _ -> False
 
-(* ----- The [==] combinators, used by the leaves. ----- *)
-
-val opt_cmp : #a:Type -> comparator_for a -> comparator_for (option a)
-let opt_cmp cmp o1 o2 =
-  match o1, o2 with
-  | None, None -> Eq
-  | Some x, Some y -> cmp x y
-  | _ -> Neq
-
-val pair_cmp : #a:Type -> #b:Type -> comparator_for a -> comparator_for b -> comparator_for (a & b)
-let pair_cmp cmpa cmpb (a1, b1) (a2, b2) =
-  co (cmpa a1 a2 &&& cmpb b1 b2) ()
-
-val list_cmp : #a:Type u#aa -> comparator_for a -> comparator_for (list a)
-let rec list_cmp #a cmp l1 l2 =
-  match l1, l2 with
-  | [], [] -> Eq
-  | x::xs, y::ys -> co (cmp x y &&& list_cmp cmp xs ys) ()
-  | _ -> Neq
-
-val list_dec_cmp :
-#a:Type u#aa -> #b:Type u#bb -> top1:b -> top2:b ->
-  f:(x:a -> y:a{x << top1 /\ y << top2} -> cmpres x y) ->
-  l1:(list a) -> l2:(list a){l1 << top1 /\ l2 << top2} ->
-  cmpres l1 l2
-let rec list_dec_cmp #a top1 top2 cmp l1 l2 =
-  match l1, l2 with
-  | [], [] -> Eq
-  | x::xs, y::ys -> co (cmp x y &&& list_dec_cmp top1 top2 cmp xs ys) ()
-  | _ -> Neq
-
 val eq_cmp : #a:eqtype -> comparator_for a
 let eq_cmp x y = if x = y then Eq else Neq
 
-(* ----- The relation-carrying combinators, used by the term block. ----- *)
+(* ----- The relation-carrying combinators, used by syntax. ----- *)
 
 val list_dec_cmp' :
   #a:Type u#aa -> #b:Type u#bb -> #r:(a -> a -> prop) -> top1:b -> top2:b ->
@@ -216,58 +183,80 @@ let either_dec_cmp' top1 top2 cmpa cmpb e1 e2 =
   | Inr x, Inr y -> co (cmpb x y) ()
   | _ -> Neq
 
-(* ----- Leaves: they keep the [==] relation. ----- *)
+(* ----- Leaves ----- *)
 
-val bv_cmp : comparator_for bv
+let bveq     (x y : bv)     : prop = (inspect_bv x).index == (inspect_bv y).index
+let namedveq (x y : namedv) : prop = (inspect_namedv x).uniq == (inspect_namedv y).uniq
+let fveq     (x y : fv)     : prop = inspect_fv x == inspect_fv y
+let identeq  (x y : ident)  : prop = fst (inspect_ident x) == fst (inspect_ident y)
+let ueq      (x y : universe) : prop = denote_universe x == denote_universe y
+
+val bv_cmp : comparator_for' bveq
 let bv_cmp x1 x2 =
-  let v1 = inspect_bv x1 in
-  let v2 = inspect_bv x2 in
-  pack_inspect_bv x1;
-  pack_inspect_bv x2;
-  sealed_singl v1.sort v2.sort;
-  if v1.index = v2.index then Eq else Neq
+  if (inspect_bv x1).index = (inspect_bv x2).index then Eq else Neq
 
-val namedv_cmp : comparator_for namedv
+val namedv_cmp : comparator_for' namedveq
 let namedv_cmp x1 x2 =
-  let v1 = inspect_namedv x1 in
-  let v2 = inspect_namedv x2 in
-  pack_inspect_namedv x1;
-  pack_inspect_namedv x2;
-  sealed_singl v1.sort v2.sort;
-  if v1.uniq = v2.uniq then Eq else Neq
+  if (inspect_namedv x1).uniq = (inspect_namedv x2).uniq then Eq else Neq
 
-val fv_cmp : comparator_for fv
+val fv_cmp : comparator_for' fveq
 let fv_cmp f1 f2 =
-    pack_inspect_fv f1;
-    pack_inspect_fv f2;
-    let n1 = inspect_fv f1 in
-    let n2 = inspect_fv f2 in
-    if n1 = n2 then Eq else Neq
+  if inspect_fv f1 = inspect_fv f2 then Eq else Neq
 
 val range_cmp : comparator_for range
 let range_cmp r1 r2 =
   eq_cmp r1 r2
 
-val ident_cmp : comparator_for ident
+val ident_cmp : comparator_for' identeq
 let ident_cmp i1 i2 =
-  let iv1 = inspect_ident i1 in
-  let iv2 = inspect_ident i2 in
-  pack_inspect_ident i1;
-  pack_inspect_ident i2;
-  co (eq_cmp (fst iv1) (fst iv2) &&& eq_cmp (snd iv1) (snd iv2)) ()
+  if fst (inspect_ident i1) = fst (inspect_ident i2) then Eq else Neq
 
-val univ_cmp : comparator_for universe
+let us_head (s:universe_spec) : GTot nat =
+  match s with
+  | Us_Zero -> 0 | Us_Succ _ -> 1 | Us_Max _ -> 2 | Us_BVar _ -> 3
+  | Us_Name _ -> 4 | Us_Unif _ -> 5 | Us_Unk -> 6
+
+let uv_head (u:universe) : GTot nat =
+  match inspect_universe u with
+  | Uv_Zero -> 0 | Uv_Succ _ -> 1 | Uv_Max _ -> 2 | Uv_BVar _ -> 3
+  | Uv_Name _ -> 4 | Uv_Unif _ -> 5 | Uv_Unk -> 6
+
+let univ_head_lemma (u:universe)
+  : Lemma (us_head (denote_universe u) == uv_head u)
+          [SMTPat (denote_universe u)]
+  = match inspect_universe u with
+    | Uv_Zero | Uv_Succ _ | Uv_Max _ | Uv_BVar _ | Uv_Name _ | Uv_Unif _ | Uv_Unk -> ()
+
+let denote_universe_Max (u:universe) (us:list universe{us << u})
+  : Lemma (requires inspect_universe u == Uv_Max us)
+          (ensures denote_universe u == Us_Max (map_dec u denote_universe us))
+  = FStar.Pervasives.norm_spec [zeta; iota; delta_only [`%denote_universe]] (denote_universe u)
+
+let rec bridge_map_dec_universe (#b:Type) (top1 top2 : b)
+  (us1 : list universe{us1 << top1}) (us2 : list universe{us2 << top2})
+  : Lemma (ensures (rel_list ueq us1 us2 <==>
+                    map_dec top1 denote_universe us1 == map_dec top2 denote_universe us2))
+          (decreases us1)
+  = match us1, us2 with
+    | [], [] -> ()
+    | x::xs, y::ys -> bridge_map_dec_universe top1 top2 xs ys
+    | _ -> ()
+
+val univ_cmp : comparator_for' ueq
 let rec univ_cmp (u1 u2 : universe) =
-  pack_inspect_universe u1;
-  pack_inspect_universe u2;
   let uv1 = inspect_universe u1 in
   let uv2 = inspect_universe u2 in
   match uv1, uv2 with
   | Uv_Zero, Uv_Zero -> Eq
-  | Uv_Succ u1, Uv_Succ u2 -> univ_cmp u1 u2
-  | Uv_Max us1, Uv_Max us2 -> list_dec_cmp u1 u2 univ_cmp us1 us2
-  | Uv_BVar v1, Uv_BVar v2 -> eq_cmp v1 v2
-  | Uv_Name n1, Uv_Name n2 -> ident_cmp n1 n2
+  | Uv_Succ u1', Uv_Succ u2' -> co (univ_cmp u1' u2') ()
+  | Uv_Max us1, Uv_Max us2 ->
+    (* NB: inference picks a ghost instantiation without the explicit
+       implicits, as in [flag_cmp] below. *)
+    co #_ #_ #_ #ueq #_ #_ #u1 #u2 (list_dec_cmp' u1 u2 univ_cmp us1 us2)
+       (denote_universe_Max u1 us1; denote_universe_Max u2 us2;
+        bridge_map_dec_universe u1 u2 us1 us2)
+  | Uv_BVar v1, Uv_BVar v2 -> co (eq_cmp v1 v2) ()
+  | Uv_Name n1, Uv_Name n2 -> co (ident_cmp n1 n2) ()
   | Uv_Unif u1, Uv_Unif u2 -> Unknown
   | Uv_Unk, Uv_Unk -> Eq
   | _ -> Neq
@@ -320,68 +309,6 @@ let maeq  (a1 a2 : match_returns_ascription) : prop =
   denote_ret (Some a1) == denote_ret (Some a2)
 
 (* -------------------------------------------------------------------- *)
-(* Injectivity of [denote_universe] (universes carry no ranges, so this
-   is genuinely injective). Needed to bridge the [==] universe
-   comparator into the denotational world. *)
-
-let us_head (s:universe_spec) : GTot nat =
-  match s with
-  | Us_Zero -> 0 | Us_Succ _ -> 1 | Us_Max _ -> 2 | Us_BVar _ -> 3
-  | Us_Name _ -> 4 | Us_Unif _ -> 5 | Us_Unk -> 6
-
-let uv_head (u:universe) : GTot nat =
-  match inspect_universe u with
-  | Uv_Zero -> 0 | Uv_Succ _ -> 1 | Uv_Max _ -> 2 | Uv_BVar _ -> 3
-  | Uv_Name _ -> 4 | Uv_Unif _ -> 5 | Uv_Unk -> 6
-
-let univ_head_lemma (u:universe)
-  : Lemma (us_head (denote_universe u) == uv_head u)
-          [SMTPat (denote_universe u)]
-  = match inspect_universe u with
-    | Uv_Zero | Uv_Succ _ | Uv_Max _ | Uv_BVar _ | Uv_Name _ | Uv_Unif _ | Uv_Unk -> ()
-
-let denote_universe_Max (u:universe) (us:list universe{us << u})
-  : Lemma (requires inspect_universe u == Uv_Max us)
-          (ensures denote_universe u == Us_Max (map_dec u denote_universe us))
-  = FStar.Pervasives.norm_spec [zeta; iota; delta_only [`%denote_universe]] (denote_universe u)
-
-let rec denote_universe_inj (u1 u2 : universe)
-  : Lemma (requires denote_universe u1 == denote_universe u2)
-          (ensures u1 == u2)
-          (decreases u1)
-  = pack_inspect_universe u1;
-    pack_inspect_universe u2;
-    match inspect_universe u1, inspect_universe u2 with
-    | Uv_Zero, Uv_Zero -> ()
-    | Uv_Succ a, Uv_Succ b -> denote_universe_inj a b
-    | Uv_Max us1, Uv_Max us2 ->
-      denote_universe_Max u1 us1;
-      denote_universe_Max u2 us2;
-      denote_universes_inj u1 u2 us1 us2
-    | Uv_BVar _, Uv_BVar _ -> ()
-    | Uv_Name _, Uv_Name _ -> ()
-    | Uv_Unif _, Uv_Unif _ -> ()
-    | Uv_Unk, Uv_Unk -> ()
-    | _ -> ()
-
-and denote_universes_inj (top1 top2 : universe)
-  (us1 : list universe{us1 << top1}) (us2 : list universe{us2 << top2})
-  : Lemma (requires map_dec top1 denote_universe us1 == map_dec top2 denote_universe us2)
-          (ensures us1 == us2)
-          (decreases us1)
-  = match us1, us2 with
-    | [], [] -> ()
-    | x::xs, y::ys ->
-      denote_universe_inj x y;
-      denote_universes_inj top1 top2 xs ys
-    | _ -> ()
-
-let denote_universe_inj_iff (u1 u2 : universe)
-  : Lemma (denote_universe u1 == denote_universe u2 <==> u1 == u2)
-  = introduce (denote_universe u1 == denote_universe u2) ==> (u1 == u2)
-    with denote_universe_inj u1 u2
-
-(* -------------------------------------------------------------------- *)
 (* Bridging lemmas: connect the pointwise relations produced by the
    combinators to the [denote_*] list/option functions. *)
 
@@ -410,13 +337,11 @@ let rec bridge_args (l1 l2 : list argv)
     | _ -> ()
 
 let rec bridge_universes (l1 l2 : list universe)
-  : Lemma (ensures (rel_list eqrel l1 l2 <==> denote_universes l1 == denote_universes l2))
+  : Lemma (ensures (rel_list ueq l1 l2 <==> denote_universes l1 == denote_universes l2))
           (decreases l1)
   = match l1, l2 with
     | [], [] -> ()
-    | x::xs, y::ys ->
-      denote_universe_inj_iff x y;
-      bridge_universes xs ys
+    | x::xs, y::ys -> bridge_universes xs ys
     | _ -> ()
 
 let rec bridge_branches (l1 l2 : list branch)
@@ -454,7 +379,7 @@ let denote_pat_univs (o : option (list universe)) : GTot (option (list universe_
   | Some us -> Some (denote_universes us)
 
 let bridge_pat_univs (o1 o2 : option (list universe))
-  : Lemma (rel_opt (rel_list eqrel) o1 o2 <==> denote_pat_univs o1 == denote_pat_univs o2)
+  : Lemma (rel_opt (rel_list ueq) o1 o2 <==> denote_pat_univs o1 == denote_pat_univs o2)
   = match o1, o2 with
     | Some us1, Some us2 -> bridge_universes us1 us2
     | _ -> ()
@@ -569,25 +494,6 @@ let denote_Pat_Cons (head:fv) (us:option (list universe)) (subpats:list (pattern
   : Lemma (denote_pattern (Pat_Cons head us subpats) ==
            Ps_Cons (inspect_fv head) (denote_pat_univs us) (denote_subpats subpats)) = ()
 
-(* Leaf-equality bridges to the components that [denote] keeps. *)
-
-let namedv_eq_uniq (x1 x2 : namedv)
-  : Lemma ((x1 == x2) <==> ((inspect_namedv x1).uniq == (inspect_namedv x2).uniq))
-  = pack_inspect_namedv x1;
-    pack_inspect_namedv x2;
-    sealed_singl (inspect_namedv x1).sort (inspect_namedv x2).sort
-
-let bv_eq_index (x1 x2 : bv)
-  : Lemma ((x1 == x2) <==> ((inspect_bv x1).index == (inspect_bv x2).index))
-  = pack_inspect_bv x1;
-    pack_inspect_bv x2;
-    sealed_singl (inspect_bv x1).sort (inspect_bv x2).sort
-
-let fv_eq (f1 f2 : fv)
-  : Lemma ((f1 == f2) <==> (inspect_fv f1 == inspect_fv f2))
-  = pack_inspect_fv f1;
-    pack_inspect_fv f2
-
 (* [denote_ret (Some asc)] in terms of the component denotations. *)
 let denote_ret_Some (asc:match_returns_ascription)
   : Lemma (denote_ret (Some asc) ==
@@ -607,7 +513,7 @@ let ts_head (s:term_spec) : GTot nat =
   | Ts_App _ _ _ -> 4 | Ts_Abs _ _ -> 5 | Ts_Arrow _ _ -> 6 | Ts_Type _ -> 7
   | Ts_Refine _ _ -> 8 | Ts_Const _ -> 9 | Ts_Uvar _ -> 10 | Ts_Let _ _ _ _ _ -> 11
   | Ts_Match _ _ _ -> 12 | Ts_AscribedT _ _ _ _ -> 13 | Ts_AscribedC _ _ _ _ -> 14
-  | Ts_Unknown -> 15 | Ts_Unsupp -> 16
+  | Ts_Unknown -> 15 | Ts_Unsupp _ -> 16
 
 let tv_head (t:term) : GTot nat =
   match inspect_ln t with
@@ -708,19 +614,19 @@ let rec term_cmp t1 t2 =
 
   | Tv_Var v1, Tv_Var v2 ->
     co (namedv_cmp v1 v2)
-       (denote_Var t1 v1; denote_Var t2 v2; namedv_eq_uniq v1 v2)
+       (denote_Var t1 v1; denote_Var t2 v2)
 
   | Tv_BVar v1, Tv_BVar v2 ->
     co (bv_cmp v1 v2)
-       (denote_BVar t1 v1; denote_BVar t2 v2; bv_eq_index v1 v2)
+       (denote_BVar t1 v1; denote_BVar t2 v2)
 
   | Tv_FVar f1, Tv_FVar f2 ->
     co (fv_cmp f1 f2)
-       (denote_FVar t1 f1; denote_FVar t2 f2; fv_eq f1 f2)
+       (denote_FVar t1 f1; denote_FVar t2 f2)
 
   | Tv_UInst f1 us1, Tv_UInst f2 us2 ->
     co (fv_cmp f1 f2 &&& list_dec_cmp' t1 t2 univ_cmp us1 us2)
-       (denote_UInst t1 f1 us1; denote_UInst t2 f2 us2; fv_eq f1 f2;
+       (denote_UInst t1 f1 us1; denote_UInst t2 f2 us2;
         bridge_universes us1 us2)
 
   | Tv_App h1 a1, Tv_App h2 a2 ->
@@ -737,7 +643,7 @@ let rec term_cmp t1 t2 =
 
   | Tv_Type u1, Tv_Type u2 ->
     co (univ_cmp u1 u2)
-       (denote_Type t1 u1; denote_Type t2 u2; denote_universe_inj_iff u1 u2)
+       (denote_Type t1 u1; denote_Type t2 u2)
 
   | Tv_Refine sb1 r1, Tv_Refine sb2 r2 ->
     co (term_cmp (inspect_binder sb1).sort (inspect_binder sb2).sort &&& term_cmp r1 r2)
@@ -873,7 +779,7 @@ and pat_cmp p1 p2 =
         &&& opt_dec_cmp' p1 p2 (list_dec_cmp' p1 p2 univ_cmp) us1 us2
         &&& list_dec_cmp' p1 p2 pat_arg_cmp subpats1 subpats2)
        (denote_Pat_Cons head1 us1 subpats1; denote_Pat_Cons head2 us2 subpats2;
-        fv_eq head1 head2; bridge_pat_univs us1 us2; bridge_subpats subpats1 subpats2)
+        bridge_pat_univs us1 us2; bridge_subpats subpats1 subpats2)
 
   | _ -> Neq
 
@@ -904,18 +810,8 @@ let faithful_univ_UvMax (u : universe) (us : list universe)
 let univ_eq_UvMax (u1 u2 : universe) (us1 us2 : list universe)
   : Lemma (requires inspect_universe u1 == Uv_Max us1 /\
                     inspect_universe u2 == Uv_Max us2)
-          (ensures univ_cmp u1 u2 == list_dec_cmp u1 u2 univ_cmp us1 us2)
-  = assert_norm (univ_cmp u1 u2 == list_dec_cmp u1 u2 univ_cmp us1 us2) // #2908
-
-let rec defined_list_dec_eqrel #a #b (t1 t2 : b) (f : comparator_for a)
-  (l1 : list a{l1 << t1})
-  (l2 : list a{l2 << t2})
-  : Lemma (requires (def2 f l1 l2)) (ensures defined (list_dec_cmp t1 t2 f l1 l2))
-  = match l1, l2 with
-    | [], [] -> ()
-    | x::xs, y::ys ->
-      defined_list_dec_eqrel t1 t2 f xs ys
-    | _ -> ()
+          (ensures defined (univ_cmp u1 u2) <==> defined (list_dec_cmp' u1 u2 univ_cmp us1 us2))
+  = assert_norm (defined (univ_cmp u1 u2) <==> defined (list_dec_cmp' u1 u2 univ_cmp us1 us2)) // #2908
 
 val univ_faithful_lemma (u1 u2 : universe) : Lemma (requires faithful_univ u1 /\ faithful_univ u2) (ensures defined (univ_cmp u1 u2))
 let rec univ_faithful_lemma (u1 u2 : universe) =
@@ -934,7 +830,7 @@ let rec univ_faithful_lemma (u1 u2 : universe) =
 
 and univ_faithful_lemma_list #b (u1 u2 : b) (us1 : list universe{us1 << u1}) (us2 : list universe{us2 << u2})
   : Lemma (requires allP u1 faithful_univ us1 /\ allP u2 faithful_univ us2)
-          (ensures defined (list_dec_cmp u1 u2 univ_cmp us1 us2))
+          (ensures defined (list_dec_cmp' u1 u2 univ_cmp us1 us2))
           (decreases us1)
   =
     introduce forall x y. L.memP x us1 /\ L.memP y us2 ==> defined (univ_cmp x y) with
@@ -945,7 +841,7 @@ and univ_faithful_lemma_list #b (u1 u2 : b) (us1 : list universe{us1 << u1}) (us
       )
      )
     ;
-    defined_list_dec_eqrel u1 u2 univ_cmp us1 us2
+    defined_list_dec u1 u2 univ_cmp us1 us2
 
 (* Just a placeholder for now *)
 val faithful_lemma (t1:term) (t2:term) : Lemma (requires faithful t1 /\ faithful t2) (ensures defined (term_cmp t1 t2))
@@ -1041,7 +937,7 @@ let rec faithful_lemma (t1 t2 : term) =
   | Tv_UInst f1 us1, Tv_UInst f2 us2 ->
     let tv1 = inspect_ln t1 in
     let tv2 = inspect_ln t2 in
-    univ_faithful_lemma_list_dec t1 t2 us1 us2;
+    univ_faithful_lemma_list t1 t2 us1 us2;
     ()
 
   | Tv_Const c1, Tv_Const c2 -> ()
@@ -1104,7 +1000,7 @@ and faithful_lemma_pattern (p1 p2 : pattern) : Lemma (requires faithful_pattern 
     let aux : squash (defined (opt_dec_cmp' p1 p2 (list_dec_cmp' p1 p2 univ_cmp) univs1 univs2)) =
       match univs1, univs2 with
       | Some us1, Some us2 ->
-        univ_faithful_lemma_list_dec p1 p2 us1 us2
+        univ_faithful_lemma_list p1 p2 us1 us2
       | _ -> ()
     in
     faithful_lemma_pattern_args p1 p2 subpats1 subpats2;
@@ -1230,20 +1126,6 @@ and faithful_lemma_flag (f1 f2 : cflag)
     faithful_lemma e1 e2
   | _ -> ()
 
-and univ_faithful_lemma_list_dec #b (u1 u2 : b) (us1 : list universe{us1 << u1}) (us2 : list universe{us2 << u2})
-  : Lemma (requires allP u1 faithful_univ us1 /\ allP u2 faithful_univ us2)
-          (ensures defined (list_dec_cmp' u1 u2 univ_cmp us1 us2))
-          (decreases us1)
-  =
-    introduce forall x y. L.memP x us1 /\ L.memP y us2 ==> defined (univ_cmp x y) with
-     (introduce forall y. L.memP x us1 /\ L.memP y us2 ==> defined (univ_cmp x y) with
-      (introduce (L.memP x us1 /\ L.memP y us2) ==> (defined (univ_cmp x y)) with (
-       univ_faithful_lemma x y
-       )
-      )
-     )
-    ;
-    defined_list_dec u1 u2 univ_cmp us1 us2
 #pop-options
 
 
@@ -1254,9 +1136,9 @@ let term_eq_dec (t1 t2 : faithful_term) : (b:bool{b <==> denote_term t1 == denot
   faithful_lemma t1 t2;
   Eq? (term_cmp t1 t2)
 
-let univ_eq (u1 u2 : universe) : (b:bool{b ==> u1 == u2}) =
+let univ_eq (u1 u2 : universe) : (b:bool{b ==> denote_universe u1 == denote_universe u2}) =
   Eq? (univ_cmp u1 u2)
 
-let univ_eq_dec (u1 u2 : faithful_universe) : (b:bool{b <==> u1 == u2}) =
+let univ_eq_dec (u1 u2 : faithful_universe) : (b:bool{b <==> denote_universe u1 == denote_universe u2}) =
   univ_faithful_lemma u1 u2;
   Eq? (univ_cmp u1 u2)

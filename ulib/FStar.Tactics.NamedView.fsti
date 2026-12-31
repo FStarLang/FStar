@@ -220,9 +220,13 @@ val inspect (t:term) : Tac named_term_view
 [@@plugin; coercion]
 val pack (tv:named_term_view) : Tot term
 
-(* pack, however, does guarantee that. *)
+(* pack, however, does guarantee that, except for the views that are not
+   represented exactly (see [packable] in FStar.Stubs.Reflection.V2.Builtins). *)
 val pack_ctor_matches (tv:named_term_view)
-  : Lemma (ctor_matches tv (RB.inspect_ln (pack tv)))
+  : Lemma (requires (match tv with
+                     | Tv_UInst _ [] | Tv_Uvar _ _ | Tv_Unsupp -> False
+                     | _ -> True))
+          (ensures ctor_matches tv (RB.inspect_ln (pack tv)))
           [SMTPat (pack tv)]
 
 [@@plugin; coercion]

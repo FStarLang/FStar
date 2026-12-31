@@ -83,7 +83,7 @@ let mk3 nm f =
 (*
  * NOTE: all primitives must be carefully inspected to make sure they
  * do not break the abstraction barrier imposed by the term_view.
- * Otherwise, the pack_inspect_inv and inspect_pack_inv lemmas could
+ * Otherwise, the inspect_pack_inv lemma could
  * likely be used to derive a contradiction.
  *
  * The way to go about adding new primitives is to implement them in the

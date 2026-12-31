@@ -85,22 +85,26 @@ let get_env () : ML Env.env =
 let inspect_fv (fv:fv) : ML (list string) =
     Ident.path_of_lid (lid_of_fv fv)
 
+(* All names coming from user code must go through this. *)
+let name_to_lid (n:name) : ML Ident.lident =
+    Ident.lid_of_name n Range.dummyRange
+
 let pack_fv (ns:list string) : ML fv =
-    let lid = PC.p2l ns in
+    let lid = name_to_lid ns in
     let fallback () =
         let quals =
           let id = Ident.ident_of_lid lid in
-          let c = String.get (Ident.string_of_id id) 0 in
+          let s = Ident.string_of_id id in
           (* This an awful hack: if lowercase c <> c then c is uppercase.
           Also we should not be doing this at all, and just rely on the
           typechecker to fill these in. But note, we could be splicing-in
           the definition for this here, so we also cannot just look it up. *)
-          if FStar.Char.lowercase c <> c then
+          if s <> "" && (let c = String.get s 0 in FStar.Char.lowercase c <> c) then
             Some Data_ctor
           else
             None
         in
-        lid_as_fv (PC.p2l ns) quals
+        lid_as_fv lid quals
     in
     match !N.reflection_env_hook with
     | None -> fallback ()
@@ -109,30 +113,33 @@ let pack_fv (ns:list string) : ML fv =
      match qninfo with
      | Some (Inr (se, _us), _rng) ->
          let quals = DsEnv.fv_qual_of_se se in
-         lid_as_fv (PC.p2l ns) quals
+         lid_as_fv lid quals
      | _ ->
          fallback ()
 
 
-let inspect_const (c:sconst) : ML vconst =
+(* None if the constant has no view. *)
+let inspect_const (c:sconst) : ML (option vconst) =
     match c with
-    | FStarC.Const.Const_unit -> C_Unit
-    | FStarC.Const.Const_int (i, base) -> C_Int (i, Sealed.seal base)
+    | FStarC.Const.Const_unit -> Some C_Unit
+    | FStarC.Const.Const_int (i, base) -> Some <| C_Int (i, Sealed.seal base)
     | FStarC.Const.Const_machine_int (i, base, signedness, width) ->
-      C_MachineInt (
+      Some <| C_MachineInt (
         i,
         Sealed.seal base,
         signedness,
         width)
-    | FStarC.Const.Const_bool true  -> C_True
-    | FStarC.Const.Const_bool false -> C_False
-    | FStarC.Const.Const_string (s, _) -> C_String s
-    | FStarC.Const.Const_range r -> C_Range r
-    | FStarC.Const.Const_reify _ -> C_Reify
-    | FStarC.Const.Const_reflect l -> C_Reflect (Ident.path_of_lid l)
-    | FStarC.Const.Const_real r -> C_Real r
-    | FStarC.Const.Const_char c -> C_Char c
-    | _ -> failwith (Format.fmt1 "unknown constant: %s" (show c))
+    | FStarC.Const.Const_bool true  -> Some C_True
+    | FStarC.Const.Const_bool false -> Some C_False
+    | FStarC.Const.Const_string (s, _) -> Some <| C_String s
+    | FStarC.Const.Const_range r -> Some <| C_Range r
+    | FStarC.Const.Const_reify _ -> Some C_Reify
+    | FStarC.Const.Const_reflect l -> Some <| C_Reflect (Ident.path_of_lid l)
+    | FStarC.Const.Const_real r -> Some <| C_Real r
+    | FStarC.Const.Const_char c -> Some <| C_Char c
+    | FStarC.Const.Const_effect
+    | FStarC.Const.Const_range_of
+    | FStarC.Const.Const_set_range_of -> None
 
 let inspect_universe u =
   match u with
@@ -156,7 +163,10 @@ let pack_universe uv =
 
 let rec inspect_pat p : ML pattern =
   match p.v with
-  | Pat_constant c -> Pat_Constant (inspect_const c)
+  | Pat_constant c ->
+    (match inspect_const c with
+     | Some c -> Pat_Constant c
+     | None -> failwith (Format.fmt1 "impossible: constant %s in a pattern" (show c)))
   | Pat_cons (fv, us_opt, ps) -> Pat_Cons fv us_opt (List.map (fun (p, b) -> inspect_pat p, b) ps)
   | Pat_var bv -> Pat_Var (Sealed.seal bv.sort) (Sealed.seal <| string_of_id bv.ppname)
   | Pat_dot_term eopt -> Pat_Dot_Term eopt
@@ -167,6 +177,10 @@ let rec inspect_ln (t:term) : ML term_view =
     //   doesn't compress uvars
     //
     let t = t |> SS.compress_subst in
+    let unsupported () : ML term_view =
+        Err.log_issue t Err.Warning_CantInspect (Format.fmt2 "inspect_ln: outside of expected syntax (%s, %s)" (tag_of t) (show t));
+        Tv_Unsupp
+    in
     match t.n with
     | Tm_meta {tm=t} ->
         inspect_ln t
@@ -183,7 +197,7 @@ let rec inspect_ln (t:term) : ML term_view =
     | Tm_uinst (t, us) ->
       (match t.n with
        | Tm_fvar fv -> Tv_UInst (fv, us)
-       | _ -> failwith "Reflection::inspect_ln: uinst for a non-fvar node")
+       | _ -> unsupported ())
 
     | Tm_ascribed {tm=t; asc=(Inl ty, tacopt, eq)} ->
         Tv_AscribedT (t, ty, tacopt, eq)
@@ -207,7 +221,9 @@ let rec inspect_ln (t:term) : ML term_view =
         Tv_Refine (S.mk_binder bv, t)
 
     | Tm_constant c ->
-        Tv_Const (inspect_const c)
+        (match inspect_const c with
+         | Some c -> Tv_Const c
+         | None -> unsupported ())
 
     | Tm_uvar (ctx_u, s) ->
         //
@@ -239,15 +255,13 @@ let rec inspect_ln (t:term) : ML term_view =
         // Not calling U.unlazy_emb since that calls (stateful) SS.compress
         i |> U.unfold_lazy |> inspect_ln
 
-    | _ ->
-        Err.log_issue t Err.Warning_CantInspect (Format.fmt2 "inspect_ln: outside of expected syntax (%s, %s)" (tag_of t) (show t));
-        Tv_Unsupp
+    | _ -> unsupported ()
 
 (* [comp_view] mirrors [comp_typ] field for field, so inspecting and packing a
    computation type is nothing but a change of representation for the two effect
-   names: a [comp_typ] holds [lident]s, a view holds [name]s.  Nothing is
-   dropped, nothing is canonicalized, and both round trips hold unconditionally
-   -- see [inspect_pack_comp_inv] and [pack_inspect_comp_inv]. *)
+   names: a [comp_typ] holds [lident]s, a view holds [name]s.  Only the ranges
+   of the names are dropped and nothing is canonicalized, so
+   [inspect_pack_comp_inv] holds unconditionally. *)
 let inspect_comp (c : comp) : ML comp_view =
     match c.n with
     | Comp ct ->
@@ -260,10 +274,10 @@ let inspect_comp (c : comp) : ML comp_view =
       cv
 
 let pack_comp (cv : comp_view) : ML comp =
-    S.mk_Comp ({ effect_name = Ident.lid_of_path cv.RD.effect_name Range.dummyRange
+    S.mk_Comp ({ effect_name = name_to_lid cv.RD.effect_name
                ; result_typ  = cv.RD.result_typ
                ; flags       = cv.RD.flags
-               ; source_effect_name = Ident.lid_of_path cv.RD.source_effect_name Range.dummyRange })
+               ; source_effect_name = name_to_lid cv.RD.source_effect_name })
 
 let pack_const (c:vconst) : ML sconst =
     match c with
@@ -276,7 +290,7 @@ let pack_const (c:vconst) : ML sconst =
     | C_String s     -> C.Const_string (s, Range.dummyRange)
     | C_Range  r     -> C.Const_range r
     | C_Reify        -> C.Const_reify None
-    | C_Reflect ns   -> C.Const_reflect (Ident.lid_of_path ns Range.dummyRange)
+    | C_Reflect ns   -> C.Const_reflect (name_to_lid ns)
     | C_Real r       -> C.Const_real r
     | C_Char c       -> C.Const_char c
 
@@ -387,7 +401,7 @@ let defs_in_module (env:Env.env) (modul:name) : ML (list fv) =
         (Env.lidents env)
 
 let lookup_typ (env:Env.env) (ns:list string) : ML (option sigelt) =
-    let lid = PC.p2l ns in
+    let lid = name_to_lid ns in
     Env.lookup_sigelt env lid
 
 let sigelt_attrs (se : sigelt) : list attribute =
@@ -411,12 +425,12 @@ let rd_to_syntax_qual : RD.qualifier -> ML qualifier = function
   | RD.TotalEffect -> TotalEffect
   | RD.Logic -> Logic
   | RD.Reifiable -> Reifiable
-  | RD.Reflectable l -> Reflectable (Ident.lid_of_path l Range.dummyRange)
-  | RD.Discriminator l -> Discriminator (Ident.lid_of_path l Range.dummyRange)
-  | RD.Projector (l, i) -> Projector (Ident.lid_of_path l Range.dummyRange, i)
+  | RD.Reflectable l -> Reflectable (name_to_lid l)
+  | RD.Discriminator l -> Discriminator (name_to_lid l)
+  | RD.Projector (l, i) -> Projector (name_to_lid l, i)
   | RD.RecordType (l1, l2) -> RecordType (l1, l2)
   | RD.RecordConstructor (l1, l2) -> RecordConstructor (l1, l2)
-  | RD.Action l -> Action (Ident.lid_of_path l Range.dummyRange)
+  | RD.Action l -> Action (name_to_lid l)
   | RD.ExceptionConstructor -> ExceptionConstructor
   | RD.HasMaskedEffect -> HasMaskedEffect
   | RD.Effect -> S.Effect
@@ -516,14 +530,14 @@ let pack_sigelt (sv:sigelt_view) : ML sigelt =
         mk_sigelt <| Sig_let {lbs=(r, lbs); lids}
 
     | Sg_Inductive (nm, us_names, param_bs, ty, ctors) ->
-      let ind_lid = Ident.lid_of_path nm Range.dummyRange in
+      let ind_lid = name_to_lid nm in
       check_lid ind_lid;
       let nparam = List.length param_bs in
       //We can't tust the value of injective_type_params; set it to false here and let the typechecker recompute
       let injective_type_params = false in
       let pack_ctor (c:ctor) : ML sigelt =
         let (nm, ty) = c in
-        let lid = Ident.lid_of_path nm Range.dummyRange in
+        let lid = name_to_lid nm in
         mk_sigelt <| Sig_datacon {lid; us=us_names; t=ty; ty_lid=ind_lid; num_ty_params=nparam; mutuals=[]; injective_type_params; proj_disc_lids=[] } // hmmmm
       in
 
@@ -546,7 +560,7 @@ let pack_sigelt (sv:sigelt_view) : ML sigelt =
       { se with sigquals = Noeq::se.sigquals }
 
     | Sg_Val (nm, us_names, ty) ->
-        let val_lid = Ident.lid_of_path nm Range.dummyRange in
+        let val_lid = name_to_lid nm in
         check_lid val_lid;
         mk_sigelt <| Sig_declare_typ {lid=val_lid; us=us_names; t=ty}
 

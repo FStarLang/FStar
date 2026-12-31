@@ -6,6 +6,10 @@ on:
       ref:
         type: string
         default: ''
+      # Version to report, overriding version.txt. Set by nightly builds.
+      version:
+        type: string
+        default: ''
   workflow_dispatch:
 
 jobs:
@@ -14,18 +18,22 @@ jobs:
     uses: ./.github/workflows/build-src.yml
     with:
       ref: ${{ inputs.ref || '' }}
+      version: ${{ inputs.version || '' }}
 
   linux:
     uses: ./.github/workflows/build-linux.yml
     with:
       ref: ${{ inputs.ref || '' }}
+      version: ${{ inputs.version || '' }}
 
   macos:
     uses: ./.github/workflows/build-macos.yml
     with:
       ref: ${{ inputs.ref || '' }}
+      version: ${{ inputs.version || '' }}
 
   windows:
     uses: ./.github/workflows/build-windows.yml
     with:
       ref: ${{ inputs.ref || '' }}
+      version: ${{ inputs.version || '' }}

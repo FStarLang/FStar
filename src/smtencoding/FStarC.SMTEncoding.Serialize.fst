@@ -269,7 +269,7 @@ let rec intern (w:writer) (t:term) : ML I.t =
       BB.write_int b (FStarC.Real.exponent x))
   | BoundV n -> node w (fun b _ _ -> tag b 3uy; BB.write_int b n)
   | FreeV (FV n s f) ->
-    node w (fun b str _ -> tag b 4uy; str n; enc_sort b s; tag b (if f then 1uy else 0uy))
+    node w (fun b str _ -> tag b 4uy; str n; enc_sort b s; tag b (FStar.Int.Cast.bool_to_uint8 f))
   | App o args r ->
     let ids = intern_list w args in
     node w (fun b _ rng -> tag b 5uy; enc_op b o; enc_ids b ids; rng r)

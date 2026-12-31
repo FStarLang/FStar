@@ -51,7 +51,7 @@ let rec freevars_spec (e:term_spec)
     | Ts_Type _
     | Ts_Const _
     | Ts_Unknown
-    | Ts_Unsupp
+    | Ts_Unsupp _
     | Ts_BVar _ -> Set.empty
 
     | Ts_Var x -> Set.singleton x
@@ -187,7 +187,7 @@ let rec ln_spec' (e:term_spec) (n:int)
     | Ts_Type _
     | Ts_Const _
     | Ts_Unknown
-    | Ts_Unsupp
+    | Ts_Unsupp _
     | Ts_Var _ -> true
     | Ts_BVar m -> m <= n
     | Ts_App e1 e2 _ -> ln_spec' e1 n && ln_spec' e2 n

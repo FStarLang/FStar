@@ -66,7 +66,7 @@ let rec zip2prop #a #b (f : a -> b -> prop) (xs : list a) (ys : list b) : prop =
   | _ -> False
 (* / MOVE *)
 
-val inspect_pack (t:R.term_view)
+val inspect_pack (t:R.term_view{R.packable t})
   : Lemma (ensures R.(inspect_ln (pack_ln t) == t))
           [SMTPat R.(inspect_ln (pack_ln t))]
   
@@ -74,60 +74,31 @@ val inspect_pack_namedv (t:R.namedv_view)
   : Lemma (ensures R.(inspect_namedv (pack_namedv t) == t))
           [SMTPat R.(inspect_namedv (pack_namedv t))]
 
-val pack_inspect_namedv (t:R.namedv)
-  : Lemma (ensures R.(pack_namedv (inspect_namedv t) == t))
-          [SMTPat R.(pack_namedv (inspect_namedv t))]
-
 val inspect_pack_bv (t:R.bv_view)
   : Lemma (ensures R.(inspect_bv (pack_bv t) == t))
           [SMTPat R.(inspect_bv (pack_bv t))]
-  
-val pack_inspect_bv (t:R.bv)
-  : Lemma (ensures R.(pack_bv (inspect_bv t) == t))
-          [SMTPat R.(pack_bv (inspect_bv t))]
   
 val inspect_pack_binder (bview:R.binder_view)
   : Lemma (ensures R.(R.inspect_binder (R.pack_binder bview) == bview))
           [SMTPat R.(inspect_binder (pack_binder bview))]
   
-val pack_inspect_binder (t:R.binder)
-   : Lemma (ensures (R.pack_binder (R.inspect_binder t) == t))
-           [SMTPat (R.pack_binder (R.inspect_binder t))]
-  
 val inspect_pack_comp (t:R.comp_view)
   : Lemma (ensures (R.inspect_comp (R.pack_comp t) == t))
           [SMTPat (R.inspect_comp (R.pack_comp t))]
 
-val pack_inspect_comp (t:R.comp)
-  : Lemma (ensures (R.pack_comp (R.inspect_comp t) == t))
-          [SMTPat (R.pack_comp (R.inspect_comp t))]
-  
 val inspect_pack_fv (nm:R.name)
   : Lemma (ensures R.inspect_fv (R.pack_fv nm) == nm)
           [SMTPat (R.inspect_fv (R.pack_fv nm))]
-
-val pack_inspect_fv (fv:R.fv)
-  : Lemma (ensures R.pack_fv (R.inspect_fv fv) == fv)
-          [SMTPat (R.pack_fv (R.inspect_fv fv))]
 
 val inspect_pack_universe (u:R.universe_view)
   : Lemma (ensures R.inspect_universe (R.pack_universe u) == u)
           [SMTPat (R.inspect_universe (R.pack_universe u))]
 
-val pack_inspect_universe (u:R.universe)
-  : Lemma (requires ~(Uv_Unk? (inspect_universe u)))
-          (ensures R.pack_universe (R.inspect_universe u) == u)
-          [SMTPat (R.pack_universe (R.inspect_universe u))]
-
 val inspect_pack_lb (lb:R.lb_view)
   : Lemma (ensures R.inspect_lb (R.pack_lb lb) == lb)
           [SMTPat (R.inspect_lb (R.pack_lb lb))]
 
-val pack_inspect_lb (lb:R.letbinding)
-  : Lemma (ensures R.pack_lb (R.inspect_lb lb) == lb)
-          [SMTPat (R.pack_lb (R.inspect_lb lb))]
-
-val inspect_pack_sigelt (sev:R.sigelt_view { ~ (Unk? sev) })
+val inspect_pack_sigelt (sev:R.sigelt_view { ~ (Unk? sev) /\ ~ (Sg_Inductive? sev) })
   : Lemma (ensures R.inspect_sigelt (R.pack_sigelt sev) == sev)
           [SMTPat (R.inspect_sigelt (R.pack_sigelt sev))]
 

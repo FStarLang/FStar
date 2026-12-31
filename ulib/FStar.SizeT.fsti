@@ -105,6 +105,11 @@ val sizet_to_uint64 (x:t) : Pure U64.t
   (requires True)
   (ensures fun y -> U64.v y == v x % pow2 64)
 
+/// [true] is 1 and [false] is 0
+val bool_to_sizet (b:bool) : Pure t
+  (requires True)
+  (ensures fun y -> v y == (if b then 1 else 0))
+
 val fits_lte (x y: nat) : Lemma
   (requires (x <= y /\ fits y))
   (ensures (fits x))

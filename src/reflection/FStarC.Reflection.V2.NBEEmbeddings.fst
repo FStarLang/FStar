@@ -295,6 +295,23 @@ let e_int_width =
     in
     mk_emb' embed_int_width unembed_int_width fstar_refl_int_width_fv
 
+(* See the note on [e_real_literal] in FStarC.Syntax.Embeddings. *)
+let e_real_literal =
+    let embed_real_literal cb (r:Real.real) : ML t =
+        mkConstruct (lid_as_fv PC.mkreal_literal_lid (Some Data_ctor)) []
+          [as_arg (embed e_int cb (Real.mantissa r));
+           as_arg (embed e_int cb (Real.exponent r))]
+    in
+    let unembed_real_literal cb (t:t) : ML (option Real.real) =
+        match t.nbe_t with
+        | Construct (fv, _, [(exponent, _); (mantissa, _)]) when S.fv_eq_lid fv PC.mkreal_literal_lid ->
+            Option.bind (unembed e_int cb mantissa) (fun mantissa ->
+            Option.bind (unembed e_int cb exponent) (fun exponent ->
+            Real.try_mk mantissa exponent))
+        | _ -> None
+    in
+    mk_emb' embed_real_literal unembed_real_literal (lid_as_fv PC.real_literal_lid None)
+
 let e_vconst =
     let embed_const cb (c:vconst) : ML t =
         match c with
@@ -315,6 +332,8 @@ let e_vconst =
         | C_Range r      -> mkConstruct ref_C_Range.fv   [] [as_arg (embed e_range cb r)]
         | C_Reify        -> mkConstruct ref_C_Reify.fv   [] []
         | C_Reflect ns   -> mkConstruct ref_C_Reflect.fv [] [as_arg (embed e_string_list cb ns)]
+        | C_Real r       -> mkConstruct ref_C_Real.fv    [] [as_arg (embed e_real_literal cb r)]
+        | C_Char c       -> mkConstruct ref_C_Char.fv    [] [as_arg (embed e_char cb c)]
     in
     let unembed_const cb (t:t) : ML (option vconst) =
         match t.nbe_t with
@@ -354,6 +373,14 @@ let e_vconst =
         | Construct (fv, [], [(ns, _)]) when S.fv_eq_lid fv ref_C_Reflect.lid ->
             Option.bind (unembed e_string_list cb ns) (fun ns ->
             Some <| C_Reflect ns)
+
+        | Construct (fv, [], [(r, _)]) when S.fv_eq_lid fv ref_C_Real.lid ->
+            Option.bind (unembed e_real_literal cb r) (fun r ->
+            Some <| C_Real r)
+
+        | Construct (fv, [], [(c, _)]) when S.fv_eq_lid fv ref_C_Char.lid ->
+            Option.bind (unembed e_char cb c) (fun c ->
+            Some <| C_Char c)
 
         | _ ->
             Err.log_issue0 Err.Warning_NotEmbedded (Format.fmt1 "Not an embedded vconst: %s" (t_to_string t));
@@ -429,14 +456,13 @@ let e_match_returns_annotation =
   e_option (e_tuple2 e_binder
                      (e_tuple3 (e_either e_term e_comp) (e_option e_term) e_bool))
 
-let unlazy_as_t k t : ML _ =
+let unlazy_as_t k t : ML (option _) =
     let open FStarC.Class.Deq in
     match t.nbe_t with
     | Lazy (Inl {lkind=k'; blob=v}, _)
         when k =? k' ->
-      FStar.Dyn.undyn v
-    | _ ->
-      failwith "Not a Lazy of the expected kind (NBE)"
+      Some (FStar.Dyn.undyn v)
+    | _ -> None
 
 let e_ident : embedding I.ident =
     let embed_ident cb (se:I.ident) : ML t =
@@ -497,8 +523,7 @@ let e_universe_view =
     | Construct (fv, _, [i, _]) when S.fv_eq_lid fv ref_Uv_Name.lid ->
       Option.bind (unembed e_ident cb i) (fun i -> i |> Uv_Name |> Some)
     | Construct (fv, _, [u, _]) when S.fv_eq_lid fv ref_Uv_Unif.lid ->
-      let u : universe_uvar = unlazy_as_t Lazy_universe_uvar u in
-      u |> Uv_Unif |> Some
+      Option.bind (unlazy_as_t Lazy_universe_uvar u) (fun (u:universe_uvar) -> u |> Uv_Unif |> Some)
     | Construct (fv, _, []) when S.fv_eq_lid fv ref_Uv_Unk.lid -> Some Uv_Unk
     | _ ->
       Err.log_issue0 Err.Warning_NotEmbedded
@@ -511,6 +536,7 @@ let e_subst_elt =
     let embed_const cb (e:subst_elt) : ML t =
         match e with
         | DB (i, x) -> mkConstruct ref_DB.fv [] [as_arg (embed e_int cb i); as_arg (embed e_namedv cb x)]
+        | DT (i, t) -> mkConstruct ref_DT.fv [] [as_arg (embed e_int cb i); as_arg (embed e_term cb t)]
         | NM (x, i) -> mkConstruct ref_NM.fv [] [as_arg (embed e_namedv cb x); as_arg (embed e_int cb i)]
         | NT (x, t) -> mkConstruct ref_NT.fv [] [as_arg (embed e_namedv cb x); as_arg (embed e_term cb t)]
         | UN (i, u) -> mkConstruct ref_UN.fv [] [as_arg (embed e_int cb i); as_arg (embed e_universe cb u)]
@@ -522,6 +548,10 @@ let e_subst_elt =
             Option.bind (unembed e_int cb i) (fun i ->
             Option.bind (unembed e_namedv cb x) (fun x ->
             Some <| DB (i, x)))
+        | Construct (fv, [], [(t, _); (i, _)]) when S.fv_eq_lid fv ref_DT.lid ->
+            Option.bind (unembed e_int cb i) (fun i ->
+            Option.bind (unembed e_term cb t) (fun t ->
+            Some <| DT (i, t)))
         | Construct (fv, [], [(i, _); (x, _)]) when S.fv_eq_lid fv ref_NM.lid ->
             Option.bind (unembed e_namedv cb x) (fun x ->
             Option.bind (unembed e_int cb i) (fun i ->
@@ -557,7 +587,7 @@ let e_term_view_aq aq =
             mkConstruct ref_Tv_BVar.fv [] [as_arg (embed e_bv cb bv)]
 
         | Tv_Var bv ->
-            mkConstruct ref_Tv_Var.fv [] [as_arg (embed e_bv cb bv)]
+            mkConstruct ref_Tv_Var.fv [] [as_arg (embed e_namedv cb bv)]
 
         | Tv_UInst (fv, us) ->
             mkConstruct ref_Tv_UInst.fv []
@@ -584,7 +614,7 @@ let e_term_view_aq aq =
             mkConstruct ref_Tv_Const.fv [] [as_arg (embed e_vconst cb c)]
 
         | Tv_Uvar (u, d) ->
-            mkConstruct ref_Tv_Uvar.fv [] [as_arg (embed e_int cb u); as_arg (mk_lazy cb (u,d) U.t_ctx_uvar_and_sust Lazy_uvar)]
+            mkConstruct ref_Tv_Uvar.fv [] [as_arg (embed e_int cb u); as_arg (mk_lazy cb d U.t_ctx_uvar_and_sust Lazy_uvar)]
 
         | Tv_Let (r, attrs, b, t1, t2) ->
             mkConstruct ref_Tv_Let.fv [] [as_arg (embed e_bool cb r);
@@ -607,7 +637,7 @@ let e_term_view_aq aq =
                          as_arg (embed e_bool cb use_eq)]
 
         | Tv_AscribedC (e, c, tacopt, use_eq) ->
-            mkConstruct ref_Tv_AscT.fv []
+            mkConstruct ref_Tv_AscC.fv []
                         [as_arg (embed (e_term_aq aq) cb e);
                          as_arg (embed e_comp cb c);
                          as_arg (embed (e_option (e_term_aq aq)) cb tacopt);
@@ -620,7 +650,7 @@ let e_term_view_aq aq =
     let unembed_term_view cb (t:t) : ML (option term_view) =
         match t.nbe_t with
         | Construct (fv, _, [(b, _)]) when S.fv_eq_lid fv ref_Tv_Var.lid ->
-            Option.bind (unembed e_bv cb b) (fun b ->
+            Option.bind (unembed e_namedv cb b) (fun b ->
             Some <| Tv_Var b)
 
         | Construct (fv, _, [(b, _)]) when S.fv_eq_lid fv ref_Tv_BVar.lid ->
@@ -631,7 +661,7 @@ let e_term_view_aq aq =
             Option.bind (unembed e_fv cb f) (fun f ->
             Some <| Tv_FVar f)
 
-        | Construct (fv, _, [(f, _); (us, _)]) when S.fv_eq_lid fv ref_Tv_UInst.lid ->
+        | Construct (fv, _, [(us, _); (f, _)]) when S.fv_eq_lid fv ref_Tv_UInst.lid ->
             Option.bind (unembed e_fv cb f) (fun f ->
             Option.bind (unembed (e_list e_universe) cb us) (fun us ->
             Some <| Tv_UInst (f, us)))
@@ -666,8 +696,8 @@ let e_term_view_aq aq =
 
         | Construct (fv, _, [(l, _); (u, _)]) when S.fv_eq_lid fv ref_Tv_Uvar.lid ->
             Option.bind (unembed e_int cb u) (fun u ->
-            let ctx_u_s : ctx_uvar_and_subst = unlazy_as_t Lazy_uvar l in
-            Some <| Tv_Uvar (u, ctx_u_s))
+            Option.bind (unlazy_as_t Lazy_uvar l) (fun (ctx_u_s:ctx_uvar_and_subst) ->
+            Some <| Tv_Uvar (u, ctx_u_s)))
 
         | Construct (fv, _, [(t2, _); (t1, _); (b, _); (attrs, _); (r, _)]) when S.fv_eq_lid fv ref_Tv_Let.lid ->
             Option.bind (unembed e_bool cb r) (fun r ->
@@ -683,14 +713,14 @@ let e_term_view_aq aq =
             Option.bind (unembed e_match_returns_annotation cb ret_opt) (fun ret_opt ->
             Some <| Tv_Match (t, ret_opt, brs))))
 
-        | Construct (fv, _, [(tacopt, _); (t, _); (e, _); (use_eq, _)]) when S.fv_eq_lid fv ref_Tv_AscT.lid ->
+        | Construct (fv, _, [(use_eq, _); (tacopt, _); (t, _); (e, _)]) when S.fv_eq_lid fv ref_Tv_AscT.lid ->
             Option.bind (unembed e_term cb e) (fun e ->
             Option.bind (unembed e_term cb t) (fun t ->
             Option.bind (unembed (e_option e_term) cb tacopt) (fun tacopt ->
             Option.bind (unembed e_bool cb use_eq) (fun use_eq ->
             Some <| Tv_AscribedT (e, t, tacopt, use_eq)))))
 
-        | Construct (fv, _, [(tacopt, _); (c, _); (e, _); (use_eq, _)]) when S.fv_eq_lid fv ref_Tv_AscC.lid ->
+        | Construct (fv, _, [(use_eq, _); (tacopt, _); (c, _); (e, _)]) when S.fv_eq_lid fv ref_Tv_AscC.lid ->
             Option.bind (unembed e_term cb e) (fun e ->
             Option.bind (unembed e_comp cb c) (fun c ->
             Option.bind (unembed (e_option e_term) cb tacopt) (fun tacopt ->
@@ -715,13 +745,13 @@ let e_namedv_view =
     let embed_namedv_view cb (namedvv:namedv_view) : ML t =
         mkConstruct ref_Mk_namedv_view.fv [] [
           as_arg (embed e_int    cb namedvv.uniq);
-          as_arg (embed e_ppname cb namedvv.ppname);
           as_arg (embed e_sort   cb namedvv.sort);
+          as_arg (embed e_ppname cb namedvv.ppname);
         ]
     in
     let unembed_namedv_view cb (t : t) : ML (option namedv_view) =
         match t.nbe_t with
-        | Construct (fv, _, [(sort, _); (ppname, _); (uniq, _)]) when S.fv_eq_lid fv ref_Mk_namedv_view.lid ->
+        | Construct (fv, _, [(ppname, _); (sort, _); (uniq, _)]) when S.fv_eq_lid fv ref_Mk_namedv_view.lid ->
             Option.bind (unembed e_int cb uniq) (fun uniq ->
             Option.bind (unembed e_ppname cb ppname) (fun ppname ->
             Option.bind (unembed e_sort cb sort) (fun sort ->
@@ -738,13 +768,13 @@ let e_bv_view =
     let embed_bv_view cb (bvv:bv_view) : ML t =
         mkConstruct ref_Mk_bv_view.fv [] [
           as_arg (embed e_int    cb bvv.index);
-          as_arg (embed e_ppname cb bvv.ppname);
           as_arg (embed e_sort   cb bvv.sort);
+          as_arg (embed e_ppname cb bvv.ppname);
         ]
     in
     let unembed_bv_view cb (t : t) : ML (option bv_view) =
         match t.nbe_t with
-        | Construct (fv, _, [(sort, _); (ppname, _); (idx, _)]) when S.fv_eq_lid fv ref_Mk_bv_view.lid ->
+        | Construct (fv, _, [(ppname, _); (sort, _); (idx, _)]) when S.fv_eq_lid fv ref_Mk_bv_view.lid ->
             Option.bind (unembed e_int cb idx) (fun idx ->
             Option.bind (unembed e_ppname cb ppname) (fun ppname ->
             Option.bind (unembed e_sort cb sort) (fun sort ->
@@ -777,6 +807,9 @@ let e_binding =
       Option.bind (unembed e_ppname cb ppname) (fun ppname ->
       let r : RD.binding = {uniq=uniq; ppname=ppname; sort=sort} in
       Some r)))
+    | _ ->
+      Err.log_issue0 Err.Warning_NotEmbedded (Format.fmt1 "Not an embedded binding: %s" (t_to_string t));
+      None
   in
   mk_emb' embed unembed fstar_refl_binding_fv
 
@@ -909,7 +942,7 @@ let e_lb_view =
     in
     let unembed_lb_view cb (t : t) : ML (option lb_view) =
        match t.nbe_t with
-       | Construct (fv, _, [(fv', _); (us, _); (typ, _); (def,_)])
+       | Construct (fv, _, [(def, _); (typ, _); (us, _); (fv', _)])
           when S.fv_eq_lid fv ref_Mk_lb.lid ->
             Option.bind (unembed e_fv cb fv') (fun fv' ->
             Option.bind (unembed e_univ_names cb us) (fun us ->
@@ -1010,6 +1043,7 @@ let e_qualifier =
     let embed cb (q:RD.qualifier) : ML t =
         match q with
         | RD.Assumption                       -> mkConstruct ref_qual_Assumption.fv [] []
+        | RD.InternalAssumption               -> mkConstruct ref_qual_InternalAssumption.fv [] []
         | RD.New                              -> mkConstruct ref_qual_New.fv [] []
         | RD.Private                          -> mkConstruct ref_qual_Private.fv [] []
         | RD.Unfold_for_unification_and_vcgen -> mkConstruct ref_qual_Unfold_for_unification_and_vcgen.fv [] []
@@ -1047,6 +1081,7 @@ let e_qualifier =
     let unembed cb (t:t) : ML (option RD.qualifier) =
         match t.nbe_t with
         | Construct (fv, [], []) when S.fv_eq_lid fv ref_qual_Assumption.lid -> Some RD.Assumption
+        | Construct (fv, [], []) when S.fv_eq_lid fv ref_qual_InternalAssumption.lid -> Some RD.InternalAssumption
         | Construct (fv, [], []) when S.fv_eq_lid fv ref_qual_New.lid -> Some RD.New
         | Construct (fv, [], []) when S.fv_eq_lid fv ref_qual_Private.lid -> Some RD.Private
         | Construct (fv, [], []) when S.fv_eq_lid fv ref_qual_Unfold_for_unification_and_vcgen.lid -> Some RD.Unfold_for_unification_and_vcgen

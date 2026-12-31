@@ -40,29 +40,17 @@ module RTB = FStar.Reflection.Typing.Builtins
 let inspect_pack = R.inspect_pack_inv
   
 let inspect_pack_namedv = R.inspect_pack_namedv
-let pack_inspect_namedv = R.pack_inspect_namedv
 
 let inspect_pack_bv = R.inspect_pack_bv
-let pack_inspect_bv = R.pack_inspect_bv
 
 let inspect_pack_binder = R.inspect_pack_binder
-let pack_inspect_binder = R.pack_inspect_binder
 
 let inspect_pack_comp = R.inspect_pack_comp_inv
-let pack_inspect_comp = R.pack_inspect_comp_inv
 
 let inspect_pack_fv = R.inspect_pack_fv
-let pack_inspect_fv = R.pack_inspect_fv
 
 let inspect_pack_universe = R.inspect_pack_universe
-(* The interface declares a [requires ~(Uv_Unk? ...)] that [R]'s lemma does not
-   have.  A precondition is a trailing implicit binder now, so the two arrows
-   differ in arity and the point-free definition is no longer a subtyping
-   check; eta-expanding lets the extra implicit be instantiated and dropped. *)
-let pack_inspect_universe u = R.pack_inspect_universe u
-
 let inspect_pack_lb = R.inspect_pack_lb
-let pack_inspect_lb = R.pack_inspect_lb
 
 let inspect_pack_sigelt = R.inspect_pack_sigelt
 
