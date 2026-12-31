@@ -335,10 +335,11 @@ let max_uniformly_recursive_parameters (env:env_t)
         | Tm_match {scrutinee; brs=branches} ->
           min (aux scrutinee)
               (min_l branches
-                     (fun (p, _, t) ->
-                       let bs = L.map mk_binder (pat_bvs p) in
-                       let bs, t = SS.open_term bs t in
-                       aux t))
+                     (fun br ->
+                       let _, w, t = SS.open_branch br in
+                       match w with
+                       | None -> aux t
+                       | Some w -> min (aux w) (aux t)))
         | Tm_meta {tm=t}
         | Tm_ascribed {tm=t} ->
           aux t
@@ -671,8 +672,10 @@ let mutuals_unused_in_type (env:env) (mutuals:list lident) t : ML _ =
         ok env t &&
         L.for_all
             (fun br ->
-              let p, _, br = SS.open_branch br in
-              ok (push_bvs env (S.pat_bvs p)) br)
+              let p, w, br = SS.open_branch br in
+              let env = push_bvs env (S.pat_bvs p) in
+              (match w with | None -> true | Some w -> ok env w) &&
+              ok env br)
              branches
       | Tm_ascribed {tm=t; asc} ->
         ok env t
@@ -939,16 +942,30 @@ let rec ty_strictly_positive_in_type (env:env)
    | Tm_match {scrutinee; brs=branches} ->
      debug_positivity env (fun _ ->
        "Checking strict positivity in an Tm_match, recur in the branches)");
-     if L.existsML (fun mutual -> ty_occurs_in mutual scrutinee) mutuals
+     (* A [when] clause is not a strictly positive position. *)
+     if branches |> L.existsML (fun (_, w, _) ->
+          match w with
+          | None -> false
+          | Some w -> L.existsML (fun mutual -> ty_occurs_in mutual w) mutuals)
+     then false
+     else if L.existsML (fun mutual -> ty_occurs_in mutual scrutinee) mutuals
      then (
        // type t = | MkT : match f t with | D x -> e
        // is ok if t is strictly positive in [f t] (x is a field of it)
        // and {t,x} are strictly positive in e
+       // (so x cannot occur in a [when] clause either)
        ty_strictly_positive_in_type env mutuals scrutinee unfolded &&
        L.for_all
-         (fun (p, _, t) ->
+         (fun br ->
+           let p, w, t = SS.open_branch br in
            let bs = L.map mk_binder (pat_bvs p) in
-           let bs, t = SS.open_term bs t in
+           let w_ok =
+             match w with
+             | None -> true
+             | Some w ->
+               let names = Free.names w in
+               L.for_all (fun b -> not (mem b.binder_bv names)) bs
+           in
            let t, mutuals = 
              List.fold_left
                (fun (t, lids) b -> 
@@ -957,7 +974,7 @@ let rec ty_strictly_positive_in_type (env:env)
                (t, mutuals)
                bs
            in
-           ty_strictly_positive_in_type env mutuals t unfolded)
+           w_ok && ty_strictly_positive_in_type env mutuals t unfolded)
          branches
      )
      else (

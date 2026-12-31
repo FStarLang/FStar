@@ -1526,6 +1526,18 @@ and tc_match (env : Env.env) (top : term) : ML (term & comp & guard_t) =
     //bind with e1's computation type
     let cres, g_cres = TcUtil.bind e1.pos false env (Some e1) (c1, mzero) (Some guard_x, c_branches, g_c_branches) in
 
+    (* The effects of the [when] clauses, if any is effectful *)
+    let cres, g_cres =
+      List.fold_right (fun ((_, _, eff_when, _) : (pat & option term & option comp & term)) (cres, g_cres) ->
+        match eff_when with
+        | None -> cres, g_cres
+        | Some c_w ->
+          let eff_w = U.comp_effect_name c_w in
+          let c = S.mk_Comp { effect_name = eff_w; result_typ = U.t_bool; flags = [];
+                              source_effect_name = eff_w } in
+          TcUtil.bind e1.pos false env None (c, mzero) (None, cres, g_cres))
+        branch_pats (cres, g_cres) in
+
     let cres, g_cres =
       if erasable
       then (* promote cres to ghost *)
@@ -1629,7 +1641,22 @@ and tc_match (env : Env.env) (top : term) : ML (term & comp & guard_t) =
    where each branch [b_i] is checked against [t] at [p_i] (see
    [Core.check_match]). Trailing branches whose formula is [True] are
    omitted, and so is the final wildcard when some pattern left is a
-   variable.
+   variable. The [when] clause of a branch is also that of its formula,
+   unless it is effectful. Whether such a branch is taken is not known, so its
+   formula is in a disjunction with that of the branches after it: for
+
+     | p_1 -> b_1 | p_2 when w_2 -> b_2 | p_3 -> b_3        (w_2 effectful)
+
+   it is
+
+     match e with
+     | p_1 -> phi_1
+     | _ -> (match e with | p_2 -> phi_2 | _ -> False) \/
+            (match e with | p_3 -> phi_3 | _ -> True)
+
+   which [Core.check_match] relies on the shape of. There is no formula if
+   the type of an effectful clause is refined, as those of the branches may
+   only be well-typed knowing what it says of the result.
 
    The formula matches on the scrutinee [e] itself ([sc]: the name it is
    let-bound to when it is effectful), not on [y]: [phi_i] is only
@@ -1639,7 +1666,7 @@ and tc_match (env : Env.env) (top : term) : ML (term & comp & guard_t) =
 and elaborated_match_returns (env:env) (c1:comp) (cres:comp) (res_t:typ) (guard_x:bv) (sc:term)
                              (t_eqns:list (S.branch & formula & lident & option (list cflag)
                                            & option (bool -> ML (comp & guard_t)) & guard_t & bool))
-                             (pats:list (pat & term))
+                             (pats:list (pat & option term & option comp & term))
   : ML match_returns_ascription =
   let y = S.new_bv None (U.comp_result c1) in
   (* What the [returns] annotation of a match that [e] ends with, elaborated
@@ -1689,8 +1716,12 @@ and elaborated_match_returns (env:env) (c1:comp) (cres:comp) (res_t:typ) (guard_
     | None -> e
   in
   let t =
-    if U.is_pure_or_ghost_comp cres
-       || BU.for_some (fun ((_, w, _), _, _, _, _, _, _) -> Some? w) t_eqns
+    if (U.is_pure_or_ghost_comp cres && BU.for_all (fun (_, _, eff_when, _) -> None? eff_when) pats)
+       || BU.for_some (fun (_, _, eff_when, _) ->
+            match eff_when with
+            | None -> false
+            | Some c ->
+              Tm_refine? (SS.compress (N.normalize_refinement N.whnf_steps env (U.comp_result c))).n) pats
     then res_t
     else (
       let x = S.new_bv None res_t in
@@ -1698,7 +1729,7 @@ and elaborated_match_returns (env:env) (c1:comp) (cres:comp) (res_t:typ) (guard_
       let phis =
         List.map2 (fun (eqn : (S.branch & formula & lident & option (list cflag)
                                 & option (bool -> ML (comp & guard_t)) & guard_t & bool))
-                       ((_, br) : (pat & term)) ->
+                       ((_, _, _, br) : (pat & option term & option comp & term)) ->
           let (_, _, _, _, c, _, _) = eqn in
           match c with
           | None -> U.t_true
@@ -1715,23 +1746,43 @@ and elaborated_match_returns (env:env) (c1:comp) (cres:comp) (res_t:typ) (guard_
             SS.subst [NT (guard_x, sc)] phi) t_eqns pats in
       if BU.for_all U.is_t_true phis then res_t
       else
-        (* The branches up to the last with a non-trivial formula. *)
-        let pat_phis =
-          let rec drop_trivial (l:list (pat & term)) : ML (list (pat & term)) =
+        (* [match sc with | brs | _ -> otherwise], without the trailing
+           branches whose formula is [True] when [otherwise] is. *)
+        let mk_match (brs:list ((pat & option term) & term)) (otherwise:term) : ML term =
+          let rec drop_trivial (l:list ((pat & option term) & term)) : ML (list ((pat & option term) & term)) =
             match l with
             | (_, phi) :: rest when U.is_t_true phi -> drop_trivial rest
             | _ -> l in
-          List.zip (List.map fst pats) phis |> List.rev |> drop_trivial |> List.rev in
-        let brs = List.map (fun (p, phi) -> SS.close_branch (p, None, phi)) pat_phis in
-        let brs =
-          if BU.for_some (fun ((p:pat), _) -> Pat_var? p.v) pat_phis then brs
+          let brs =
+            if U.is_t_true otherwise
+            then brs |> List.rev |> drop_trivial |> List.rev
+            else brs in
+          if Nil? brs then otherwise
           else
-            let w = S.withinfo (Pat_var (S.new_bv None S.tun)) res_t.pos in
-            brs @ [SS.close_branch (w, None, U.t_true)] in
-        let fml =
-          let ret = Some (S.mk_binder (S.new_bv None S.tun), (Inl S.t_prop, None, false)) in
-          mk (Tm_match {scrutinee=sc; ret_opt=ret; brs; rc_opt=None}) res_t.pos in
-        U.refine x fml
+            let exhaustive = BU.for_some (fun (((p:pat), w), _) -> Pat_var? p.v && None? w) brs in
+            let brs = List.map (fun ((p, w), phi) -> SS.close_branch (p, w, phi)) brs in
+            let brs =
+              if exhaustive then brs
+              else
+                let w = S.withinfo (Pat_var (S.new_bv None S.tun)) res_t.pos in
+                brs @ [SS.close_branch (w, None, otherwise)] in
+            let ret = Some (S.mk_binder (S.new_bv None S.tun), (Inl S.t_prop, None, false)) in
+            mk (Tm_match {scrutinee=sc; ret_opt=ret; brs; rc_opt=None}) res_t.pos in
+        (* The formula of the branches [l], [acc] being those before them (in
+           reverse) since the last with an effectful clause. *)
+        let rec formula (acc:list ((pat & option term) & term))
+                        (l:list ((pat & option term & option comp & term) & term)) : ML term =
+          match l with
+          | [] -> mk_match (List.rev acc) U.t_true
+          | ((p, w, eff_when, _), phi) :: rest ->
+            if None? eff_when
+            then formula (((p, w), phi) :: acc) rest
+            else
+              let this = if Pat_var? p.v && U.is_t_true phi then phi
+                         else mk_match [((p, None), phi)] U.t_false in
+              mk_match (List.rev acc) (U.mk_disj_simp this (formula [] rest)) in
+        let fml = formula [] (List.zip pats phis) in
+        if U.is_t_true fml then res_t else U.refine x fml
     ) in
   let b = List.hd (SS.close_binders [S.mk_binder y]) in
   let asc = SS.close_ascription [S.mk_binder y] (Inl t, None, false) in
@@ -3855,9 +3906,12 @@ and tc_eqn (scrutinee:bv) (env:Env.env) (ret_opt : option match_returns_ascripti
                                          None if typechecked with a returns comp annotation *)
         & guard_t                    (* guard for well-typedness of the branch *)
         & bool                       (* true if the pattern matches an erasable type *)
-        & (pat & term))              (* the checked pattern and branch, open: the variables
-                                        the pattern binds are those free in the computation
-                                        type above *)
+        & (pat & option term & option comp & term))
+                                     (* the checked pattern, when clause (and its
+                                        computation type, if effectful), and
+                                        branch, open: the variables the
+                                        pattern binds are those free in the computation type
+                                        above *)
         =
   let pattern, when_clause, branch_exp = SS.open_branch branch in
   let cpat, _, cbr = branch in
@@ -3885,17 +3939,15 @@ and tc_eqn (scrutinee:bv) (env:Env.env) (ret_opt : option match_returns_ascripti
       (show pat_bv_tms);
 
   (* 2. Check the when clause *)
-  let when_clause, g_when = match when_clause with
-    | None -> None, mzero
+  (*    Core rejects those with a reifiable effect. *)
+  let when_clause, g_when, eff_when, erasable = match when_clause with
+    | None -> None, mzero, None, erasable
     | Some e ->
-      if Env.should_verify env
-      then raise_error e
-             Errors.Fatal_WhenClauseNotSupported
-             "When clauses are not yet supported in --verify mode; they will be some day"
-        //             let e, c, g = no_logical_guard pat_env <| tc_total_exp (Env.set_expected_typ pat_env TcUtil.t_bool) e in
-        //             Some e, g
-      else let e, c, g = tc_term (Env.set_expected_typ pat_env t_bool) e in
-           Some e, g in
+      let e, c, g = tc_term (Env.set_expected_typ pat_env t_bool) e in
+      let eff_when = if U.is_pure_or_ghost_comp c then None else Some c in
+      (* As matching on an erasable type, a ghost [when] clause makes the
+         match ghost. *)
+      Some e, g, eff_when, (erasable || U.is_ghost_effect (U.comp_effect_name c)) in
 
   (* 3. Check the branch *)
   let branch_exp, c, g_branch =
@@ -3921,12 +3973,25 @@ and tc_eqn (scrutinee:bv) (env:Env.env) (ret_opt : option match_returns_ascripti
 
   def_check_scoped cbr.pos "tc_eqn.1" pat_env g_branch;
 
-  (* 4. Lift the when clause to a logical condition. *)
-  (*    It is used in step 5 (a) below, and in step 6 (d) to build the branch guard *)
-  let when_condition = match when_clause with
+  (* 4. Lift the when clause to a logical condition, for step 6 (b) *)
+  (*    An effectful one is not one. *)
+  let pure_when_clause = if None? eff_when then when_clause else None in
+  let when_condition = match pure_when_clause with
         | None -> None
-        | Some w -> Some <| U.mk_eq2 U_zero U.t_bool w U.exp_true_bool in
+        | Some w -> Some (U.b2t w) in
 
+  (* The pattern variables, as projections of the scrutinee *)
+  let pat_bv_projections () : ML (list subst_elt) =
+    let env_s = { Env.push_bv env scrutinee with admit = true } in
+    List.fold_left2 (fun substs pat_bv_tm bv ->
+      let expected_t = SS.subst substs bv.sort in
+      let pat_bv_tm =
+        mk_Tm_app pat_bv_tm [scrutinee_tm |> S.as_arg] Range.dummyRange
+        |> SS.subst substs
+        |> tc_trivial_guard (Env.set_expected_typ env_s expected_t)
+        |> fst
+        |> N.normalize [Env.Beta] env_s in
+      substs @ [NT (bv, pat_bv_tm)]) [] pat_bv_tms pat_bvs in
 
   (*      logically the same as step 5(a),                                                              *)
 
@@ -3942,7 +4007,7 @@ and tc_eqn (scrutinee:bv) (env:Env.env) (ret_opt : option match_returns_ascripti
   (*                                                                                                    *)
   (* (c) Make a disjunctive formula out of 5 (b) for each arm of the pattern                            *)
   (*                                                                                                    *)
-  (* (d) Strengthen 5 (c) with the when condition, if there is one                                      *)
+  (* (d) Strengthen 5 (c) with the when clause, if there is one, also expressed in terms of scrutinee   *)
 
   (* This used to be step 6 earlier (after weakening the branch VC with scrutinee equality with pattern etc.) *)
   (*   but we do it before that now, since for layered effects, we use this branch guard to weaken      *)
@@ -4069,9 +4134,9 @@ and tc_eqn (scrutinee:bv) (env:Env.env) (ret_opt : option match_returns_ascripti
 
           (* 5 (d) *)
          let branch_guard =
-            match when_condition with
+            match pure_when_clause with
             | None -> branch_guard
-            | Some w -> U.mk_and branch_guard w in
+            | Some w -> U.mk_and branch_guard (SS.subst (pat_bv_projections ()) w) in
 
           branch_guard
   in
@@ -4175,18 +4240,7 @@ and tc_eqn (scrutinee:bv) (env:Env.env) (ret_opt : option match_returns_ascripti
        if List.isEmpty pat_bvs || Env.closed env_s (U.comp_result c_weak)
        then c_weak
        else
-         let env_s = { env_s with admit = true } in
-         let substs =
-           List.fold_left2 (fun substs pat_bv_tm bv ->
-             let expected_t = SS.subst substs bv.sort in
-             let pat_bv_tm =
-               mk_Tm_app pat_bv_tm [scrutinee_tm |> S.as_arg] Range.dummyRange
-               |> SS.subst substs
-               |> tc_trivial_guard (Env.set_expected_typ env_s expected_t)
-               |> fst
-               |> N.normalize [Env.Beta] env_s in
-             substs @ [NT (bv, pat_bv_tm)]) [] pat_bv_tms pat_bvs in
-         let res_typ = SS.subst substs (U.comp_result c_weak) in
+         let res_typ = SS.subst (pat_bv_projections ()) (U.comp_result c_weak) in
          if Env.closed (Env.push_bv env scrutinee) res_typ
          then U.set_result_typ c_weak res_typ
          else c_weak in
@@ -4267,7 +4321,7 @@ and tc_eqn (scrutinee:bv) (env:Env.env) (ret_opt : option match_returns_ascripti
   maybe_return_c, //may mention the pattern-bound variables, bound by the last component
   TcUtil.close_guard_implicits env false (List.map S.mk_binder pat_bvs) guard,
   erasable,
-  (pattern, branch_exp)
+  (pattern, when_clause, eff_when, branch_exp)
 
 (******************************************************************************)
 (* Check that a type is provably inhabited.                                   *)

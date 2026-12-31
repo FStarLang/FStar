@@ -534,6 +534,29 @@ Guidelines for the changelog:
 
 ## Syntax
 
+  * `when` clauses in `match` branches are now supported in verified code
+    (previously, error 236). The clause is known to hold in its branch, and to
+    be false in the later ones if the pattern matches; exhaustiveness takes
+    this into account:
+
+    ```
+    let f (x:int) : y:nat{y == x \/ y == -x} =
+      match x with
+      | y when y >= 0 -> y
+      | y when y < 0 -> -y
+    ```
+
+    The effect of a clause is one of the match: a ghost one makes the match
+    ghost, and one in `Dv` or `ML` makes it effectful. As the result of an
+    effectful clause cannot be named, only what its type says is known, in its
+    branch and in the later ones: with `val f (x:int) : ML (b:bool{b ==> x > 0})`,
+    the branch `| y when f y -> ...` knows `y > 0`. Such a branch does not count
+    for exhaustiveness. An effectful clause is still error 236 if its effect, or
+    that of the match, is reifiable (e.g., `Tac`). The reflected syntax has no
+    `when` clauses: `inspect` returns `Tv_Unsupp` on a match with some, rather
+    than silently dropping them. Pulse's own `match` statement does not support
+    them.
+
   * Operator names are now mangled uniformly. An operator is turned into an
     identifier by naming each of its characters and joining the names with
     underscores, under an `op_` prefix; there are no longer any special cases.

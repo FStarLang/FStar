@@ -106,13 +106,26 @@ val with_ascription_tactic (#a:Type) (g:env) (tac:option term) (f:unit -> ML (re
 
 (*** Branches *)
 
+(* What is known of the [when] clause of a branch: [when_true] when it holds,
+   as written and ([_sc]) with the projections of the scrutinee for the
+   pattern variables, and [when_false_sc] when it does not, which is the
+   negation of [when_true_sc] if [None]. *)
+type when_condition = {
+  when_true: typ;
+  when_true_sc: typ;
+  when_false_sc: option typ;
+}
+
 (* The conditions of a branch, as TcTerm has them: given the path
    condition of the branch, its branch condition (if its pattern is
-   refutable) and the equation [eq] of the scrutinee with its pattern, the
-   hypothesis under which the branch is taken, that and [eq], and the path
-   condition of the next branch. *)
+   refutable), the equation [eq] of the scrutinee with its pattern, and its
+   [when] clause (if any): the hypothesis under which the
+   pattern matches, the one under which the branch is taken, the latter
+   stated with the pattern variables, and the path condition of the next
+   branch. *)
 val branch_conditions (path_condition:typ) (branch_condition:option term) (eq:typ)
-  : ML (typ & typ & typ)
+                      (w:option when_condition)
+  : ML (typ & typ & typ & typ)
 
 (* The obligation that no branch is missing, given the path condition after
    the last branch, if not trivial. *)

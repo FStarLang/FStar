@@ -303,26 +303,41 @@ let with_ascription_tactic (#a:Type) (g:env) (tac:option term) (f:unit -> ML (re
    branches before it; [False] after an irrefutable pattern. Given it, the
    branch condition [bc] of a branch (if its pattern is refutable) and the
    equation [eq] of the scrutinee with its pattern, returns:
-   - the hypothesis under which the branch is taken, which does not mention
+   - the hypothesis under which the pattern matches, which does not mention
      the pattern variables: the path condition and [bc], as one hypothesis;
-   - that, and [eq];
+   - the hypothesis under which the branch is taken, which does not mention
+     them either: that, and [when_true_sc];
+   - the same, stated with the pattern variables: the first one, [eq], and
+     [when_true];
    - the path condition of the next branch.
+   What is known of the [when] clause [w] of the branch, if any, is only
+   well-typed if the pattern matches, so it always comes after [bc].
    Of a branch, the guard is [hyp ==> forall xs. eq ==> G], where [xs] are
    the pattern variables: the equation is the last hypothesis (tactics look
-   it up). *)
+   it up), except for the [when] clause. *)
 let branch_conditions (path_condition:typ) (branch_condition:option term) (eq:typ)
-  : ML (typ & typ & typ)
-  = let hyp =
+                      (w:option when_condition)
+  : ML (typ & typ & typ & typ)
+  = let matches =
       match branch_condition with
-      | None -> path_condition
-      | Some bc -> U.mk_conj_simp path_condition (U.b2t bc)
+      | None -> U.t_true
+      | Some bc -> U.b2t bc
     in
-    let next =
-      match branch_condition with
-      | None -> U.t_false
-      | Some bc -> U.mk_conj_simp path_condition (U.mk_neg (U.b2t bc))
-    in
-    hyp, U.mk_conj_simp hyp eq, next
+    let hyp = U.mk_conj_simp path_condition matches in
+    let this = U.mk_conj_simp hyp eq in
+    match w with
+    | None ->
+      let next =
+        if None? branch_condition then U.t_false
+        else U.mk_conj_simp path_condition (U.mk_neg matches) in
+      hyp, hyp, this, next
+    | Some w ->
+      let next =
+        match w.when_false_sc with
+        | None -> U.mk_neg (U.mk_conj_simp matches w.when_true_sc)
+        | Some f -> U.mk_imp_simp matches f in
+      hyp, U.mk_conj_simp hyp w.when_true_sc, U.mk_conj_simp this w.when_true,
+      U.mk_conj_simp path_condition next
 
 (* The obligation that no branch is missing, given the path condition after
    the last branch, labeled as by TcTerm. *)

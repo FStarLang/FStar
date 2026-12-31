@@ -57,6 +57,9 @@ val debug_subst (s:list R.subst_elt) (t:T.term) (r1 r2:T.term): y:T.term{ y == r
 val deep_compress (t:T.term) : r:T.term { t == r }
 val deep_compress_safe (t:T.term) : r:T.term { t == r } // does not bail on uvars
 val no_uvars_in_term (t:T.term) : Dv bool
+(* The uniques of the free variables of [t]. For terms the reflected syntax
+   has no view of, e.g. a match with [when] clauses. *)
+val free_vars (t:T.term) : list nat
 (* ***WARNING*** *)
 (* This function is natively implemented against the F* compiler libraries
    to transform terms to use unary applications.

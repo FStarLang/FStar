@@ -151,8 +151,9 @@ let rec check_smt_patterns (env:Env.env) (t:term) : ML unit =
   | Tm_match {scrutinee; brs} ->
     check_smt_patterns env scrutinee;
     List.iter (fun br ->
-      let p, _, e = SS.open_branch br in
+      let p, w, e = SS.open_branch br in
       let env = Env.push_bvs env (FStarC.Syntax.Syntax.pat_bvs p) in
+      (match w with | None -> () | Some w -> check_smt_patterns env w);
       check_smt_patterns env e) brs
   | Tm_meta {tm} -> check_smt_patterns env tm
   | Tm_uinst (t, _) -> check_smt_patterns env t

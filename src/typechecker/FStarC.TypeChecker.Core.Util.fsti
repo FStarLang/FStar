@@ -94,6 +94,14 @@ val let_binder_sort (g:env) (lbtyp:typ) (tdef:option typ) : ML typ
 val abs_against_arrow (g:env) (e:term) (t:typ)
   : ML (option (binders & term & binders & comp))
 
+(* A branch before the one being checked, see [Core.check_match]; whether its
+   [when] clause is effectful. *)
+type prev_branch = {
+  prev_pat: pat;
+  prev_when: option term;
+  prev_effectful: bool;
+}
+
 (* Whether a match is syntactically exhaustive, so that its residual path
    condition needs no SMT query. *)
 val match_is_syntactically_exhaustive (g:env) (t_sc:typ) (brs:list branch) : ML bool

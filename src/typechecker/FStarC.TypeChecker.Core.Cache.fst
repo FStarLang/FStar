@@ -219,7 +219,12 @@ and compress_comp_shared (c:comp) : ML comp =
 and compress_branch_shared (br:branch) : ML branch =
   let (p, w, body) = br in
   let body' = compress_shared body in
-  if BU.physical_equality body body' then br else (p, w, body')
+  match w with
+  | None -> if BU.physical_equality body body' then br else (p, w, body')
+  | Some w0 ->
+    let w' = compress_shared w0 in
+    if BU.physical_equality body body' && BU.physical_equality w0 w' then br
+    else (p, Some w', body')
 
 and compress_letbinding_shared (lb:letbinding) : ML letbinding =
   let typ' = compress_shared lb.lbtyp in

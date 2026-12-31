@@ -282,13 +282,13 @@ let abs_against_arrow (g:env) (e:term) (t:typ)
       Some (xs, body, formals, S.mk_Total (U.arrow rest c))
 
 (* A match is syntactically exhaustive, so that its residual path condition
-   needs no SMT query, when it has no when clauses and either some branch is a
-   variable pattern, or the scrutinee's type is (up to refinement) [bool] and
+   needs no SMT query, when, ignoring the branches with a [when] clause (which
+   may not be taken), either some branch is a variable pattern, or the scrutinee's type is (up to refinement) [bool] and
    both [true] and [false] are covered, or it is an inductive type each of
    whose constructors is covered by a pattern whose arguments are all variables
    (or dot patterns). Pulse's elaborated [if]s produce many of these. *)
 let match_is_syntactically_exhaustive (g:env) (t_sc:typ) (brs:list branch) : ML bool =
-  let pats = List.map (fun (p, _, _) -> p) brs in
+  let pats = List.collect (fun (p, w, _) -> if None? w then [p] else []) brs in
   let is_var_pat (p:pat) = match p.v with | Pat_var _ -> true | _ -> false in
   let simple_args (args:list (pat & bool)) =
     List.for_all (fun (p, _) -> match p.v with | Pat_var _ | Pat_dot_term _ -> true | _ -> false) args
@@ -303,7 +303,6 @@ let match_is_syntactically_exhaustive (g:env) (t_sc:typ) (brs:list branch) : ML 
                           | Pat_cons (fv, _, args) -> S.fv_eq_lid fv d && simple_args args
                           | _ -> false) pats
   in
-  List.for_all (fun (_, w, _) -> None? w) brs &&
   (List.existsb is_var_pat pats ||
    (let t = t_sc |> N.normalize_refinement N.whnf_steps g.tcenv |> U.unrefine in
     let head = U.leftmost_head t |> U.un_uinst in

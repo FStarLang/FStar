@@ -204,7 +204,10 @@ let rec unlazy_unmeta t : ML _ =
       end
     | _ -> t
 
-let pickBranch (cfg:config) (scrut : t) (branches : list branch) : ML (option (term & list t)) =
+(* [eval_when w ts] evaluates the [when] clause [w] of a branch whose pattern
+   matches, binding [ts]. *)
+let pickBranch (cfg:config) (eval_when : term -> list t -> ML t) (scrut : t) (branches : list branch)
+  : ML (option (term & list t)) =
   let all_branches = branches in
   let rec pickBranch_aux (scrut : t) (branches : list branch) (branches0 : list branch) : ML (option (term & list t)) =
     //NS: adapted from FStarC.TypeChecker.Normalize: rebuild_match
@@ -272,12 +275,18 @@ let pickBranch (cfg:config) (scrut : t) (branches : list branch) : ML (option (t
     | [] ->
       None
 
-    // TODO: Consider the when clause!
-    | (p, _wopt, e)::branches ->
+    | (p, wopt, e)::branches ->
       match matches_pat scrut p with
       | Inl matches ->
         debug cfg (fun () -> Format.print1 "Pattern %s matches\n" (show p));
-        Some (e, matches)
+        begin match wopt with
+        | None -> Some (e, matches)
+        | Some w ->
+          match (unlazy_unmeta (eval_when w matches)).nbe_t with
+          | Constant (Bool true) -> Some (e, matches)
+          | Constant (Bool false) -> pickBranch_aux scrut branches branches0
+          | _ -> None //cannot decide the when clause; stop
+        end
       | Inr false -> //definitely did not match
         pickBranch_aux scrut branches branches0
       | Inr true -> //maybe matches; stop
@@ -588,7 +597,7 @@ let rec translate (cfg:config) (bs:list t) (e:term) : ML t =
         in
         List.map (fun (pat, when_clause, e) ->
                   let (bs', pat') = process_pattern bs pat in
-                  (* TODO : handle when clause *)
+                  let when_clause = Option.map (fun w -> readback cfg (translate cfg bs' w)) when_clause in
                   U.branch (pat', when_clause, readback cfg (translate cfg bs' e))) branches
       in
 
@@ -597,6 +606,7 @@ let rec translate (cfg:config) (bs:list t) (e:term) : ML t =
                               (Range.string_of_range e.pos)
                               (show e));
       let scrut = unlazy_unmeta scrut in
+      let eval_when w args = translate cfg (List.fold_left (fun bs x -> x::bs) bs args) w in
       begin
       match scrut.nbe_t with
       | Construct(c, us, args) -> (* Scrutinee is a constructed value *)
@@ -608,7 +618,7 @@ let rec translate (cfg:config) (bs:list t) (e:term) : ML t =
                              |> List.map (fun (x, q) -> (if Q_Implicit? q then "#" else "") ^ t_to_string x)
                              |> String.concat "; "));
           begin
-          match pickBranch cfg scrut branches with
+          match pickBranch cfg eval_when scrut branches with
           | Some (branch, args) ->
             translate cfg (List.fold_left (fun bs x -> x::bs) bs args) branch
           | None -> //no branch is determined
@@ -617,7 +627,7 @@ let rec translate (cfg:config) (bs:list t) (e:term) : ML t =
       | Constant c ->
           debug (fun () -> Format.print1 "Match constant : %s\n" (t_to_string scrut));
           (* same as for construted values, but args are either empty or is a singleton list (for wildcard patterns) *)
-          (match pickBranch cfg scrut branches with
+          (match pickBranch cfg eval_when scrut branches with
            | Some (branch, []) ->
              translate cfg bs branch
            | Some (branch, [arg]) ->
