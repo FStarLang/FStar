@@ -99,6 +99,8 @@ val check_prop_validity (g:env) (p:term)
 val compute_tot_term_type (g:env) (t:term)
   : T.Tac (t:term & ty:typ)
 
+val unrefine (t:term) : T.Tac term
+
 val compute_tot_term_type_and_u (g:env) (t:term)
   : T.Tac (t:term &
            u:universe &
