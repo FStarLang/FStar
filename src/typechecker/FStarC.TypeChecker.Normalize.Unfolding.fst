@@ -80,6 +80,11 @@ let should_unfold (allow_strict : bool) cfg should_reify fv qninfo : ML should_u
         log_unfolding cfg (fun () -> Format.print_string " >> Not unfolding strict_on_arguments definition\n");
         no
 
+    // [Env.dont_unfold_lid] wins over every step, delta_only included
+    | _ when cfg.tcenv.dont_unfold_lid (lid_of_fv fv) ->
+        log_unfolding cfg (fun () -> Format.print_string " >> forbidden by dont_unfold_lid, not unfolding\n");
+        no
+
     // If it is handled primitively, then don't unfold
     | _ when Some? (find_prim_step cfg fv) && not explicitly_requested ->
         log_unfolding cfg (fun () -> Format.print_string " >> It's a primop, not unfolding\n");
@@ -162,7 +167,8 @@ let should_unfold (allow_strict : bool) cfg should_reify fv qninfo : ML should_u
     // NB: Using specific attributes like UnfoldOnly will override this. This gives more
     // control to the user if they *really* want to unfold one of these.
     | _ when Some? cfg.steps.dont_unfold_attr
-      && List.existsb (fun fa -> U.has_attribute attrs fa) (Some?.v cfg.steps.dont_unfold_attr) ->
+      && List.existsb (fun fa -> U.has_attribute attrs fa || Some? (U.get_attribute fa attrs))
+                      (Some?.v cfg.steps.dont_unfold_attr) ->
         log_unfolding cfg (fun () -> Format.print_string " >> forbidden by attribute, not unfolding\n");
         no
 

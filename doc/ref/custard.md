@@ -10451,7 +10451,12 @@ definition's sigelt is fetched, next to `fixup_extract_as`:
   definition the programmer has explicitly asked to unfold is the one place
   where exhausting the budget really is an error and not a size problem: the
   request was specific, and the answer is to narrow the steps or raise the
-  budget.
+  budget;
+- a name Custard compiles by a builtin rule (§8.2) is never unfolded, whatever
+  the steps say (`Env.dont_unfold_lid`): its F\* definition is a model, which
+  the program saw only through an interface.  Unfolded, `FStar.Int16.div` is
+  `Mk (FStar.Int.div ...)`, which compiled to a `Prims.int` where the rule for
+  `FStar.Int16.t` says a native integer.
 
 It is cached by lid.  `extract_lid` runs once per specialization, and the
 attribute exists precisely because the reduction is expensive; without the

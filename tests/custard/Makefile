@@ -458,6 +458,10 @@ FS_TESTS += BytesFS
 FSGREP_BytesFS = "(b : byte[])" "(FStar_Bytes.bytes_of_int16 (4660us))"
 FSNOGREP_BytesFS = "(b : string)"
 
+# Compile-time evaluation does not unfold a [@@custard_extern] definition,
+# whose F* body is only a placeholder.
+CUSTARD_TESTS += CompileTimeExtern
+
 # FStar.IO.read_line decodes its input as UTF-8, replacing an ill-formed
 # sequence with U+FFFD, since an F* string is UTF-8.  IOUtf8.txt holds the
 # invalid bytes.
@@ -4657,7 +4661,7 @@ all: $(addprefix $(CHERRY_DIR)/, $(addsuffix .chran, \
 # (Reify), an impure effect whose box is a function (Effects), and a
 # constructor matched out of any at an instance only its uses say (AnyPat).
 CHERRY_OCAML_SKIP = Externs KeyNames FunctorHashtbl FunctorClass Reify \
-  BytesFS ExnName Effects AnyPat IOUtf8
+  BytesFS ExnName Effects AnyPat IOUtf8 CompileTimeExtern
 
 $(CHERRY_DIR)/%.chdiff: $(CHERRY_DIR)/%.chexe %.out.expected
 	$(call msg, "DIFF-ASAN", $(basename $(notdir $@)))
