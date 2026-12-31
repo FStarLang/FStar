@@ -108,16 +108,16 @@ unopteq type erasable_t2 =
  *)
 let ge (a:Type) = FStar.Ghost.erased bool & a
 
-[@@expect_failure]
+[@@expect_failure [12]]
 unopteq type ge_t = | GA : ge ge_t -> ge_t | GB : ge_t
 
-[@@expect_failure]
+[@@expect_failure [12]]
 unopteq type pair_t = | PA : int & pair_t -> pair_t | PB : pair_t
 
-[@@expect_failure]
+[@@expect_failure [12]]
 unopteq type higher_unopteq : Type u#1 = | Higher : higher_unopteq -> higher_unopteq
 
-[@@expect_failure]
+[@@expect_failure [12]]
 unopteq type mutual_a = | MA : mutual_b -> mutual_a
 and mutual_b = | MB : mutual_a -> mutual_b
 
