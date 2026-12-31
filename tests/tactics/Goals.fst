@@ -64,3 +64,14 @@ let elim (#a:Type) (x:False) : a = ()
                                            let e = cur_env () in
                                            let _ = unify_env e (goal_witness g) (`()) in
                                            dismiss ())
+
+(* The same for a witness that was duplicated by [dup] *)
+let unify_dup () : Tac unit =
+  let w = cur_witness () in
+  dup ();
+  let _ = unify_env (cur_env ()) (`((`#w) <: unit)) (`()) in
+  dismiss ();
+  trefl ()
+
+[@@expect_failure [19]] let _ = assert False by (unify_dup ())
+let _ = assert True by (unify_dup ())
