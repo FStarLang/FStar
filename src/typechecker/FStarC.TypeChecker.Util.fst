@@ -2429,8 +2429,10 @@ let check_top_level env g lc : ML (top_level_effect_action & comp) =
     force_trivial_guard env g;
     if U.is_pure_comp lc then Keep_effect
     (* An effect marked [@@top_level_effect] may appear at the top level, but
-       it need not terminate. *)
-    else if Some? (Env.get_top_level_effect env (U.comp_effect_name lc)) then Mask_effect_and_check
+       it need not terminate. If it is erasable, extraction would erase the
+       computation. *)
+    else if Some? (Env.get_top_level_effect env (U.comp_effect_name lc))
+         && not (Env.is_erasable_effect env (U.comp_effect_name lc)) then Mask_effect_and_check
     (* An effect with a representation is a value of that representation;
        running it at the top level is meaningless. *)
     else if Env.is_reifiable_effect env (U.comp_effect_name lc) then

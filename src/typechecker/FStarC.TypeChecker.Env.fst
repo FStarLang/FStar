@@ -1129,8 +1129,11 @@ let lookup_definition_qninfo delta_levels lid (qninfo : qninfo) : ML _ =
 let lookup_definition delta_levels env lid : ML _ =
     lookup_definition_qninfo delta_levels lid <| lookup_qname env lid
 
+(* As in [should_unfold], do not unfold a definition with a masked effect *)
 let lookup_nonrec_definition delta_levels env lid : ML _ =
-    lookup_definition_qninfo_aux false delta_levels lid <| lookup_qname env lid
+    match lookup_qname env lid with
+    | Some (Inr (se, _), _) when BU.for_some HasMaskedEffect? se.sigquals -> None
+    | qninfo -> lookup_definition_qninfo_aux false delta_levels lid qninfo
 
 let rec delta_depth_of_qninfo_lid env lid (qn:qninfo) : ML (delta_depth) =
   match qn with
@@ -1802,6 +1805,10 @@ let update_effect_lattice env src tgt : ML _ =
     if lid_equals i j
     then id_edge i |> Some
     else order |> Option.find (fun e -> lid_equals e.msource i && lid_equals e.mtarget j) in
+
+  if Some? (find_edge env.effects.order (src, tgt)) then
+    raise_error env Errors.Fatal_Effects_Ordering_Coherence
+      (Format.fmt2 "Effect %s is already a sub-effect of %s" (show src) (show tgt));
 
   let ms = env.effects.decls |> List.map (fun (e, _) -> e.mname) in
 

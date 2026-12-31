@@ -21,3 +21,19 @@ sub_effect Tot ~> N = lift
 
 let one () : N int = 1
 let ok () : GTot int = reify (one ())
+
+(* A lift cannot mix the two representations either: extraction would pass the
+   native result of an [N] computation to a lift that expects its [repr], or use
+   the [repr] of a [P] computation as a native result. *)
+total reifiable effect { P with { repr; return; bind } }
+let lift_repr (a:Type) (m:repr a) : repr a = m
+
+[@@expect_failure [187]]
+sub_effect N ~> P = lift_repr
+
+[@@expect_failure [187]]
+sub_effect P ~> N = lift_repr
+
+[@@primitive_extraction]
+total reifiable effect { N' with { repr; return; bind } }
+sub_effect N ~> N' = lift_repr
