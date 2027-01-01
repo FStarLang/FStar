@@ -96,8 +96,6 @@ val is_valid_namespace (d:deps) (ns:lident) : ML bool
 (* For a qualified use of m.id, the range of m identifies the importing file. *)
 val forwarded_module (d:deps) (m:lident) (id:ident) : ML (option lident)
 val is_direct_friend (d:deps) (importer:lident) (name:string) : ML bool
-(* The only loaded module under ns may have been a re-export. *)
-val forwarded_namespace (d:deps) (ns:lident) (loaded:list lident) : ML bool
 (* Source files consulted to resolve includes. A change can alter name resolution
    even when the set of checked dependencies stays the same. *)
 val source_deps (d:deps) (filename:string) : ML (list string)
@@ -124,8 +122,9 @@ val collect: list string -> (string -> ML (option parsing_data)) -> ML (list str
     order -- the order the build links in.  [all_files] is a set, so its own
     order is alphabetical and says nothing. *)
 val topological_order: deps -> (module_name -> ML module_name) -> ML (list module_name)
-val parsing_data_of_modul: deps -> filename:string -> option AST.modul -> ML (parsing_data & list string)
+(* Inputs of a checked file, with its own interface first. *)
 val deps_of : deps -> string -> ML (list string)
+val parsing_data_of_modul: deps -> filename:string -> option AST.modul -> ML (parsing_data & list string)
 (* Extraction also needs the imports that supply only initializers. *)
 val full_deps_of : deps -> string -> ML (list string)
 val deps_of_modul : deps -> module_name -> ML (list module_name)  // list of modules that this module depends on

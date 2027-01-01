@@ -42,7 +42,7 @@ let debug (f:unit -> ML unit) : ML unit = if !dbg then f () else ()
  * Bumped whenever the format of checked files changes, see the container
  * format below and FStarC.Serialize.
  *)
-let cache_version_number = 111
+let cache_version_number = 112
 
 (*
  * Abbreviation for what we store in the checked files (stages as described below)
@@ -267,35 +267,24 @@ let dump_cache_keys tag =
 
 (* [digest_of_file] memoizes a path for the life of the process.
    The IDE can see disk edits between two reads of the same path. *)
-let source_digests : ref (option (HashTable.t string string)) = mk_ref None
+let fresh_digest fn = BU.digest_of_string (BU.file_get_contents fn)
+let disk_digest : ref (string -> ML string) =
+  mk_ref (fun fn -> if Options.ide () then fresh_digest fn else BU.digest_of_file fn)
 
 let with_source_digest_cache load =
-  let saved = !source_digests in
-  source_digests := Some (HashTable.create 40);
-  BU.finally (fun () -> source_digests := saved) load
+  let saved = !disk_digest in
+  disk_digest := fst (HashMap.cached_fun fresh_digest);
+  BU.finally (fun () -> disk_digest := saved) load
 
 let source_digest fn =
   match Parser.Frontend.read_vfs_entry fn with
   | Some (_, contents) -> BU.digest_of_string contents
   | None ->
-    let read (f:string -> ML string) =
-      try f fn with
-      | BU.SigInt -> raise BU.SigInt
-      | e ->
-        if Filepath.file_exists fn then raise e
-        else Errors.raise_error0 Errors.Fatal_UnableToReadFile
-               (Format.fmt1 "Unable to read file %s" fn)
-    in
-    let fresh () = BU.digest_of_string (read BU.file_get_contents) in
-    match !source_digests with
-    | None -> if Options.ide () then fresh () else read BU.digest_of_file
-    | Some cache ->
-      match HashTable.try_find cache fn with
-      | Some digest -> digest
-      | None ->
-        let digest = fresh () in
-        HashTable.add cache fn digest;
-        digest
+    try (!disk_digest) fn with
+    | BU.SigInt -> raise BU.SigInt
+    | e ->
+      if Filepath.file_exists fn then raise e
+      else Errors.raise_error0 Errors.Fatal_UnableToReadFile (Format.fmt1 "Unable to read file %s" fn)
 
 (* Refresh the parsing data after edits. Preserve validation of the same
    checked file so that its clients can still use its digest. *)
@@ -365,26 +354,13 @@ let hash_dependences (deps:Dep.deps) (fn:string) (deps_of_fn:list string): ML (e
          not (Dep.is_interface fn &&
               Dep.lowercase_module_name fn = module_name)) in
   let binary_deps =
-    match interface_source_file_name with
-    | None -> binary_deps
-    | Some iface ->
-      let covered f =
-        List.existsb (fun other ->
-          other = f || (Dep.is_interface f && Dep.is_implementation other &&
-                        Dep.lowercase_module_name f = Dep.lowercase_module_name other)) binary_deps
-      in
-      List.append binary_deps (Dep.deps_of deps iface |> List.filter (fun f -> not (covered f)))
-  in
-  let binary_deps =
     FStarC.List.sortWith
       (fun fn1 fn2 ->
        String.compare (Dep.lowercase_module_name fn1)
                       (Dep.lowercase_module_name fn2))
     binary_deps in
-  (* The implementation's checked file records the digest of its interface's
-     source. The two files may use different members of one re-export.
-     Include both sets of dependencies. A friend implementation also
-     covers its interface. *)
+  (* Hash the interface source. Its checked file may have been produced
+     under a different set of friend declarations. *)
   let maybe_add_iface_hash out =
     match interface_source_file_name with
     | None -> Inr ((source_key, source_hash fn)::out)

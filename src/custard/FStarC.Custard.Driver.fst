@@ -353,24 +353,6 @@ let unit_entries (keys:list (string & string)) (homes:HashTable.t string string)
                    Unit.ue_home =
                      HashTable.try_find homes (string_of_name (name_of_decl d)) }])
 
-(* Sections 115 and 116. Include roots omitted by fly_deps and sources
-   consulted only for name resolution. The consumer may run elsewhere,
-   so use absolute paths. Keep the last occurrence in the header. *)
-let unit_digests (deps:Dep.deps) (on_demand:list (string & string)) : ML (list (string & string)) =
-  let roots = Dep.command_line_files deps in
-  let loaded = Dep.all_files deps in
-  let sources = List.map Find.refind_file roots @ loaded @
-    List.collect (Dep.source_deps deps) (roots @ loaded) in
-  let seen = HashTable.create 100 in
-  let add f (digest:unit -> ML string) acc =
-    let path = FStarC.Filepath.normalize_file_path f in
-    if HashTable.mem seen path then acc else (
-      HashTable.add seen path ();
-      (path, digest ()) :: acc)
-  in
-  let files = List.fold_right (fun f -> add f (fun () -> BU.digest_of_file f)) sources [] in
-  List.fold_right (fun (f, d) -> add f (fun () -> d)) on_demand files
-
 let write_unit_iface (deps:Dep.deps) (st:Extract.state) (homes:HashTable.t string string)
                      (hdr_file:option string) (init:option string)
                      (targets:list (string & string))
@@ -385,13 +367,26 @@ let write_unit_iface (deps:Dep.deps) (st:Extract.state) (homes:HashTable.t strin
     Extract.exported_keys st |> List.iter (fun (n, k) -> HashTable.add keys n k);
     let names = HashTable.create 100 in
     targets |> List.iter (fun (n, c) -> HashTable.add names n c);
+    let roots = Dep.command_line_files deps in
+    let loaded = Dep.all_files deps in
+    let sources = List.map Find.refind_file roots @ loaded @
+      List.collect (Dep.source_deps deps) (roots @ loaded) in
+    let seen = HashTable.create 100 in
+    let add (f, digest) acc =
+      let path = FStarC.Filepath.normalize_file_path f in
+      if HashTable.mem seen path then acc
+      else (HashTable.add seen path (); (path, digest) :: acc)
+    in
     let i = {
       Unit.ui_header = {
         Unit.uh_version = Unit.current_version;
         Unit.uh_name    = u;
         Unit.uh_backend = Options.codegen_name ();
         Unit.uh_options = Unit.layout_options ();
-        Unit.uh_digests = unit_digests deps (Extract.loaded_digests st);
+        (* Sections 115 and 116. Include sources used only to resolve
+           re-exports. The consumer may run in a different directory. *)
+        Unit.uh_digests = List.fold_right add (Extract.loaded_digests st @
+          (sources |> List.map (fun f -> (f, BU.digest_of_file f)))) [];
         Unit.uh_no_prefix = Options.custard_c_no_prefix ();
         Unit.uh_header  = hdr_file;
         Unit.uh_init    = init;

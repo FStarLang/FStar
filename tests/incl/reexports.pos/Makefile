@@ -3,7 +3,7 @@ include ../Makefile.sub
 # Checking Test must succeed without checked files for Library.Api and Extra.
 COLD_FSTAR = $(FSTAR) --cache_dir $(OUTPUT_DIR)/cold --already_cached Prims,FStar,Library.Api,Extra
 
-check-pos: check-deps check-scope check-incremental check-search check-shared check-override
+check-pos: check-deps check-scope check-incremental check-search check-shared
 check-deps: $(wildcard *.fst *.fsti)
 	mkdir -p $(OUTPUT_DIR)/cold $(CACHE_DIR)
 	$(FSTAR) --dep full --ext dep_extract Test.fst Shadow.fst Client.fst -o $(OUTPUT_DIR)/deps.mk
@@ -18,18 +18,19 @@ check-deps: $(wildcard *.fst *.fsti)
 	grep -q 'Shadow\.fst\.checked:.*Library\.Api\.fst\.checked' $(OUTPUT_DIR)/rules
 	grep -q '^EXTRACT_INPUTS_Test=.*Library\.Api\.fst\.checked' $(OUTPUT_DIR)/rules
 	! grep -Eq '^EXTRACT_INPUTS_Test=.*(Shadow|Client)\.fst\.checked' $(OUTPUT_DIR)/rules
-	$(COLD_FSTAR) --ext fly_deps=false Test.fst
-	$(COLD_FSTAR) --ext fly_deps=true Test.fst
+	set -e; for fly in false true; do $(COLD_FSTAR) --ext fly_deps=$$fly Test.fst; done
 	$(FSTAR) --ext fly_deps=false Through.fst
 	$(FSTAR) --ext fly_deps=false Client.fst
-	$(FSTAR) --ext fly_deps=false --cache_checked_modules Provider.fst Extra.fsti Library.Api.fst
-	$(FSTAR) --already_cached Prims,FStar,Provider,Extra,Library.Api --ext fly_deps=false Shadow.fst
-	$(FSTAR) --already_cached Prims,FStar,Provider,Extra,Library.Api --ext fly_deps=true Shadow.fst
+	$(FSTAR) --ext fly_deps=false --cache_checked_modules Provider.fst Extra.fsti Library.Api.fst Other.Api.fst
+	set -e; for fly in false true; do \
+	  $(FSTAR) --already_cached Prims,FStar,Provider,Extra,Library.Api --ext fly_deps=$$fly Shadow.fst; \
+	done
 	$(FSTAR) Client.fst
 	$(FSTAR) --cache_checked_modules --ext fly_deps=false Test.fst
 	$(FSTAR) --already_cached Prims,FStar,Test --ext fly_deps=false Client.fst Through.fst
 
 SCOPE_DIR := $(OUTPUT_DIR)/scope
+SCOPE_FSTAR = $(FSTAR_EXE) --warn_error -274-321
 
 check-scope:
 	mkdir -p $(SCOPE_DIR)
@@ -39,11 +40,9 @@ check-scope:
 	  printf '%s\n' 'module Api' 'let n = false' 'let m = false' > Api.fst && \
 	  printf '%s\n' 'module FStar' 'let n = 2' > FStar.fst && \
 	  printf '%s\n' 'module Probe' 'open LIB' 'let n : int = Api.n' 'let len = List.length' > Probe.fst
-	cd $(SCOPE_DIR) && $(FSTAR_EXE) --warn_error -274-321 --dep full Probe.fst -o deps.mk
+	cd $(SCOPE_DIR) && $(SCOPE_FSTAR) --dep full Probe.fst -o deps.mk
 	grep -q 'LIB\.Api\.fst\.checked' $(SCOPE_DIR)/deps.mk
 	grep -q 'FStar\.List\.Tot\.Base\.fst\.checked' $(SCOPE_DIR)/deps.mk
-	cd $(SCOPE_DIR) && $(FSTAR_EXE) --already_cached Prims,FStar --warn_error -274-321 --ext fly_deps=false Probe.fst
-	cd $(SCOPE_DIR) && $(FSTAR_EXE) --already_cached Prims,FStar --warn_error -274-321 --ext fly_deps=true Probe.fst
 	cd $(SCOPE_DIR) && \
 	  printf '%s\n' 'module Zoo.Api' 'let n = 1' 'let self : int = Api.n' 'type t = int' > zoo.api.fst && \
 	  printf '%s\n' 'module Mixed' 'let x : int = let open Zoo in Api.n' \
@@ -64,11 +63,6 @@ check-scope:
 	  printf '%s\n' 'module Renamed' 'let x : int = Wrapper.m' 'let y : int = Bridge.m' 'let z : bool = Wrapper.n' > Renamed.fst && \
 	  printf '%s\n' 'module Upper.Api' 'let n = false' > Upper.Api-s2.fst && \
 	  printf '%s\n' 'module Tagged' 'module Api = Provider' 'open Upper' 'let x : int = Api.(n)' > Tagged-s2.qemu.fst
-	set -e; cd $(SCOPE_DIR); for src in Mixed Restricted Rollback Alias Renamed Tagged-s2.qemu; do \
-	  for fly in false true; do \
-	    $(FSTAR_EXE) --already_cached Prims,FStar --warn_error -274-321 --ext fly_deps=$$fly $$src.fst; \
-	  done; \
-	done
 	cd $(SCOPE_DIR) && \
 	  printf '%s\n' 'module Extra' 'include Provider {n}' 'type box_ty' 'val x : int' > Extra.fsti && \
 	  printf '%s\n' 'module Extra' 'type box_ty = { hidden : int }' 'let x = 1' 'type t = bool' 'let n = true' > Extra.fst && \
@@ -83,42 +77,43 @@ check-scope:
 	    'open Via {t}' 'let w : t = 1' 'module Alias = Extra' 'let a : int = Alias.n' \
 	    'open Extra {n}' 'let b : int = n' '[@@expect_failure [346]]' \
 	    'let read z = let open Alias in let open z <: box_ty in hidden' > Separate.fst && \
-	  $(FSTAR_EXE) --already_cached Prims,FStar --warn_error -274-321 --ext fly_deps=false UsesFriend.fst Separate.fst
-	set -e; cd $(SCOPE_DIR); for fly in false true; do \
-	  $(FSTAR_EXE) --already_cached Prims,FStar --warn_error -274-321 --ext fly_deps=$$fly Relay.fst; \
+	  $(SCOPE_FSTAR) --already_cached Prims,FStar --ext fly_deps=false UsesFriend.fst Separate.fst
+	set -e; cd $(SCOPE_DIR); for src in Probe Mixed Relay Restricted Rollback Alias Renamed Tagged-s2.qemu; do \
+	  for fly in false true; do \
+	    $(SCOPE_FSTAR) --already_cached Prims,FStar --ext fly_deps=$$fly $$src.fst; \
+	  done; \
 	done
 	cd $(SCOPE_DIR) && \
 	  printf '%s\n' 'module Ordered' 'val x : Zoo.Api.t' > Ordered.fsti && \
 	  printf '%s\n' 'module Ordered' 'open Zoo' 'let x = 1' > Ordered.fst && \
-	  $(FSTAR_EXE) --warn_error -274-321 --dep full Ordered.fsti Ordered.fst -o a.mk && \
-	  $(FSTAR_EXE) --warn_error -274-321 --dep full Ordered.fst Ordered.fsti -o b.mk && \
+	  $(SCOPE_FSTAR) --dep full Ordered.fsti Ordered.fst -o a.mk && \
+	  $(SCOPE_FSTAR) --dep full Ordered.fst Ordered.fsti -o b.mk && \
 	  sed -n '/^Ordered\.fst\.checked:/,/^$$/p' a.mk > a.rule && \
 	  sed -n '/^Ordered\.fst\.checked:/,/^$$/p' b.mk > b.rule && \
 	  test -s a.rule && test "$$(cat a.rule)" = "$$(cat b.rule)"
 
-CHECK_INCREMENTAL = $(MAKE) -C $(OUTPUT_DIR)/watch -f "$(CURDIR)/incremental.mk" 'ROOTS=Probe.fst Stable.fst'
+INCREMENTAL = $(MAKE) -f "$(CURDIR)/incremental.mk"
+WATCH = $(INCREMENTAL) -C $(OUTPUT_DIR)/watch 'ROOTS=Probe.fst Stable.fst'
 
 check-incremental:
 	mkdir -p $(OUTPUT_DIR)/watch/cache
 	cp Library.Api.fst Provider.fst Extra.fst Extra.fsti $(OUTPUT_DIR)/watch
 	printf '%s\n' 'module Probe' 'let n = Library.Api.n' > $(OUTPUT_DIR)/watch/Probe.fst
 	printf '%s\n' 'module Stable' 'let n = 1' > $(OUTPUT_DIR)/watch/Stable.fst
-	+$(CHECK_INCREMENTAL)
-	grep -q 'Provider.fst.checked' $(OUTPUT_DIR)/watch/cache/Probe.fst.checked
+	+$(WATCH) EXPECT=cache/Provider.fst
 	printf '%s\n' untouched > $(OUTPUT_DIR)/watch/cache/Stable.fst.checked
 	cd $(OUTPUT_DIR)/watch && touch -t 200001010000 *.fst *.fsti deps.mk* && \
 	  touch -t 200001010001 deps.mk && touch -t 200001010002 cache/*.checked
 	mv $(OUTPUT_DIR)/watch/Extra.fsti $(OUTPUT_DIR)/watch/Extra.fsti.saved
-	+$(CHECK_INCREMENTAL)
-	grep -q 'Extra.fst.checked' $(OUTPUT_DIR)/watch/cache/Probe.fst.checked
+	+$(WATCH) EXPECT=cache/Extra.fst
 	mv $(OUTPUT_DIR)/watch/Extra.fsti.saved $(OUTPUT_DIR)/watch/Extra.fsti
-	+$(CHECK_INCREMENTAL)
-	grep -q 'Provider.fst.checked' $(OUTPUT_DIR)/watch/cache/Probe.fst.checked
+	+$(WATCH) EXPECT=cache/Provider.fst
 	grep -qx untouched $(OUTPUT_DIR)/watch/cache/Stable.fst.checked
-	+$(CHECK_INCREMENTAL) NO_REBUILD=1
+	+$(WATCH) EXPECT=cache/Provider.fst NO_REBUILD=1
 
 SEARCH_DIR := $(OUTPUT_DIR)/search
-CHECK_SEARCH = $(MAKE) -C $(SEARCH_DIR) -f "$(CURDIR)/incremental.mk" "SEARCH=lib[1]%" "DEPS=out[1]/deps.mk"
+CHECK_SEARCH = $(INCREMENTAL) -C $(SEARCH_DIR) "SEARCH=lib[1]%" "DEPS=out[1]/deps.mk" \
+  EXPECT='cache/Xé.fst cache/N.Other.fst cache/$(1) cache/$(2).fst'
 
 check-search:
 	mkdir -p $(SEARCH_DIR)/cache '$(SEARCH_DIR)/out[1]' '$(SEARCH_DIR)/lib[1]%/old lib' \
@@ -135,30 +130,26 @@ check-search:
 	  printf '%s\n' 'module Replacement' 'let n = 3' > Replacement.fst && \
 	  printf '%s\r\n%s\r' '# installed library' '# $$ |' > 'old lib/fstar.include' && \
 	  printf '%s\n' 'old lib' > fstar.include
-	+$(CHECK_SEARCH)
-	grep -q 'Provider.fst.checked' $(SEARCH_DIR)/cache/Probe.fst.checked
-	grep -Fxq 'cache/Xé.fst.checked' $(SEARCH_DIR)/cache/Probe.fst.checked
+	+$(call CHECK_SEARCH,Provider.fst,Sub.A)
 	cd '$(SEARCH_DIR)/lib[1]%' && printf '%s\n' 'old lib' > fstar.include && \
 	  printf '%s\r\n%s\r' '# installed library' '# $$ |' > 'old lib/fstar.include'
-	+$(CHECK_SEARCH) NO_REBUILD=1
+	+$(call CHECK_SEARCH,Provider.fst,Sub.A) NO_REBUILD=1
 	cd '$(SEARCH_DIR)/lib[1]%' && printf '%s\n' new > fstar.include && \
 	  touch -t 200001010000 fstar.include
-	+$(CHECK_SEARCH)
-	grep -q 'Replacement.fst.checked' $(SEARCH_DIR)/cache/Probe.fst.checked
+	+$(call CHECK_SEARCH,Replacement.fst,Sub.A)
 	cd '$(SEARCH_DIR)/lib[1]%/new' && mkdir -p N/Sub && \
 	  printf '%s\n' 'module N.Sub.A' 'let n = 4' > N/Sub/A.fst && \
 	  touch -t 200001010000 N/Sub/A.fst
-	+$(CHECK_SEARCH)
-	grep -Fxq 'cache/N.Sub.A.fst.checked' $(SEARCH_DIR)/cache/Probe.fst.checked
-	grep -Fxq 'cache/Replacement.fst.checked' $(SEARCH_DIR)/cache/Probe.fst.checked
-	+$(CHECK_SEARCH) NO_REBUILD=1
+	+$(call CHECK_SEARCH,Replacement.fst,N.Sub.A)
+	+$(call CHECK_SEARCH,Replacement.fst,N.Sub.A) NO_REBUILD=1
 	cd '$(SEARCH_DIR)/lib[1]%/new' && printf '%s\n' 'module Api' 'val n : int' > api.fsti && \
 	  touch -t 200001010000 api.fsti
-	+$(CHECK_SEARCH)
-	grep -Fxq 'cache/api.fsti.checked' $(SEARCH_DIR)/cache/Probe.fst.checked
+	+$(call CHECK_SEARCH,api.fsti,N.Sub.A)
 
 SHARED_DIR := $(OUTPUT_DIR)/shared
-CHECK_SHARED = $(MAKE) -C $(SHARED_DIR) -f "$(CURDIR)/incremental.mk" SEARCH=lib 'DEPS=build\ dir/deps.mk'
+CHECK_SHARED = $(INCREMENTAL) -C $(SHARED_DIR) SEARCH=lib 'DEPS=build\ dir/deps.mk' \
+  EXPECT='cache/Shared.fst cache/Shadowed.fst lib/Provider.fst' \
+  INSTALLED='Provider.fst Shared.fst Shadowed.fst'
 
 check-shared:
 	mkdir -p $(SHARED_DIR)/cache $(SHARED_DIR)/lib '$(SHARED_DIR)/build dir' $(SHARED_DIR)/dir
@@ -166,7 +157,11 @@ check-shared:
 	  printf '%s\n' untouched > build && \
 	  printf '%s\n' untouched > dir/deps.mk && \
 	  printf '%s\n' untouched > dir/deps.mk.inputs && \
-	  printf '%s\n' 'module Probe' 'let n = Api.n' 'let x = Shared.x' > Probe.fst && \
+	  rm -f cache/Shadowed.fst.checked && \
+	  printf '%s\n' 'module Probe' 'let n = Api.n' 'let x = Shared.x' 'let y = Shadowed.n' > Probe.fst && \
+	  printf '%s\n' 'module Shadowed' 'let n = 1' > lib/Shadowed.fst && \
+	  printf '%s\n' 'module Shadowed' 'let n = 2' > Shadowed.fst && \
+	  printf '%s\n' installed > lib/Shadowed.fst.checked && \
 	  printf '%s\n' 'module Api' 'include Provider' > lib/Api.fst && \
 	  printf '%s\n' 'module Provider' 'let n = 1' > lib/Provider.fst && \
 	  printf '%s\n' 'module Shared' 'let x = Local.x' > lib/Shared.fst && \
@@ -174,17 +169,18 @@ check-shared:
 	  printf '%s\n' installed > lib/Shared.fst.checked && \
 	  printf '%s\n' installed > lib/Provider.fst.checked && \
 	  printf '%s\n' stale > cache/Probe.fst.checked && \
-	  touch -t 200001010000 Probe.fst Local.fst lib/*.fst && \
+	  touch -t 200001010000 *.fst lib/*.fst && \
 	  touch -t 200001010001 lib/*.checked && \
 	  touch -t 200001010002 cache/Probe.fst.checked && \
 	  printf '%s\n' '# installed' > lib/fstar.include && \
 	  touch -t 200001010003 lib/fstar.include
 	+$(CHECK_SHARED)
-	grep -qx installed $(SHARED_DIR)/lib/Provider.fst.checked
-	grep -qx installed $(SHARED_DIR)/lib/Shared.fst.checked
-	grep -Fxq 'cache/Shared.fst.checked' $(SHARED_DIR)/cache/Probe.fst.checked
 	grep -Fxq 'cache/Local.fst.checked' $(SHARED_DIR)/cache/Shared.fst.checked
-	grep -q 'Provider.fst.checked' $(SHARED_DIR)/cache/Probe.fst.checked
+	+$(CHECK_SHARED) NO_REBUILD=1
+	cd $(SHARED_DIR) && printf '%s\n' stale > cache/Probe.fst.checked && \
+	  touch -t 200001010002 'build dir'/deps.mk* && touch -t 200001010003 cache/*.checked && \
+	  printf '%s\n' 'module Shadowed' 'let n = 4' > Shadowed.fst
+	+$(CHECK_SHARED)
 	+$(CHECK_SHARED) NO_REBUILD=1
 	cd $(SHARED_DIR) && printf '%s\n' '# changed' > lib/fstar.include && \
 	  touch -t 200001010000 lib/fstar.include && \
@@ -192,17 +188,12 @@ check-shared:
 	+$(CHECK_SHARED)
 	grep -qx untouched $(SHARED_DIR)/build
 	grep -qx untouched $(SHARED_DIR)/dir/deps.mk.inputs
-	test -f '$(SHARED_DIR)/build dir/deps.mk.inputs'
-	grep -qx installed $(SHARED_DIR)/lib/Provider.fst.checked
-	grep -qx installed $(SHARED_DIR)/lib/Shared.fst.checked
-	grep -q 'Provider.fst.checked' $(SHARED_DIR)/cache/Probe.fst.checked
+	test -s '$(SHARED_DIR)/build dir/deps.mk.inputs'
 	cd $(SHARED_DIR) && touch -t 200001010000 lib/fstar.include && \
 	  printf '%s\n' stale > cache/Probe.fst.checked && \
 	  touch -t 200001010002 cache/Probe.fst.checked && \
 	  touch -t 200001010003 'build dir/deps.mk.inputs'
 	+$(CHECK_SHARED)
-	grep -qx installed $(SHARED_DIR)/lib/Provider.fst.checked
-	grep -q 'Provider.fst.checked' $(SHARED_DIR)/cache/Probe.fst.checked
 	cd $(SHARED_DIR) && \
 	  printf '%s\n' 'include dir/copy.mk' 'check: $$(ALL_CHECKED_FILES)' '%.checked: ; @touch "$$@"' > build && \
 	  $(FSTAR_EXE) --no_prelude --dep full --cache_dir cache Local.fst > dir/copy.mk && \
@@ -214,31 +205,4 @@ check-shared:
 	test ! -s $(SHARED_DIR)/dir/copy.mk.inputs
 	test -s $(SHARED_DIR)/cache/Local.fst.checked.inputs
 
-OVERRIDE_DIR := $(OUTPUT_DIR)/override
-CHECK_OVERRIDE = $(MAKE) -C $(OVERRIDE_DIR) -f "$(CURDIR)/incremental.mk" SEARCH=lib
-
-check-override:
-	mkdir -p $(OVERRIDE_DIR)/cache $(OVERRIDE_DIR)/lib
-	cd $(OVERRIDE_DIR) && \
-	  rm -f cache/Shadowed.fst.checked && \
-	  printf '%s\n' 'module Probe' 'let n = Shadowed.n' 'let x = Stable.x' > Probe.fst && \
-	  printf '%s\n' 'module Shadowed' 'let n = 1' > lib/Shadowed.fst && \
-	  printf '%s\n' 'module Shadowed' 'let n = 2' > Shadowed.fst && \
-	  printf '%s\n' 'module Stable' 'let x = 3' > lib/Stable.fst && \
-	  printf '%s\n' installed > lib/Shadowed.fst.checked && \
-	  printf '%s\n' installed > lib/Stable.fst.checked && \
-	  touch -t 200001010000 *.fst lib/*.fst && touch -t 200001010001 lib/*.checked
-	+$(CHECK_OVERRIDE)
-	grep -Fxq 'cache/Shadowed.fst.checked' $(OVERRIDE_DIR)/cache/Probe.fst.checked
-	grep -Fxq 'lib/Stable.fst.checked' $(OVERRIDE_DIR)/cache/Probe.fst.checked
-	+$(CHECK_OVERRIDE) NO_REBUILD=1
-	cd $(OVERRIDE_DIR) && printf '%s\n' stale > cache/Probe.fst.checked && \
-	  touch -t 200001010002 deps.mk* && touch -t 200001010003 cache/*.checked && \
-	  printf '%s\n' 'module Shadowed' 'let n = 4' > Shadowed.fst
-	+$(CHECK_OVERRIDE)
-	grep -Fxq 'cache/Shadowed.fst.checked' $(OVERRIDE_DIR)/cache/Probe.fst.checked
-	grep -qx installed $(OVERRIDE_DIR)/lib/Shadowed.fst.checked
-	grep -qx installed $(OVERRIDE_DIR)/lib/Stable.fst.checked
-	+$(CHECK_OVERRIDE) NO_REBUILD=1
-
-.PHONY: check-deps check-scope check-incremental check-search check-shared check-override
+.PHONY: check-deps check-scope check-incremental check-search check-shared

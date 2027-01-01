@@ -160,10 +160,11 @@ let ids_of_kind (e:exported_ids) = function
   | Exported_id_term_type -> e.exported_id_terms
   | Exported_id_field -> e.exported_id_fields
 
-type interface_exports = {
-  local_ids: exported_ids;
-  transitive_ids: exported_ids;
-  imports: list (lident & restriction);
+type module_inclusion_info = {
+    mii_exported_ids:option exported_ids;
+    mii_trans_exported_ids:option exported_ids;
+    mii_includes:option (list (lident & restriction));
+    mii_no_prelude:bool;
 }
 
 (* Large and passed around much more often than built: boxed under Cherry,
@@ -192,7 +193,7 @@ type env = {
                                                              for a module if and only if it is defined either
                                                              in this module or in one of its included modules. *)
   includes:             HashTable.t string (ref (list (lident & restriction)));   (* list of "includes" declarations for each module. *)
-  interfaces:           PSMap.t interface_exports;
+  interfaces:           PSMap.t module_inclusion_info;
   sigaccum:             sigelts;                          (* type declarations being accumulated for the current module *)
   sigmap:               HashTable.t string (sigelt & bool);         (* bool indicates that this was declared in an interface file *)
   iface:                bool;                             (* whether or not we're desugaring an interface; different scoping rules apply *)
@@ -290,7 +291,7 @@ let interface_for_include env ns =
 
 let transitive_exports env ns =
   match interface_for_include env ns with
-  | Some info -> Some info.transitive_ids
+  | Some info -> info.mii_trans_exported_ids
   | None -> Option.map as_exported_ids (get_trans_exported_id_set env (string_of_lid ns))
 
 let transitive_exported_ids env lid : ML _ =
@@ -418,11 +419,12 @@ let find_in_module_with_includes_gen
     (ns: lident)
     (id: ident)
     : ML (cont_t 'a & list 'a) =
-  let candidates modul id =
+  let candidates (modul, id) =
     let name = string_of_lid modul in
     let ids, imports =
       match (if HashTable.size env.includes = 0 then None else interface_for_include env modul) with
-      | Some info -> Some (ids_of_kind info.local_ids eikind), info.imports
+      | Some info ->
+        Option.map (fun ids -> ids_of_kind ids eikind) info.mii_exported_ids, Option.dflt [] info.mii_includes
       | None ->
         let inc = match HashTable.try_find env.includes name with
           | None -> []
@@ -436,7 +438,13 @@ let find_in_module_with_includes_gen
     | Some ids when not (mem (string_of_id id) ids) -> includes
     | _ -> Local_result (find_in_module (qual modul id)) :: includes
   in
-  find_in_includes collect string_of_lid candidates find_in_module_default ns id
+  let hits = mk_ref [] in
+  let accept v = hits := v :: !hits; not collect in
+  let key (m, id) = string_of_lid m, string_of_id id in
+  walk_includes key candidates accept (ns, id);
+  match List.rev !hits with
+  | [] -> find_in_module_default, []
+  | v :: rest -> Cont_ok v, rest
 
 let find_in_module_with_includes
     (eikind: exported_id_kind)
@@ -1253,7 +1261,7 @@ let try_lookup_record_type env (typename:lident) : ML (option record_or_dc) =
       (* The interface may expose the type but hide its constructor. *)
       if not (lid_equals record.typename name) then None
       else match interface_for_include env (lid_of_ids (ns_of_lid name)) with
-        | Some info when not (mem (string_of_id record.constrname) info.local_ids.exported_id_terms) -> None
+        | Some {mii_exported_ids = Some ids} when not (mem (string_of_id record.constrname) ids.exported_id_terms) -> None
         | _ -> Some record
     )
   in
@@ -1565,21 +1573,12 @@ let push_namespace env ns restriction : ML _ =
           typo_msg (Ident.string_of_lid ns) (List.map Ident.string_of_lid module_names);
         ]
       in
-      if Dep.fly_deps_enabled ()
-      then (
-        if Dep.is_valid_namespace env.dep_graph ns
-        then (ns, Open_namespace)
-        else fail()
-      )
-      else (
-        if BU.for_some
-            (fun m ->
-              BU.starts_with (Ident.string_of_lid m ^ ".")
-                              (Ident.string_of_lid ns ^ ".")) module_names ||
-           Dep.forwarded_namespace env.dep_graph ns module_names
-        then (ns, Open_namespace)
-        else fail()
-      )
+      let prefix = Ident.string_of_lid ns ^ "." in
+      if (not (Dep.fly_deps_enabled ()) &&
+          BU.for_some (fun m -> BU.starts_with (Ident.string_of_lid m ^ ".") prefix) module_names) ||
+         Dep.is_valid_namespace env.dep_graph ns
+      then (ns, Open_namespace)
+      else fail()
     )
     | Some ns' ->
       (ns', Open_module)
@@ -1587,13 +1586,6 @@ let push_namespace env ns restriction : ML _ =
   let restriction = elab_restriction env ns' restriction in
   env.ds_hooks.ds_push_open_hook env (ns', kd, restriction);
   push_scope_mod env (Open_module_or_namespace ((ns', kd, restriction), false))
-
-(* The names declared by the interface of the module being implemented behave as
-   if they were defined in the implementation itself, so they must keep shadowing
-   the modules that the implementation opens at the top level. Called after a
-   top-level `open` or `include`; local `let open ... in` must NOT re-shadow. *)
-let reshadow_iface_defs env : ML _ =
-  {env with scope_mods = env.iface_scope_mods @ env.scope_mods}
 
 let push_include env ns restriction : ML _ =
     (* similarly to push_namespace in the case of modules, we allow
@@ -1652,6 +1644,13 @@ let push_include env ns restriction : ML _ =
       raise_error ns Errors.Fatal_ModuleNotFound
         (Format.fmt1 "include: Module %s cannot be found" (string_of_lid ns))
 
+(* The names declared by the interface of the module being implemented behave as
+   if they were defined in the implementation itself, so they must keep shadowing
+   the modules that the implementation opens at the top level. Called after a
+   top-level `open` or `include`; local `let open ... in` must NOT re-shadow. *)
+let reshadow_iface_defs env : ML _ =
+  {env with scope_mods = env.iface_scope_mods @ env.scope_mods}
+
 let push_module_abbrev env x l : ML _ =
   (* both namespace resolution and module abbrevs disabled:
      in 'module A = B', B must be fully qualified *)
@@ -1693,6 +1692,14 @@ let check_admits env m : ML _ =
   in
   m
   
+let inclusion_info env l : ML module_inclusion_info =
+  let name = string_of_lid l in
+  let ids table = Option.map as_exported_ids (HashTable.try_find table name) in
+  { mii_exported_ids = ids env.exported_ids;
+    mii_trans_exported_ids = ids env.trans_exported_ids;
+    mii_includes = Option.map (fun r -> !r) (HashTable.try_find env.includes name);
+    mii_no_prelude = env.no_prelude }
+
 let finish env modul : ML _ =
   modul.declarations |> List.iter (fun se ->
     let quals = se.sigquals in
@@ -1725,30 +1732,21 @@ let finish env modul : ML _ =
   (* update the sets of transitively exported names of this module by
      adding the unshadowed names defined only in the current module. *)
   let curmod = string_of_lid (current_module env) in
-  let interfaces = match (get_exported_id_set env curmod, get_trans_exported_id_set env curmod) with
+  let () = match (get_exported_id_set env curmod, get_trans_exported_id_set env curmod) with
     | (Some cur_ex, Some cur_trans_ex) ->
       let update_exports eikind =
         let cur_ex_set = ! (cur_ex eikind) in
         let cur_trans_ex_set_ref = cur_trans_ex eikind in
         cur_trans_ex_set_ref := union cur_ex_set (!cur_trans_ex_set_ref)
        in
-       List.iter update_exports all_exported_id_kinds;
-       if not modul.is_interface then env.interfaces
-       else
-         let imports = match HashTable.try_find env.includes curmod with
-           | Some items -> !items
-           | None -> [] in
-         PSMap.add env.interfaces curmod {
-           local_ids = as_exported_ids cur_ex;
-           transitive_ids = as_exported_ids cur_trans_ex;
-           imports
-         }
-    | _ -> env.interfaces
+       List.iter update_exports all_exported_id_kinds
+    | _ -> ()
   in
   (* remove abstract/private records *)
   let () = filter_record_cache () in
   {env with
-    interfaces;
+    interfaces = if modul.is_interface then PSMap.add env.interfaces curmod (inclusion_info env modul.name)
+                 else env.interfaces;
     curmodule=None;
     modules=(modul.name, modul)::env.modules;
     scope_mods = [];
@@ -1869,13 +1867,6 @@ let as_exported_id_set (e:option exported_ids) : ML _ =
         | Exported_id_field -> fields
 
 
-type module_inclusion_info = {
-    mii_exported_ids:option exported_ids;
-    mii_trans_exported_ids:option exported_ids;
-    mii_includes:option (list (lident & restriction));
-    mii_no_prelude:bool;
-}
-
 instance showable_mii : showable module_inclusion_info = {
   show = (fun mii -> 
     Format.fmt4 
@@ -1930,18 +1921,6 @@ let set_inclusion_info (env:env) (m:lident) (mii:module_inclusion_info) : ML uni
   HashTable.add env.exported_ids name (as_exported_id_set mii.mii_exported_ids);
   HashTable.add env.trans_exported_ids name (as_exported_id_set mii.mii_trans_exported_ids);
   HashTable.add env.includes name (as_includes mii.mii_includes)
-
-let inclusion_info env (l:lident) : ML _ =
-   let mname = FStarC.Ident.string_of_lid l in
-   let as_ids_opt m =
-      Option.map as_exported_ids (HashTable.try_find m mname)
-   in
-   {
-      mii_exported_ids = as_ids_opt env.exported_ids;
-      mii_trans_exported_ids = as_ids_opt env.trans_exported_ids;
-      mii_includes = Option.map (fun r -> !r) (HashTable.try_find env.includes mname);
-      mii_no_prelude = env.no_prelude;
-   }
 
 (* [prepare_module_or_interface] resets [scope_mods], and the interface of the
    module we are about to implement was loaded in a separate scope, so the
@@ -2044,8 +2023,17 @@ let prepare_module_or_interface no_prelude intf admitted env mname (mii:module_i
           prep (push env) mii, true //push a context so that we can pop it when we're done // FIXME PUSH POP
 
 let finish_cached_module e (m:modul) (mii:module_inclusion_info) : ML env =
-  (* Replaying a local declaration can restore a name shadowed by a later include. *)
-  if Some? mii.mii_exported_ids then set_inclusion_info e m.name mii;
+  (* Keep names added by the type checker. For names known at desugaring
+     time, respect shadowing by later includes. *)
+  (match mii.mii_exported_ids, mii.mii_trans_exported_ids, get_exported_id_set e (string_of_lid m.name) with
+   | Some local, Some exported, Some replayed ->
+     let keep kind =
+       union (ids_of_kind local kind) (diff (!(replayed kind)) (ids_of_kind exported kind))
+     in
+     let ids = { exported_id_terms = keep Exported_id_term_type;
+                 exported_id_fields = keep Exported_id_field } in
+     set_inclusion_info e m.name {mii with mii_exported_ids = Some ids}
+   | _ -> ());
   finish e m
 
 let enter_monad_scope env mname : ML _ =

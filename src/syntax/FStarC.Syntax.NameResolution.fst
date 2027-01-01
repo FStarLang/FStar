@@ -21,7 +21,20 @@ open FStarC.Ident
 open FStarC
 open FStarC.List
 
-let walk_includes #k {| _ |} {| _ |} key candidates accept root =
+type cont_t 'a =
+    | Cont_ok of 'a  (* found *)
+    | Cont_fail      (* not found, do not retry *)
+    | Cont_ignore    (* not found, retry *)
+
+type step 'm 'a =
+  | Visit of 'm
+  | Local_result of cont_t 'a
+
+(* Visit candidates in lookup order. A failed lookup stops the whole
+   search. Return true from [accept] when no more hits are needed. *)
+let walk_includes (#k:Type0) {| FStarC.Class.Deq.deq k |} {| FStarC.Class.Hashable.hashable k |}
+    (key:'m -> k) (candidates:'m -> ML (list (step 'm 'a)))
+    (accept:'a -> ML bool) (root:'m) : ML unit =
   let rec search seen (pending:list (step 'm 'a)) : ML unit =
     match pending with
     | [] | Local_result Cont_fail :: _ -> ()
@@ -44,21 +57,16 @@ let walk_includes #k {| _ |} {| _ |} key candidates accept root =
     HashTable.add seen (key root) ();
     search seen steps
 
-let find_in_includes collect key candidates default ns id =
-  let first = mk_ref None in
-  let others = mk_ref [] in
-  let accept v =
-    (match !first with
-     | None -> first := Some (Cont_ok v)
-     | Some _ -> others := v :: !others);
-    not collect
-  in
-  (* Two includes of the same module can rename different identifiers. *)
-  walk_includes (fun (m, id) -> key m, string_of_id id)
-    (fun (m, id) -> candidates m id) accept (ns, id);
-  Option.dflt default !first, List.rev !others
+type binding 'm =
+  | Namespace of lident
+  | Abbreviation of ident & 'm
+  | Other
 
-let resolve_module project (lookup:lident -> ML (option 'm)) accept honor_ns lid scope =
+(* Search from the innermost scope. Only an unqualified module name
+   can denote an abbreviation. Continue past a tentative binding
+   if [accept] returns false. Try the literal name last. *)
+let resolve_module (project:'s -> binding 'm) (lookup:lident -> ML (option 'm))
+    (accept:'s -> 'm -> ML bool) (honor_ns:bool) (lid:lident) (scope:list 's) =
   let short = Nil? (ns_of_lid lid) in
   let rec search scope : ML (option 'm) =
     match scope with
