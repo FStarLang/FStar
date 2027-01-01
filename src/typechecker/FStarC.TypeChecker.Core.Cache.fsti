@@ -80,7 +80,7 @@ val initial_cache : cache_t
 (* The key of a term in the caches: the term, with its delayed
    substitutions and solved uvars compressed, sharing all of the term that
    already is. *)
-val cache_key (t:term) : ML term
+val cache_key (t:term) : result term
 
 (* [g] with the types in its context compressed in the same way. A tactic can
    undo the solution of a uvar, so an entry must not depend on it. *)
