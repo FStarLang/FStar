@@ -7105,14 +7105,11 @@ and extract_letbinding (st:state) (l:Ident.lident) (nm:name) (lb:letbinding)
    The marker rides on the field's *type* so that it survives the passes that
    rewrite field lists without any of them having to know about it;
    [Simplify.inline_fields] strips every one. *)
-and is_tuple_name (n:name) : bool =
-  n.ns = ["FStar"; "Pervasives"; "Native"] && FStarC.Util.starts_with n.id "tuple"
-
 and field_ty (st:state) (boxed:bool) (b:S.binder) : ML cty =
   let t = ty_of_typ st b.binder_bv.sort in
   let asked = U.has_attribute b.binder_attrs PC.custard_inline_field_attr in
   match t with
-  | TApp (n, _) when asked || (is_tuple_name n && not boxed) -> TInline t
+  | TApp (n, _) when asked || (Builtins.is_tuple_name n && not boxed) -> TInline t
   | _ -> t
 
 and extract_inductive (st:state) (l:Ident.lident) (nm:name) (params:binders) : ML decl =

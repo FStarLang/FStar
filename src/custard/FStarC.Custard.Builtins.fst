@@ -1600,6 +1600,23 @@ let cherry_realized_modules : list (list string) = [
   ["FStarC"; "Util"];
 ]
 
+let is_tuple_name (n : name) : bool =
+  n.ns = ["FStar"; "Pervasives"; "Native"] && FStarC.Util.starts_with n.id "tuple"
+
+(* The [tupleN] types and their constructors, on a backend that links no
+   hand-written OCaml: nothing outside the program fixes their representation,
+   so they are laid out like any other type (section 8.2). *)
+let is_unrealized_tuple (ns : list string) (id : string) : ML bool =
+  Options.codegen () <> Some Options.OCaml &&
+  ns = ["FStar"; "Pervasives"; "Native"] &&
+  (FStarC.Util.starts_with id "tuple" || FStarC.Util.starts_with id "Mktuple")
+
+let keeps_tuple_ctor (n : name) : ML bool =
+  is_tuple_name n &&
+  (match Options.codegen () with
+   | Some Options.C | Some Options.KrmlC -> false
+   | _ -> true)
+
 let is_realized_module (ns : list string) : ML bool =
   realized_modules |> List.existsb (fun m -> m = ns)
   || is_krml_model ns
@@ -1678,7 +1695,7 @@ let is_cherry_source_module (ns : list string) : ML bool =
 
 (* Section 128.2.  A realization is hand-written *OCaml* (section 8.2), so a
    realized module's types keep their F* shape on the C backends: [Prims.list]
-   and [FStar.Pervasives.Native.tuple2] are realized modules, and a C program
+   and [FStar.Pervasives.Native.option] are in realized modules, and a C program
    that could not see their layout could not be compiled at all.
 
    This table names the modules whose realization is hand-written C as well.
@@ -1872,6 +1889,7 @@ let shape_rule (l:Ident.lident) : ML (option rule) =
           for every family above. *)
        else if Some? (pulse_rule ns id) then pulse_rule ns id
        else if is_realized_module ns &&
+               not (is_unrealized_tuple ns id) &&
                not (Options.custard_cherry () && is_cherry_source_module ns)
        then Some Rule_realized
        else None)

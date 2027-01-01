@@ -514,6 +514,20 @@ C_TESTS += KrmlBasic CExtern IndexedSquash CDeadLet CFunPtr
 # [any].
 C_TESTS += SpecArgTypeFun
 CGREP_SpecArgTypeFun = "FStar_Pervasives_Native_tuple2__uint32_tuple2_uint32_unit c"
+# Section 8.2: a tuple with one field left after erasure is that field, while
+# [custard_opaque] retains a one-field struct.
+C_TESTS += CTupleCollapse
+# The first two are then identities, which only being a root keeps.
+FLAGS_CTupleCollapse = --custard_entry CTupleCollapse.first \
+  --custard_entry CTupleCollapse.second
+CGREP_CTupleCollapse += "uint32_t CTupleCollapse_first(uint32_t p)"
+CGREP_CTupleCollapse += "uint32_t CTupleCollapse_second(uint32_t p)"
+CGREP_CTupleCollapse += "CTupleCollapse_sum(FStar_Pervasives_Native_tuple2__uint32_tuple2_uint32_unit p)"
+CGREP_CTupleCollapse += "CTupleCollapse_id_of(CTupleCollapse_handle h)"
+CNOGREP_CTupleCollapse += "tuple2__uint32_unit_s"
+CNOGREP_CTupleCollapse += "tuple2__unit_"
+KRML_TESTS += CTupleCollapse
+KGREP_CTupleCollapse += "uint32_t first(uint32_t p)"
 C_TESTS += CExternGrouping
 FLAGS_CExternGrouping = --custard_entry_module CExternGrouping
 CGREP_CExternGrouping = "(CG_NUMBER) * 3" "(CG_FALSE) && (CG_FLAG)" \

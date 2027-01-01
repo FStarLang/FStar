@@ -1391,7 +1391,9 @@ let shadow_table (p:program) : ML (HashTable.t string bool) =
   let emits (d:decl) : ML bool =
     match d with
     | DExternal _ -> false
+    (* karamel has no tuples of its own on the C path, so they stay put. *)
     | DType ty -> not (has_flag ty.dt_flags Realized)
+                  && not (B.is_tuple_name ty.dt_name)
                   && not (has_flag ty.dt_flags Modelled)
     | _ -> true in
   p |> List.iter (fun d ->

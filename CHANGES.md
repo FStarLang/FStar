@@ -118,6 +118,13 @@ Guidelines for the changelog:
     cannot be run, they try `clang` and then `cc` (issue #5051). A compiler
     set in `$FSTAR_CC` is still the only one used.
 
+  * Tuples are no longer exempt from newtype collapse on the C backends
+    (`--codegen C`, `Cherry` and `KrmlC`): a tuple with one field left after
+    erasure is now that field, so `t & unit` is compiled to `t` rather than
+    to a one-field struct `FStar_Pervasives_Native_tuple2__t_unit`. Code that
+    calls extracted functions using such a type must be adapted. To keep a
+    one-field struct in C, declare your own type with `[@@custard_opaque]`.
+
 ## New `Nd` effect for nondeterministic, but terminating, computations
 
   * `Nd` (an instance of the new primitive effect `NDET`) sits strictly
