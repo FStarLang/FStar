@@ -139,6 +139,14 @@ type edge = {
  * I.e. we don't remove when overriding
  *)
 
+(* How a function uses an argument, as far as the types of run-time values are
+   concerned.  See [Normalize.arg_uses]. *)
+and arg_use =
+  | Use_type     (* its type is an arity: it is a type, or computes one *)
+  | Use_in_type  (* the representation of the type of a run-time value depends on it *)
+  | Use_value    (* relevant, but only as a value *)
+  | Use_none     (* irrelevant *)
+
 and effects = {
   decls :list (eff_decl & list qualifier);
   order :list edge;                          (* transitive closure of the order in the signature *)
@@ -213,6 +221,8 @@ and env = {
      name in its binder types, so unlike the tables above it is flushed
      entirely whenever a declaration is added or revealed. *)
   spec_arg_tab:HashTable.t string (list (option term));
+  (* The same for [Normalize.arg_uses]. *)
+  arg_use_tab:HashTable.t string (list arg_use);
   (* [Overload.coercions_in_scope], for the module it was computed in. Dropped
      whenever a coercion is added or revealed, and copied by [push_stack]. *)
   coercions:ref (option (lident & list coercion_info));
