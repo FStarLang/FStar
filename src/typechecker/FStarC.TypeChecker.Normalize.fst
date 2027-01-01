@@ -318,8 +318,10 @@ let disc_proj_lb (tcenv:Env.env) (lid:Ident.lident) (us:univ_names) (t:typ) (q:q
         match q with
         | Discriminator _ ->
           (* With at most one constructor there is nothing to discriminate;
-             TcInductive used to emit [true] here too. *)
-          if List.length (snd (Env.datacons_of_typ tcenv (Env.typ_of_datacon tcenv d))) <= 1
+             TcInductive used to emit [true] here too.  Not so for [exn],
+             which is not an inductive, as in [TcTerm.tc_eqn] (#1535). *)
+          let is_induc, datacons = Env.datacons_of_typ tcenv (Env.typ_of_datacon tcenv d) in
+          if is_induc && List.length datacons <= 1
           then Some U.exp_true_bool
           else
           let wild = S.new_bv None (List.last binders).binder_bv.sort in

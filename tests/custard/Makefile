@@ -3197,6 +3197,10 @@ GREP_ExnName += "exception ExnName_Not_found"
 NOGREP_ExnName += "exception A"
 NOGREP_ExnName += "exception Not_found"
 
+# [Failure? e] on an [exn] used to be extracted as [true]:
+# [Normalize.disc_proj_lb] took [exn] for a type with one constructor.
+CUSTARD_TESTS += ExnDiscrim
+
 # Sections 125.8 and 125.9.  Three legacy bug reports, each a value of type
 # [any] reaching a position that needs a real type, each of which used to
 # produce OCaml that did not compile.  The .out.expected is the assertion:
