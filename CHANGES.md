@@ -943,10 +943,12 @@ Guidelines for the changelog:
     Interfaces are not affected.
 
   * PR https://github.com/FStarLang/FStar/pull/5173
-    The equation for a lambda or a top-level function is now only used on
-    arguments of its domain. A proof can fail if the solver does not know the
-    type of an argument. `assert_norm`, `norm_spec` or `unfold` on the function
-    usually help; the PR has examples.
+    The equation for a lambda is now only used on arguments of its domain, and
+    so is the equation between a top-level function used as a value (e.g., `f`
+    in `map f l`) and its full applications (`f x`). Full applications of a
+    top-level function still unfold unconditionally. A proof can fail if the
+    solver does not know the type of an argument. `assert_norm`, `norm_spec` or
+    `unfold` on the function usually help; the PR has examples.
 
 ## Libraries
 

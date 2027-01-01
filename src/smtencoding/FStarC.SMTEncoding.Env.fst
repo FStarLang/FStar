@@ -130,7 +130,11 @@ let list_of (i:int) (f:int -> ML 'a)
   if i <= 0 then []
   else aux (i - 1) []
 
+(* Mention the token of [fvb], to trigger its name-token correspondence. We do
+   not state the correspondence here: it only holds on the domain of the symbol,
+   and the guards for that are in the axiom being triggered. See #5161. *)
 let kick_partial_app (fvb:fvar_binding) =
+  let kick t = mk_Valid <| mk_ApplyTT (mkApp("__uu__PartialApp", [])) t in
   match fvb.smt_token, fvb.needs_fuel_and_universe_instantiations with
   | None, _ -> None
   | _, Some _ -> None
@@ -138,8 +142,7 @@ let kick_partial_app (fvb:fvar_binding) =
   | Some ((App (Var tok) _ _)), _ ->
     if fvb.univ_arity = 0
     then (
-      let t = mkApp(tok, []) in
-      Some <| mk_Valid <| mk_ApplyTT (mkApp("__uu__PartialApp", [])) t
+      Some <| kick (mkApp(tok, []))
     )
     else (
       let vars =
@@ -151,9 +154,8 @@ let kick_partial_app (fvb:fvar_binding) =
       in
       let var_terms = List.map mkFreeV vars in
       let vapp = mkApp(fvb.smt_id, var_terms) in
-      let univs, rest = List.splitAt fvb.univ_arity var_terms in
-      let vtok_app = List.fold_left mk_ApplyTT (mkApp(tok, univs)) rest in
-      Some <| mkForall Range.dummyRange ([[vapp]], vars, mkEq(vapp, vtok_app))
+      let univs, _ = List.splitAt fvb.univ_arity var_terms in
+      Some <| mkForall Range.dummyRange ([[vapp]], vars, kick (mkApp(tok, univs)))
     )
 
 let fvb_to_string fvb =
