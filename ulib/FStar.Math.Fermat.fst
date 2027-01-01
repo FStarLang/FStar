@@ -151,6 +151,14 @@ let rec sum_extensionality a b f g =
   if a = b then ()
   else sum_extensionality (a + 1) b f g
 
+(* A variant for when the bounds, and so the domains of the functions, are only
+   provably equal *)
+val sum_eq (a:nat) (b:nat{a <= b}) (f:(i:nat{a <= i /\ i <= b}) -> int)
+           (a':nat) (b':nat{a' <= b'}) (g:(i:nat{a' <= i /\ i <= b'}) -> int) : Lemma
+  (requires a == a' /\ b == b' /\ (forall (i:nat{a <= i /\ i <= b}). f i == g i))
+  (ensures  sum a b f == sum a' b' g)
+let sum_eq a b f a' b' g = sum_extensionality a b f g
+
 val sum_first (a:nat) (b:nat{a < b}) (f:(i:nat{a <= i /\ i <= b}) -> int) : Lemma
   (sum a b f == f a + sum (a + 1) b f)
 let sum_first a b f = ()
@@ -170,9 +178,7 @@ let rec sum_const a b k =
   else
     begin
     sum_const (a + 1) b k;
-    sum_extensionality (a + 1) b
-      (fun (i:nat{a <= i /\ i <= b}) -> k)
-      (fun (i:nat{a + 1 <= i /\ i <= b}) -> k)
+    sum_first a b (fun i -> k)
     end
 
 val sum_scale (a:nat) (b:nat{a <= b}) (f:(i:nat{a <= i /\ i <= b}) -> int) (k:int) : Lemma
@@ -183,9 +189,7 @@ let rec sum_scale a b f k =
   else
     begin
     sum_scale (a + 1) b f k;
-    sum_extensionality (a + 1) b
-      (fun (i:nat{a <= i /\ i <= b}) -> k * f i)
-      (fun (i:nat{a + 1 <= i /\ i <= b}) -> k * f i)
+    sum_first a b (fun i -> k * f i)
     end
 
 val sum_add (a:nat) (b:nat{a <= b}) (f g:(i:nat{a <= i /\ i <= b}) -> int) : Lemma
@@ -196,9 +200,7 @@ let rec sum_add a b f g =
   else
     begin
     sum_add (a + 1) b f g;
-    sum_extensionality (a + 1) b
-      (fun (i:nat{a <= i /\ i <= b}) -> f i + g i)
-      (fun (i:nat{a + 1 <= i /\ i <= b}) -> f i + g i)
+    sum_first a b (fun i -> f i + g i)
     end
 
 val sum_shift (a:nat) (b:nat{a <= b}) (f:(i:nat{a <= i /\ i <= b}) -> int) : Lemma
@@ -209,9 +211,7 @@ let rec sum_shift a b f =
   else
     begin
     sum_shift (a + 1) b f;
-    sum_extensionality (a + 2) (b + 1)
-      (fun (i:nat{a + 1 <= i /\ i <= b + 1}) -> f (i - 1))
-      (fun (i:nat{a + 1 + 1 <= i /\ i <= b + 1}) -> f (i - 1))
+    sum_first (a + 1) (b + 1) (fun (i:nat{a + 1 <= i /\ i <= b + 1}) -> f (i - 1))
     end
 
 val sum_mod (a:nat) (b:nat{a <= b}) (f:(i:nat{a <= i /\ i <= b}) -> int) (n:pos) : Lemma
@@ -302,21 +302,18 @@ let rec binomial_theorem a b n =
       sum 0 (n - 1) (fun i -> b * (binomial (n - 1) i * pow a (n - 1 - i) * pow b i));
       == { sum_first 0 (n - 1) (fun i -> a * (binomial (n - 1) i * pow a (n - 1 - i) * pow b i));
            sum_last  0 (n - 1) (fun i -> b * (binomial (n - 1) i * pow a (n - 1 - i) * pow b i));
-           sum_extensionality 1 (n - 1)
-             (fun (i:nat{1 <= i /\ i <= n - 1}) -> a * (binomial (n - 1) i * pow a (n - 1 - i) * pow b i))
-             (fun (i:nat{0 <= i /\ i <= n - 1}) -> a * (binomial (n - 1) i * pow a (n - 1 - i) * pow b i));
-           sum_extensionality 0 (n - 2)
-             (fun (i:nat{0 <= i /\ i <= n - 2}) -> b * (binomial (n - 1) i * pow a (n - 1 - i) * pow b i))
-             (fun (i:nat{0 <= i /\ i <= n - 1}) -> b * (binomial (n - 1) i * pow a (n - 1 - i) * pow b i))}
+           sum_eq (0 + 1) (n - 1) (fun i -> a * (binomial (n - 1) i * pow a (n - 1 - i) * pow b i))
+                  1 (n - 1) (fun i -> a * (binomial (n - 1) i * pow a (n - 1 - i) * pow b i));
+           sum_eq 0 (n - 1 - 1) (fun i -> b * (binomial (n - 1) i * pow a (n - 1 - i) * pow b i))
+                  0 (n - 2) (fun i -> b * (binomial (n - 1) i * pow a (n - 1 - i) * pow b i))}
       (a * (binomial (n - 0) 0 * pow a (n - 1 - 0) * pow b 0)) + sum 1 (n - 1) (fun i -> a * (binomial (n - 1) i * pow a (n - 1 - i) * pow b i)) +
       (sum 0 (n - 2) (fun i -> b * (binomial (n - 1) i * pow a (n - 1 - i) * pow b i)) + b * (binomial (n - 1) (n - 1) * pow a (n - 1 - (n - 1)) * pow b (n - 1)));
       == { binomial_0 n; binomial_n (n - 1) }
       pow a n + sum 1 (n - 1) (fun i -> a * (binomial (n - 1) i * pow a (n - 1 - i) * pow b i)) +
       (sum 0 (n - 2) (fun i -> b * (binomial (n - 1) i * pow a (n - 1 - i) * pow b i)) + pow b n);
       == { sum_shift 0 (n - 2) (fun i -> b * (binomial (n - 1) i * pow a (n - 1 - i) * pow b i));
-           sum_extensionality 1 (n - 1)
-             (fun (i:nat{1 <= i /\ i <= n - 1}) -> (fun (i:nat{0 <= i /\ i <= n - 2}) -> b * (binomial (n - 1) i * pow a (n - 1 - i) * pow b i)) (i - 1))
-             (fun (i:nat{1 <= i /\ i <= n - 2 + 1}) -> b * (binomial (n - 1) (i - 1) * pow a (n - 1 - (i - 1)) * pow b (i - 1)))
+           sum_eq (0 + 1) (n - 2 + 1) (fun (i:nat{0 + 1 <= i /\ i <= n - 2 + 1}) -> b * (binomial (n - 1) (i - 1) * pow a (n - 1 - (i - 1)) * pow b (i - 1)))
+                  1 (n - 1) (fun i -> b * (binomial (n - 1) (i - 1) * pow a (n - 1 - (i - 1)) * pow b (i - 1)))
            }
       pow a n + sum 1 (n - 1) (fun i -> a * (binomial (n - 1) i * pow a (n - 1 - i) * pow b i)) +
       (sum 1 (n - 1) (fun i -> b * (binomial (n - 1) (i - 1) * pow a (n - 1 - (i - 1)) * pow b (i - 1))) + pow b n);

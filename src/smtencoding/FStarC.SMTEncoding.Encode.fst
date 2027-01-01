@@ -1454,6 +1454,11 @@ let encode_sig_inductive (env:env_t) (se:sigelt)
     in
     let rng = Ident.range_of_lid t in
     let tot_fun_axioms = EncodeTerm.isTotFun_axioms rng ttok_tm univ_vars vars (List.map (fun _ -> mkTrue) vars) true in
+    let tot_fun_axioms =
+      match vars with
+      | [] -> tot_fun_axioms
+      | _ -> mkAnd (tot_fun_axioms, EncodeTerm.funDomain_axioms rng ttok_tm univ_vars vars guards)
+    in
     decls@(karr@[Util.mkAssume(mkAnd(tot_fun_axioms, mkForall rng ([[tapp]], univ_vars@vars, mkImp(guard, k))),
                                 None,
                                 ("kinding_"^ttok))] |> mk_decls_trivial)

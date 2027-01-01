@@ -334,6 +334,8 @@ outer projection of `fst (fst ((c, ()), ()))` only becomes reducible once its
 argument has been rewritten to `(c, ())`. A rule firing at that point returns a
 subterm of an already-simplified argument, so no further traversal is needed. *)
 let rec simplify' (extra:bool) (t0:term) : T.Tac term =
+  (* Rebuilding the term would lose the coercion, see [RU.resolve_coercions]. *)
+  if Pulse.RuntimeUtils.is_pending_coercion t0 then t0 else
   let t = apply_rules_fix extra (thua t0) in
   let t =
     match hua t with

@@ -20,7 +20,7 @@ module FStar.GSet
 open FStar.FunctionalExtensionality
 module F = FStar.FunctionalExtensionality
 
-let set (a: Type) : Tot Type = F.restricted_g_t a (fun _ -> bool)
+let set (a: Type) : Tot Type = a -> GTot bool
 
 type equal (#a:Type) (s1:set a) (s2:set a) = F.feq_g s1 s2
 
@@ -28,13 +28,13 @@ type equal (#a:Type) (s1:set a) (s2:set a) = F.feq_g s1 s2
 let mem #a x s = s x
 
 (* constructors *)
-let empty #a           = F.on_dom_g a (fun x -> false)
-let singleton #a x     = F.on_dom_g a #(fun _ -> bool) (fun y -> y == x)
-let union #a s1 s2     = F.on_dom_g a (fun x -> s1 x || s2 x)
-let intersect #a s1 s2 = F.on_dom_g a (fun x -> s1 x && s2 x)
-let complement #a s    = F.on_dom_g a ( fun x -> not (s x))
-let comprehend #a f    = F.on_dom_g a f
-let of_set #a f        = F.on_dom_g a (fun x -> Set.mem x f)
+let empty #a           = fun x -> false
+let singleton #a x     = fun y -> y == x
+let union #a s1 s2     = fun x -> s1 x || s2 x
+let intersect #a s1 s2 = fun x -> s1 x && s2 x
+let complement #a s    = fun x -> not (s x)
+let comprehend #a f    = f
+let of_set #a f        = fun x -> Set.mem x f
 
 (* Properties *)
 let mem_empty      #a x       = ()

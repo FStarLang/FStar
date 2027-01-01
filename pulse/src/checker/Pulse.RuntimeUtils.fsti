@@ -56,6 +56,12 @@ val push_univ_vars (g: env) (us: list R.univ_name) : g':env { g' == g }
 val debug_subst (s:list R.subst_elt) (t:T.term) (r1 r2:T.term): y:T.term{ y == r1 }
 val deep_compress (t:T.term) : r:T.term { t == r }
 val deep_compress_safe (t:T.term) : r:T.term { t == r } // does not bail on uvars
+(* [deep_compress_safe], after resolving the coercions between functions with
+   different domains that the elaborator left pending, since they depended on
+   unification variables. They are resolved as soon as those are solved. *)
+val resolve_coercions (g:env) (t:T.term) : r:T.term { t == r }
+(* Whether [t] is a coercion that [resolve_coercions] has yet to insert. *)
+val is_pending_coercion (t:T.term) : bool
 val no_uvars_in_term (t:T.term) : Dv bool
 (* The uniques of the free variables of [t]. For terms the reflected syntax
    has no view of, e.g. a match with [when] clauses. *)

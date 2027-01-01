@@ -344,6 +344,7 @@ let initial_env deps
     generalize=true;
     letrecs=[];
     rec_names=[];
+    guarded_letrecs=[];
     top_level=false;
     check_uvars=false;
     use_eq_strict=false;

@@ -198,6 +198,93 @@ let isTotFun_axioms pos head extra_vars vars guards is_pure =
     in
     is_tot_fun_axioms [] mkTrue head vars guards
 
+(* [InFunDomain f x] says that [x] is in the domain of [f]. The domain of [head]
+   is given by the type of the first of [vars], i.e. by the first of [guards],
+   and likewise for its partial applications. Without this, a function on [int]
+   would also have type [nat -> t], and functional extensionality would be
+   unsound: see #5239.
+
+   We describe the domain by its elements, rather than as [FunDomain f == t],
+   since the solver cannot prove equalities between refinement types. *)
+let funDomain_axioms pos head extra_vars vars guards : ML term =
+    let rec aux ctx ctx_guards head vars guards : ML (list term) =
+        match vars, guards with
+        | x::vars, g::guards ->
+          let in_dom = mk_InFunDomain head (mkFreeV x) in
+          let ax =
+            mkForall pos ([[in_dom]], ctx @ [x],
+                          (match ctx_guards with
+                           | [] -> mkIff (in_dom, g)
+                           | _ -> mkImp (mk_and_l ctx_guards, mkIff (in_dom, g))))
+          in
+          ax :: aux (ctx @ [x]) (ctx_guards @ [g]) (mk_Apply head [x]) vars guards
+        | _ -> []
+    in
+    mk_and_l (aux extra_vars [] head vars guards)
+
+(* [Some g] if [body] is [g bs], and [g] does not mention [bs] *)
+let eta_contract (bs:S.binders) (body:S.term) : ML (option S.term) =
+    let hd, args = U.head_and_args_full_unmeta body in
+    let n = List.length args - List.length bs in
+    if n < 0 then None
+    else
+      let args0, args1 = List.splitAt n args in
+      let g = S.mk_Tm_app hd args0 body.pos in
+      let fvs = Free.names g in
+      if List.forall2 (fun (b:S.binder) (a, _) ->
+           not (mem b.binder_bv fvs) &&
+           (match (SS.compress (U.unmeta a)).n with
+            | Tm_name x -> S.bv_eq x b.binder_bv
+            | _ -> false)) bs args1
+      then Some g
+      else None
+
+let push_free_names (env:env_t) (t:S.term) : ML Env.env =
+    let tcenv = Env.push_bvs env.tcenv (elems (Free.names t)) in
+    Env.push_univ_vars tcenv (elems (diff (Free.univnames t) (Env.univnames tcenv)))
+
+(* The residual computation of an abstraction [t] that does not have one, or
+   [None] if its body is not pure or ghost. *)
+let infer_residual_comp (env:env_t) (t:S.term) (bs:S.binders) (body:S.term) : ML (option S.residual_comp) =
+    let tcenv = Env.push_binders (push_free_names env t) bs in
+    match FStarC.TypeChecker.Core.compute_term_type tcenv body with
+    | Inl (eff, ty, _) ->
+      let c =
+        match eff with
+        | FStarC.TypeChecker.Core.E_Total -> S.mk_Total ty
+        | FStarC.TypeChecker.Core.E_Ghost -> S.mk_GTotal ty
+      in
+      Some (U.residual_comp_of_comp c)
+    | Inr _ -> None
+
+(* The least [k] such that [fun bs -> g bs] equals [fun bs' -> g bs'] for the
+   first [k] binders [bs'] of [bs]: the remaining ones have the same types as
+   the corresponding formals of [g], and can be eta-contracted. *)
+let n_restricted_binders (env:env_t) (bs:S.binders) (g:S.term) : ML int =
+    let tcenv = push_free_names env g in
+    let n = List.length bs in
+    match FStarC.TypeChecker.Core.compute_term_type tcenv g with
+    | Inr _ -> n
+    | Inl (_, ty, _) ->
+      let formals, _ = U.arrow_formals_comp (N.unfold_whnf tcenv ty) in
+      let norm_sort = N.normalize [Env.Beta; Env.Unascribe] tcenv in
+      let rec aux i k subst (bs:S.binders) (formals:S.binders) : ML int =
+        match bs, formals with
+        | [], _ -> k
+        | _, [] -> n
+        | b::bs, x::formals ->
+          let same = U.term_eq (norm_sort b.binder_bv.sort)
+                               (norm_sort (SS.subst subst x.binder_bv.sort)) in
+          aux (i + 1) (if same then k else i + 1)
+              (NT (x.binder_bv, S.bv_to_name b.binder_bv) :: subst) bs formals
+      in
+      aux 0 0 [] bs formals
+
+let instantiate_pattern_vars (pat_vars:list (bv & fv & term)) (t:term) : ML term =
+    if Nil? pat_vars then t
+    else inst (pat_vars |> List.map (fun (_, _, t) -> t))
+              (abstr (pat_vars |> List.map (fun (_, x, _) -> x)) t)
+
 let maybe_curry_app rng (head:either op term) (arity:int) (args:list term) : ML term =
     let n_args = List.length args in
     match head with
@@ -989,6 +1076,7 @@ and encode_term (t:typ) (env:env_t) : ML (term         (* encoding of t, expects
               *             HasType (ApplyTT (ApplyTT (ApplyTT (x0 x1)) x2) x3) int)
               *          /\ IsTotFun x0
               *          /\ (forall x1. IsTotFun (ApplyTT x0 x1)
+              *          /\ (forall x1. InFunDomain x0 x1 <==> x1:int) /\ ... (see funDomain_axioms)
               *
               *   I.e, we add IsTotFun axioms for every total partial application.
               *   Importantly, in the example above, the axiom is omitted for
@@ -999,7 +1087,8 @@ and encode_term (t:typ) (env:env_t) : ML (term         (* encoding of t, expects
              //finally add the IsTotFun for the function term itself
              let t_interp =
                  let tot_fun_axioms = isTotFun_axioms t.pos f [] vars guards_l is_pure in
-                 mkAnd (t_interp, tot_fun_axioms)
+                 mkAnd (mkAnd (t_interp, tot_fun_axioms),
+                        funDomain_axioms t.pos f [] vars guards_l)
              in
              let tkey_body =
               // The key for hash-consing is t_interp,
@@ -1573,6 +1662,13 @@ and encode_term (t:typ) (env:env_t) : ML (term         (* encoding of t, expects
               else None
           in
 
+          (* Abstractions built by metaprograms have no residual computation *)
+          let lopt =
+            match lopt with
+            | Some _ -> lopt
+            | None -> infer_residual_comp env t bs body
+          in
+
           begin match lopt with
             | None ->
               let open FStarC.Class.PP in
@@ -1596,6 +1692,7 @@ and encode_term (t:typ) (env:env_t) : ML (term         (* encoding of t, expects
                                   (U.mk_reify body (Some rc.residual_effect))
                            else body
                 in
+                let body_t = body in
                 let body, decls' = encode_term body envbody in
                 let is_pure = U.is_pure_effect rc.residual_effect in
                 let arrow_t_opt, decls'' =
@@ -1651,8 +1748,29 @@ and encode_term (t:typ) (env:env_t) : ML (term         (* encoding of t, expects
                   let a_name = "interpretation_" ^fsym in
                   Util.mkAssume(mkForall t0.pos ([[app]], vars@cvars, mkImp(mk_and_l guards, mkEq(app, body))), Some a_name, a_name)
                 in
-                let f_decls = (fdecl::typing_f)@[interp_f] in
-                f, decls@decls'@decls''@(mk_decls fsym tkey_hash f_decls (decls@decls'@decls''))
+                (* The elaborator inserts lambdas [fun xs -> g xs] when it
+                   cannot tell that two domains are equal. They are
+                   restrictions of [g] to another domain, and functions are
+                   determined by their domain and their values there. See
+                   [restriction_axioms] in the prelude. *)
+                let eta_f, decls''' =
+                  match eta_contract bs body_t with
+                  | None -> [], []
+                  | Some g ->
+                    let k = n_restricted_binders env bs g in
+                    let g, decls''' = encode_term g env in
+                    let fact =
+                      if k = 0 then mkEq (f, g)
+                      else if k <= max_restriction_arity then mk_IsRestriction k f g
+                      else mkImp (funDomain_axioms t0.pos g [] vars guards, mkEq (f, g))
+                    in
+                    let a_name = "eta_"^fsym in
+                    [Util.mkAssume(mkForall t0.pos ([[f]], cvars, fact), Some a_name, a_name)],
+                    decls'''
+                in
+                let f_decls = (fdecl::typing_f)@[interp_f]@eta_f in
+                let decls = decls@decls'@decls''@decls''' in
+                f, decls@(mk_decls fsym tkey_hash f_decls decls)
           end
 
       // Inr means a top-level name
@@ -1749,22 +1867,32 @@ and encode_let
         let ee2, decls2 = encode_body e2 env' in
         ee2, decls1@decls2
 
+(* The pattern variables are encoded as variables, returned together with the
+   projections of the scrutinee [scr] they stand for. If they were encoded as
+   projections, a lambda or a refinement in the branch which mentions a pattern
+   variable would have a projection in its body, and would be unrelated to
+   the same lambda over any other variable: cf. [Term.free_variables] in the
+   encoding of lambdas. *)
 and encode_branch_pattern (env:env_t) (scr:term) (b:S.branch)
-    : ML (term & S.pat & S.term & env_t & decls_t)
+    : ML (term & S.pat & S.term & env_t & list (bv & fv & term) & decls_t)
     =
     let p, w, br = SS.open_branch b in
     let _, pattern = encode_pat env p in
     let guard = pattern.guard scr in
     let projections = pattern.projections scr in
-    let env = projections |> List.fold_left (fun env (x, t) -> push_term_var env x t) env in
+    let env, pat_vars =
+      projections |> List.fold_left (fun (env, pat_vars) (x, t) ->
+        let xx, _, env = gen_term_var env x in
+        env, (x, mk_fv (xx, Term_sort), t)::pat_vars) (env, [])
+    in
     let guard, decls =
         match w with
         | None -> guard, []
         | Some w ->
           let w, decls = encode_term w env in
-          mkAnd(guard, mkEq(w, Term.boxBool mkTrue)), decls
+          mkAnd(guard, instantiate_pattern_vars pat_vars (mkEq(w, Term.boxBool mkTrue))), decls
     in
-    guard, p, br, env, decls
+    guard, p, br, env, pat_vars, decls
 
 and encode_match (e:S.term) (pats:list S.branch) (default_case:term) (env:env_t)
                  (encode_br:S.term -> env_t -> ML (term & decls_t)) : ML (term & decls_t) =
@@ -1772,8 +1900,9 @@ and encode_match (e:S.term) (pats:list S.branch) (default_case:term) (env:env_t)
     let scr, decls = encode_term e env in
     let match_tm, decls =
       let encode_branch b (else_case, decls) =
-       let guard, _, br, env, decls2 = encode_branch_pattern env scr' b in
+       let guard, _, br, env, pat_vars, decls2 = encode_branch_pattern env scr' b in
        let br, decls3 = encode_br br env in
+       let br = instantiate_pattern_vars pat_vars br in
        mkITE(guard, br, else_case), decls@decls2@decls3
       in
       List.fold_right encode_branch pats (default_case (* default; should be unreachable *), decls)

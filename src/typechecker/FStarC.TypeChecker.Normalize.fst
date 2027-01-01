@@ -962,6 +962,18 @@ let reduce_equality norm_cb cfg tm =
 (* Main normalization function of the abstract machine                                                              *)
 (********************************************************************************************************************)
 
+(* Whether the term being reduced with this stack is not itself applied or
+   scrutinized, etc. *)
+let rec keeps_coercion (st:stack) : bool =
+  match st with
+  | []
+  | Abs _::_
+  | App _::_
+  | Meta _::_
+  | Let _::_ -> true
+  | MemoLazy _::st -> keeps_coercion st
+  | _ -> false
+
 let should_consider_norm_requests cfg =
   not (cfg.steps.no_full_norm) &&
   not (Ident.lid_equals cfg.tcenv.curmodule PC.prims_lid)
@@ -1047,6 +1059,9 @@ let rec maybe_weakly_reduced tm :  ML bool =
            | Meta_monadic(_, t') ->
              maybe_weakly_reduced t'
 
+           | Meta_coerce_domains(t1, t2) ->
+             maybe_weakly_reduced t1 || maybe_weakly_reduced t2
+
            | Meta_labeled _
            | Meta_desugared _
            | Meta_named _ -> false)
@@ -1102,19 +1117,6 @@ let decide_unfolding cfg stack fv qninfo =
                        Range.dummyRange in
         let stack = push (App (empty_env, ref, Q_Explicit, Range.dummyRange)) stack in
         Some (None, stack)
-
-(* on_domain_lids are constant, so compute them once *)
-let on_domain_lids = [ PC.fext_on_domain_lid; PC.fext_on_dom_lid; PC.fext_on_domain_g_lid; PC.fext_on_dom_g_lid ]
-
-let is_fext_on_domain (t:term) : ML (option term) =
-  let is_on_dom fv = on_domain_lids |> List.existsb (fun l -> S.fv_eq_lid fv l) in
-
-  let hd, args = U.head_and_args_full t in
-  match (U.un_uinst hd).n with
-  | Tm_fvar fv when is_on_dom fv && List.length args = 3 ->  //first two are type arguments, third is the function
-    let f = args |> List.tl |> List.tl |> List.hd |> fst in  //get f
-    Some f
-  | _ -> None
 
 (* Set below. Used by the simplifier. *)
 let __get_n_binders : ref ((env:Env.env) -> list step -> (n:int) -> (t:term) -> ML (list binder & comp)) =
@@ -1987,6 +1989,12 @@ let rec norm : cfg -> env -> stack -> term -> ML term =
                            but we need to put the label back *)
                         norm cfg env (Meta(env,m,t.pos)::stack) head
 
+                      (* Retain a pending coercion, unless its argument is applied,
+                         scrutinized, etc. *)
+                      | Meta_coerce_domains (t1, t2) when keeps_coercion stack ->
+                        let m = Meta_coerce_domains (norm cfg env [] t1, norm cfg env [] t2) in
+                        norm cfg env (Meta(env,m,t.pos)::stack) head
+
                       | _ ->
                           norm cfg env stack head //meta doesn't block reduction
                     end
@@ -1996,6 +2004,8 @@ let rec norm : cfg -> env -> stack -> term -> ML term =
                         | Meta_pattern (names, args) ->
                           let names =  names |> List.map (norm cfg env []) in
                           Meta_pattern (names, norm_pattern_args cfg env args)
+                        | Meta_coerce_domains (t1, t2) ->
+                          Meta_coerce_domains (norm cfg env [] t1, norm cfg env [] t2)
                         | _ -> m in
                     let t = mk (Tm_meta {tm=head; meta=m}) t.pos in
                     rebuild cfg env stack t
@@ -2938,15 +2948,6 @@ and rebuild (cfg:cfg) (env:env) (stack:stack) (t:term) : ML term =
   in
   match resume_projector [] [] stack with
   | Some t -> t
-  | None ->
-  let f_opt =
-    //AR: it is crucial to check that (on_domain a #b) is actually applied, else it would be unsound to reduce it to f
-    match stack with
-    | Arg _::_ -> is_fext_on_domain t
-    | _ -> None
-  in
-  match f_opt with
-  | Some f -> norm cfg env stack f
   | None ->
     let t, renorm = maybe_simplify cfg env stack t in
     if renorm

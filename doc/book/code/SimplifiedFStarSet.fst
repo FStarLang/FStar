@@ -21,18 +21,18 @@ module SimplifiedFStarSet
 open FStar.FunctionalExtensionality
 module F = FStar.FunctionalExtensionality
 
-let set (a:eqtype) = F.restricted_t a (fun _ -> bool)
+let set (a:eqtype) = a -> bool
 
 (* destructors *)
 
 let mem #a x s = s x
 
 (* constructors *)
-let empty #a = F.on_dom a (fun x -> false)
-let singleton #a x = F.on_dom a (fun y -> y = x)
-let union #a s1 s2 = F.on_dom a (fun x -> s1 x || s2 x)
-let intersect #a s1 s2 = F.on_dom a (fun x -> s1 x && s2 x)
-let complement #a s = F.on_dom a (fun x -> not (s x))
+let empty #a = (fun x -> false)
+let singleton #a x = (fun y -> y = x)
+let union #a s1 s2 = (fun x -> s1 x || s2 x)
+let intersect #a s1 s2 = (fun x -> s1 x && s2 x)
+let complement #a s = (fun x -> not (s x))
 
 (* equivalence relation *)
 let equal (#a:eqtype) (s1:set a) (s2:set a) = F.feq s1 s2

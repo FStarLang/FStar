@@ -367,10 +367,18 @@ let split_goals_under use_env_msg  //when present, provides an alternate error m
             match brs with
             | [] -> GTrivial, [], false
             | b::brs ->
-              let guard, p, br, envb, declsb = encode_branch_pattern env' scr' b in
+              let guard, p, br, envb, pat_vars, declsb = encode_branch_pattern env' scr' b in
+              (* The pattern variables are constants too, equal to projections of the scrutinee. *)
+              let envb, pat_decls =
+                List.fold_right (fun (x, _, proj) (envb, ds) ->
+                  let fv = mk_fv (fresh_name "@sk_", Term_sort) in
+                  push_term_var envb x (mkFreeV fv),
+                  DeclFun (fv_name fv) [] Term_sort None :: hyp (mkEq (mkFreeV fv, proj)) :: ds)
+                  pat_vars (envb, [])
+              in
               let t, declst, ok = aux envb default_msg ropt br in
               let rest, declsr, ok' = go (mkNot guard :: negs) brs in
-              gbranch [ gctx [hyp (mk_and_l (List.rev (guard :: negs)))] [CMatch e p] t; rest ],
+              gbranch [ gctx (hyp (mk_and_l (List.rev (guard :: negs))) :: pat_decls) [CMatch e p] t; rest ],
               declsb@declst@declsr, ok && ok'
           in
           let t, decls, ok = go [] brs in

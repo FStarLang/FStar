@@ -44,6 +44,8 @@ let rec seq_list_match
     seq_list_match c2 q item_match **
     pure (c `Seq.equal` Seq.cons c1 c2)
 
+let seq_list_match_congr #t #t' item_match c1 c2 v1 v2 = ()
+
 ghost
 fn seq_list_match_nil_intro
   (#t: Type0) (#t': Type0)
@@ -177,6 +179,7 @@ ensures
     Seq.cons_head_tail c;
     seq_list_match_cons_intro (Seq.head c) (List.Tot.hd v) (Seq.tail c) (List.Tot.tl v) item_match2;
     rewrite each Seq.cons (Seq.head c) (Seq.tail c) as c;
+    rewrite each (List.Tot.hd v :: List.Tot.tl v) as v;
     ()
   }
 }

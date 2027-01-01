@@ -338,7 +338,8 @@ let tc_data (env:env_t) (tcs : list (sigelt & universe))
          Errors.stop_if_err ();
          let p_args = fst (BU.first_N (List.length tps) args) in
          List.iter2 (fun ({binder_bv=bv}) (t, _) ->
-            match (SS.compress t).n with
+            (* A coercion may still be pending here, until the universes are generalized *)
+            match (SS.compress (U.unmeta (TcUtil.resolve_coercions env' t))).n with
             | Tm_name bv' when S.bv_eq bv bv' -> ()
             | _ ->
                raise_error t Errors.Error_BadInductiveParam
@@ -775,7 +776,7 @@ let optimized_haseq_scheme' (sig_bndle:sigelt) (tcs:list sigelt) (datas:list sig
       (fun () ->
         let env1 = { env with admit = true } in
         let phi, _ = tc_trivial_guard env1 phi in
-        let phi = N.remove_uvar_solutions env phi in
+        let phi = TcUtil.finalize_elaboration env phi in
         CoreCheck.check_term env "the hasEq condition of this inductive type" phi S.t_prop false;
         phi)
       (fun () -> fst (tc_trivial_guard env phi))

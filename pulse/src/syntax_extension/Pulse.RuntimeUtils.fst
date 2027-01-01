@@ -194,6 +194,17 @@ let deep_compress (t:T.term) : r:T.term { t == r } =
 let deep_compress_safe (t:T.term) : r:T.term { t == r } =
   ml_tot (fun () -> co (FStarC.Syntax.Compress.deep_compress true true (co t)))
 
+let resolve_coercions (g:env) (t:T.term) : r:T.term { t == r } =
+  ml_tot (fun () ->
+    let t = FStarC.TypeChecker.Util.resolve_coercions (co g) (co t) in
+    co (FStarC.Syntax.Compress.deep_compress true true t))
+
+let is_pending_coercion (t:T.term) : bool =
+  ml_tot (fun () ->
+    match (FStarC.Syntax.Subst.compress (co t)).n with
+    | S.Tm_meta {meta=S.Meta_coerce_domains _} -> true
+    | _ -> false)
+
 let no_uvars_in_term (t:T.term) : Dv bool =
   ml_dv (fun () -> Basic.no_uvars_in_term (co t))
 
@@ -293,7 +304,8 @@ let tc_term_elab (g:env) (t:T.term) (instantiate_imps:bool)
         else FStarC.TypeChecker.Core.E_Ghost in
       let guard = Rel.solve_deferred_constraints g guard in
       let _ = Rel.resolve_implicits g guard in
-      e, t, eff)
+      let resolve = FStarC.TypeChecker.Util.resolve_coercions g in
+      resolve e, resolve t, eff)
     in
     co res, co issues)
 
@@ -330,9 +342,12 @@ let hnf_lax (g:env) (t:T.term) : T.term =
            TcEnv.DontUnfoldAttr [FStarC.Ident.lid_of_str "Pulse.Lib.Outcome.exn_comp_head"]]
           (co g) (co t)))
 
+(* Also resolves the domain coercions that [tc_term_elab] left pending, since
+   they depended on unification variables that the prover has solved since. *)
 let beta_lax (g:env) (t:T.term) : T.term =
   ml_tot (fun () ->
-    co (FStarC.TypeChecker.Normalize.normalize [TcEnv.Unascribe; TcEnv.Beta] (co g) (co t)))
+    let t = FStarC.TypeChecker.Util.resolve_coercions (co g) (co t) in
+    co (FStarC.TypeChecker.Normalize.normalize [TcEnv.Unascribe; TcEnv.Beta] (co g) t))
 
 let norm_well_typed_term #g #t #eff #k _ steps =
   mk_tac (fun _ ->

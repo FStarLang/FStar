@@ -639,13 +639,6 @@ let steel_with_invariant_lid = FStarC.Ident.lid_of_path ["Steel"; "Effect"; "Ato
 let steel_st_with_invariant_lid = FStarC.Ident.lid_of_path ["Steel"; "ST"; "Util"; "with_invariant"] FStarC.Range.dummyRange
 
 
-(* on_domain_lids are constant, so compute them once *)
-let fext_lid s = Ident.lid_of_path ["FStar"; "FunctionalExtensionality"; s] FStarC.Range.dummyRange
-let fext_on_domain_lid = fext_lid "on_domain"
-let fext_on_dom_lid = fext_lid "on_dom"
-let fext_on_domain_g_lid = fext_lid "on_domain_g"
-let fext_on_dom_g_lid = fext_lid "on_dom_g"
-
 let sealed_lid      = p2l ["FStar"; "Sealed"; "sealed"]
 let seal_lid        = p2l ["FStar"; "Sealed"; "seal"]
 let unseal_lid      = p2l ["FStar"; "Sealed"; "unseal"]

@@ -73,6 +73,11 @@ let on_sub_meta #m {| d : lvm m |} (md : metadata) : ML (m metadata) =
     let! typ = typ |> f_term in
     return <| Meta_monadic_lift (m1, m2, typ)
 
+  | Meta_coerce_domains (t1, t2) ->
+    let! t1 = t1 |> f_term in
+    let! t2 = t2 |> f_term in
+    return <| Meta_coerce_domains (t1, t2)
+
   (* no subterms *)
   | Meta_named lid       -> return <| Meta_named lid
   | Meta_labeled (s,r,b) -> return <|Meta_labeled (s,r,b)

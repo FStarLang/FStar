@@ -316,6 +316,7 @@ fn rec sort_range
     let l1l2 = Ghost.hide (List.Tot.splitAt (SZ.v len_half) l);
     let l1 = Ghost.hide (fst l1l2);
     let l2 = Ghost.hide (snd l1l2);
+    SM.seq_list_match_congr vmatch s (s1 `Seq.append` s2) l (l1 `List.Tot.append` l2);
     Trade.rewrite_with_trade (SM.seq_list_match s l vmatch)
       (SM.seq_list_match (s1 `Seq.append` s2) (l1 `List.Tot.append` l2) vmatch);
     SM.seq_list_match_append_elim_trade vmatch s1 l1 s2 l2;

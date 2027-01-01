@@ -81,6 +81,7 @@ and f_meta (pq:bool) ([@@@A.monomorphize] vt : term -> ML term)
     Meta_pattern (pats, args)
   | Meta_monadic (m, typ) -> Meta_monadic (m, f_term pq vt vu typ)
   | Meta_monadic_lift (m1, m2, typ) -> Meta_monadic_lift (m1, m2, f_term pq vt vu typ)
+  | Meta_coerce_domains (t1, t2) -> Meta_coerce_domains (f_term pq vt vu t1, f_term pq vt vu t2)
   | Meta_named _
   | Meta_labeled _
   | Meta_desugared _ -> md

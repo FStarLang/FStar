@@ -367,6 +367,9 @@ let ev_mul_sem #f (ev: eval f) {| functor f |} {| leq mul f |} =
      Some (eval_expr x == eval_expr a * eval_expr b))
 //SNIPPET_END: expected_semantics$
 
+(* These proofs go astray with the eager threshold of 100 set at the top of this
+   file, which other proofs here need; use Z3's default instead. *)
+#push-options "--z3cliopt 'smt.qi.eager_threshold=10'"
 //SNIPPET_START: distr_mul$
 let distr_mul_l #f
     {| ev: eval f |} {| functor f |}
@@ -394,6 +397,7 @@ let distr_mul_r #f
   let soundness _ = () in
   { rule; soundness }
 //SNIPPET_END: distr_mul$
+#pop-options
 
 //SNIPPET_START: compose_rewrites$
 let compose_rewrites #f
@@ -443,11 +447,20 @@ let ex6' = ex5'_l +^ ex5'_r
 let test56 = assert_norm (rewrite_distr () ex6 == ex6')
 //SNIPPET_END: rewrite_test$
 
-(* The `Add` branch's obligation sits just above this file's default budget
-   (it needs ~24 rlimit units of the 20 that `--z3rlimit_factor 4` buys).
-   Kept outside the snippet markers so the book text is unaffected. *)
-#push-options "--z3rlimit_factor 8"
 //SNIPPET_START: rewrite_soundness$
+(* One step of evaluating and of rewriting an addition or a multiplication. *)
+let eval_step (a b:expr (value ++ add ++ mul))
+: Lemma (eval_expr (a +^ b) == eval_expr a + eval_expr b /\
+         eval_expr (a *^ b) == eval_expr a * eval_expr b)
+= ()
+
+let rewrite_step (a b:expr (value ++ add ++ mul))
+                 (l:rewrite_t (value ++ add ++ mul))
+: Lemma (let a', b' = rewrite l a, rewrite l b in
+         rewrite l (a +^ b) == dflt (a' +^ b') (l.rule (a' +^ b')) /\
+         rewrite l (a *^ b) == dflt (a' *^ b') (l.rule (a' *^ b')))
+= ()
+
 let rec rewrite_soundness 
     (x:expr (value ++ add ++ mul))
     (l:rewrite_t (value ++ add ++ mul))
@@ -459,13 +472,14 @@ let rec rewrite_soundness
     match project #add x with
     | Some (Add a b) -> 
       rewrite_soundness a l; rewrite_soundness b l;
+      eval_step a b; eval_step (rewrite l a) (rewrite l b); rewrite_step a b l;
       l.soundness()
     | _ ->
       let Some (Mul a b) = project #mul x in
       rewrite_soundness a l; rewrite_soundness b l;
+      eval_step a b; eval_step (rewrite l a) (rewrite l b); rewrite_step a b l;
       l.soundness()
 //SNIPPET_END: rewrite_soundness$
-#pop-options
 
 //SNIPPET_START: rewrite_distr_soundness$
 let rewrite_distr_soundness 

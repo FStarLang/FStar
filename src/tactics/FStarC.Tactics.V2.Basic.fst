@@ -51,6 +51,7 @@ module SS     = FStarC.Syntax.Subst
 module SC     = FStarC.Syntax.Compress
 module TcComm = FStarC.TypeChecker.Common
 module TcTerm = FStarC.TypeChecker.TcTerm
+module TcUtil = FStarC.TypeChecker.Util
 module UF     = FStarC.Syntax.Unionfind
 module U      = FStarC.Syntax.Util
 module Core   = FStarC.TypeChecker.Core
@@ -710,6 +711,7 @@ let curms ()  : ML (tac int) =
 let tc_with_core (e : env) (t : term) (must_tot : bool) : ML (term & typ & guard_t) =
     let t, typ, g = TcTerm.typeof_tot_or_gtot_term {e with admit=true} t must_tot in
     let g = {g with guard_f = TcComm.Trivial} in
+    let t = TcUtil.resolve_coercions e t in
     if e.admit then t, typ, g else
     let e = {e with top_level=false; letrecs=[]} in
     match Core.check_term e t typ must_tot with
@@ -739,7 +741,7 @@ let __tc_lax (e : env) (t : term)  : ML (tac (term & comp & guard_t)) =
     let g = Rel.solve_deferred_constraints e g in
     let imps, _ = Rel.try_solve_single_valued_implicits e false (Listlike.to_list g.implicits) in
     add_implicits (List.filter (fun imp -> None? (UF.find imp.imp_uvar.ctx_uvar_head)) imps) ;!
-    return (t, c, g)
+    return (TcUtil.resolve_coercions e t, c, g)
 
 let tcc (e : env) (t : term) : ML (tac comp) = wrap_err "tcc" <| (
   let! (_, lc, _) = __tc_lax e t in
@@ -2607,6 +2609,7 @@ let rec term_has_uvar (check_tm:bool) (t:term) : ML bool =
      | Meta_pattern (_, args) -> args_list_have_uvar check_tm args
      | Meta_monadic (_, t') -> term_has_uvar check_tm t'
      | Meta_monadic_lift (_, _, t') -> term_has_uvar check_tm t'
+     | Meta_coerce_domains (t1, t2) -> term_has_uvar check_tm t1 || term_has_uvar check_tm t2
      | Meta_labeled _
      | Meta_desugared _
      | Meta_named _ -> false)
@@ -2878,7 +2881,7 @@ let refl_tc_term (g:env) (e:term)  : ML (tac (option (term & (Core.tot_or_ghost 
       let must_tot = false in
       let e, _, guard = g.typeof_tot_or_gtot_term g e must_tot in
       Rel.force_trivial_guard g guard;
-      e in
+      TcUtil.resolve_coercions g e in
     try
      begin
      if not (no_uvars_in_term e)
@@ -3046,6 +3049,7 @@ let refl_instantiate_implicits (g:env) (e:term) (expected_typ : option term)
     let g = Env.push_bvs g (List.map (fun (bv, t) -> {bv with sort=t}) bvs_and_ts) in
     let allow_uvars = false in
     let allow_names = true in (* terms are potentially open, names are OK *)
+    let e = TcUtil.resolve_coercions g e in
     let e = SC.deep_compress allow_uvars allow_names e in
     let t = t |> refl_norm_type g |> SC.deep_compress allow_uvars allow_names in
     let bvs_and_ts =
@@ -3119,6 +3123,7 @@ let refl_try_unify (g:env) (uvs:list (bv & typ)) (t0 t1:term)
             | Some t ->
               let allow_uvars = true in
               let allow_names = true in
+              let t = TcUtil.resolve_coercions g t in
               let t = SC.deep_compress allow_uvars allow_names t in
               if t |> Syntax.Free.uvars_full |> is_empty
               then (bv, t)::l

@@ -1035,7 +1035,12 @@ let u_abs (k : typ) (ys : binders) (t : term) : ML term =
     then //The annotation is imprecise, due to a discrepancy in currying/eta-expansions etc.;
          //causing a loss in precision for the SMT encoding
          U.abs ys t (Some (U.mk_residual_comp PC.primitive_pure_lid None []))
-    else let c = Subst.subst_comp (U.rename_binders xs ys) c in
+    else let subst = U.rename_binders xs ys in
+         let c = Subst.subst_comp subst c in
+         (* The solution must have exactly the domain of the uvar's type, which
+            may differ from the type of the argument it was applied to. *)
+         let ys = List.map2 (fun (x:binder) (y:binder) ->
+           { y with binder_bv = { y.binder_bv with sort = Subst.subst subst x.binder_bv.sort } }) xs ys in
          U.abs ys t (Some (U.residual_comp_of_comp c))
 
 let extend_universe_solution (pid : int) sol wl : ML _
@@ -2779,6 +2784,58 @@ let solve_rigid_flex_or_flex_rigid_subtyping
     end
   end
 
+(* Were any [Meta_coerce_domains] ever produced? *)
+let any_pending_coercion : ref bool = mk_ref false
+
+let pending_domain_coercion (e:term) (t1 t2:typ) : ML term =
+  any_pending_coercion := true;
+  S.mk (Tm_meta {tm=e; meta=Meta_coerce_domains (t1, t2)}) e.pos
+
+(* [e] is the body of a solution [fun bs -> e] of a unification variable of type
+   [k], eta-contracted from [fun bs_orig -> e xs], where [bs_orig = bs @ xs].
+   The domain of [e] may differ from the one given by [k]: then we leave a
+   coercion of [e], see [TcUtil.maybe_coerce_domains]. *)
+let restrict_contracted (env:env_t) (k:typ) (bs bs_orig:binders) (e:term) : ML term =
+  if Tm_uvar? (SS.compress (fst (U.head_and_args_full e))).n then e else
+  let formals (n:int) (t:typ) : ML (option (binders & comp)) =
+    let get t =
+      let bs, c = U.arrow_formals_comp t in
+      if List.length bs < n then None
+      else if List.length bs = n then Some (bs, c)
+      else let bs, rest = List.splitAt n bs in
+           Some (bs, S.mk_Total (U.arrow rest c))
+    in
+    match get t with
+    | None -> get (N.unfold_whnf env t)
+    | r -> r
+  in
+  let n = List.length bs in
+  let m = List.length bs_orig - n in
+  match formals (n + m) k with
+  | None -> e
+  | Some (ks, c) ->
+    let ks, rest = List.splitAt n ks in
+    let subst = List.map2 (fun (k:binder) (b:binder) -> NT (k.binder_bv, S.bv_to_name b.binder_bv)) ks bs in
+    let t_expected = SS.subst subst (U.arrow rest c) in
+    let t_e, _ =
+      env.typeof_well_typed_tot_or_gtot_term
+        ({Env.push_binders env bs with admit=true; expected_typ=None}) e false
+    in
+    match formals m t_e, formals m t_expected with
+    | Some (bs1, _), Some (bs2, _) ->
+      let rec same (subst:list subst_elt) (bs1 bs2:binders) : ML bool =
+        match bs1, bs2 with
+        | b1::bs1, b2::bs2 ->
+          let s1 = SS.compress (SS.subst subst b1.binder_bv.sort) in
+          let s2 = SS.compress b2.binder_bv.sort in
+          ((Tm_type? s1.n && Tm_type? s2.n) || U.term_eq s1 s2)
+          && same (NT (b1.binder_bv, S.bv_to_name b2.binder_bv)::subst) bs1 bs2
+        | _ -> true
+      in
+      if same [] bs1 bs2 then e
+      else pending_domain_coercion e t_e t_expected
+    | _ -> e
+
 let rec solve_t_flex_rigid_eq (orig:prob) (wl:worklist) (lhs:(flex_t & (subst_ts & term))) (rhs:term)
     : ML solution =
     if !dbg_Rel then (
@@ -2852,8 +2909,11 @@ let rec solve_t_flex_rigid_eq (orig:prob) (wl:worklist) (lhs:(flex_t & (subst_ts
               (List.rev rhs_args)
             |> (fun (bs_rev, args_rev) -> List.rev bs_rev, List.rev args_rev)
           in
+          let rhs' = S.mk_Tm_app rhs_hd rhs_args rhs.pos in
           bs,
-          S.mk_Tm_app rhs_hd rhs_args rhs.pos
+          (if List.length bs = List.length bs_orig
+           then rhs'
+           else restrict_contracted env (U.ctx_uvar_typ ctx_u) bs bs_orig rhs')
         in
         let sol =
           match bs with
@@ -3604,6 +3664,9 @@ let solve_binders (bs1:binders) (bs2:binders) (orig:prob) (wl:worklist)
            let hd2, imp' = y.binder_bv, y.binder_qual in
            let hd1 = {hd1 with sort=Subst.subst subst hd1.sort} in //open both binders
            let hd2 = {hd2 with sort=Subst.subst subst hd2.sort} in
+           (* Core requires the domains to be equal. They are related
+              contravariantly here to infer the types at which
+              [TcUtil.coerce_domains] eta-expands the function. *)
            let prob, wl = mk_t_problem wl scope orig hd1.sort (invert_rel <| p_rel orig) hd2.sort "Formal parameter" in
            let hd1 = freshen_bv hd1 in
            let subst = DB(0, hd1)::SS.shift_subst 1 subst in  //extend the substitution
@@ -4177,6 +4240,14 @@ let solve_t'_aux (problem:tprob) (wl:worklist) : ML solution =
 
       | Tm_ascribed _, _ ->
         solve_t' ({problem with lhs=U.unascribe t1}) wl
+
+      (* Solving a unification variable with a term must not lose the
+         coercions in it, see [TcUtil.maybe_coerce_domains]. *)
+      | Tm_meta {meta=Meta_coerce_domains _}, _ when is_flex t2 && not (is_flex (U.unmeta t1)) && problem.relation = EQ ->
+        solve_t' (invert problem) wl
+
+      | _, Tm_meta {meta=Meta_coerce_domains _} when is_flex t1 && not (is_flex (U.unmeta t2)) && problem.relation = EQ ->
+        solve_t_flex_rigid_eq orig wl (destruct_flex_t' t1) t2
 
       | Tm_meta _, _ ->
         solve_t' ({problem with lhs=U.unmeta t1}) wl

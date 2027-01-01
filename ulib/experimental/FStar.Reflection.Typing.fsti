@@ -883,7 +883,7 @@ and related : env -> term_spec -> relation -> term_spec -> Type0 =
       None? (lookup_bvar g x) /\
       ~ (x `Set.mem` (freevars_comp_typ c1 `Set.union` freevars_comp_typ c2))
     } ->
-    related g (denote_term t2) rel (denote_term t1) ->
+    related g (denote_term t2) R_Eq (denote_term t1) ->
     related_comp (extend_env g x t2)
                  (open_comp_typ c1 x)
                  rel

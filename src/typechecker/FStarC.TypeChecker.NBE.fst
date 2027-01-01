@@ -208,7 +208,8 @@ let rec unlazy_unmeta t : ML _ =
       begin
       match Thunk.force m with
       | Meta_monadic(_, _)
-      | Meta_monadic_lift(_, _, _) -> t
+      | Meta_monadic_lift(_, _, _)
+      | Meta_coerce_domains(_, _) -> t
       | _ -> unlazy_unmeta t0
       end
     | _ -> t
@@ -676,6 +677,8 @@ let rec translate (cfg:config) (bs:list t) (e:term) : ML t =
             Meta_monadic(m, norm t)
           | Meta_monadic_lift(m0, m1, t) ->
             Meta_monadic_lift(m0, m1, norm t)
+          | Meta_coerce_domains(t1, t2) ->
+            Meta_coerce_domains(norm t1, norm t2)
       in
       mk_t <| Meta(translate cfg bs e, Thunk.mk norm_meta)
 

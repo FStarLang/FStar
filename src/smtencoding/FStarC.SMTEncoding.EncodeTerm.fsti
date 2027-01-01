@@ -38,6 +38,7 @@ val norm: env_t -> Syntax.term -> ML Syntax.term
 val mk_Apply : e:term -> vars:fvs -> ML term
 val raise_arity_mismatch : head:string -> arity:int -> n_args:int -> rng:Range.t -> ML 'a
 val isTotFun_axioms: Range.t -> head:term -> extra_vars:fvs -> vars:fvs -> guards:list term -> bool -> ML term
+val funDomain_axioms: Range.t -> head:term -> extra_vars:fvs -> vars:fvs -> guards:list term -> ML term
 val maybe_curry_app : rng:Range.t -> head:either op term -> arity:int -> args:list term -> ML term
 val maybe_curry_fvb : rng:Range.t -> head:fvar_binding -> args:list term -> ML term
 
@@ -67,11 +68,12 @@ val encode_formula : phi:typ -> env:env_t -> ML (term & decls_t)
 
 (* Encode the pattern of a branch against an already-encoded scrutinee.
    Returns the guard under which the branch is taken, the (opened) pattern and
-   body, and an environment in which the pattern variables are bound to the
-   corresponding projections of the scrutinee. *)
+   body, an environment in which the pattern variables are bound to fresh
+   variables, and these variables with the corresponding projections of the
+   scrutinee. *)
 val encode_branch_pattern : env:env_t
                          -> scr:term
                          -> b:Syntax.branch
-                         -> ML (term & Syntax.pat & Syntax.term & env_t & decls_t)
+                         -> ML (term & Syntax.pat & Syntax.term & env_t & list (Syntax.bv & fv & term) & decls_t)
 
 val encode_function_type_as_formula : t:typ -> env:env_t -> ML (term & decls_t)

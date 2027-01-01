@@ -95,7 +95,7 @@ let items (#a: eqtype) (#b: Type u#b) (m: map a b) : GTot ((a & b) -> prop) =
 /// function Map#Empty<U, V>(): Map U V;
 
 let emptymap (#a: eqtype) (#b: Type u#b) : (map a b) =
-  (| FSet.emptyset, on_domain a (fun key -> None) |)
+  (| FSet.emptyset, (fun key -> None) |)
 
 /// We represent the Dafny function `Map#Glue` with `glue`.
 ///
@@ -110,7 +110,7 @@ let glue (#a: eqtype) (#b: Type u#b) (keys: FSet.set a) (f: setfun_t a b keys) :
 
 let insert (#a: eqtype) (#b: Type u#b) (k: a) (v: b) (m: map a b) : map a b =
   let keys' = FSet.insert k (domain m) in
-  let f' = on_domain a (fun key -> if key = k then Some v else (elements m) key) in
+  let f' = (fun key -> if key = k then Some v else (elements m) key) in
   (| keys', f' |)
 
 /// We represent the Dafny function `Map#Merge` with `merge`:
@@ -119,7 +119,7 @@ let insert (#a: eqtype) (#b: Type u#b) (k: a) (v: b) (m: map a b) : map a b =
 
 let merge (#a: eqtype) (#b: Type u#b) (m1: map a b) (m2: map a b) : map a b =
   let keys' = FSet.union (domain m1) (domain m2) in
-  let f' = on_domain a (fun key -> if FSet.mem key (domain m2) then (elements m2) key else (elements m1) key) in
+  let f' = (fun key -> if FSet.mem key (domain m2) then (elements m2) key else (elements m1) key) in
   (| keys', f' |)
 
 /// We represent the Dafny function `Map#Subtract` with `subtract`:
@@ -128,7 +128,7 @@ let merge (#a: eqtype) (#b: Type u#b) (m1: map a b) (m2: map a b) : map a b =
 
 let subtract (#a: eqtype) (#b: Type u#b) (m: map a b) (s: FSet.set a) : map a b =
   let keys' = FSet.difference (domain m) s in
-  let f' = on_domain a (fun key -> if FSet.mem key keys' then (elements m) key else None) in
+  let f' = (fun key -> if FSet.mem key keys' then (elements m) key else None) in
   (| keys', f' |)
 
 /// We represent the Dafny function `Map#Equal` with `equal`:

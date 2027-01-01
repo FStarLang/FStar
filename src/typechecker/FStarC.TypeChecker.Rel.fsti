@@ -61,6 +61,12 @@ val class_fundeps (env:env) (cls:Ident.lident) : ML (list int)
    dependencies of its class. *)
 val typeclass_goal_is_open (env:env) (typ:typ) : ML bool
 
+(* Were any [Meta_coerce_domains] ever produced? *)
+val any_pending_coercion : ref bool
+(* [pending_domain_coercion e t1 t2] marks [e : t1] as used at type [t2], to be
+   eta-expanded if their domains differ, see [Util.maybe_coerce_domains]. *)
+val pending_domain_coercion (e:term) (t1 t2:typ) : ML term
+
 val print_pending_implicits: guard_t -> ML string
 val guard_to_string           : env -> guard_t -> ML string
 (* Rel is an elaborator: it solves unification variables, but it computes

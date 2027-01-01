@@ -177,6 +177,8 @@ let rec term_to_string x : ML string =
 
       | Tm_meta {tm=t; meta=Meta_monadic_lift(m0, m1, t')} -> Format.fmt4 ("(MetaMonadicLift-{%s : %s -> %s} %s)") (term_to_string t') (sli m0) (sli m1) (term_to_string t)
 
+      | Tm_meta {tm=t; meta=Meta_coerce_domains(t1, t2)} -> Format.fmt3 ("(MetaCoerceDomains-{%s ~> %s} %s)") (term_to_string t1) (term_to_string t2) (term_to_string t)
+
       | Tm_meta {tm=t; meta=Meta_labeled(l,r,b)} ->
         Format.fmt3 "Meta_labeled(%s, %s){%s}" (Errors.Msg.rendermsg l) (Range.string_of_range r) (term_to_string t)
 

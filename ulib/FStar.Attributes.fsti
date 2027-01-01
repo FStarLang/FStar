@@ -180,7 +180,7 @@ val strict_on_arguments (x: list int) : Tot unit
 
     This typically happens when the result of a function is itself a function,
     as in
-      {[ [@@smt_arity 3] val on_domain (a: Type) (#b: (a -> Type)) (f: arrow a b) : Tot (arrow a b) ]}
+      {[ [@@smt_arity 1] val flip (f: a -> b -> Tot c) : Tot (b -> a -> Tot c) ]}
     where [n] counts only the term arguments, not the universes. *)
 val smt_arity (n: int) : Tot unit
 

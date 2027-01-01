@@ -17,8 +17,10 @@ let eq_fun (f1 f2 : 'a -> 'b) (x : 'a) (_ : squash (f1 == f2)) : Lemma (f1 x == 
 // obligations, and the two `forall_elim` calls below raise the *same* one: the
 // precondition `forall (x:a). p x` does not mention the explicit argument, so
 // the obligations for `f0'` and `f1'` are literally the same formula. They are
-// now reported once, hence two errors rather than three.
-[@@expect_failure [19; 19]]
+// now reported once. The other two errors are `f0 == f1`, which does not follow
+// from the equality of the restrictions `f0'` and `f1'` to `nat`, and
+// `assert False`.
+[@@expect_failure [19; 19; 19]]
 let bad2 () =
   let f0 : int -> prop = fun x -> True in
   let f1 : int -> prop = fun x -> x >= 0 in

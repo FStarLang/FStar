@@ -793,8 +793,8 @@ open Pulse.PP
 let check_slprop_equiv_ext r (g:env) (p q:slprop)
 : T.Tac (unit)
 = 
-  let p = RU.deep_compress_safe p in
-  let q = RU.deep_compress_safe q in
+  let p = RU.resolve_coercions (elab_env g) p in
+  let q = RU.resolve_coercions (elab_env g) q in
   let res, issues = Pulse.Typing.Util.check_equiv_now (elab_env g) p q in
   match res with
   | None -> 
@@ -1468,8 +1468,8 @@ let rec try_prove_core (pg: penv) (ctxt goals: list slprop_view) : T.Tac (prover
       <: T.Tac _ |)
 
 let try_prove (g: env) (ctxt goals: slprop) allow_amb : T.Tac (prover_result g [Unknown ctxt] [Unknown goals]) =
-  let ctxt = RU.deep_compress_safe ctxt in
-  let goals = RU.deep_compress_safe goals in
+  let ctxt = RU.resolve_coercions (elab_env g) ctxt in
+  let goals = RU.resolve_coercions (elab_env g) goals in
   let ss = Pulse.Checker.Prover.RewritesTo.get_subst_from_env g in
   let ctxt' = Pulse.Checker.Prover.Substs.ss_term ctxt ss in
   let goals' = Pulse.Checker.Prover.Substs.ss_term goals ss in
@@ -1501,7 +1501,8 @@ let prove (rng:range) (g: env) (ctxt goals: slprop) allow_amb :
   else
     let (| g', ctxt', k |) = prover_result_solved_unpack res in
 
-    (| g', RU.deep_compress_safe (elab_slprops ctxt'), k_elab_equiv ctxt (tm_star goals (RU.deep_compress_safe (elab_slprops ctxt'))) (k []) |)
+    let ctxt'' = RU.resolve_coercions (elab_env g') (elab_slprops ctxt') in
+    (| g', ctxt'', k_elab_equiv ctxt (tm_star goals ctxt'') (k []) |)
 
 let rec try_elim_core (pg: penv) (ctxt: list slprop_view) :
     T.Tac (prover_result_nogoals pg.penv_env ctxt) =

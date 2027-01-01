@@ -35,6 +35,7 @@ module U     = FStarC.Syntax.Util
 module UF    = FStarC.Syntax.Unionfind
 module Env   = FStarC.TypeChecker.Env
 module N     = FStarC.TypeChecker.Normalize
+module TcUtil = FStarC.TypeChecker.Util
 
 let dbg_Gen = Debug.get_toggle "Gen"
 
@@ -100,7 +101,7 @@ let generalize_universes (env:env) (t0:term) : ML tscheme =
     if !dbg_Gen
     then Format.print2 "After generalization, t: %s and univs: %s\n"  (show t) (show gen);
     let univs = check_universe_generalization univnames gen t0 in
-    let t = N.reduce_uvar_solutions env t in
+    let t = TcUtil.resolve_coercions env (N.reduce_uvar_solutions env t) in
     let ts = SS.close_univ_vars univs t in
     univs, ts
   )

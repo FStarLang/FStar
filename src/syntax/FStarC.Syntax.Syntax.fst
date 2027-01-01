@@ -377,6 +377,7 @@ let hash_meta (m:metadata) : H.hash_code =
   | Meta_desugared msi -> H.mix (hc 1033) (hash_meta_source_info msi)
   | Meta_monadic (m, t) -> mix3 (hc 1039) (hash_lid m) t.hash_code
   | Meta_monadic_lift (m0, m1, t) -> mix4 (hc 1069) (hash_lid m0) (hash_lid m1) t.hash_code
+  | Meta_coerce_domains (t1, t2) -> mix3 (hc 1087) t1.hash_code t2.hash_code
 
 let hash_quoteinfo (qi:quoteinfo) : H.hash_code =
   H.mix (hash_bool (Quote_static? qi.qkind)) (hash_list (snd qi.antiquotations) hash_of)

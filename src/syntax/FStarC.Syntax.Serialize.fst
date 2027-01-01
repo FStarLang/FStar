@@ -459,6 +459,7 @@ and ser_metadata (w:writer) (m:metadata) : ML unit =
   | Meta_desugared i -> write_tag w 3uy; ser_meta_source_info w i
   | Meta_monadic (m, t) -> write_tag w 4uy; ser w m; ser_term w t
   | Meta_monadic_lift (m1, m2, t) -> write_tag w 5uy; ser w m1; ser w m2; ser_term w t
+  | Meta_coerce_domains (t1, t2) -> write_tag w 6uy; ser_term w t1; ser_term w t2
 
 and ser_args (w:writer) (args:args) : ML unit =
   ser_list ser_arg w args
@@ -713,6 +714,10 @@ and deser_metadata (r:reader) : ML metadata =
     let m2 : lident = deser r in
     let t = deser_term r in
     Meta_monadic_lift (m1, m2, t)
+  | 6uy ->
+    let t1 = deser_term r in
+    let t2 = deser_term r in
+    Meta_coerce_domains (t1, t2)
   | t -> bad_tag "metadata" t
 
 and deser_args (r:reader) : ML args =

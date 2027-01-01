@@ -1,7 +1,10 @@
 module Bug4601
 
 (* An extra hypothesis restating a refinement made Z3 4.13.3 answer
-   "unknown (incomplete quantifiers)" for bad. Verifies with Z3 5.3.0. *)
+   "unknown (incomplete quantifiers)" for bad. Z3 5.3.0 proved it for a while,
+   but the outcome depends on unrelated declarations in the context: the SMT
+   prelude axioms on restrictions of functions (see Bug5239) brought the failure
+   back. Hence the explicit case split in bad, which good does not need. *)
 module S = FStar.Set
 
 let rec sorted (#a:eqtype) (f:a -> a -> bool) (l:list a) : Tot bool =
@@ -37,4 +40,7 @@ let bad (#a:eqtype) (#f:a -> a -> bool) (s1 s2: ordset a f)
   : Lemma (requires S.disjoint (as_set s1) (as_set s2) /\ sorted f (intersect s1 s2))
           (ensures intersect s1 s2 = []) =
   let mem_eq p (q:ordset a f) : Lemma (S.mem p (as_set q) <==> List.Tot.mem p q) = () in
-  Classical.forall_intro_2 mem_eq
+  Classical.forall_intro_2 mem_eq;
+  match intersect s1 s2 with
+  | [] -> ()
+  | _ -> ()

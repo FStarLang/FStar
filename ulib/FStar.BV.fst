@@ -256,6 +256,17 @@ let int2bv_bv_repeat #n #i a =
     by (FStar.Tactics.norm
           [FStar.NormSteps.delta_only [`%bv_repeat; `%int2bv]])
 
+let to_int_t_nonneg (n:pos) (a:int)
+  : Lemma (requires 0 <= a /\ a < pow2 (n - 1)) (ensures I.to_int_t n a == a)
+  = FStar.Math.Lemmas.pow2_double_mult (n - 1);
+    FStar.Math.Lemmas.small_mod a (pow2 n)
+
+let to_int_t_neg (n:pos) (a:int)
+  : Lemma (requires - pow2 (n - 1) <= a /\ a < 0) (ensures I.to_int_t n a == a)
+  = FStar.Math.Lemmas.pow2_double_mult (n - 1);
+    FStar.Math.Lemmas.lemma_mod_plus a 1 (pow2 n);
+    FStar.Math.Lemmas.small_mod (a + pow2 n) (pow2 n)
+
 let signed_int2bv_bv_sext #n #i a =
   let av = int2bv #n (I.to_uint #n a) in
   let extended = bv_sext #n #i av in
@@ -281,9 +292,7 @@ let signed_int2bv_bv_sext #n #i a =
     FStar.Math.Lemmas.distributivity_sub_left (pow2 i) 1 (pow2 n);
     assert (U.from_vec #(i + n) extended == a + pow2 (i + n));
     assert (I.from_vec #(i + n) extended == a);
-    FStar.Math.Lemmas.lemma_mod_plus a 1 (pow2 (i + n));
-    FStar.Math.Lemmas.small_mod (a + pow2 (i + n)) (pow2 (i + n));
-    assert (I.to_int_t (i + n) a == a)
+    to_int_t_neg (i + n) a
   )
   else (
     if n = 1
@@ -294,8 +303,7 @@ let signed_int2bv_bv_sext #n #i a =
     U.zero_from_vec_lemma #i;
     assert (U.from_vec #(i + n) extended == a);
     assert (I.from_vec #(i + n) extended == a);
-    FStar.Math.Lemmas.small_mod a (pow2 (i + n));
-    assert (I.to_int_t (i + n) a == a)
+    to_int_t_nonneg (i + n) a
   );
   assert
     (I.from_vec #(i + n) extended == I.to_int_t (i + n) a);

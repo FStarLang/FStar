@@ -346,6 +346,8 @@ and metadata =
                                                                  (* Contains the name of the monadic effect and  the type of the subterm *)
   | Meta_monadic_lift  of monad_name & monad_name & typ          (* Sub-effecting: lift the subterm of type typ *)
                                                                  (* from the first monad_name m1 to the second monad name m2 *)
+  | Meta_coerce_domains of typ & typ                             (* The subterm is a function of the first type, used at the second, whose domains *)
+                                                                 (* may differ. Only while elaborating: see TcUtil.resolve_coercions *)
 and meta_source_info =
   | Sequence                                    (* used when resugaring *)
   | Primop                                      (* ... add more cases here as needed for better code generation *)

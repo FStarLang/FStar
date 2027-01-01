@@ -1,74 +1,23 @@
-* Info at Test.FunctionalExtensionality.fst(36,49-36,50):
-  - Expected failure:
-  - Subtyping check failed
-  - Expected type Prims.nat ^-> Prims.int got type Prims.int ^-> Prims.int
-  - The SMT solver could not prove the query.
-  - Failed to prove:
-      (FStar.FunctionalExtensionality.is_restricted Prims.int f ==>
-        FStar.FunctionalExtensionality.is_restricted Prims.nat f) \/
-      (forall (i: Prims.int). i >= 0) \/ (forall (i: Prims.int). i >= 0)
-  - In context:
-      f:
-      FStar.FunctionalExtensionality.restricted_t Prims.int (fun _ -> Prims.int)
-  - See also Test.FunctionalExtensionality.fst(36,15-36,16)
-
-* Info at Test.FunctionalExtensionality.fst(80,2-80,8):
+* Info at Test.FunctionalExtensionality.fst(27,2-27,8):
   - Expected failure:
   - Assertion failed
   - The SMT solver could not prove the query.
-  - Failed to prove:
-      FStar.FunctionalExtensionality.on_domain Prims.int
-        Test.FunctionalExtensionality.f1 ==
-      Test.FunctionalExtensionality.g1
+  - Failed to prove: Test.FunctionalExtensionality.f1 x == 0
   - In context:
-      FStar.FunctionalExtensionality.on_domain Prims.nat
-        Test.FunctionalExtensionality.f1 ==
-      FStar.FunctionalExtensionality.on_domain Prims.nat
-        Test.FunctionalExtensionality.g1
-  - See also Test.FunctionalExtensionality.fst(80,9-80,43)
+      x: Prims.int
+      (fun _ -> Test.FunctionalExtensionality.f1 _) ==
+      Test.FunctionalExtensionality.g1
+      forall (y: Prims.nat). Test.FunctionalExtensionality.g1 y == 0
+  - See also Test.FunctionalExtensionality.fst(27,9-27,20)
 
-* Info at Test.FunctionalExtensionality.fst(92,2-92,8):
+* Info at Test.FunctionalExtensionality.fst(32,2-32,8):
   - Expected failure:
   - Assertion failed
   - The SMT solver could not prove the query.
-  - Failed to prove:
-      FStar.FunctionalExtensionality.on_domain Prims.int
-        (FStar.FunctionalExtensionality.on_domain Prims.nat
-            Test.FunctionalExtensionality.f1) ==
-      Test.FunctionalExtensionality.g1
+  - Failed to prove: FStar.FunctionalExtensionality.feq f g
   - In context:
-      FStar.FunctionalExtensionality.on_domain Prims.nat
-        Test.FunctionalExtensionality.f1 ==
-      FStar.FunctionalExtensionality.on_domain Prims.nat
-        Test.FunctionalExtensionality.g1
-  - See also Test.FunctionalExtensionality.fst(92,9-92,52)
-
-* Info at Test.FunctionalExtensionality.fst(92,36-92,47):
-  - Expected failure:
-  - Subtyping check failed
-  - Expected type _: Prims.int -> Prims.int got type Prims.nat ^-> Prims.int
-  - The SMT solver could not prove the query.
-  - Failed to prove: _ >= 0
-  - In context:
-      FStar.FunctionalExtensionality.on_domain Prims.nat
-        Test.FunctionalExtensionality.f1 ==
-      FStar.FunctionalExtensionality.on_domain Prims.nat
-        Test.FunctionalExtensionality.g1
-      uu___: Prims.int
-  - See also Prims.fst(477,18-477,24)
-
-* Info at Test.FunctionalExtensionality.fst(142,57-142,58):
-  - Expected failure:
-  - Subtyping check failed
-  - Expected type Prims.int ^-> Prims.int got type Prims.int ^-> Prims.nat
-  - The SMT solver could not prove the query.
-  - Failed to prove:
-      (FStar.FunctionalExtensionality.is_restricted Prims.int f ==>
-        FStar.FunctionalExtensionality.is_restricted Prims.int f) \/
-      (forall (_: Prims.int) (i: Prims.int). i >= 0) \/
-      (forall (i: Prims.int). i >= 0)
-  - In context:
-      f:
-      FStar.FunctionalExtensionality.restricted_t Prims.int (fun _ -> Prims.nat)
-  - See also Test.FunctionalExtensionality.fst(142,23-142,24)
+      f: _: Prims.int -> Prims.int
+      g: _: Prims.int -> Prims.int
+      forall (x: Prims.nat). f x == g x
+  - See also Test.FunctionalExtensionality.fst(32,9-32,20)
 

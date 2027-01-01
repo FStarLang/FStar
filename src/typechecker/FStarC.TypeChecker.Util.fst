@@ -49,6 +49,8 @@ module UF = FStarC.Syntax.Unionfind
 module TEQ = FStarC.TypeChecker.TermEqAndSimplify
 module Print = FStarC.Syntax.Print
 module Overload = FStarC.TypeChecker.Overload
+module Core = FStarC.TypeChecker.Core
+module Visit = FStarC.Syntax.Visit
 module VCUtil = FStarC.TypeChecker.VCUtil
 
 open FStarC.Class.Setlike
@@ -2142,6 +2144,226 @@ let try_eta_expand_to_expected_typ env (cheap:bool) (e:term) (t1:typ) (t2:typ) (
     | Some r -> UF.commit tx; Some r
     | None -> UF.rollback tx; None
 
+(************************************************************************)
+(* Coercing between functions with different domains                     *)
+(************************************************************************)
+
+(* There is no subtyping on the domains of functions: [int -> int] is not a
+   subtype of [nat -> int], since a function is determined by its values on
+   its domain (see #5239). Rel nevertheless relates the domains
+   contravariantly, as that is what the code below needs: where an
+   [f : int -> int] is used at [nat -> int], we elaborate it to its
+   restriction, [fun (x:nat) -> f x]. *)
+
+type domain_coercion =
+  | Same_domains                (* No coercion is needed, or we do not know of any *)
+  | Pending_domains             (* The domains still mention unification variables *)
+  | Coerced of term
+
+let has_uvars (t:term) : ML bool =
+  not (is_empty (Free.uvars t)) || not (is_empty (Free.univs t))
+
+let rec cheap_to_duplicate (e:term) : ML bool =
+  match (SS.compress (U.unascribe (U.unmeta e))).n with
+  | Tm_name _
+  | Tm_fvar _
+  | Tm_uinst _
+  | Tm_constant _
+  | Tm_abs _ -> true
+  | Tm_app {hd; arg=(_, q)} -> S.is_aqual_implicit q && cheap_to_duplicate hd
+  | _ -> false
+
+let definitionally_equal env (t1 t2:typ) : ML bool =
+  U.term_eq t1 t2 ||
+  (match Errors.catch_errors_and_ignore_rest (fun () ->
+           Core.check_term_equality false true env t1 t2) with
+   | _, Some (Inl None) -> true
+   | _ -> false)
+
+(* Apply [f] to [args], substituting them if [f] is a lambda and they are names,
+   so that, e.g., restricting a lambda gives a lambda with the same body. *)
+let apply_atoms (f:term) (args:S.args) r : ML term =
+  let atomic (a:S.arg) : ML bool = Tm_name? (SS.compress (fst a)).n in
+  let rec beta (bs:binders) (subst:list subst_elt) (args:S.args) : ML (list subst_elt & binders & S.args) =
+    match bs, args with
+    | b::bs, a::args when atomic a -> beta bs (NT (b.binder_bv, fst a)::subst) args
+    | _ -> subst, bs, args
+  in
+  match (SS.compress (U.unmeta f)).n with
+  | Tm_abs _ ->
+    let bs, body, rc = U.abs_formals f in
+    let subst, bs, args' = beta bs [] args in
+    let f = if Nil? bs then body else U.abs bs body rc in
+    S.mk_Tm_app (SS.subst subst f) args' r
+  | _ -> S.mk_Tm_app f args r
+
+let rec coerce_domains env (share:bool) (eff:lident) (e:term) (t1 t2:typ) : ML domain_coercion =
+  let whnf t = N.unfold_whnf env t |> U.unrefine |> N.unfold_whnf env |> U.unmeta in
+  let is_flex t = Tm_uvar? (SS.compress (fst (U.head_and_args_full t))).n in
+  if U.term_eq t1 t2 then Same_domains else
+  let t1 = whnf t1 in
+  let t2 = whnf t2 in
+  match t1.n, t2.n with
+  | Tm_arrow _, Tm_arrow _ ->
+    let bs1, c1 = U.arrow_formals_comp t1 in
+    let bs2, c2 = U.arrow_formals_comp t2 in
+    let n = min (List.length bs1) (List.length bs2) in
+    let split bs c =
+      let bs, rest = List.splitAt n bs in
+      bs, (if Nil? rest then c else S.mk_Total (U.arrow rest c))
+    in
+    let bs1, c1 = split bs1 c1 in
+    let bs2, c2 = split bs2 c2 in
+    let bs2, _ = U.args_of_binders bs2 in
+    (* [U.args_of_binders] names anonymous binders, but keeps the variables. *)
+    let share = share && not (cheap_to_duplicate e) in
+    let f = S.new_bv (Some e.pos) t1 in
+    let hd = if share then S.bv_to_name f else e in
+    let rec coerce_args env subst bs1 bs2 (args:S.args) (changed:bool)
+      : ML (option (Env.env & list subst_elt & S.args & bool)) =
+      match bs1, bs2 with
+      | b1::bs1, b2::bs2 ->
+        let s1 = SS.subst subst b1.binder_bv.sort in
+        let s2 = b2.binder_bv.sort in
+        let x = S.bv_to_name b2.binder_bv in
+        let arg =
+          if U.term_eq s1 s2 then Some (x, false)
+          else if has_uvars s1 || has_uvars s2 then None
+          else if definitionally_equal env s1 s2 then Some (x, false)
+          else match coerce_domains env true C.effect_Tot_lid x s2 s1 with
+               | Same_domains -> Some (x, true)
+               | Coerced x -> Some (x, true)
+               | Pending_domains -> None
+        in
+        (match arg with
+         | None -> None
+         | Some (arg, changed') ->
+           coerce_args (Env.push_binders env [b2]) (NT (b1.binder_bv, arg)::subst) bs1 bs2
+             (args @ [arg, U.aqual_of_binder b2]) (changed || changed'))
+      | _ -> Some (env, subst, args, changed)
+    in
+    if not (List.forall2 (fun b1 b2 -> U.bqual_compat b1.binder_qual b2.binder_qual) bs1 bs2)
+    then Same_domains
+    else begin match coerce_args env [] bs1 bs2 [] false with
+    | None -> Pending_domains
+    | Some (env, subst, args, changed) ->
+      let c1 = SS.subst_comp subst c1 in
+      let body = apply_atoms hd args e.pos in
+      let result =
+        (* The result of an effectful function is not coerced. *)
+        if U.is_pure_or_ghost_comp c1
+        then coerce_domains env false (U.comp_effect_name c1) body (U.comp_result c1) (U.comp_result c2)
+        else Same_domains
+      in
+      let build body c =
+        let e' = U.abs bs2 body (Some (U.residual_comp_of_comp c)) in
+        if share
+        then let lb = U.mk_letbinding (Inl f) [] t1 eff e [] e.pos in
+             Coerced (S.mk (Tm_let {lbs=(false, [lb]); body=SS.close [S.mk_binder f] e'}) e.pos)
+        else Coerced e'
+      in
+      match result with
+      | Pending_domains -> Pending_domains
+      | Coerced body -> build body (U.set_result_typ c1 (U.comp_result c2))
+      | Same_domains -> if changed then build body c1 else Same_domains
+    end
+  | Tm_arrow _, _ when is_flex t2 -> Pending_domains
+  | _, Tm_arrow _ when is_flex t1 -> Pending_domains
+  | _ -> Same_domains
+
+let pending_domain_coercion = Rel.pending_domain_coercion
+
+(* Coerce [e], of computation type [lc], to the type [t], where [lc] and [t]
+   have been related by [Rel.try_subtype]. If this depends on unification
+   variables that are not solved yet, we leave a [Meta_coerce_domains], for
+   [resolve_coercions]. *)
+let maybe_coerce_domains env (e:term) (lc:comp) (t:typ) (use_eq:bool) : ML term =
+  if use_eq || env.use_eq_strict || not (U.is_pure_or_ghost_comp lc) then e
+  else
+    let t1 = U.comp_result lc in
+    match coerce_domains env true (U.comp_effect_name lc) e t1 t with
+    | Same_domains -> e
+    | Coerced e' ->
+      if Debug.medium () then
+        Format.print2 "Coerced domains of %s to %s\n" (show e) (show e');
+      e'
+    | Pending_domains -> pending_domain_coercion e t1 t
+
+let has_pending_coercion (e:term) : ML bool =
+  !Rel.any_pending_coercion && begin
+    let found = mk_ref false in
+    let _ = Visit.visit_term false (fun t ->
+      (match t.n with
+       | Tm_meta {meta=Meta_coerce_domains _} -> found := true
+       | _ -> ());
+      t) e
+    in
+    if Debug.medium () then Format.print1 "Pending coercions: %s\n" (show !found);
+    !found
+  end
+
+(* [k] applied to [ts], with their dangling de Bruijn indices, if any,
+   temporarily replaced by names. Nothing is known about the types of these
+   names, which at worst leads to an unnecessary coercion. The environment [k]
+   gets also has the universe names of [ts]. *)
+let with_opened_indices env (ts:list term) (k:Env.env -> list term -> ML term) : ML term =
+  let n : ref int = mk_ref 0 in
+  let un : ref int = mk_ref 0 in
+  ts |> List.iter (fun t ->
+    ignore (Visit.visit_term_univs false
+      (fun t ->
+        (match t.n with
+         | Tm_bvar x -> if x.index >= !n then n := x.index + 1
+         | _ -> ());
+        t)
+      (fun u ->
+        (match u with
+         | U_bvar i -> if i >= !un then un := i + 1
+         | _ -> ());
+        u) t));
+  let rec names (i:int) : ML (list (int & bv)) =
+    if i >= !n then [] else (i, S.new_bv None S.tun) :: names (i + 1)
+  in
+  let rec univ_names (i:int) : ML (list (int & univ_name)) =
+    if i >= !un then [] else (i, S.new_univ_name None) :: univ_names (i + 1)
+  in
+  let xs = names 0 in
+  let us = univ_names 0 in
+  let opening = List.map (fun (i, x) -> DB (i, x)) xs @ List.map (fun (i, u) -> UN (i, U_name u)) us in
+  let closing = List.map (fun (i, x) -> NM (x, i)) xs @ List.map (fun (i, u) -> UD (u, i)) us in
+  let ts = List.map (SS.subst opening) ts in
+  let env =
+    List.fold_left (fun env t ->
+      Env.push_univ_vars env (elems (diff (Free.univnames t) (Env.univnames env)))) env ts
+  in
+  SS.subst closing (k env ts)
+
+let resolve_coercions env (e:term) : ML term =
+  if not (has_pending_coercion e) then e
+  else
+    e |> Visit.visit_term false (fun t ->
+      match t.n with
+      | Tm_meta {tm; meta=Meta_coerce_domains (t1, t2)} ->
+        with_opened_indices env [tm; t1; t2] (fun env ts -> match ts with
+          | [tm; t1; t2] ->
+            let r = coerce_domains env true C.effect_Tot_lid tm t1 t2 in
+            if Debug.medium () then
+              Format.print4 "Resolving the coercion of %s from %s to %s: %s\n" (show tm) (show t1) (show t2)
+                (match r with
+                 | Coerced e -> show e
+                 | Same_domains -> "not needed"
+                 | Pending_domains -> "still pending");
+            (match r with
+             | Coerced e -> e
+             | Same_domains -> tm
+             | Pending_domains ->
+               S.mk (Tm_meta {tm; meta=Meta_coerce_domains (t1, t2)}) tm.pos)
+          | _ -> failwith "impossible: resolve_coercions")
+      | _ -> t)
+
+let finalize_elaboration env (e:term) : ML term =
+  N.remove_uvar_solutions env (resolve_coercions env e)
+
 let weaken_result_typ env (e:term) (lc_g : comp & guard_t) (t:typ) (use_eq:bool) : ML (term & comp & guard_t) =
   let (lc, g_lc) = lc_g in
   if Debug.high () then
@@ -2196,6 +2418,7 @@ let weaken_result_typ env (e:term) (lc_g : comp & guard_t) (t:typ) (use_eq:bool)
     ))
   
   | Some g ->
+    let e = maybe_coerce_domains env e lc t use_eq in
     if keep_effectful_res_typ env lc t
     then begin
       if Debug.extreme ()
@@ -2418,6 +2641,7 @@ let check_has_type_maybe_coerce env (e:term) (lc:comp) (t2:typ) use_eq : ML (ter
   let g = check_has_type env e (U.comp_result lc) t2 use_eq in
   if !dbg_Rel then
     Format.print1 "Applied guard is %s\n" <| guard_to_string env g;
+  let e = maybe_coerce_domains env e lc t2 use_eq in
   e, lc, (Env.conj_guard g g_c)
 
 /////////////////////////////////////////////////////////////////////////////////

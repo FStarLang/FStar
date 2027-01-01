@@ -615,6 +615,7 @@ let rec check_relation' (g:env) (rel:relation) (t0 t1:typ)
       | Tm_meta {tm=t0; meta=Meta_named _}, _
       | Tm_meta {tm=t0; meta=Meta_labeled _}, _
       | Tm_meta {tm=t0; meta=Meta_desugared _}, _
+      | Tm_meta {tm=t0; meta=Meta_coerce_domains _}, _
       | Tm_ascribed {tm=t0}, _ ->
         check_relation g rel t0 t1
 
@@ -622,6 +623,7 @@ let rec check_relation' (g:env) (rel:relation) (t0 t1:typ)
       | _, Tm_meta {tm=t1; meta=Meta_named _}
       | _, Tm_meta {tm=t1; meta=Meta_labeled _}
       | _, Tm_meta {tm=t1; meta=Meta_desugared _}
+      | _, Tm_meta {tm=t1; meta=Meta_coerce_domains _}
       | _, Tm_ascribed {tm=t1} ->
         check_relation g rel t0 t1
 
@@ -810,9 +812,9 @@ let rec check_relation' (g:env) (rel:relation) (t0 t1:typ)
       (* An abstraction and a term that is not one: as in [Rel]
          ([head_matches_delta]), the latter is unfolded, e.g. [non_neg_inv r]
          to [fun m -> exists v. r == v] (tests/bug-reports/closed/Bug2002).
-         There is no eta rule: [fun (x:a) -> f x] is not equal to [f], whose
-         domain may be larger than [a] (see FStar.FunctionalExtensionality
-         and tests/micro-benchmarks/Test.FunctionalExtensionality). *)
+         There is no eta rule here, as it would need the domain of the other
+         term: for an [f] of domain [a], [f == (fun (x:a) -> f x)] is left to
+         the SMT solver. *)
       | Tm_abs _, _ when unfoldable_head t1 ->
         abs_vs_unfoldable Right t0 t1
       | _, Tm_abs _ when unfoldable_head t0 ->
@@ -859,13 +861,13 @@ let rec check_relation' (g:env) (rel:relation) (t0 t1:typ)
             (* An equation between two applications with abstractions as
                corresponding arguments (or terms with binders, as arguments
                of their arguments: see [args_contain_binders]), e.g.
-               [on_domain a f == on_domain a g],
+               [exists_ f == exists_ g],
                is beyond the SMT solver without extensionality. As [Rel]
                does, the arguments, and so the bodies of the abstractions,
                may be related under their binder; but that is sufficient
                rather than necessary (e.g., [False == p x] needs
-               propositional extensionality, while [on_domain a (fun _ ->
-               False) == on_domain a p] may be a hypothesis), so either may
+               propositional extensionality, while [exists_ (fun _ ->
+               False) == exists_ p] may be a hypothesis), so either may
                be proven. When the argument-wise guard is weakened into that
                disjunction, the cache of computing it is dropped, as in
                [either_guard]: its entries claim that the argument-wise
@@ -956,14 +958,12 @@ let rec check_relation' (g:env) (rel:relation) (t0 t1:typ)
         with_context "subtype arrow" None (fun _ ->
           let! _ = check_bqual x0.binder_qual x1.binder_qual in
           check_positivity_qual rel x0.binder_positivity x1.binder_positivity;!
-          (* The domains are related (contravariantly) in [g]: they do not
-             mention the bound variable. *)
-          let rel_arg =
-            match rel with
-            | EQUALITY -> EQUALITY
-            | _ -> SUBTYPING None
-          in
-          check_relation g rel_arg x1.binder_bv.sort x0.binder_bv.sort ;!
+          (* The domains must be equal, even when subtyping: a function is
+             determined by its values on its domain, so a function on [int]
+             is not also a function on [nat]. Contravariant subtyping of the
+             domains is unsound (see #5239); TcTerm inserts eta-expansions
+             instead (see [TcUtil.coerce_domains]). *)
+          check_relation g EQUALITY x1.binder_bv.sort x0.binder_bv.sort ;!
           let! u1 = universe_of_well_typed_term g x1.binder_bv.sort in
           let g_x1, x1, c1 = open_comp g x1 c1 in
           let c0 = Subst.subst_comp [DB(0, x1.binder_bv)] c0 in
@@ -1376,7 +1376,8 @@ and do_check (g:env) (e:term)
       | Tm_meta {tm; meta=Meta_pattern _}
       | Tm_meta {tm; meta=Meta_named _}
       | Tm_meta {tm; meta=Meta_labeled _}
-      | Tm_meta {tm; meta=Meta_desugared _} -> ascribed_comp tm
+      | Tm_meta {tm; meta=Meta_desugared _}
+      | Tm_meta {tm; meta=Meta_coerce_domains _} -> ascribed_comp tm
       | _ -> None
     in
     with_binders g xs us (
@@ -1906,8 +1907,8 @@ and check_against_typ_synth_aux (g:env) (e:term) (t:typ)
         | f::formals, x::xs, u::us ->
           label_guard gi_ x.binder_bv.sort.pos
             (fun () -> Errors.mkmsg "Type annotation on parameter incompatible with the expected type")
-            (with_context "abs binder subtyping" None (fun _ ->
-              check_subtype gi_ None (Subst.subst sub f.binder_bv.sort) x.binder_bv.sort)) ;!
+            (with_context "abs binder type equality" None (fun _ ->
+              check_relation gi_ EQUALITY (Subst.subst sub f.binder_bv.sort) x.binder_bv.sort)) ;!
           with_binders gi [x] [u]
             (check_formals { push_binder gi x with at_top = gi.at_top } formals xs us)
         | _ ->
@@ -2304,6 +2305,38 @@ and check_letrec_defs (g:env) (lbs:list letbinding) (us:list universe)
       | Some (_, u, _) -> u
       | None -> failwith "impossible: universe_of_name"
     in
+    (* A terminating name is in scope in the body at a type with a smaller
+       domain than its declared one. These types are not related (see
+       #5239), but applications to [arity] arguments have the same meaning at
+       both. Any other occurrence would be ill-typed, or mean something
+       else, outside of the body. *)
+    let check_letrec_occurrences (body:term) : ML (result unit) =
+      let guarded (x:bv) : ML (option int) =
+        letrecs |> List.tryPick (fun (l, arity, _, _) ->
+          if S.bv_eq (Inl?.v l) x then Some arity else None)
+      in
+      let body =
+        body |> Syntax.Visit.visit_term false (fun t ->
+          match t.n with
+          | Tm_app _ ->
+            let hd, args = U.head_and_args_full_unmeta t in
+            (match (Subst.compress hd).n with
+             | Tm_name x ->
+               (match guarded x with
+                | Some arity when List.length args >= arity ->
+                  S.mk_Tm_app S.unit_const args t.pos
+                | _ -> t)
+             | _ -> t)
+          | _ -> t)
+      in
+      match List.tryFind (fun (x:bv) -> Some? (guarded x)) (elems (FStarC.Syntax.Free.names body)) with
+      | None -> return ()
+      | Some x ->
+        fail [
+          text "The recursive function" ^/^ fquotes (pp x) ^/^
+          text "must be applied to all the arguments its termination depends on"
+        ]
+    in
     let check_one (lbi : letbinding & universe & option (int & binders & comp)) : ML (result unit) =
       let lb, _, info = lbi in
       match (Subst.compress lb.lbdef).n, info with
@@ -2340,8 +2373,8 @@ and check_letrec_defs (g:env) (lbs:list letbinding) (us:list universe)
             | b::bs0, f::formals ->
               let sort = Subst.subst sub b.binder_bv.sort in
               let! _ = with_context "let rec binder" (Some (CtxTerm sort)) (fun _ -> universe_of g' sort) in
-              with_context "let rec binder subtyping" None (fun _ ->
-                check_subtype g' None f.binder_bv.sort sort) ;!
+              with_context "let rec binder type equality" None (fun _ ->
+                check_relation g' EQUALITY f.binder_bv.sort sort) ;!
               check_actuals bs0 formals
             | _ -> return ()
           in
@@ -2377,6 +2410,7 @@ and check_letrec_defs (g:env) (lbs:list letbinding) (us:list universe)
           let bs = List.map fst refined @ List.map fst nonterminating in
           let bus = List.map snd refined @ List.map snd nonterminating in
           let g'' = push_binders g' bs in
+          check_letrec_occurrences body ;!
           with_guard (with_context "let rec body" (Some (CtxTerm body)) (fun _ ->
                         check_against_comp g'' body c)) (function
             | Inr err -> fail_propagate err

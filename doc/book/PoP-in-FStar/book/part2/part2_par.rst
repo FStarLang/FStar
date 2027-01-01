@@ -403,7 +403,7 @@ pointwise-equivalent continuations.
 
    We are specifically avoiding the use of :ref:`functional
    extensionality <Part2_funext>` here, a property which allows
-   equating pointwise equal :math:`\eta`-expanded functions. We show
+   equating pointwise equal functions. We show
    how one can use functional extensionality in this development as an
    advanced exercise.
 
@@ -488,12 +488,8 @@ equivalent results when applied to equivalent trees, using functional
 extensionality, we can prove that equivalent trees are actually
 provably equal, i.e., ``equiv x y ==> x == y``.
 
-This is a little technical, since although functional extensionality
-is a theorem in F*, it is only true of :math:`\eta`-expanded functions.
-
-Try to use ``FStar.FunctionalExtensionality.fsti`` to adapt the
-definitions shown above so that we can prove the lemma ``equiv x y ==>
-x == y``.
+Try to use ``FStar.FunctionalExtensionality.fsti`` to prove the lemma
+``equiv x y ==> x == y`` for the definitions shown above.
 
 .. container:: toggle
 

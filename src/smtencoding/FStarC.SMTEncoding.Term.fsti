@@ -392,6 +392,11 @@ val mk_valid_at:     Range.t -> term -> ML term
 val mk_HasType:      term -> term -> ML term
 val mk_HasTypeZ:     term -> term -> ML term
 val mk_IsTotFun:     term -> ML term
+(* The domain of a function, which its type determines. *)
+val mk_InFunDomain:  term -> term -> ML term
+(* [mk_IsRestriction n f g], for [0 < n <= max_restriction_arity] *)
+let max_restriction_arity = 3
+val mk_IsRestriction: int -> term -> term -> ML term
 val mk_HasTypeFuel:  term -> term -> term -> ML term
 val mk_HasTypeWithFuel: option term -> term -> term -> ML term
 val mk_NoHoist:      term -> term -> ML term

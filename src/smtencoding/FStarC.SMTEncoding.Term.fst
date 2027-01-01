@@ -1061,6 +1061,45 @@ let rec declToSmt' (print_captions:bool) (z3options:string) (decl:decl) : ML doc
 and declToSmt z3options decl : ML string =
   render <| declToSmt' (Options.keep_query_captions())  z3options decl
 
+(* [IsRestriction_n f g] says that [f] is a function of [n] arguments and agrees
+   with [g] on its domain, including the domains of [f x1], [f x1 x2], ... A function is determined by its domain and by its
+   values there, so two restrictions of [g] with the same domain are equal. *)
+and restriction_axioms (n:int) : ML string =
+  let rec upto (i:int) : ML (list int) = if i = 0 then [] else upto (i - 1) @ [i] in
+  let x (i:int) : ML string = "x" ^ show i in
+  let pred = "IsRestriction" ^ show n in
+  let rec app f i : ML string = if i = 0 then f else "(ApplyTT " ^ app f (i - 1) ^ " " ^ x i ^ ")" in
+  let in_dom f i : ML string = "(InFunDomain " ^ app f (i - 1) ^ " " ^ x i ^ ")" in
+  let domains conn f g : ML string =
+    let domain i : ML string =
+      let prefix = List.map (in_dom f) (upto (i - 1)) |> String.concat " " in
+      Format.fmt6 "(forall (%s) (! (implies (and true %s) (%s %s %s)) %s))"
+        (List.map (fun j -> "(" ^ x j ^ " Term)") (upto i) |> String.concat " ")
+        prefix conn (in_dom f i) (in_dom g i)
+        (":pattern (" ^ in_dom f i ^ ") :pattern (" ^ in_dom g i ^ ")")
+    in
+    "(and true " ^ (List.map domain (upto n) |> String.concat " ") ^ ")"
+  in
+  let axiom vars pats hyps concl : ML string =
+    Format.fmt4 "(assert (forall (%s) (! (implies (and %s) %s) :pattern (%s))))\n"
+      (List.map (fun v -> "(" ^ v ^ " Term)") vars |> String.concat " ")
+      (String.concat " " hyps) concl pats
+  in
+  let restr f g : string = "(" ^ pred ^ " " ^ f ^ " " ^ g ^ ")" in
+  "\n(declare-fun " ^ pred ^ " (Term Term) Bool)\n"
+  ^ axiom ["f"; "g"] (restr "f" "g")
+      [restr "f" "g"; domains "iff" "f" "g"] "(= f g)"
+  ^ axiom ["f1"; "f2"; "g"] (restr "f1" "g" ^ " " ^ restr "f2" "g")
+      [restr "f1" "g"; restr "f2" "g"; domains "iff" "f1" "f2"] "(= f1 f2)"
+  ^ axiom ["f"; "g"; "h"] (restr "f" "g" ^ " " ^ restr "g" "h")
+      [restr "f" "g"; restr "g" "h"; domains "implies" "f" "g"] (restr "f" "h")
+  ^ (if n = 1 then ""
+     else
+       (* To compare two restrictions of [g] of different arities *)
+       let restr' f g : ML string = "(IsRestriction" ^ show (n - 1) ^ " " ^ f ^ " " ^ g ^ ")" in
+       axiom ["f1"; "f2"; "g"] (restr' "f1" "g" ^ " " ^ restr "f2" "g")
+         [restr' "f1" "g"] (restr "f1" "g"))
+
 and mkPrelude z3options : ML string =
   let basic = z3options ^
                 "(declare-sort FString)\n\
@@ -1099,7 +1138,8 @@ and mkPrelude z3options : ML string =
                     (HasTypeFuel ZFuel x t))\n\
                 (define-fun HasType ((x Term) (t Term)) Bool\n\
                     (HasTypeFuel MaxIFuel x t))\n\
-                (declare-fun IsTotFun (Term) Bool)\n
+                (declare-fun IsTotFun (Term) Bool)\n\
+                (declare-fun InFunDomain (Term Term) Bool)\n
                 ;;fuel irrelevance\n\
                 (assert (forall ((f Fuel) (x Term) (t Term))\n\
                                 (! (= (HasTypeFuel (SFuel f) x t)\n\
@@ -1204,6 +1244,9 @@ and mkPrelude z3options : ML string =
    ^ precedes_partial_app
    ^ lex_ordering
    ^ tm_type_typing
+   ^ restriction_axioms 1
+   ^ restriction_axioms 2
+   ^ restriction_axioms 3
 
 let declsToSmt        z3options decls = List.map (declToSmt z3options) decls |> String.concat "\n"
 let declToSmt_no_caps z3options decl = render <| declToSmt' false z3options decl
@@ -1328,6 +1371,8 @@ let mk_unit_type = mkApp("Prims.unit", [])
 let mk_HasType v t    = rng_of t (mkApp("HasType", [v;t]))
 let mk_HasTypeZ v t   = rng_of t (mkApp("HasTypeZ", [v;t]))
 let mk_IsTotFun t     = rng_of t (mkApp("IsTotFun", [t]))
+let mk_InFunDomain f x = rng_of f (mkApp("InFunDomain", [f; x]))
+let mk_IsRestriction n f g = rng_of f (mkApp("IsRestriction" ^ show n, [f; g]))
 let mk_HasTypeFuel f v t =
    if Options.unthrottle_inductives()
    then mk_HasType v t

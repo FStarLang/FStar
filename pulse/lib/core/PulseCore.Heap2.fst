@@ -346,18 +346,23 @@ let cast_post (#m:_) (#p #q:slprop) (q':slprop{q' == q}) (f:action #m p unit (fu
 let split_action #a #p r v0 v1 =
   lift_star CONCRETE (H.pts_to #a #p r v0) (H.pts_to #a #p r v1);
   cast_post (pts_to r v0 `star` pts_to r v1) (lift_action (H.split_action #a #p r v0 v1))
-let gather_action #a #p r v0 v1 = lift_action (H.gather_action #a #p r v0 v1)
+let cast_pre (#m:mutability) (#a:Type) (#p:slprop) (#q:a -> slprop) (p':slprop{p' == p}) (f:action #m p a q)
+  : action #m p' a q
+  = f
+let gather_action #a #p r v0 v1 =
+  lift_star CONCRETE (H.pts_to #a #p r v0) (H.pts_to #a #p r v1);
+  cast_pre (pts_to r v0 `star` pts_to r v1) (lift_action (H.gather_action #a #p r v0 v1))
 let pts_to_not_null_action #a #p r v = lift_action (H.pts_to_not_null_action #a #p r v)
 let extend
   (#a:Type u#a)
   (#pcm:pcm a)
   (x:a{pcm.refine x})
-  = let _ = lift_emp u#a in lift_action u#a u#0 (H.extend #a #pcm x)
+  = let _ = lift_emp u#a in cast_pre emp (lift_action u#a u#0 (H.extend #a #pcm x))
 let extend_modifies #a #pcm x h =
   lift_emp u#a;
   let (| _, c |) = H.extend #a #pcm x h.concrete in
   let h1 : heap = { h with concrete = c } in
-  norm_spec [delta_only [`%extend; `%lift_action; `%lift_heap_pre_action]; iota; zeta] (extend #a #pcm x h);
+  norm_spec [delta_only [`%extend; `%cast_pre; `%lift_action; `%lift_heap_pre_action]; iota; zeta] (extend #a #pcm x h);
   assert (let (| _, h2 |) = extend #a #pcm x h in h2 == h1)
 
 let refined_pre_action (#mut:mutability)
@@ -625,7 +630,7 @@ let ghost_extend
 = let _ = lift_ghost_emp u#a in
   lift_erased #_ #(ni_erased H.core_ref)
     (Ghost.hide <|
-      lift_action_ghost (ni_erased H.core_ref) (H.erase_action_result (H.extend #a #pcm x)))
+      cast_pre emp (lift_action_ghost (ni_erased H.core_ref) (H.erase_action_result (H.extend #a #pcm x))))
 
 let ghost_read
     (#a:Type)
@@ -682,9 +687,11 @@ let ghost_gather
     (ghost_pts_to r v0 `star` ghost_pts_to r v1)
     (squash (composable pcm v0 v1))
     (fun _ -> ghost_pts_to r (op pcm v0 v1))
-= lift_erased #_ #(ni_squash )
-    (Ghost.hide <|
-      lift_action_ghost ni_squash (H.gather_action #a #pcm r v0 v1))
+= lift_star GHOST (H.pts_to #a #pcm r v0) (H.pts_to #a #pcm r v1);
+  cast_pre (ghost_pts_to r v0 `star` ghost_pts_to r v1)
+    (lift_erased #_ #(ni_squash )
+      (Ghost.hide <|
+        lift_action_ghost ni_squash (H.gather_action #a #pcm r v0 v1)))
 #pop-options
 
 let ghost_pts_to_not_null_action #a #p r v =

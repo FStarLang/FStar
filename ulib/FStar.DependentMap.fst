@@ -18,10 +18,10 @@ module FStar.DependentMap
 
 module F = FStar.FunctionalExtensionality
 noeq
-type t (key: eqtype) (value: (key -> Type)) = { mappings:F.restricted_t key value }
+type t (key: eqtype) (value: (key -> Type)) = { mappings:F.arrow key value }
 
 let create (#key: eqtype) (#value: (key -> Tot Type)) (f: (k: key -> Tot (value k)))
-    : Tot (t key value) = { mappings = F.on_domain key f }
+    : Tot (t key value) = { mappings = f }
 
 let sel (#key: eqtype) (#value: (key -> Tot Type)) (m: t key value) (k: key) : Tot (value k) =
   m.mappings k
@@ -33,7 +33,7 @@ let sel_create (#key: eqtype) (#value: (key -> Tot Type)) (f: (k: key -> Tot (va
 
 let upd (#key: eqtype) (#value: (key -> Tot Type)) (m: t key value) (k: key) (v: value k)
     : Tot (t key value) =
-  { mappings = F.on_domain key (fun k' -> if k' = k then v else m.mappings k') }
+  { mappings = (fun k' -> if k' = k then v else m.mappings k') }
 
 let sel_upd_same (#key: eqtype) (#value: (key -> Tot Type)) (m: t key value) (k: key) (v: value k) =
   ()
@@ -58,7 +58,7 @@ let equal_elim (#key: eqtype) (#value: (key -> Tot Type)) (m1 m2: t key value) =
   F.extensionality key value m1.mappings m2.mappings
 
 let restrict (#key: eqtype) (#value: (key -> Tot Type)) (p: (key -> prop)) (m: t key value) =
-  { mappings = F.on_domain (k: key{p k}) m.mappings }
+  { mappings = (fun (k: key{p k}) -> m.mappings k) }
 
 let sel_restrict
       (#key: eqtype)
@@ -89,7 +89,7 @@ let concat
       (m1: t key1 value1)
       (m2: t key2 value2)
     : Tot (t (either key1 key2) (concat_value value1 value2)) =
-  { mappings = F.on_domain (either key1 key2) (concat_mappings m1.mappings m2.mappings) }
+  { mappings = concat_mappings m1.mappings m2.mappings }
 
 let sel_concat_l
       (#key1: eqtype)
@@ -118,7 +118,7 @@ let rename
       (#key2: eqtype)
       (ren: (key2 -> Tot key1))
     : Tot (t key2 (rename_value value1 ren)) =
-  { mappings = F.on_domain key2 (fun k2 -> m.mappings (ren k2)) }
+  { mappings = (fun k2 -> m.mappings (ren k2)) }
 
 let sel_rename
       (#key1: eqtype)
@@ -134,7 +134,7 @@ let map
       (#value1 #value2: (key -> Tot Type))
       (f: (k: key -> value1 k -> Tot (value2 k)))
       (m: t key value1)
-    : Tot (t key value2) = { mappings = F.on_domain key (fun k -> f k (sel m k)) }
+    : Tot (t key value2) = { mappings = (fun k -> f k (sel m k)) }
 
 let sel_map
       (#key: eqtype)

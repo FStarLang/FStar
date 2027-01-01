@@ -517,29 +517,9 @@ let check_no_index_occurrences_in_arities env mutuals (t:term) : ML _ =
 
   (* Check that none of the mutuals appear free in the index term *)
   let no_occurrence_in_index fv mutuals (index:arg) =
-    (* The built-in predicates:
-         FStar.FunctionalExtensionality.on_domain
-         FStar.FunctionalExtensionality.on_domain_g
-       are special.
-     
-       Their two type arguments do not count towards positivity,
-       since they are there only as an artifact of describing the
-       type of their third argument
-   *)
-   let fext_on_domain_index_sub_term index =
-     let head, args = U.head_and_args_full index in
-     match (U.un_uinst head).n, args with
-     | Tm_fvar fv, [_td; _tr; (f, _)] -> 
-       if S.fv_eq_lid fv C.fext_on_domain_lid 
-       ||  S.fv_eq_lid fv C.fext_on_domain_g_lid
-       then f (* if the index is on_domain(_g) #t #s f, 
-                 return only f *)
-       else index
-     | _ -> index
-   in
    let index, _ = index in
    L.iter (fun mutual -> 
-             if ty_occurs_in mutual (fext_on_domain_index_sub_term index)
+             if ty_occurs_in mutual index
              then raise_error index Errors.Error_InductiveTypeNotSatisfyPositivityCondition
                             (Format.fmt3 "Type %s is not strictly positive since it instantiates \
                                         a non-uniformly recursive parameter or index %s of %s"
