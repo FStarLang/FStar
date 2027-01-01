@@ -3892,7 +3892,7 @@ a `TInt of signedness & width` type and a structured `prim_op` for this.
 
 `FStar.Ghost` is not in the table: it is handled by erasure (§5.1).
 `FStar.Pervasives.Native` is, but as a *realized module* rather than as a
-family of rules; see below.  The
+family of rules, and its tuples only on the OCaml path; see below.  The
 `Prims` boolean connectives (`op_AmpAmp`, `op_BarBar`, `op_Negation`) *are*,
 because C has no `Prims_op_AmpAmp` to link against; see §6.
 
@@ -4162,6 +4162,20 @@ incompatible `norm_step` (issue #4692), so `Extract.unstub_lid` asks for
 `FStarC.NormSteps.*` under the `FStar.NormSteps.*` key
 (`Builtins.fstarc_mirror_of`).  `src/custard/entrypoints.txt` names every
 `FStar.NormSteps` definition, so that a plugin never has to compile one.
+
+**Tuples are realized on the OCaml path only.**  A realization pins a
+type's layout, and `FStar_Pervasives_Native.ml` is OCaml.  No other backend
+links it, so there `tupleN` has no `Realized` flag and no exemption from
+newtype collapse: in C, `t & unit` is `t`, and a type-level fold that ends in
+`unit` leaves no one-field struct behind (`Builtins.is_unrealized_tuple`).  Only
+the layout is affected; `Builtins.is_realized_module` still answers yes for
+the module, so its declarations stay in the same file and keep their names,
+which consumers' `-bundle` flags depend on.  On C and karamel's C path a tuple
+becomes a record like any one-constructor type.  F\#, karamel's Rust backend
+and Cherry recognize a tuple by its `MktupleN` constructor, so there it stays
+a variant (`Builtins.keeps_tuple_ctor`).  A program that needs a one-field
+struct in C declares its own type, with `[@@custard_opaque]`
+(`tests/custard/CTupleCollapse.fst`).
 
 #### Types the target already has
 
@@ -24111,7 +24125,7 @@ them agree about its type arguments.
 
 `Realized` means *hand-written OCaml* (§8.2), and the C backends
 deliberately keep a realized type's F\* shape: `Prims.list` and
-`FStar.Pervasives.Native.tuple2` are realized modules, and a C program
+`FStar.Pervasives.Native.option` are in realized modules, and a C program
 that could not see their layout could not be compiled at all.  So the
 direct backend emitted
 
@@ -24302,9 +24316,8 @@ The report separates the one-field structs that a `unit` tail leaves ---
 unit field --- and asks for them only as a consequence, not as a target.
 That is what happens: folding the projections makes those bindings dead
 and they disappear, **and no declared type changes**.  The one-field
-struct is still declared, and a header that is an interface still spells
-it.  Collapsing the struct itself would be a different and much more
-invasive change, and is not done here.
+struct itself is the layout pass's business: outside OCaml a tuple is not a
+realized type, so it collapses to its field (§8.2).
 
 `tests/custard/pulse/LetPatFold.fst` pins both halves: `body` is a root
 of its own, so the tuple type is declared and the test can check that it

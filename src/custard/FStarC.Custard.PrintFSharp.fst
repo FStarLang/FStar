@@ -1137,7 +1137,8 @@ let params (ps : list string) : ML string =
 let print_decl (first:bool) (d:decl) : ML (option string) =
   match d with
   | DType t ->
-    if is_builtin_type t.dt_name || has_flag t.dt_flags Realized then None
+    if is_builtin_type t.dt_name || is_tuple_type t.dt_name ||
+       has_flag t.dt_flags Realized then None
     else
       let hd = (if first then "type " else "and ") ^
                fsharp_type_name t.dt_name ^ params t.dt_params in

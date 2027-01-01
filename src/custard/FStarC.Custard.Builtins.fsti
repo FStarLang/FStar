@@ -186,6 +186,14 @@ val is_known_krml_model_op : list string -> string -> ML bool
     interface-only modules. *)
 val set_deps : FStarC.Parser.Dep.deps -> ML unit
 
+(** A type [FStar.Pervasives.Native.tupleN]. *)
+val is_tuple_name : name -> bool
+
+(** Whether a tuple type stays a one-constructor variant instead of becoming a
+    record.  F#, karamel's Rust backend and Cherry recognize a tuple by its
+    [MktupleN] constructor; to C it is a struct like any other. *)
+val keeps_tuple_ctor : name -> ML bool
+
 (** Whether a module is realized by hand in OCaml (section 8.2), and so has a
     [.ml] of its own in [src/ml] or [ulib/ml] that Custard must neither
     compile over nor write a file on top of, or is one karamel models itself
