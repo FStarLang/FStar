@@ -21,6 +21,7 @@ module NormForExtraction
 
 open FStar.Pervasives
 module U32 = FStar.UInt32
+module I16 = FStar.Int16
 
 type ast =
   | Lit  : U32.t -> ast
@@ -49,6 +50,12 @@ let steps = [delta_only [`%eval; `%eval_list; `%prog]; zeta; iota; primops]
 [@@normalize_for_extraction steps]
 let validate () : U32.t = eval prog
 
+(* Section 31.1: [I16.div] has a builtin rule, so it is not unfolded. *)
+[@@normalize_for_extraction [delta_only [`%I16.div]; zeta; iota; primops]]
+let quotient () : I16.t = I16.div (-7s) 2s
+
 let main () : FStar.All.ML unit =
   FStar.IO.print_string (U32.to_string (validate ()));
+  FStar.IO.print_string "\n";
+  FStar.IO.print_string (I16.to_string (quotient ()));
   FStar.IO.print_string "\n"

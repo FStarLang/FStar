@@ -388,6 +388,7 @@ let initial_env deps
     enable_defer_to_tac=true;
     unif_allow_ref_guards=false;
     erase_erasable_args=false;
+    dont_unfold_lid=(fun _ -> false);
 
     core_check;
 

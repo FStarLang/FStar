@@ -89,8 +89,11 @@ module EMB    = FStarC.Syntax.Embeddings
    erased later, by the builtin rule for [dyn] in [Custard.Builtins]. *)
 let no_specialize_lid : Ident.lident = PC.p2l ["FStar"; "Custard"; "no_specialize"]
 
+(* Nor is a [@@custard_extern] definition unfolded: its body is not what runs
+   (in a ulib realization it is the placeholder [admit ()], which drops the
+   arguments), so it must not decide a specialization key. *)
 let norm_steps_base : list TcEnv.step = [
-  TcEnv.DontUnfoldAttr [no_specialize_lid];
+  TcEnv.DontUnfoldAttr [no_specialize_lid; PC.custard_extern_attr];
   TcEnv.Weak;
   TcEnv.AllowUnboundUniverses;
   TcEnv.EraseUniverses;
@@ -877,6 +880,28 @@ let nfe_steps (st:state) (se:sigelt) : ML (option (list TcEnv.step)) =
       "Ill-formed application of 'normalize_for_extraction'";
     None
 
+(* Section 31.1.  Whether Custard compiles [l] by a builtin rule (section
+   8.2) rather than from its F* definition, which is then only a model and
+   must not be unfolded into the program.  A realized module's inline,
+   [unfold], projector and discriminator definitions, and those of the
+   type-only realized modules, are compiled from source, as in {!extract_lid}. *)
+let compiled_by_rule (st:state) (l:Ident.lident) : ML bool =
+  match TcEnv.lookup_sigelt (tcenv st) l with
+  | None -> false
+  | Some se ->
+    match Builtins.rule_of_attributes se.sigattrs, Builtins.lookup_rule l with
+    | None, None -> false
+    | None, Some Builtins.Rule_realized ->
+      not (se.sigquals |> List.existsb (fun q ->
+             match q with
+             | S.Inline_for_extraction | S.Unfold_for_unification_and_vcgen
+             | S.Projector _ | S.Discriminator _ -> true
+             | _ -> false))
+      && not (Builtins.is_type_only_realized_module
+                (Builtins.no_fstar_stubs
+                   (Ident.ns_of_lid l |> List.map Ident.string_of_id)))
+    | _ -> true
+
 let fixup_normalize_for_extraction (st:state) (se:sigelt) : ML sigelt =
   match se.sigel with
   | Sig_let {lids; lbs=(is_rec, lbs)} when Some? (U.extract_attr' PC.normalize_for_extraction_lid se.sigattrs) ->
@@ -891,7 +916,8 @@ let fixup_normalize_for_extraction (st:state) (se:sigelt) : ML sigelt =
            (* [erase_erasable_args] is what the ML pipeline sets, and it is
               what makes the reduction affordable: a proof argument is not
               reduced, only dropped. *)
-           let env = { tcenv st with TcEnv.erase_erasable_args = true } in
+           let env = { tcenv st with TcEnv.erase_erasable_args = true;
+                                     TcEnv.dont_unfold_lid = compiled_by_rule st } in
            let norm_type = U.has_attribute se.sigattrs PC.normalize_for_extraction_type_lid in
            let one lb =
              let what = "the definition of " ^ show lb.lbname ^
@@ -1968,6 +1994,7 @@ let note_abbrev (st:state) (d:decl) : ML unit =
    emit -- which is also why the answer still has to be checked afterwards
    rather than assumed. *)
 let compile_time_steps : list TcEnv.step = [
+  TcEnv.DontUnfoldAttr [PC.custard_extern_attr];
   TcEnv.AllowUnboundUniverses;
   TcEnv.EraseUniverses;
   TcEnv.Beta;

@@ -223,6 +223,7 @@ and env = {
                                                     a tactic to defer problems to another tactic via the attribute mechanism *)
   unif_allow_ref_guards:bool;                     (* Allow guards when unifying refinements, even when SMT is disabled *)
   erase_erasable_args: bool;                      (* This flag is set when running normalize_for_extraction, see Extraction.ML.Modul *)
+  dont_unfold_lid: lident -> ML bool;             (* Names never unfolded, whatever the steps say; set by Custard's normalize_for_extraction *)
 
   core_check: core_check_t;
 
