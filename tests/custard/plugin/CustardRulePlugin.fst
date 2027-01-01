@@ -255,6 +255,14 @@ let bare (_tys : list cty) (args : list expr) : ML expr =
     mk (EApp (sink, [x])) TUnit E_Impure
   | _ -> failwith "CustardRulePlugin: bare applied to the wrong number of arguments"
 
+(* Section 94.5.  An arbitrary value of the type the call is instantiated
+   at, as a rule for a runtime-initialized object (a GPU matrix fragment, say)
+   produces it.  Bound to a name, it is a declaration with no initializer. *)
+let any (tys : list cty) (args : list expr) : ML expr =
+  match tys, args with
+  | [t], [_unit] -> mk EAny t E_Pure
+  | _ -> failwith "CustardRulePlugin: any applied to the wrong shape"
+
 let _ =
   B.register_rule (Ident.lid_of_str "CustardRuleTest.bare_emit") (B.Rule_prim (1, bare));
   B.register_root (Ident.lid_of_str "CustardRuleTest.bare_sink");
@@ -262,5 +270,6 @@ let _ =
   B.register_rule (Ident.lid_of_str "CustardRuleOverArity.store") (B.Rule_prim (3, over));
   B.register_rule (Ident.lid_of_str "CustardRuleTest.launch") (B.Rule_prim (2, launch));
   B.register_rule (Ident.lid_of_str "CustardRuleTest.emit") (B.Rule_prim (1, emit));
+  B.register_rule (Ident.lid_of_str "CustardRuleAny.any") (B.Rule_prim (1, any));
   B.register_root (Ident.lid_of_str sink_lid);
   B.register_root (Ident.lid_of_str kcall_lid)
