@@ -1297,9 +1297,7 @@ let cache_in_fv_tab (tab:HashTable.t lident 'a) (compute:env -> fv -> ML (bool &
     r
 
 let compute_erasable_attr env fv : ML (bool & bool) =
-  let ex, erasable = fv_exists_and_has_attr env fv.fv_name Const.erasable_attr in
-  let ex, must_erase_for_extraction = fv_exists_and_has_attr env fv.fv_name Const.must_erase_for_extraction_attr in
-  ex, erasable || must_erase_for_extraction
+  fv_exists_and_has_attr env fv.fv_name Const.erasable_attr
 
 let fv_has_erasable_attr env fv : ML _ =
   cache_in_fv_tab env.erasable_types_tab compute_erasable_attr env fv

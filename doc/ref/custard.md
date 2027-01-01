@@ -1741,7 +1741,7 @@ A type is erased when it is non-informative.  The existing predicate is
 → `Normalize.non_info_norm` → `Env.non_informative`
 (`src/typechecker/FStarC.TypeChecker.Env.fst:1080`), which covers `unit`,
 `prop`, `squash`, `Ghost.erased`, and anything with the
-`must_erase_for_extraction` attribute.  Custard reuses it verbatim, and adds
+`erasable` attribute.  Custard reuses it verbatim, and adds
 the *structural* closure:
 
 Erasure of a *binder* is where this gets subtle.  A binder whose sort is

@@ -86,6 +86,10 @@ Guidelines for the changelog:
     `postprocess_with` (which also affects typechecking) or
     `normalize_for_extraction` instead of `postprocess_for_extraction_with`.
 
+  * The deprecated attribute `FStar.Attributes.must_erase_for_extraction` is
+    removed (issue #5209). Use `erasable` instead. An `erasable` inductive
+    type must also be marked `noeq`.
+
   * The OCaml library `fstar.lib` no longer contains OCaml extracted from
     ulib; it holds only the hand-written realizations in `ulib/ml/app`
     (now including `FStar_SizeT`). Custard compiles the rest of ulib into
