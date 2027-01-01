@@ -3714,6 +3714,14 @@ and tc_pat env (pat_t:typ) (p0:pat) : ML (
           check_nested_pattern env p t
 
         | Pat_cons(fv, us_opt, sub_pats) ->
+          (* Dot patterns are not tested at runtime. [pat_typ_ok] checks those
+             on parameters. *)
+          let ntps = Option.dflt 0 (Env.num_datacon_ty_params env (S.lid_of_fv fv)) in
+          sub_pats |> List.iteri (fun i (sp, _) ->
+            match sp.v with
+            | Pat_dot_term _ when i >= ntps ->
+              fail "Dot patterns are only allowed on the parameters of an inductive type"
+            | _ -> ());
           let simple_pat =
             let simple_sub_pats =
                 List.map (fun (p, b) ->
