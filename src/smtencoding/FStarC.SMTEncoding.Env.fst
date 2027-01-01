@@ -41,12 +41,12 @@ let vargs args = List.filter (function (Inl _, _) -> false | _ -> true) args
 (* ------------------------------------ *)
 (* Some operations on constants *)
 let escape (s:string) = FStarC.SMTEncoding.Term.escape s
-(* '@' is kept for the names of projectors and tokens. *)
+(* '@' is kept for the names of projectors, [C@_x], and tokens, [f@tok]. *)
 let escape_name (s:string) = BU.replace_chars (escape s) '@' "$64$"
 let mk_term_projector_name lid (a:bv) =
-    Format.fmt2 "%s_@%s" (escape_name (string_of_lid lid)) (escape (string_of_id a.ppname))
+    Format.fmt2 "%s@_%s" (escape_name (string_of_lid lid)) (escape (string_of_id a.ppname))
 let mk_univ_projector_name lid (i:int) =
-    Format.fmt2 "%s_@%s" (escape_name (string_of_lid lid)) (string_of_int i)
+    Format.fmt2 "%s@_%s" (escape_name (string_of_lid lid)) (string_of_int i)
 let primitive_projector_by_pos env lid i =
     let fail () = failwith (Format.fmt2 "Projector %s on data constructor %s not found" (show i) (string_of_lid lid)) in
     let _, t = Env.lookup_datacon env lid in
@@ -58,7 +58,7 @@ let primitive_projector_by_pos env lid i =
           else let b = List.nth binders i in
                 mk_term_projector_name lid b.binder_bv
         | _ -> fail ()
-let mk_term_projector_name_by_pos lid (i:int) = Format.fmt2 "%s_@%s" (escape_name (string_of_lid lid)) (show i)
+let mk_term_projector_name_by_pos lid (i:int) = Format.fmt2 "%s@_%s" (escape_name (string_of_lid lid)) (show i)
 let mk_term_projector (lid:lident) (a:bv) : ML term =
     mkFreeV <| mk_fv (mk_term_projector_name lid a, Arrow(Term_sort, Term_sort))
 let mk_term_projector_by_pos (lid:lident) (i:int) : ML term =

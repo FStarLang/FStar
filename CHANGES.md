@@ -461,6 +461,9 @@ Guidelines for the changelog:
 
 ## Core typechecker
 
+  * `unopteq` is rejected on recursive types (#5059). Use `noeq` instead, and
+    define an equality function for the type if you need one.
+
   * Fixes https://github.com/FStarLang/FStar/issues/4401. A top-level definition
     whose body has a non-total effect (`Div`, `ML`, etc.) is only accepted if its
     type is provably inhabited. Previously such definitions silently eliminated
@@ -937,6 +940,10 @@ Guidelines for the changelog:
     `type t : k` with no definition is now an error in an implementation; it
     used to be assumed, with warning 239. Write `assume type` instead.
     Interfaces are not affected.
+
+  * A type parameter named `_i` is rejected with Error 314 if the `i`-th field
+    of a constructor has no name (#5078). Both used to get the same projector.
+    Rename the parameter.
 
 ## Libraries
 
