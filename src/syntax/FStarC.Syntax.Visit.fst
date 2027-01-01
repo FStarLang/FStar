@@ -326,14 +326,12 @@ and f_sigelt (pq:bool) ([@@@A.monomorphize] vt : term -> ML term)
 
 [@@A.custard_inline]
 let visit_term pq ([@@@A.monomorphize] vt) t =
-  f_term true vt (fun u -> u) t
+  f_term pq vt (fun u -> u) t
 
 [@@A.custard_inline]
 let visit_term_univs pq ([@@@A.monomorphize] vt) ([@@@A.monomorphize] vu) t =
   f_term pq vt vu t
 
-(* [proc_quotes] is ignored here, and quotes are always visited, as they
-   always have been. *)
 [@@A.custard_inline]
 let visit_sigelt pq ([@@@A.monomorphize] vt) ([@@@A.monomorphize] vu) se =
   f_sigelt pq vt vu se
