@@ -95,6 +95,11 @@ let candidate_files (deps:Dep.deps) (m:string) : ML (list string) =
    the type-checking environment, so this stays compatible with section 4.2's
    laziness: it reads checked files, it does not push their declarations. *)
 let cache_primed : HashTable.t string unit = HashTable.create 100
+let loaded_files : HashTable.t string unit = HashTable.create 100
+
+let record_source (deps:Dep.deps) (fn:string) : ML unit =
+  HashTable.add loaded_files fn ();
+  Dep.source_deps deps fn |> List.iter (fun f -> HashTable.add loaded_files f ())
 
 (* [load_module_from_cache] reads the whole checked file every time, even one
    that is already [Valid], and an unmarshalled module goes straight to the
@@ -107,24 +112,11 @@ let rec prime_cache' (load_self:bool) (deps:Dep.deps) (env:TcEnv.env) (fn:string
   | None when Ch.is_validated_in_cache fn -> HashTable.add cache_primed fn ()
   | None ->
     if load_self then HashTable.add cache_primed fn ();
-    (* An implementation's checked file is validated against its interface's
-       dependences as well as its own -- [hash_dependences] takes them to be a
-       subset of the implementation's, which is true of a dependence *graph*.
-       It is not true of the list [Dep.deps_of] hands back for a file the scan
-       never reached, which is the module's own text and nothing more, so a
-       module the interface mentions and the implementation does not is left
-       [Unknown] and the load fails.  [FStarC.Tactics.Types] is the instance
-       that found this: its interface says [module PO =
-       FStarC.TypeChecker.Primops] and its implementation does not, and a
-       plugin reaches it only through a generated registration.  Priming the
-       interface first is also the order [load_module_from_cache] uses. *)
-    (if Dep.is_implementation fn then
-       match Dep.interface_of deps (Dep.module_key_of_file fn) with
-       | Some i -> prime_cache deps env i
-       | None -> ());
     Dep.deps_of deps fn |> List.iter (prime_cache deps env);
     if load_self then
-      Prof.timed "cachefile" (fun () -> ignore (Ch.load_module_from_cache env fn))
+      match Prof.timed "cachefile" (fun () -> Ch.load_module_from_cache env fn) with
+      | Some _ -> record_source deps fn
+      | None -> ()
 
 and prime_cache deps env fn : ML unit = prime_cache' true deps env fn
 
@@ -134,8 +126,6 @@ and prime_cache deps env fn : ML unit = prime_cache' true deps env fn
    loaded and [ensure_loaded] would register the interface again on every
    request -- an Error 47 the second time around. *)
 let iface_only : HashTable.t string unit = HashTable.create 10
-
-let loaded_files : HashTable.t string unit = HashTable.create 100
 
 (* Whether [m] has an implementation for the current target.  [module_is_loaded]
    asks this for every name extraction resolves, and the dependency graph and
@@ -185,7 +175,7 @@ let rec ensure_loaded (deps:Dep.deps) (env:TcEnv.env) (m:string) : ML TcEnv.env 
         | Some tcr -> (fn, tcr)
     in
     let fn, tcr = first_usable (candidate_files deps m) in
-    HashTable.add loaded_files fn ();
+    record_source deps fn;
     (* Desugaring [m]'s declarations resolves the names they mention, so every
        module [m] depends on has to be in the desugaring environment first --
        [FStarC.TypeChecker.NBETerm]'s [val]s say [ML], which lives in
@@ -195,15 +185,16 @@ let rec ensure_loaded (deps:Dep.deps) (env:TcEnv.env) (m:string) : ML TcEnv.env 
        does not -- a plugin, whose compiler-side references are reached through
        a linked unit (section 12) rather than through its own imports -- does
        not, and the failure is an Error 133 in a module nobody named.
-       [prime_cache] above is not enough: it validates checked files, it does
-       not register anything.  Recursion is broken by {!loading}, since a
-       module's dependences include its own interface. *)
+       [prime_cache] validates checked files without registering them.
+       An initializer may come through the interface alone. Visit its
+       imports in place without loading the same module twice. *)
     HashTable.add loading (String.lowercase m) ();
+    let load_import env file = ensure_loaded deps env (Dep.module_name_of_file file) in
     let env =
-      Dep.deps_of deps fn |> List.fold_left (fun env dfn ->
-        let dm = Dep.module_name_of_file dfn in
-        if String.lowercase dm = String.lowercase m then env
-        else ensure_loaded deps env dm) env in
+      Dep.full_deps_of deps fn |> List.fold_left (fun env dfn ->
+        if Dep.is_interface dfn && Dep.lowercase_module_name dfn = String.lowercase m
+        then Dep.full_deps_of deps dfn |> List.fold_left load_import env
+        else load_import env dfn) env in
     HashTable.remove loading (String.lowercase m);
     (* We asked for an implementation and got an interface: the implementation
        is realized by hand and nothing ever checked it (section 8.2).  Record

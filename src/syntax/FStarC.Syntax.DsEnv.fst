@@ -20,6 +20,7 @@ open FStarC.List
 open FStarC
 open FStarC.Syntax
 open FStarC.Syntax.Syntax
+open FStarC.Syntax.NameResolution
 open FStarC.Syntax.Util
 open FStarC.Parser
 open FStarC.Ident
@@ -109,7 +110,13 @@ let scope_mod_as_parsing_data (s:scope_mod)
   | Local_bindings _ -> []
   | Rec_binding _ -> []
   | Module_abbrev ma -> [ P_alias ma ]
-  | Open_module_or_namespace ((l, _k, _restrict), _) -> [P_open (false, l)]
+  | Open_module_or_namespace ((l, k, _), true) ->
+    let kind = match k with
+      | S.Open_namespace -> Dep.Open_namespace
+      | S.Open_module -> Dep.Open_module
+    in
+    [P_implicit_open_module_or_namespace (kind, l)]
+  | Open_module_or_namespace ((l, _, _), false) -> [P_open (false, l)]
   | Top_level_defs _ -> []
   | Record_or_dc _ -> []
 
@@ -138,6 +145,28 @@ instance _: showable exported_id_kind = {
 
 type exported_id_set = exported_id_kind -> ref string_set
 
+type exported_ids = {
+    exported_id_terms : string_set;
+    exported_id_fields: string_set;
+}
+
+let as_exported_ids (e:exported_id_set) : ML _ =
+    let terms  = (!(e Exported_id_term_type)) in
+    let fields = (!(e Exported_id_field)) in
+    {exported_id_terms=terms;
+     exported_id_fields=fields}
+
+let ids_of_kind (e:exported_ids) = function
+  | Exported_id_term_type -> e.exported_id_terms
+  | Exported_id_field -> e.exported_id_fields
+
+type module_inclusion_info = {
+    mii_exported_ids:option exported_ids;
+    mii_trans_exported_ids:option exported_ids;
+    mii_includes:option (list (lident & restriction));
+    mii_no_prelude:bool;
+}
+
 (* Large and passed around much more often than built: boxed under Cherry,
    so that passing it is passing a pointer. *)
 [@@FStar.Attributes.cherry_boxed]
@@ -164,6 +193,7 @@ type env = {
                                                              for a module if and only if it is defined either
                                                              in this module or in one of its included modules. *)
   includes:             HashTable.t string (ref (list (lident & restriction)));   (* list of "includes" declarations for each module. *)
+  interfaces:           PSMap.t module_inclusion_info;
   sigaccum:             sigelts;                          (* type declarations being accumulated for the current module *)
   sigmap:               HashTable.t string (sigelt & bool);         (* bool indicates that this was declared in an interface file *)
   iface:                bool;                             (* whether or not we're desugaring an interface; different scoping rules apply *)
@@ -180,24 +210,7 @@ and dsenv_hooks =
     ds_push_module_abbrev_hook : env -> ident -> lident -> ML unit }
 
 let parsing_data_for_scope (e:env) : ML (list FStarC.Parser.Dep.parsing_data_elt) =
-  let curmod_scope =
-    match e.curmodule with
-    | None -> []
-    | Some m -> namespace_scope_of_module m
-  in
-  let scope_mods =
-    match curmod_scope with
-    | [] -> e.scope_mods
-    | [lid, _, _] -> 
-      //filter out _implicit_ namespace of current module
-      //this is handled by the auto opens in Dep
-      List.filter (function 
-        | Open_module_or_namespace ((lid', _, _), true) -> //true-->implicit open
-          not (Ident.lid_equals lid lid')
-        | _ -> true)
-        e.scope_mods
-  in
-  List.collect scope_mod_as_parsing_data scope_mods
+  List.collect scope_mod_as_parsing_data e.scope_mods
 
 let with_restored_scope (e:env) (f: env -> ML ('a & env)) : ML ('a & env) =
   let res, e1 = f e in
@@ -260,11 +273,32 @@ let admitted_iface e = e.admitted_iface
 let set_expect_typ e b = {e with expect_typ=b}
 let expect_typ e = e.expect_typ
 let all_exported_id_kinds: list exported_id_kind = [ Exported_id_field; Exported_id_term_type ]
+let get_trans_exported_id_set (env:env) (name:string) : ML (option exported_id_set) =
+  HashTable.try_find env.trans_exported_ids name
+
+(* An unrelated root can load a friend implementation. Only a friend
+   of this module may use its implementation. Check the source of the
+   include as well as the final importer for a re-export. *)
+let interface_for_include env ns =
+  let name = string_of_lid ns in
+  match PSMap.try_find env.interfaces name, env.curmodule with
+  | Some info, Some cur when string_of_lid cur <> name &&
+      not (Options.expose_interfaces ()) &&
+      not (Dep.is_direct_friend env.dep_graph cur name) &&
+      not (Dep.is_direct_friend env.dep_graph ns name) ->
+    Some info
+  | _ -> None
+
+let transitive_exports env ns =
+  match interface_for_include env ns with
+  | Some info -> info.mii_trans_exported_ids
+  | None -> Option.map as_exported_ids (get_trans_exported_id_set env (string_of_lid ns))
+
 let transitive_exported_ids env lid : ML _ =
-    let module_name = Ident.string_of_lid lid in
-    match HashTable.try_find env.trans_exported_ids module_name with
-    | None -> []
-    | Some exported_id_set -> !(exported_id_set Exported_id_term_type) |> elems
+  match transitive_exports env lid with
+  | None -> []
+  | Some ids -> elems ids.exported_id_terms
+
 let opens_and_abbrevs env : ML (list (either open_module_or_namespace module_abbrev)) =
     List.collect
        (function
@@ -307,6 +341,7 @@ let empty_env deps : ML _ = {curmodule=None;
                     exported_ids=new_sigmap();
                     trans_exported_ids=new_sigmap();
                     includes=new_sigmap();
+                    interfaces=PSMap.empty ();
                     sigaccum=[];
                     sigmap=new_sigmap();
                     iface=false;
@@ -326,11 +361,6 @@ let set_bv_range bv r =
     {bv with ppname=id}
 
 let bv_to_name bv r = bv_to_name (set_bv_range bv r)
-
-type cont_t 'a =
-    | Cont_ok of 'a  (* found *)
-    | Cont_fail      (* not found, do not retry *)
-    | Cont_ignore    (* not found, retry *)
 
 let option_of_cont (k_ignore: unit -> ML (option 'a)) = function
     | Cont_ok a -> Some a
@@ -367,9 +397,6 @@ let find_in_record_many ids record (cont: record_or_dc -> ML (cont_t 'a)) : ML (
 let get_exported_id_set (e: env) (mname: string) : ML (option (exported_id_kind -> ref string_set)) =
     HashTable.try_find e.exported_ids mname
 
-let get_trans_exported_id_set (e: env) (mname: string) : ML (option (exported_id_kind -> ref string_set)) =
-    HashTable.try_find e.trans_exported_ids mname
-
 let string_of_exported_id_kind = function
     | Exported_id_field -> "field"
     | Exported_id_term_type -> "term/type"
@@ -383,26 +410,6 @@ let is_exported_id_field = function
   | _ -> false
 
 
-(* [find_in_module_with_includes_gen collect ...] walks the include graph of
-   [ns] as a worklist: [ns] itself, then the modules it includes in order,
-   then theirs.
-
-   The first answer found is returned as a [cont_t] -- that is the one plain
-   name resolution wants, the innermost definition. With [collect] the walk
-   keeps going past it and also returns the definitions it shadowed, in the
-   same order, for type-based overloading to choose among (see
-   FStarC.TypeChecker.Overload). With [collect=false] it stops at the first
-   hit exactly as it always has, so ordinary resolution pays nothing.
-
-   The [cont_t] is not folded into the list because it carries a distinction
-   the list cannot: [Cont_fail] means "not found, do not retry" and
-   [Cont_ignore] means "not found, retry", and [try_lookup_id''_gen] ends the
-   whole scope walk on the former. An empty list conflates the two.
-
-   [seen] keeps the walk finite, keyed by module *and* identifier since a
-   restriction may rename, so one module can legitimately be visited for two
-   names. Collecting would otherwise follow an include cycle forever, where
-   returning on the first hit merely made it unobservable. *)
 let find_in_module_with_includes_gen
     (collect: bool)
     (eikind: exported_id_kind)
@@ -412,55 +419,32 @@ let find_in_module_with_includes_gen
     (ns: lident)
     (id: ident)
     : ML (cont_t 'a & list 'a) =
-  let rec aux (seen: list (string & string))
-              (found: option (cont_t 'a))
-              (acc: list 'a)
-              (x: list (lident & ident))
-    : ML (cont_t 'a & list 'a) =
-    let finish () = match found with
-      | None -> (find_in_module_default, [])
-      | Some k -> (k, List.rev acc)
+  let candidates (modul, id) =
+    let name = string_of_lid modul in
+    let ids, imports =
+      match (if HashTable.size env.includes = 0 then None else interface_for_include env modul) with
+      | Some info ->
+        Option.map (fun ids -> ids_of_kind ids eikind) info.mii_exported_ids, Option.dflt [] info.mii_includes
+      | None ->
+        let inc = match HashTable.try_find env.includes name with
+          | None -> []
+          | Some inc -> !inc in
+        Option.map (fun ids -> !(ids eikind)) (get_exported_id_set env name), inc
     in
-    match x with
-    | [] -> finish ()
-    | (modul, id) :: q ->
-      let mname = string_of_lid modul in
-      let key = (mname, string_of_id id) in
-      if List.mem key seen then aux seen found acc q
-      else
-        let seen = key :: seen in
-        let not_shadowed = match get_exported_id_set env mname with
-        | None -> true
-        | Some mex ->
-          let mexports = !(mex eikind) in
-          mem (string_of_id id) mexports
-        in
-        let mincludes = match HashTable.try_find env.includes mname with
-        | None -> []
-        | Some minc ->
-          !minc |> filter_map (fun (ns, restriction) ->
-            let opt = is_ident_allowed_by_restriction id restriction in
-            Option.map (fun id -> (ns, id)) opt)
-        in
-        let look_into =
-         if not_shadowed
-         then find_in_module (qual modul id)
-         else Cont_ignore
-        in
-        begin match look_into with
-        | Cont_ignore -> aux seen found acc (mincludes @ q)
-        | Cont_fail ->
-          (* "do not retry" ends the walk; an answer already in hand stands. *)
-          finish ()
-        | Cont_ok v ->
-          match found with
-          | None ->
-            if not collect
-            then (Cont_ok v, [])
-            else aux seen (Some (Cont_ok v)) acc (mincludes @ q)
-          | Some _ -> aux seen found (v :: acc) (mincludes @ q)
-        end
-  in aux [] None [] [ (ns, id) ]
+    let includes = imports |> filter_map (fun (ns, restriction) ->
+      is_ident_allowed_by_restriction id restriction
+      |> Option.map (fun id -> Visit (ns, id))) in
+    match ids with
+    | Some ids when not (mem (string_of_id id) ids) -> includes
+    | _ -> Local_result (find_in_module (qual modul id)) :: includes
+  in
+  let hits = mk_ref [] in
+  let accept v = hits := v :: !hits; not collect in
+  let key (m, id) = string_of_lid m, string_of_id id in
+  walk_includes key candidates accept (ns, id);
+  match List.rev !hits with
+  | [] -> find_in_module_default, []
+  | v :: rest -> Cont_ok v, rest
 
 let find_in_module_with_includes
     (eikind: exported_id_kind)
@@ -651,32 +635,24 @@ let module_is_defined env lid : ML _ =
     lid_is_curmod env lid ||
     List.existsb (fun x -> lid_equals lid (fst x)) env.modules
 
-let resolve_module_name env lid (honor_ns: bool) : ML (option lident) =
-    let nslen = List.length (ns_of_lid lid) in
-    let rec aux (l:list scope_mod) : ML (option lident) = match l with
-        | [] ->
-          if module_is_defined env lid
-          then Some lid
-          else None
-
-        | Open_module_or_namespace ((ns, Open_namespace, restriction),_) :: q
-          when honor_ns ->
-          let new_lid = lid_of_path (path_of_lid ns @ path_of_lid lid) (range_of_lid lid)
-          in
-          if module_is_defined env new_lid
-          then
-               Some new_lid
-          else aux q
-
-        | Module_abbrev (name, modul) :: _
-          when nslen = 0 && (string_of_id name) = (string_of_id (ident_of_lid lid)) ->
-          Some modul
-
-        | _ :: q ->
-          aux q
-
+let resolve_module_name_with env lid (honor_ns: bool) (forward:lident -> ML (option lident))
+    : ML (option lident) =
+    (* An unrelated root can load a friend implementation. Keep the
+       binding chosen through the interface for this importing file. *)
+    let resolve m =
+      match forward m with
+      | Some owner -> Some owner
+      | None -> if module_is_defined env m then Some m else None
     in
-    aux env.scope_mods
+    let project = function
+      | Open_module_or_namespace ((ns, Open_namespace, _), _) -> Namespace ns
+      | Module_abbrev (name, m) -> Abbreviation (name, m)
+      | _ -> Other
+    in
+    resolve_module project resolve (fun _ _ -> true) honor_ns lid env.scope_mods
+
+let resolve_module_name env lid honor_ns =
+  resolve_module_name_with env lid honor_ns (fun _ -> None)
 
 let is_open env lid open_kind : ML _ =
   List.existsb (function
@@ -734,7 +710,13 @@ let resolve_in_open_namespaces''_gen
   match ns_of_lid lid with
   | _ :: _ ->
     (* A qualified name is never overloaded: it names exactly one thing. *)
-    begin match resolve_module_name env (set_lid_range (lid_of_ids (ns_of_lid lid)) (range_of_lid lid)) true with
+    let forward m =
+      if is_exported_id_termtype eikind && HashTable.size env.includes > 0
+      then Dep.forwarded_module env.dep_graph m (ident_of_lid lid)
+      else None
+    in
+    let modul = set_lid_range (lid_of_ids (ns_of_lid lid)) (range_of_lid lid) in
+    begin match resolve_module_name_with env modul true forward with
     | None -> []
     | Some modul ->
         begin match find_in_module_with_includes eikind f_module Cont_fail env modul (ident_of_lid lid) with
@@ -903,7 +885,8 @@ let lookup_letbinding_quals_and_attrs env lid : ML _ =
           Some (quals, attrs)
       | _ ->
           None in
-  match resolve_in_open_namespaces' env lid (fun _ -> None) (fun _ -> None) k_global_def with
+  (* This is the name being defined. An open cannot change which val it implements. *)
+  match find_in_module env lid k_global_def None with
     | Some qa -> qa
     | _ -> [], []
 
@@ -1275,9 +1258,11 @@ let try_lookup_record_by_field_name_many env (fieldnames:list lident) : ML _ =
 let try_lookup_record_type env (typename:lident) : ML (option record_or_dc) =
   let find_in_cache (name:lident) : ML (option record_or_dc) =
     BU.find_map (peek_record_cache()) (fun record ->
-      if lid_equals record.typename name
-      then Some record
-      else None
+      (* The interface may expose the type but hide its constructor. *)
+      if not (lid_equals record.typename name) then None
+      else match interface_for_include env (lid_of_ids (ns_of_lid name)) with
+        | Some {mii_exported_ids = Some ids} when not (mem (string_of_id record.constrname) ids.exported_id_terms) -> None
+        | _ -> Some record
     )
   in
   resolve_in_open_namespaces'' env typename
@@ -1466,15 +1451,15 @@ let find_binders_for_datacons: env -> lident -> ML (option (list ident)) =
     if !debug then Format.print_string ("find_binders_for_datacons(_, " ^ show lid ^ ") = " ^ show result ^ "\n");
     result
 
-(** Elaborates a `restriction`: this function adds implicit names
-(projectors, discriminators, record fields) that F* generates
-automatically. It also checks that all the idents the user added
-actually exists in the given namespace. *)
-let elab_restriction (f: env -> lident -> restriction -> ML env) env ns restriction : ML _ =
+(** Check the requested names and add generated projectors, discriminators
+    and record fields. The caller has resolved the import target. Follow
+    its includes without applying aliases or open namespaces again. *)
+let elab_restriction env ns restr : ML restriction =
   let open FStarC.Class.Deq in
-  match restriction with
-  | Unrestricted -> f env ns restriction
+  match restr with
+  | Unrestricted -> Unrestricted
   | AllowList l  ->
+    let env = clear_scope_mods env in
     let mk_lid (id: ident): ML lident = set_lid_range (lid_of_ids (ids_of_lid (qual_id ns id))) (range_of_id id) in
     let name_exists id =
       let lid = mk_lid id in
@@ -1566,9 +1551,9 @@ let elab_restriction (f: env -> lident -> restriction -> ML env) env ns restrict
           raise_error id Errors.Fatal_NameNotFound [
             text <| Format.fmt1 "Definition %s cannot be found." (mk_lid id |> string_of_lid);
           ]);
-    f env ns (AllowList l)
+    AllowList l
 
-let push_namespace' env ns restriction : ML _ =
+let push_namespace env ns restriction : ML _ =
   (* namespace resolution disabled, but module abbrevs enabled *)
   (* GM: What's the rationale for this? *)
   let (ns', kd) =
@@ -1588,32 +1573,23 @@ let push_namespace' env ns restriction : ML _ =
           typo_msg (Ident.string_of_lid ns) (List.map Ident.string_of_lid module_names);
         ]
       in
-      if Dep.fly_deps_enabled ()
-      then (
-        if Dep.is_valid_namespace env.dep_graph ns
-        then (ns, Open_namespace)
-        else fail()
-      )
-      else (
-        if module_names |>
-          BU.for_some
-            (fun m ->
-              BU.starts_with (Ident.string_of_lid m ^ ".")
-                              (Ident.string_of_lid ns ^ "."))
-        then (ns, Open_namespace)
-        else fail()
-      )
+      let prefix = Ident.string_of_lid ns ^ "." in
+      if (not (Dep.fly_deps_enabled ()) &&
+          BU.for_some (fun m -> BU.starts_with (Ident.string_of_lid m ^ ".") prefix) module_names) ||
+         Dep.is_valid_namespace env.dep_graph ns
+      then (ns, Open_namespace)
+      else fail()
     )
     | Some ns' ->
       (ns', Open_module)
   in
-     env.ds_hooks.ds_push_open_hook env (ns', kd, restriction);
-     push_scope_mod env (Open_module_or_namespace ((ns', kd, restriction), false))
+  let restriction = elab_restriction env ns' restriction in
+  env.ds_hooks.ds_push_open_hook env (ns', kd, restriction);
+  push_scope_mod env (Open_module_or_namespace ((ns', kd, restriction), false))
 
-let push_include' env ns restriction : ML _ =
+let push_include env ns restriction : ML _ =
     (* similarly to push_namespace in the case of modules, we allow
        module abbrevs, but not namespace resolution *)
-    let ns0 = ns in
     match resolve_module_name env ns false with
     | Some ns ->
       (* Reject self-inclusion. Unlike `open`, which just adds a scope hint
@@ -1623,6 +1599,7 @@ let push_include' env ns restriction : ML _ =
       if lid_equals ns (current_module env) then
         raise_error ns Errors.Fatal_CyclicDependence
           (Format.fmt1 "include: Module %s cannot include itself" (string_of_lid ns));
+      let restriction = elab_restriction env ns restriction in
       env.ds_hooks.ds_push_include_hook env ns;
       (* from within the current module, include is equivalent to open *)
       let env = push_scope_mod env (Open_module_or_namespace ((ns, Open_module, restriction),false)) in
@@ -1634,12 +1611,20 @@ let push_include' env ns restriction : ML _ =
       in
       (* the names of the included module and its transitively
          included modules shadow the names of the current module *)
-      begin match get_trans_exported_id_set env (string_of_lid ns) with
+      begin match transitive_exports env ns with
       | Some ns_trans_exports ->
         let () = match (get_exported_id_set env curmod, get_trans_exported_id_set env curmod) with
         | (Some cur_exports, Some cur_trans_exports) ->
           let update_exports (k: exported_id_kind) =
-            let ns_ex = ! (ns_trans_exports k) |> filter (fun id -> is_ident_allowed_by_restriction (id_of_text id) restriction |> Some?) in
+            let exported = ids_of_kind ns_trans_exports k in
+            let ns_ex = match restriction with
+              | Unrestricted -> exported
+              | AllowList allowed ->
+                List.fold_left (fun ids (source, renamed) ->
+                  if mem (string_of_id source) exported
+                  then add (string_of_id (Option.dflt source renamed)) ids
+                  else ids) (empty ()) allowed
+            in
             let ex = cur_exports k in
             let () = ex := diff (!ex) ns_ex in
             let trans_ex = cur_trans_exports k in
@@ -1659,16 +1644,12 @@ let push_include' env ns restriction : ML _ =
       raise_error ns Errors.Fatal_ModuleNotFound
         (Format.fmt1 "include: Module %s cannot be found" (string_of_lid ns))
 
-let push_namespace = elab_restriction push_namespace'
-
 (* The names declared by the interface of the module being implemented behave as
    if they were defined in the implementation itself, so they must keep shadowing
    the modules that the implementation opens at the top level. Called after a
    top-level `open` or `include`; local `let open ... in` must NOT re-shadow. *)
 let reshadow_iface_defs env : ML _ =
   {env with scope_mods = env.iface_scope_mods @ env.scope_mods}
-
-let push_include   = elab_restriction push_include'
 
 let push_module_abbrev env x l : ML _ =
   (* both namespace resolution and module abbrevs disabled:
@@ -1711,6 +1692,14 @@ let check_admits env m : ML _ =
   in
   m
   
+let inclusion_info env l : ML module_inclusion_info =
+  let name = string_of_lid l in
+  let ids table = Option.map as_exported_ids (HashTable.try_find table name) in
+  { mii_exported_ids = ids env.exported_ids;
+    mii_trans_exported_ids = ids env.trans_exported_ids;
+    mii_includes = Option.map (fun r -> !r) (HashTable.try_find env.includes name);
+    mii_no_prelude = env.no_prelude }
+
 let finish env modul : ML _ =
   modul.declarations |> List.iter (fun se ->
     let quals = se.sigquals in
@@ -1756,6 +1745,8 @@ let finish env modul : ML _ =
   (* remove abstract/private records *)
   let () = filter_record_cache () in
   {env with
+    interfaces = if modul.is_interface then PSMap.add env.interfaces curmod (inclusion_info env modul.name)
+                 else env.interfaces;
     curmodule=None;
     modules=(modul.name, modul)::env.modules;
     scope_mods = [];
@@ -1855,10 +1846,6 @@ let finish_module_or_interface env modul : ML _ =
   if not modul.is_interface then set_module_iface_flag env modul.name true false;
   finish env modul, modul
 
-type exported_ids = {
-    exported_id_terms : string_set;
-    exported_id_fields: string_set;
-}
 instance showable_exported_ids : showable exported_ids = {
   show = fun e -> 
     Format.fmt2 
@@ -1867,12 +1854,6 @@ instance showable_exported_ids : showable exported_ids = {
       (show e.exported_id_terms)
       (show e.exported_id_fields)
 }
-let as_exported_ids (e:exported_id_set) : ML _ =
-    let terms  = (!(e Exported_id_term_type)) in
-    let fields = (!(e Exported_id_field)) in
-    {exported_id_terms=terms;
-     exported_id_fields=fields}
-
 let as_exported_id_set (e:option exported_ids) : ML _ =
     match e with
     | None -> exported_id_set_new ()
@@ -1885,13 +1866,6 @@ let as_exported_id_set (e:option exported_ids) : ML _ =
         | Exported_id_term_type -> terms
         | Exported_id_field -> fields
 
-
-type module_inclusion_info = {
-    mii_exported_ids:option exported_ids;
-    mii_trans_exported_ids:option exported_ids;
-    mii_includes:option (list (lident & restriction));
-    mii_no_prelude:bool;
-}
 
 instance showable_mii : showable module_inclusion_info = {
   show = (fun mii -> 
@@ -1942,17 +1916,11 @@ let as_includes : option (list (lident & restriction)) -> ML (ref (list (lident 
     | None -> mk_ref []
     | Some l -> mk_ref l
 
-let inclusion_info env (l:lident) : ML _ =
-   let mname = FStarC.Ident.string_of_lid l in
-   let as_ids_opt m =
-      Option.map as_exported_ids (HashTable.try_find m mname)
-   in
-   {
-      mii_exported_ids = as_ids_opt env.exported_ids;
-      mii_trans_exported_ids = as_ids_opt env.trans_exported_ids;
-      mii_includes = Option.map (fun r -> !r) (HashTable.try_find env.includes mname);
-      mii_no_prelude = env.no_prelude;
-   }
+let set_inclusion_info (env:env) (m:lident) (mii:module_inclusion_info) : ML unit =
+  let name = string_of_lid m in
+  HashTable.add env.exported_ids name (as_exported_id_set mii.mii_exported_ids);
+  HashTable.add env.trans_exported_ids name (as_exported_id_set mii.mii_trans_exported_ids);
+  HashTable.add env.includes name (as_includes mii.mii_includes)
 
 (* [prepare_module_or_interface] resets [scope_mods], and the interface of the
    module we are about to implement was loaded in a separate scope, so the
@@ -2004,12 +1972,7 @@ let prepare_module_or_interface no_prelude intf admitted env mname (mii:module_i
     (* [scope_mods] is a stack, so reverse the order *)
     let auto_open = namespace_scope_of_module mname @ List.rev auto_open in
 
-    (* Create new empty set of exported identifiers for the current module, for 'include' *)
-    let () = HashTable.add env.exported_ids (string_of_lid mname) (as_exported_id_set mii.mii_exported_ids) in
-    (* Create new empty set of transitively exported identifiers for the current module, for 'include' *)
-    let () = HashTable.add env.trans_exported_ids (string_of_lid mname) (as_exported_id_set mii.mii_trans_exported_ids) in
-    (* Create new empty list of includes for the current module *)
-    let () = HashTable.add env.includes (string_of_lid mname) (as_includes mii.mii_includes) in
+    set_inclusion_info env mname mii;
     let env' = {
       env with curmodule=Some mname;
       sigmap=env.sigmap;
@@ -2059,6 +2022,20 @@ let prepare_module_or_interface no_prelude intf admitted env mname (mii:module_i
           //we have an interface for this module already; if we're not interactive then do not export any symbols from this module
           prep (push env) mii, true //push a context so that we can pop it when we're done // FIXME PUSH POP
 
+let finish_cached_module e (m:modul) (mii:module_inclusion_info) : ML env =
+  (* Keep names added by the type checker. For names known at desugaring
+     time, respect shadowing by later includes. *)
+  (match mii.mii_exported_ids, mii.mii_trans_exported_ids, get_exported_id_set e (string_of_lid m.name) with
+   | Some local, Some exported, Some replayed ->
+     let keep kind =
+       union (ids_of_kind local kind) (diff (!(replayed kind)) (ids_of_kind exported kind))
+     in
+     let ids = { exported_id_terms = keep Exported_id_term_type;
+                 exported_id_fields = keep Exported_id_field } in
+     set_inclusion_info e m.name {mii with mii_exported_ids = Some ids}
+   | _ -> ());
+  finish e m
+
 let enter_monad_scope env mname : ML _ =
   match env.curmonad with
   | Some mname' ->
@@ -2082,14 +2059,6 @@ let fail_or env lookup lid : ML _ =
       ]
     end
     else
-      let all_ids_in_module (m : lident) : ML (list string) =
-        let m = string_of_lid m in
-        match HashTable.try_find env.trans_exported_ids m with
-        | Some f ->
-          let exported_ids = !(f Exported_id_term_type) in
-          exported_ids |> Class.Setlike.elems
-        | None -> []
-      in
       let modul = lid_of_ids (ns_of_lid lid) in
       let modul =
         let h::t = ids_of_lid modul in
@@ -2137,7 +2106,7 @@ let fail_or env lookup lid : ML _ =
             else
               empty);
           ];
-          typo_msg (Ident.string_of_id (ident_of_lid lid)) (all_ids_in_module modul');
+          typo_msg (Ident.string_of_id (ident_of_lid lid)) (transitive_exported_ids env modul');
         ]
 
 let fail_or2 env lookup id : ML _ = match lookup id with

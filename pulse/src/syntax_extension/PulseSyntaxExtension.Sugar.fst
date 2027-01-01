@@ -696,6 +696,7 @@ and scan_stmt (cbs:A.dep_scan_callbacks) (s:stmt) : ML unit =
   | Introduce { slprop=s; witnesses=w } ->
     scan_slprop cbs s;
     iter cbs.scan_term w
+  | Sequence { s1={s=Open l}; s2 } -> cbs.with_open l (fun () -> scan_stmt cbs s2)
   | Sequence { s1=s1; s2=s2 } -> scan_stmt cbs s1; scan_stmt cbs s2
   | ProofHintWithBinders { hint_type=ht; binders=bs } ->
     scan_hint_type cbs ht;
@@ -736,8 +737,10 @@ and scan_hint_type (cbs:A.dep_scan_callbacks) (h:hint_type) : ML unit =
   match h with
   | ASSERT s -> scan_slprop cbs s
   | ASSUME s -> scan_slprop cbs s
-  | UNFOLD (ns, s) -> scan_slprop cbs s
-  | FOLD (ns, s) -> scan_slprop cbs s
+  | UNFOLD (ns, s)
+  | FOLD (ns, s) ->
+    scan_slprop cbs s;
+    iopt (iter cbs.add_lident) ns
   | RENAME (ts, g, t) -> iter (fun (t1, t2) -> cbs.scan_term t1; cbs.scan_term t2) ts; iopt (scan_slprop cbs) g; iopt cbs.scan_term t
   | REWRITE (s1, s2, t) -> scan_slprop cbs s1; scan_slprop cbs s2; iopt cbs.scan_term t
   | WILD -> ()

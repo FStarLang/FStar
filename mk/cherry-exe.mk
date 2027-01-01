@@ -78,6 +78,15 @@ endif
 .DELETE_ON_ERROR:
 
 OBJS :=
+ifeq ($(OS),Windows_NT)
+# Keep source names identical in argv, directory listings and Make.
+WINDRES ?= $(if $(shell command -v llvm-windres 2>/dev/null),llvm-windres,windres)
+$(OBJDIR)/utf8.o: $(FSTAR_ROOT)/src/c/utf8.manifest
+	@mkdir -p $(dir $@)
+	printf '1 24 "%s"\n' "$(notdir $<)" | $(WINDRES) -i - -J rc -I "$(dir $<)" -O coff -o $@
+OBJS += $(OBJDIR)/utf8.o
+endif
+
 # A unit's header includes those of the units it links against.
 UNIT_INCS := $(patsubst %,-I%,$(UNIT_DIRS))
 

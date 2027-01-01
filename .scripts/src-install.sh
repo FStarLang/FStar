@@ -34,6 +34,7 @@ rsync -r --copy-links                   \
   --delete-excluded                     \
   --delete-after                        \
   --filter="- **/*.checked"             \
+  --filter="- **/*.checked.inputs"      \
   --filter="- **/*.checked.lax"         \
   --filter="- **/_build"                \
   --filter="- **/*.o"                   \

@@ -1,5 +1,5 @@
 * Warning 274:
-  - Implicitly opening namespace ‘fstar.’ shadows module ‘calc’ in file
+  - Implicitly opening namespace ‘FStar.’ shadows module ‘Calc’ in file
     ‘Calc.fst’.
   - Rename ‘Calc.fst’ to avoid conflicts.
 

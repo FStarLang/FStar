@@ -739,7 +739,7 @@ let batch_mode_tc fly_deps filenames dep_graph
   let env = init_env dep_graph in
   let all_mods, env = tc_fold_interleave fly_deps None ([], env) filenames in
   if FStarC.Errors.get_err_count() = 0 && Some? (Options.codegen ()) then
-    FStarC.Custard.Driver.run dep_graph env;
+    FStarC.Custard.Driver.run (TcEnv.dep_graph env) env;
   let solver_refresh (env:TcEnv.env) : ML TcEnv.env =
     env.solver.finish ();
     env

@@ -604,7 +604,7 @@ let write_repl_ld_task_progress task =
 
 Return an new REPL state wrapped in ``Inr`` in case of failure, and a new REPL
 plus with a list of completed tasks wrapped in ``Inl`` in case of success. **)
-let load_deps st =
+let load_deps' st =
   match with_captured_errors st.repl_env Util.sigint_ignore
           (fun _env -> Some <| deps_and_repl_ld_tasks_of_our_file st.repl_fname) with
   | None -> Inr st
@@ -613,6 +613,8 @@ let load_deps st =
     match run_repl_ld_transactions st tasks write_repl_ld_task_progress with
     | Inr st -> write_progress None []; Inr st
     | Inl st -> write_progress None []; Inl (st, deps)
+
+let load_deps st = FStarC.CheckedFiles.with_source_digest_cache (fun () -> load_deps' st)
 
 let rephrase_dependency_error issue =
   { issue with issue_msg =

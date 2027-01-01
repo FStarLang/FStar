@@ -37,6 +37,7 @@ type record_or_dc = {
   is_record:bool
 }
 
+val module_inclusion_info : Type0
 val env : Type0
 val dsenv_hooks : Type0
 
@@ -129,12 +130,13 @@ val push_sigelt: env -> sigelt -> ML env
 (* Won't fail on duplicates, use with caution *)
 val push_sigelt_force : env -> sigelt -> ML env
 val push_namespace: env -> lident -> restriction -> ML env
+val push_include: env -> lident -> restriction -> ML env
 (* Re-push the scope modifiers of the interface of the module being implemented,
    so that the names it declares keep shadowing the modules opened at top level. *)
 val reshadow_iface_defs: env -> ML env
-val push_include: env -> lident -> restriction -> ML env
 val push_module_abbrev : env -> ident -> lident -> ML env
 (* private *) val check_admits: env -> modul -> ML modul
+val inclusion_info: env -> lident -> ML module_inclusion_info
 (* private *) val finish:  env -> modul -> ML env
 val push: env -> ML env
 val pop: unit -> ML env
@@ -142,12 +144,11 @@ val snapshot: env -> ML (int & env)
 val rollback: option int -> ML env
 val export_interface: lident ->  env -> ML env
 val finish_module_or_interface: env -> modul -> ML (env & modul)
-val module_inclusion_info : Type0
 instance val showable_mii: showable module_inclusion_info
 val default_mii : module_inclusion_info
 instance val serializable_mii : FStarC.Serialize.serializable module_inclusion_info
-val inclusion_info: env -> lident -> ML module_inclusion_info
 val prepare_module_or_interface: no_prelude:bool -> is_interface:bool -> is_admitted:bool -> env -> lident -> module_inclusion_info -> ML (env & bool) //pop the context when done desugaring
+val finish_cached_module: env -> modul -> module_inclusion_info -> ML env
 val enter_monad_scope: env -> ident -> ML env
 val fail_or:  env -> (lident -> ML (option 'a)) -> lident -> ML 'a
 val fail_or2: env -> (ident -> ML (option 'a)) -> ident -> ML 'a

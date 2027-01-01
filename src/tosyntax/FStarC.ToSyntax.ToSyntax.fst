@@ -1120,7 +1120,7 @@ and desugar_machine_integer env (repr:int) (base:int_base) (_sw_:(FStarC.Const.s
   in
   let lid = lid_of_path (path_of_text intro_nm) range in
   let lid =
-    match Env.try_lookup_lid env lid with
+    match Env.try_lookup_lid_no_resolve env lid with
     | Some intro_term ->
       begin match intro_term.n with
         | Tm_fvar fv ->
@@ -2731,6 +2731,10 @@ let mk_typ_abbrev env d lid uvs typars kopt t lids quals rng : ML _ =
       sigopens_and_abbrevs = opens_and_abbrevs env
     }
 
+let proj_disc_lids name t =
+  let bs, _ = U.arrow_formals t in
+  U.mk_discriminator name :: List.mapi (fun i b -> U.mk_field_projector_name name b.binder_bv i) bs
+
 let rec desugar_tycon env (d: AST.decl) (d_attrs_initial:list S.term) quals tcs : ML (env_t & sigelts) =
   let rng = d.drange in
   let tycon_id = function
@@ -3030,10 +3034,6 @@ let rec desugar_tycon env (d: AST.decl) (d_attrs_initial:list S.term) quals tcs 
                   then raise_error id Errors.Error_FieldShadow
                          (Format.fmt2 "Anonymous field %s of %s shadows a parameter, please rename the parameter"
                            (show b.binder_bv.ppname) (show id))) bs0 (fst (U.arrow_formals_ln t));
-                let proj_names =
-                  let bs, c = U.arrow_formals t in
-                  List.mapi (fun i b -> U.mk_field_projector_name name b.binder_bv i) bs
-                in
                 (name, (tps, { sigel = Sig_datacon {lid=name;
                                                     us=univs;
                                                     t=U.arrow data_tpars (mk_Total t);
@@ -3041,7 +3041,7 @@ let rec desugar_tycon env (d: AST.decl) (d_attrs_initial:list S.term) quals tcs 
                                                     num_ty_params=ntps;
                                                     mutuals;
                                                     injective_type_params;
-                                                    proj_disc_lids = [U.mk_discriminator name] @ proj_names;
+                                                    proj_disc_lids = proj_disc_lids name t;
                                                     };
                                             sigquals = quals;
                                             sigrng = range_of_lid name;
@@ -3782,7 +3782,9 @@ and desugar_decl_core env (d_attrs:list S.term) (d:decl) : ML (env_t & sigelts) 
     let l = qualify env id in
     let qual = [ExceptionConstructor] in
     let top_attrs = d_attrs in
-    let se = { sigel = Sig_datacon {lid=l;us=[];t;ty_lid=C.exn_lid;num_ty_params=0;mutuals=[C.exn_lid];injective_type_params=false;proj_disc_lids=[]};
+    let t = U.name_function_binders t in
+    let se = { sigel = Sig_datacon {lid=l;us=[];t;ty_lid=C.exn_lid;num_ty_params=0;mutuals=[C.exn_lid];
+                                    injective_type_params=false;proj_disc_lids=proj_disc_lids l t};
                sigquals = qual;
                sigrng = d.drange;
                sigmeta = default_sigmeta  ;
@@ -3990,7 +3992,7 @@ let add_modul_to_env_core (finish: bool) (m:Syntax.modul)
                     push_sigelt
                     (Env.set_current_module en m.name)
                     m.declarations in
-      let en = if finish then Env.finish en m else en in
+      let en = if finish then Env.finish_cached_module en m mii else en in
       (), (if pop_when_done then export_interface m.name en else en)
 
 let add_partial_modul_to_env = add_modul_to_env_core false

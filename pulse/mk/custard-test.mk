@@ -52,12 +52,8 @@ $(OUTPUT_DIR)/%.krml:
 # because the direct and the karamel path need different prerequisites and
 # because the recipe needs the module's dotted name.
 
-# $(1) is the dotted module name.  ALL_CHECKED_FILES is coarse -- a
-# whole-program extraction reads far more than the module's own .checked file,
-# and test.mk does not describe a target Custard invented -- but a test suite
-# can afford to re-extract when any of its modules changes.
 define custard_c_direct
-$(OUTPUT_DIR)/$(subst .,_,$(1)).c: $(CACHE_DIR)/$(1).fst.checked $$(ALL_CHECKED_FILES)
+$(OUTPUT_DIR)/$(subst .,_,$(1)).c: $(CACHE_DIR)/$(1).fst.checked $$(call extraction_inputs,$(1))
 	$$(call msg, "CUSTARD-C", $(1))
 	$$(FSTAR) $$< --codegen C \
 	  --custard_entry_module $(1) \

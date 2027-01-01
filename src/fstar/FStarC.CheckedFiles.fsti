@@ -45,6 +45,9 @@ type tc_result = {
   extraction_time:int
 }
 
+(* Share disk reads only within one IDE dependency load. *)
+val with_source_digest_cache (load:unit -> ML 'a) : ML 'a
+
 val load_tc_result (checked_fn:string) : ML (option (list (string & string) & tc_result))
 
 val load_checked_file_with_tc_result

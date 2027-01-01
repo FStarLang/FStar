@@ -54,6 +54,7 @@ tags
 
 
 *.checked
+*.checked.inputs
 *.checked.lax
 *.dump
 *.ramon
