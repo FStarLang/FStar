@@ -329,9 +329,9 @@ let max_uniformly_recursive_parameters (env:env_t)
           min (min_l bs (fun b -> aux b.binder_bv.sort))
               (aux body)
         | Tm_arrow _ -> 
-          let bs, r = U.arrow_formals ty in
+          let bs, c = U.arrow_formals_comp_strict ty in
           min (min_l bs (fun b -> aux b.binder_bv.sort))
-              (aux r)
+              (aux (U.comp_result c))
         | Tm_match {scrutinee; brs=branches} ->
           min (aux scrutinee)
               (min_l branches
@@ -904,7 +904,7 @@ let rec ty_strictly_positive_in_type (env:env)
          "Checking strict positivity for an arrow, checking \
           that ty does not occur in the binders, \
           and that it is strictly positive in the return type");
-       let sbs, c = U.arrow_formals_comp in_type in
+       let sbs, c = U.arrow_formals_comp_strict in_type in
        let return_type = FStarC.Syntax.Util.comp_result c in
        (* A computation type carries no logical content any more, so it has
           no effect arguments; there is nothing to check but the binders and
@@ -1311,6 +1311,8 @@ let ty_strictly_positive_in_datacon_decl (env:env_t)
     check_no_index_occurrences_in_arities env mutuals return_type;
     let check_annotated_binders_are_strictly_positive_in_field f =
         let incorrectly_annotated_binder =
+            //matching on the constructor recovers f, so it is never unused
+            if U.is_binder_unused f then Some f else
             L.tryFind 
               (fun b ->
                  (U.is_binder_unused b
@@ -1342,6 +1344,9 @@ let ty_strictly_positive_in_datacon_decl (env:env_t)
             check_all_fields env fields
           )
     in
+    (* An index of the result type is like a field:
+       [C : t a (f a)] is [C : squash (i == f a) -> t a i] *)
+    check_annotated_binders_are_strictly_positive_in_field (S.null_binder return_type);
     check_all_fields env fields
       
   
@@ -1364,6 +1369,14 @@ let check_strict_positivity (env:env_t)
       if List.existsML (Ident.lid_equals ty_lid) mutuals
       then mutuals
       else ty_lid::mutuals in
+    //an index, like a field, can be recovered by matching, so it is never unused
+    let Sig_inductive_typ {t} = ty.sigel in
+    L.iter
+      (fun b ->
+        if U.is_binder_unused b
+        then raise_error b Error_InductiveTypeNotSatisfyPositivityCondition
+                           (Format.fmt1 "Binder %s is marked unused, but it is an index" (show b)))
+      (fst (U.arrow_formals t));
     let datacons = snd (datacons_of_typ env ty_lid) in
     let us = L.map U_name ty_us in
     L.for_all 
