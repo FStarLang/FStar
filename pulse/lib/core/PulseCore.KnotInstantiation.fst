@@ -125,7 +125,11 @@ let approx_read (m: premem) a =
   IT.unpack_pack (level_ m) (IT.unpack m)
 
 let age_to_ (m: premem) (n: erased nat) :
-    n:premem { credits_ n == credits_ m /\ timeless_heap_of n == timeless_heap_of m } =
+    n':premem { credits_ n' == credits_ m /\ current_loc_ n' == current_loc_ m /\
+      timeless_heap_of n' == timeless_heap_of m /\ level_ n' == reveal n } =
+  assert_norm (credits_ m == reveal (unpack m).saved_credits);
+  assert_norm (current_loc_ m == reveal (unpack m).current_loc);
+  assert_norm (timeless_heap_of m == (unpack m).timeless_heap);
   pack n (unpack m)
 
 let read_age_to_ (m: premem) (n: erased nat) a :

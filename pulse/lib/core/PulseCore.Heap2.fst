@@ -264,10 +264,11 @@ let lift_action
 : action #(lift_immut immut)
         (lift fp) a (fun x -> lift (fp' x))
 = let p = lift_heap_pre_action act in
+  let fp'' (x:a) = lift (fp' x) in
   let mut = lift_immut immut in
   introduce forall frame (h0:full_hheap (lift fp `star` frame)).
     let (| x, h1 |) = p h0 in
-    interp (lift (fp' x) `star` frame) h1 /\
+    interp (fp'' x `star` frame) h1 /\
     action_related_heaps #mut h0 h1
   with (
     assert (interp (lift fp `star` frame) h0);
@@ -330,10 +331,21 @@ let lift_action
 let sel_action #a #pcm r v0 = lift_action (H.sel_action #a #pcm r v0)
 let select_refine #a #p r x f = lift_action (H.select_refine #a #p r x f)
 let upd_gen_action #a #p r x y f = lift_action (H.upd_gen_action #a #p r x y f)
-let upd_gen_modifies #a #p r x y f h = H.upd_gen_modifies #a #p r x y f h.concrete
+let upd_gen_modifies #a #p r x y f h =
+  H.upd_gen_modifies #a #p r x y f h.concrete;
+  let (| _, c |) = H.upd_gen_action #a #p r x y f h.concrete in
+  let h1 : heap = { h with concrete = c } in
+  norm_spec [delta_only [`%upd_gen_action; `%lift_action; `%lift_heap_pre_action]; iota]
+    (upd_gen_action #a #p r x y f h);
+  assert (let (| _, h2 |) = upd_gen_action #a #p r x y f h in h2 == h1)
 let upd_action #a #p r x y = lift_action (H.upd_action #a #p r x y)
 let free_action #a #p r v0 = lift_action (H.free_action #a #p r v0)
-let split_action #a #p r v0 v1 = lift_action (H.split_action #a #p r v0 v1)
+let cast_post (#m:_) (#p #q:slprop) (q':slprop{q' == q}) (f:action #m p unit (fun _ -> q))
+  : action #m p unit (fun _ -> q')
+  = f
+let split_action #a #p r v0 v1 =
+  lift_star CONCRETE (H.pts_to #a #p r v0) (H.pts_to #a #p r v1);
+  cast_post (pts_to r v0 `star` pts_to r v1) (lift_action (H.split_action #a #p r v0 v1))
 let gather_action #a #p r v0 v1 = lift_action (H.gather_action #a #p r v0 v1)
 let pts_to_not_null_action #a #p r v = lift_action (H.pts_to_not_null_action #a #p r v)
 let extend
@@ -341,7 +353,12 @@ let extend
   (#pcm:pcm a)
   (x:a{pcm.refine x})
   = let _ = lift_emp u#a in lift_action u#a u#0 (H.extend #a #pcm x)
-let extend_modifies #a #pcm x h = ()
+let extend_modifies #a #pcm x h =
+  lift_emp u#a;
+  let (| _, c |) = H.extend #a #pcm x h.concrete in
+  let h1 : heap = { h with concrete = c } in
+  norm_spec [delta_only [`%extend; `%lift_action; `%lift_heap_pre_action]; iota; zeta] (extend #a #pcm x h);
+  assert (let (| _, h2 |) = extend #a #pcm x h in h2 == h1)
 
 let refined_pre_action (#mut:mutability)
                        (#[T.exact (`trivial_pre)]pre:heap ->prop)
@@ -360,6 +377,14 @@ let refined_pre_action_as_action #immut (#fp0:slprop) (#a:Type) (#fp1:a -> slpro
                                  ($f:refined_pre_action #immut fp0 a fp1)
   : action #immut fp0 a fp1
   = let g : pre_action fp0 a fp1 = fun m -> f m in
+    introduce forall frame (h0:full_hheap (fp0 `star` frame)).
+      let (| x, h1 |) = g h0 in
+      interp (fp1 x `star` frame) h1 /\
+      action_related_heaps #immut h0 h1
+    with begin
+      let (| x, h1 |) = f h0 in
+      assert (frame_related_heaps h0 h1 fp0 (fp1 x) frame immut)
+    end;
     g
 
 let frame (#a:Type)
@@ -401,19 +426,24 @@ let change_slprop (p q:slprop)
     in
     refined_pre_action_as_action g
 
+let pure_is_emp (p:prop{p}) : Lemma (pure p == emp u#a)
+  = FStar.Classical.forall_intro (pure_interp u#a p);
+    FStar.Classical.forall_intro (intro_emp u#a);
+    slprop_extensionality (pure p) (emp u#a)
+
 let elim_pure (p:prop)
-  : action (pure p) (u:unit{p}) (fun _ -> emp)
+  : action #IMMUTABLE (pure p) (u:unit{p}) (fun _ -> emp)
   = let f
-      : refined_pre_action (pure p) (_:unit{p}) (fun _ -> emp)
-      = fun h -> (| (), h |)
+      : refined_pre_action #IMMUTABLE (pure p) (_:unit{p}) (fun _ -> emp)
+      = fun h -> pure_interp p h; pure_is_emp p; (| (), h |)
     in
     refined_pre_action_as_action f
 
 let intro_pure (p:prop) (_:squash p)
-: action emp unit (fun _ -> pure p)
+: action #IMMUTABLE emp unit (fun _ -> pure p)
 = let f
-    : refined_pre_action emp unit (fun _ -> pure p)
-    = fun h -> (| (), h |)
+    : refined_pre_action #IMMUTABLE emp unit (fun _ -> pure p)
+    = fun h -> pure_is_emp p; (| (), h |)
   in
   refined_pre_action_as_action f
 
@@ -504,10 +534,11 @@ let lift_action_ghost
 : action #(lift_immut_ghost immut)
          (llift GHOST fp) a (fun x -> llift GHOST (fp' x))
 = let p = lift_heap_pre_action_ghost ni_a act in
+  let fp'' (x:a) = llift GHOST (fp' x) in
   let mut = lift_immut immut in
   introduce forall frame (h0:full_hheap (llift GHOST fp `star` frame)).
     let (| x, h1 |) = p h0 in
-    interp (llift GHOST (fp' x) `star` frame) h1 /\
+    interp (fp'' x `star` frame) h1 /\
     action_related_heaps #mut h0 h1
   with (
     assert (interp (llift GHOST fp `star` frame) h0);
@@ -632,9 +663,11 @@ let ghost_share
     (ghost_pts_to r (v0 `op pcm` v1))
     unit
     (fun _ -> ghost_pts_to r v0 `star` ghost_pts_to r v1)
-= lift_erased #_ #(ni_unit)
-    (Ghost.hide <|
-      lift_action_ghost ni_unit (H.split_action #a #pcm r v0 v1))
+= lift_star GHOST (H.pts_to #a #pcm r v0) (H.pts_to #a #pcm r v1);
+  cast_post (ghost_pts_to r v0 `star` ghost_pts_to r v1)
+    (lift_erased #_ #(ni_unit)
+      (Ghost.hide <|
+        lift_action_ghost ni_unit (H.split_action #a #pcm r v0 v1)))
 
 let ni_squash #a : non_informative (squash a) = fun x -> reveal x
 

@@ -646,6 +646,13 @@ let compute_tot_term_type g t =
   if eff = T.E_Total then (| t, ty |)
   else fail_expected_tot_found_ghost g t
 
+let rec unrefine t =
+  match t with
+  | T.Tv_Refine b t -> unrefine b.sort
+  | T.Tv_AscribedT e _ _ _ -> unrefine e
+  | T.Tv_AscribedC e _ _ _ -> unrefine e
+  | _ -> t
+
 let compute_tot_term_type_and_u g t =
   let (| t, eff, ty, u |) = compute_term_type_and_u g t in
   if eff = T.E_Total then (| t, u, ty |)

@@ -359,7 +359,15 @@ let rec be_of_seq_uint32_seq_uint32_of_be n s =
     n_to_be_be_to_n 4 hd
   end
 
-let slice_seq_uint32_of_be n s lo hi = ()
+let slice_seq_uint32_of_be n s lo hi =
+  let b = S.slice s (4 * lo) (4 * hi) in
+  introduce forall (i:nat{i < hi - lo}).
+    S.index (seq_uint32_of_be n s) (lo + i) == S.index (seq_uint32_of_be (hi - lo) b) i
+  with begin
+    offset_uint32_be s n (lo + i);
+    offset_uint32_be b (hi - lo) i;
+    S.slice_slice s (4 * lo) (4 * hi) (4 * i) (4 * i + 4)
+  end
 
 let be_of_seq_uint32_slice s lo hi =
   let b = be_of_seq_uint32 s in

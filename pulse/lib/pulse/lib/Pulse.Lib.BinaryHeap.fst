@@ -361,6 +361,8 @@ let sift_up_swap_heap_up_at_gchild #t {| total_order t |}
     let u = Seq.index s p in
     swap_length s child p;
     swap_index_i s child p;
+    parent_idx_lt child;
+    parent_idx_lt i;
     swap_index_other s child p i;
     // i is grandchild: parent_idx i = child, so i = left_idx child or i = right_idx child
     bad_is_child_of_parent i;
@@ -836,7 +838,7 @@ let sift_down_swap_heap_down_at #t {| total_order t |}
       // If li = child = right_idx parent, then left_idx i = right_idx parent which is impossible
       // So li <> child
       (if child = left_idx parent then
-         (if li = child then left_idx_inj parent child)  // forces parent_idx child = parent, so i = parent, contradiction
+         (if li = child then (left_idx_inj parent child; left_idx_inj i child))  // forces parent_idx child = parent, so i = parent, contradiction
        else
          (if li = child then left_neq_right i parent));  // li = left, child = right, impossible
       assert (li <> child);
@@ -845,7 +847,7 @@ let sift_down_swap_heap_down_at #t {| total_order t |}
       (if child = left_idx parent then
          (if ri = child then left_neq_right parent i)  // ri = right, child = left, impossible
        else
-         (if ri = child then right_idx_inj parent child));  // forces parent_idx child = parent, so i = parent, contradiction
+         (if ri = child then (right_idx_inj parent child; right_idx_inj i child)));  // forces parent_idx child = parent, so i = parent, contradiction
       assert (ri <> child);
       
       if li < Seq.length s then (

@@ -108,7 +108,7 @@ let update_loc m c =
   pack (level m) { unpack m with current_loc = c }
 
 let slprop = p:mem_pred { slprop_ok p }
-let mk_slprop (p: premem -> prop { slprop_ok' p }) : slprop =
+unfold let mk_slprop (p: premem -> prop { slprop_ok' p }) : slprop =
   reveal_slprop_ok (); F.on_dom _ p
 
 let age_to (m: mem) (n: erased nat) : mem =
@@ -1423,7 +1423,9 @@ let rec hogs_invariant__single_slprop_pts_to ex (n: nat) l i p f :
     ()
   else
     let f': nat = f - 1 in
-    sep_laws ();
+    let m = single_slprop_pts_to n l i p in
+    assert ~(Inv? (read m f'));
+    assert hogs_invariant_ ex m f == hogs_invariant_ ex m f';
     hogs_invariant__single_slprop_pts_to ex n l i p f'
 let hogs_invariant_single_slprop_pts_to ex (n: nat) l i p :
     squash (hogs_invariant ex (single_slprop_pts_to n l i p) == emp) =

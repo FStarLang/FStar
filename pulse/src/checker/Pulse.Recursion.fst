@@ -51,7 +51,7 @@ let string_as_term (s:string) : R.term =
 
 let freshen_binder (g: env) (b:T.binder) : Tac T.binder =
   { b with uniq = fresh g
-         ; ppname = map_seal b.ppname (fun s -> s ^ "'") }
+         ; ppname = RU.map_seal b.ppname (fun s -> s ^ "'") }
 
 let subst_binder_typ (s : FStar.Stubs.Syntax.Syntax.subst_t) (b : Tactics.NamedView.binder) : Tactics.NamedView.binder =
   { b with sort = FStar.Stubs.Reflection.V2.Builtins.subst_term s b.sort }

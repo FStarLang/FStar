@@ -74,4 +74,4 @@ assume val mk (prefix : list item_k)
 
 private let f (pf : squash (wf (L.map proj2_of_3 []))) : int = mk [] pf
 
-private let f_is_applicable = f ()
+private let f_is_applicable (pf : squash _) = f pf

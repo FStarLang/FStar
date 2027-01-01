@@ -247,7 +247,7 @@ let rat_cut (r:Q.rat) : cut =
 
 let rat_cut_mem (r q:Q.rat)
   : Lemma (rat_cut r q <==> Q.lt q r)
-  = ()
+  = rat_ne r; rat_nf r; rat_dc r; rat_op r
 
 let rat_cut_inj (r s:Q.rat)
   : Lemma (rat_cut r == rat_cut s <==> r == s)
@@ -267,7 +267,11 @@ let rat_cut_inj (r s:Q.rat)
 let rat_cut_le (r s:Q.rat)
   : Lemma (requires Q.lt r s) (ensures cle (rat_cut r) (rat_cut s))
   = introduce forall (q:Q.rat). rat_cut r q ==> rat_cut s q
-    with introduce _ ==> _ with Q.lt_trans q r s
+    with introduce _ ==> _ with begin
+      rat_cut_mem r q;
+      rat_cut_mem s q;
+      Q.lt_trans q r s
+    end
 
 let rat_cut_lt (r s:Q.rat)
   : Lemma (clt (rat_cut r) (rat_cut s) <==> Q.lt r s)

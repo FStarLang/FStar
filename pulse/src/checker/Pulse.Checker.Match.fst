@@ -152,7 +152,9 @@ let check_branch
     not norw && Some? (term_as_subst_var sc) in
   let eq_typ =
     if use_rewrites_to
-    then mk_sq_rewrites_to_p sc_u sc_ty sc elab_p_tm
+    then
+      (* the pattern may not have the refinement of [sc_ty] *)
+      mk_sq_rewrites_to_p sc_u (unrefine sc_ty) sc elab_p_tm
     else mk_sq_eq2 sc_u sc_ty sc elab_p_tm in
   (* NB: order is significant. The branch equality must be the *last*
      binding in the environment, because the [match_rename_tac] installed

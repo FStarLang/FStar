@@ -44,13 +44,6 @@ let extend_post_hint_for_local (g:env) (p:post_hint_for_env g)
 
 #push-options "--z3rlimit_factor 10 --fuel 0 --ifuel 0"
 
-let rec unrefine t : T.Tac term =
-  match t with
-  | T.Tv_Refine b t -> unrefine b.sort
-  | T.Tv_AscribedT e _ _ _ -> unrefine e
-  | T.Tv_AscribedC e _ _ _ -> unrefine e
-  | _ -> t
-
 let head_range (t:st_term {Tm_WithLocal? t.term}) : range =
   match t.term with
   | Tm_WithLocal { initializer = Some i } -> RU.range_of_term i

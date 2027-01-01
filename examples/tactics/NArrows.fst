@@ -10,4 +10,4 @@ instance n_arrow_arr (a b : Type)  {| _ : n_arrows_t b |} : n_arrows_t (a -> b) 
 
 let xxx = n_arrows (int -> nat -> int)
 
-let _ = assert (xxx == 2)
+let _ = assert_norm (xxx == 2)

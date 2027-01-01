@@ -46,6 +46,7 @@ open FStar.WellFounded
 ///   - Either their first components are related
 ///   - Or, the first components are equal, and the second components are related
 
+unfold
 let lex_t (#a:Type u#a) (#b:a -> Type u#b)
   (r_a:binrel u#a a)
   (r_b:(x:a -> binrel u#b (b x)))

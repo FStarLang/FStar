@@ -101,6 +101,7 @@ let dst_of_ins (c:S.ins { not (S.Mul64? c) }) : dst_op =
   | Shr64 dst _
   | Shl64 dst _ -> dst
 
+#push-options "--z3rlimit_factor 8"
 let regs_eval_code_one (c:va_code{ Ins? c }) (dst:dst_op) (va_s0:va_state) (va_sM:va_state)
 : Lemma 
   (requires (
@@ -116,8 +117,20 @@ let regs_eval_code_one (c:va_code{ Ins? c }) (dst:dst_op) (va_s0:va_state) (va_s
 = eliminate exists fuel.
     Some <| state_to_S va_sM == S.eval_code c fuel (state_to_S va_s0)
   with (
-    ()
+    let Ins cc = c in
+    match cc with
+    | S.Mov64 _ _ -> ()
+    | S.Add64 _ _ -> ()
+    | S.AddLea64 _ _ _ -> ()
+    | S.AddCarry64 _ _ -> ()
+    | S.Sub64 _ _ -> ()
+    | S.IMul64 _ _ -> ()
+    | S.Xor64 _ _ -> ()
+    | S.And64 _ _ -> ()
+    | S.Shr64 _ _ -> ()
+    | S.Shl64 _ _ -> ()
   )
+#pop-options
 
 val va_transparent_code_Mov64 : dst:va_dst_operand -> src:va_operand -> Tot va_code
 let va_transparent_code_Mov64 dst src =
@@ -360,6 +373,7 @@ irreducible let va_irreducible_lemma_Sub64 va_b0 va_s0 va_sN dst src =
   let (va_old_s:va_state) = va_s0 in
   let (va_sM, (va_cM:va_code), va_bM) = (va_lemma_block va_b0 va_s0 va_sN) in
   regs_eval_code_one (va_transparent_code_Sub64 dst src) dst va_s0 va_sM;
+  FStar.Math.Lemmas.small_mod (va_eval_dst_operand_uint64 va_s0 dst - va_eval_operand_uint64 va_s0 src) (pow2 64);
   assert_spinoff (
     (eq_int (va_eval_dst_operand_uint64 va_sM dst)
     ((va_eval_dst_operand_uint64 va_s0 dst) - (va_eval_operand_uint64 va_s0 src)))
@@ -511,6 +525,7 @@ irreducible let va_irreducible_lemma_And64 va_b0 va_s0 va_sN dst src =
   (va_reveal_opaque (va_transparent_code_And64 dst src));
   let (va_old_s:va_state) = va_s0 in
   let (va_sM, (va_cM:va_code), va_bM) = (va_lemma_block va_b0 va_s0 va_sN) in
+  regs_eval_code_one (va_transparent_code_And64 dst src) dst va_s0 va_sM;
   (va_bM, va_sM)
 let va_lemma_And64 = va_irreducible_lemma_And64
 

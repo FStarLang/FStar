@@ -999,9 +999,12 @@ let lemma_Triple_opt (s0:state)
       sM Rbx == 3 * s0 Rax /\
       sM `feq` update_state Rax sM (update_state Rbx sM s0)) =
   // Optimized VC generation:
-  vc_sound_norm
-    codes_Triple
-    inst_Triple
-    (fun sM -> sM Rbx == 3 * s0 Rax /\ state_eq sM (update_state Rax sM (update_state Rbx sM s0)))
-    s0
+  let sM, f0 =
+    vc_sound_norm
+      codes_Triple
+      inst_Triple
+      (fun sM -> sM Rbx == 3 * s0 Rax /\ state_eq sM (update_state Rax sM (update_state Rbx sM s0)))
+      s0
+  in
+  sM, f0
 #pop-options

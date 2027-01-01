@@ -121,6 +121,12 @@ let _ =
     FStar.Pervasives.Lemma (ensures Monoid.neg (p /\ q) == (Monoid.neg p \/ Monoid.neg q))
   in
   FStar.Classical.forall_intro_2 mult_lemma_helper;
+  FStar.Pervasives.assert_norm (Monoid.monoid_morphism_unit_lemma Monoid.neg
+        Monoid.conjunction_monoid
+        Monoid.disjunction_monoid);
+  FStar.Pervasives.assert_norm (Monoid.monoid_morphism_mult_lemma Monoid.neg
+        Monoid.conjunction_monoid
+        Monoid.disjunction_monoid);
   Monoid.intro_monoid_morphism Monoid.neg Monoid.conjunction_monoid Monoid.disjunction_monoid
 private
 let _ =
@@ -133,6 +139,12 @@ let _ =
     FStar.Pervasives.Lemma (ensures Monoid.neg (p \/ q) == Monoid.neg p /\ Monoid.neg q)
   in
   FStar.Classical.forall_intro_2 mult_lemma_helper;
+  FStar.Pervasives.assert_norm (Monoid.monoid_morphism_unit_lemma Monoid.neg
+        Monoid.disjunction_monoid
+        Monoid.conjunction_monoid);
+  FStar.Pervasives.assert_norm (Monoid.monoid_morphism_mult_lemma Monoid.neg
+        Monoid.disjunction_monoid
+        Monoid.conjunction_monoid);
   Monoid.intro_monoid_morphism Monoid.neg Monoid.disjunction_monoid Monoid.conjunction_monoid
 let mult_act_lemma m a mult act =
   forall (x: m) (x': m) (y: a). act (mult x x') y == act x (act x' y)
@@ -270,6 +282,12 @@ let _ =
     FStar.Pervasives.Lemma (ensures Monoid.neg (p /\ q) == (Monoid.neg p \/ Monoid.neg q))
   in
   FStar.Classical.forall_intro_2 mult_lemma_helper;
+  FStar.Pervasives.assert_norm (Monoid.monoid_morphism_unit_lemma Monoid.neg
+        Monoid.conjunction_monoid
+        Monoid.disjunction_monoid);
+  FStar.Pervasives.assert_norm (Monoid.monoid_morphism_mult_lemma Monoid.neg
+        Monoid.conjunction_monoid
+        Monoid.disjunction_monoid);
   Monoid.intro_monoid_morphism Monoid.neg Monoid.conjunction_monoid Monoid.disjunction_monoid
 private
 let _ =
@@ -282,6 +300,12 @@ let _ =
     FStar.Pervasives.Lemma (ensures Monoid.neg (p \/ q) == Monoid.neg p /\ Monoid.neg q)
   in
   FStar.Classical.forall_intro_2 mult_lemma_helper;
+  FStar.Pervasives.assert_norm (Monoid.monoid_morphism_unit_lemma Monoid.neg
+        Monoid.disjunction_monoid
+        Monoid.conjunction_monoid);
+  FStar.Pervasives.assert_norm (Monoid.monoid_morphism_mult_lemma Monoid.neg
+        Monoid.disjunction_monoid
+        Monoid.conjunction_monoid);
   Monoid.intro_monoid_morphism Monoid.neg Monoid.disjunction_monoid Monoid.conjunction_monoid
 let mult_act_lemma m a mult act =
   forall (x: m) (x': m) (y: a). act (mult x x') y == act x (act x' y)
@@ -448,6 +472,12 @@ let _ =
     FStar.Pervasives.Lemma (ensures Monoid.neg (p /\ q) == (Monoid.neg p \/ Monoid.neg q))
   in
   FStar.Classical.forall_intro_2 mult_lemma_helper;
+  FStar.Pervasives.assert_norm (Monoid.monoid_morphism_unit_lemma Monoid.neg
+        Monoid.conjunction_monoid
+        Monoid.disjunction_monoid);
+  FStar.Pervasives.assert_norm (Monoid.monoid_morphism_mult_lemma Monoid.neg
+        Monoid.conjunction_monoid
+        Monoid.disjunction_monoid);
   Monoid.intro_monoid_morphism Monoid.neg Monoid.conjunction_monoid Monoid.disjunction_monoid
 private
 let _ =
@@ -460,6 +490,12 @@ let _ =
     FStar.Pervasives.Lemma (ensures Monoid.neg (p \/ q) == Monoid.neg p /\ Monoid.neg q)
   in
   FStar.Classical.forall_intro_2 mult_lemma_helper;
+  FStar.Pervasives.assert_norm (Monoid.monoid_morphism_unit_lemma Monoid.neg
+        Monoid.disjunction_monoid
+        Monoid.conjunction_monoid);
+  FStar.Pervasives.assert_norm (Monoid.monoid_morphism_mult_lemma Monoid.neg
+        Monoid.disjunction_monoid
+        Monoid.conjunction_monoid);
   Monoid.intro_monoid_morphism Monoid.neg Monoid.disjunction_monoid Monoid.conjunction_monoid
 let mult_act_lemma m a mult act =
   forall (x: m) (x': m) (y: a). act (mult x x') y == act x (act x' y)

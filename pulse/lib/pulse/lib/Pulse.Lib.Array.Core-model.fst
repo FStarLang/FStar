@@ -452,8 +452,11 @@ ghost fn mask_gather u#a (#t: Type u#a) (arr: array t) #p1 #p2 #s1 #s2 #mask1 #m
     p1 s1 mask1
     p2 s2 mask1;
   assert pure (forall (i: nat). (i < Seq.length s1 /\ mask1 i) ==>
-    Map.sel (mk_carrier' arr p1 s1 mask1 (process_of l)) (i + arr.offset) ==
-      Some ((Seq.index s1 i, process_of l), p1));
+    Map.sel (mk_carrier' arr p1 s1 mask1 (arr.vis l)) (i + arr.offset) ==
+      Some ((Seq.index s1 i, arr.vis l), p1));
+  assert pure (forall (i: nat). (i < Seq.length s2 /\ mask1 i) ==>
+    Map.sel (mk_carrier' arr p2 s2 mask1 (arr.vis l)) (i + arr.offset) ==
+      Some ((Seq.index s2 i, arr.vis l), p2));
 }
 
 ghost fn split_mask u#a (#t: Type u#a) (arr: array t) #f #v #mask (pred: nat -> prop)

@@ -938,6 +938,12 @@ Guidelines for the changelog:
     used to be assumed, with warning 239. Write `assume type` instead.
     Interfaces are not affected.
 
+  * PR https://github.com/FStarLang/FStar/pull/5173
+    The equation for a lambda or a top-level function is now only used on
+    arguments of its domain. A proof can fail if the solver does not know the
+    type of an argument. `assert_norm`, `norm_spec` or `unfold` on the function
+    usually help; the PR has examples.
+
 ## Libraries
 
   * On OCaml, `bit_eq` in `FStar.Float64` and `FStar.Float32` now holds for

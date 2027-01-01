@@ -334,6 +334,7 @@ let (let?)
   | None -> None
   | Some y -> g y
 
+unfold
 let return (x:'a) : option 'a = Some x
 
 let dflt (y:'a) (x:option 'a) : 'a =

@@ -1086,7 +1086,7 @@ let encode_top_level_let :
                                 (show binders)
                                 (show body);
                 (* Encode binders *)
-                let vars, _binder_guards, env', binder_decls, _ = encode_binders None binders env' in
+                let vars, guards, env', binder_decls, _ = encode_binders None binders env' in
                 let vars, app =
                     if fvb.fvb_thunked
                     && vars = []
@@ -1106,10 +1106,9 @@ let encode_top_level_let :
                   | _ -> false
                 in
                 let make_eqn pat app body =
-                    //NS 05.25: This used to be mkImp(mk_and_l guards, mkEq(app, body))),
-                    //But the guard is unnecessary given the pattern
+                    //As for a lambda, the equation may only be used on the domain
                     Util.mkAssume(mkForall (S.range_of_lbname lbn)
-                                           ([[pat]], vars, mkEq(app,body)),
+                                           ([[pat]], vars, mkImp(mk_and_l guards, mkEq(app,body))),
                                   Some (Format.fmt1 "Equation for %s" (string_of_lid flid)),
                                   ("equation_" ^ fvb.smt_id))
                 in
@@ -1848,10 +1847,23 @@ and encode_sigelt' (env:env_t) (se:sigelt) : ML (decls_t & env_t) =
 
      | Sig_new_effect _ -> [], env
 
-     | Sig_declare_typ {lid} when (lid_equals lid Const.precedes_lid) ->
+     | Sig_declare_typ {lid; us; t} when (lid_equals lid Const.precedes_lid) ->
         //precedes is added in the prelude, see FStarC.SMTEncoding.Term.fs
         let tname, ttok, env = new_term_constant_and_tok_from_lid env lid 4 2 in
-        [], env
+        //but the prelude does not have its type
+        let us, t = SS.open_univ_vars us t in
+        let env' = { env with tcenv = Env.push_univ_vars env.tcenv us } in
+        let univ_fvs, univs = List.map EncodeTerm.encode_univ_name us |> List.unzip in
+        let formals, _ = U.arrow_formals_comp t in
+        let vars, guards, env', decls, _ = encode_binders None formals env' in
+        let app = mkApp(tname, univs @ List.map mkFreeV vars) in
+        let typing =
+          Util.mkAssume(mkForall (Ident.range_of_lid lid)
+                                 ([[app]], univ_fvs@vars,
+                                  mkImp(mk_and_l guards, mk_HasType app (lookup_free_var env' Const.prop_lid))),
+                        Some "free var typing",
+                        "typing_" ^ tname) in
+        decls @ mk_decls_trivial [typing], env
 
      | Sig_declare_typ {lid; us; t} ->
         let us, t = SS.open_univ_vars us t in
