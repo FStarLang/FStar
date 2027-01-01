@@ -426,6 +426,9 @@ type cfg_memo 'a = {
   weak_memo   : memo (Cfg.cfg & 'a);
   whnf_memo   : memo (Cfg.cfg & 'a);
   strong_memo : memo (Cfg.cfg & 'a);
+  (* A value of these cells known to satisfy [not (maybe_weakly_reduced t)],
+     compared physically. Saves walking the whole value again at every use. *)
+  inert       : ref (option term);
 }
 
 let fresh_memo (#a:Type) () : ML (memo a) = mk_ref None
@@ -434,6 +437,7 @@ let fresh_cfg_memo (#a:Type) () : ML (cfg_memo a) = {
   weak_memo   = mk_ref None;
   whnf_memo   = mk_ref None;
   strong_memo = mk_ref None;
+  inert       = mk_ref None;
 }
 
 (* Select the memo cell corresponding to the normalization mode of cfg. *)
@@ -1051,6 +1055,23 @@ let rec maybe_weakly_reduced tm :  ML bool =
            | Meta_desugared _
            | Meta_named _ -> false)
 
+(* The value most recently found inert by [memo_value_inert], so that matching
+   on it can pass the knowledge on to the sub-terms it binds. *)
+let last_inert_value : ref (option term) = mk_ref None
+
+let is_physically (r:ref (option term)) (t:term) : ML bool =
+  match !r with
+  | Some t0 -> BU.physical_equality t0 t
+  | None -> false
+
+(* [not (maybe_weakly_reduced t)], where [t] is the value memoized in [m]. *)
+let memo_value_inert (m:closure_memo) (t:term) : ML bool =
+  if is_physically m.inert t
+  then (last_inert_value := Some t; true)
+  else if maybe_weakly_reduced t
+  then false
+  else (m.inert := Some t; last_inert_value := Some t; true)
+
 val decide_unfolding : cfg -> stack -> fv -> qninfo -> ML (option (option cfg & stack))
 let decide_unfolding cfg stack fv qninfo =
     let res =
@@ -1405,6 +1426,105 @@ let with_budget (n:int) (f: unit -> ML 'a) : ML 'a =
    [spec_arg_replacements]).  The cache lives in the environment
    ([env.spec_arg_tab]), which flushes it whenever a declaration is added. *)
 
+(* Whether [t] is an application of a data constructor (or a constructor
+   itself). Normalization rebuilds those as they are: they are never
+   simplified, reduced by a primitive step, projected or unfolded. *)
+let rec ctor_head (t:term) : ML bool =
+  match t.n with
+  | Tm_app {hd} -> ctor_head hd
+  | Tm_uinst (h, _) -> ctor_head h
+  | Tm_fvar {fv_qual=Some Data_ctor}
+  | Tm_fvar {fv_qual=Some (Record_ctor _)} -> true
+  | _ -> false
+
+(* Inert terms: built only from constructors, type constructors, constants,
+   names and simple closed universes. Normalizing one gives it back
+   unchanged, so [norm] returns it without walking it. *)
+let inert_enabled (cfg:cfg) : ML bool =
+  not cfg.steps.erase_universes &&
+  not cfg.steps.for_extraction &&
+  not ((Cfg.cfg_env cfg).erase_erasable_args || cfg.debug.erase_erasable_args)
+
+(* Declared types and constructors that normalization treats specially: the
+   connectives that [Simplify] rewrites, and the types whose inhabitation or
+   equality it decides. *)
+let inert_special : list Ident.lident =
+  [PC.and_lid; PC.or_lid; PC.imp_lid; PC.iff_lid; PC.not_lid;
+   PC.true_lid; PC.false_lid; PC.forall_lid; PC.exists_lid;
+   PC.squash_lid; PC.eq2_lid; PC.c_eq2_lid; PC.haseq_lid;
+   PC.nonempty_lid; PC.b2t_lid; PC.precedes_lid; PC.has_type_lid]
+
+(* Universes that [norm_universe] leaves alone. *)
+let rec inert_univ (u:universe) : ML bool =
+  match u with
+  | U_zero
+  | U_name _ -> true
+  | U_succ u -> inert_univ u
+  | _ -> false
+
+(* When a term turns out not to be inert, the applications on the way to the
+   offending subterm are not inert either. [norm] goes on to visit them in
+   that order, so they are kept here: the next query pops them in O(1)
+   instead of scanning them again, which would be quadratic in, say, a long
+   list whose last element is not inert. Only a hint: a node is checked by
+   physical equality, and a node that is not inert never becomes inert. *)
+let inert_known_bad : ref (list term) = mk_ref []
+
+let is_inert (cfg:cfg) (t:term) : ML bool =
+  match !inert_known_bad with
+  | t0 :: rest when BU.physical_equality t0 t ->
+    inert_known_bad := rest;
+    false
+  | _ ->
+    let seen : ref (list (Ident.lident & bool)) = mk_ref [] in
+    let fv_ok (fv:fv) : ML bool =
+      match fv.fv_qual with
+      | Some Data_ctor
+      | Some (Record_ctor _) -> true
+      | _ ->
+        let l = fv.fv_name in
+        match List.tryFind (fun (l', _) -> Ident.lid_equals l l') !seen with
+        | Some (_, b) -> b
+        | None ->
+          let b =
+            not (List.existsb (Ident.lid_equals l) inert_special) &&
+            Env.is_type_constructor cfg.tcenv l &&
+            None? (find_prim_step cfg fv)
+          in
+          seen := (l, b) :: !seen;
+          b
+    in
+    let path : ref (list term) = mk_ref [] in
+    (* [query]: [norm] will ask about this node (an argument, not the head of
+       an application). Tm_delayed fails rather than being compressed here. *)
+    let rec go (query:bool) (t:term) : ML bool =
+      match t.n with
+      | Tm_constant c ->
+        (match c with
+         | FC.Const_reify _
+         | FC.Const_reflect _
+         | FC.Const_range_of
+         | FC.Const_set_range_of -> false
+         | _ -> true)
+      | Tm_name _ -> true
+      | Tm_fvar fv -> fv_ok fv
+      | Tm_uinst (h, us) -> List.for_all inert_univ us && go false h
+      | Tm_type u -> inert_univ u
+      | Tm_app {hd; arg=(a, _)} ->
+        if go false hd && go true a then true
+        else (if query then path := t :: !path; false)
+      | _ -> false
+    in
+    if go true t then true
+    else begin
+      (* [t] itself is being answered now. *)
+      let rest = match !path with _ :: rest -> rest | [] -> [] in
+      let old = !inert_known_bad in
+      let old = if List.length old > 64 then fst (BU.first_N 64 old) else old in
+      inert_known_bad := rest @ old;
+      false
+    end
+
 let rec norm : cfg -> env -> stack -> term -> ML term =
     fun cfg env stack t ->
         charge_step ();
@@ -1500,12 +1620,12 @@ let rec norm : cfg -> env -> stack -> term -> ML term =
                             log cfg  (fun () -> Format.print2 "Lazy hit: %s cached to %s\n" (show t) (show t'));
                             if Cons? env
                             then norm cfg env stack t'
-                            else if maybe_weakly_reduced t'
-                            then match stack with
-                                 | [] when cfg.steps.weak || cfg.steps.compress_uvars ->
-                                   rebuild cfg env stack t'
-                                 | _ -> norm cfg env stack t'
-                            else rebuild cfg env stack t'
+                            else if (match stack with
+                                     | [] -> cfg.steps.weak || cfg.steps.compress_uvars
+                                     | _ -> false)
+                                 || memo_value_inert r t'
+                            then rebuild cfg env stack t'
+                            else norm cfg env stack t'
                         | None -> norm cfg env (MemoLazy r::stack) t0
                    else norm cfg env stack t0 //Fixpoint steps are excluded; so don't take the recursive knot
             end
@@ -1604,6 +1724,9 @@ let rec norm : cfg -> env -> stack -> term -> ML term =
               fallback ()
             end
 
+          | Tm_app _ when inert_enabled cfg && is_inert cfg t ->
+            rebuild cfg empty_env stack t
+
           | Tm_app _ ->
             (* Recover the whole application spine (head and all arguments); the
                node is now unary, holding a single argument. *)
@@ -1666,7 +1789,7 @@ let rec norm : cfg -> env -> stack -> term -> ML term =
                   let stack = push_args_env args stack in
                   norm cfg empty_env stack def
             in
-            (match disc_proj_head cfg head with
+            (match (if ctor_head head then None else disc_proj_head cfg head) with
              | Some (d, is_disc, n_indexed, idx) when List.length args > n_indexed ->
                let scrutinee0, aq = List.nth args n_indexed in
                let cfg' = whnf_cfg cfg in
@@ -2939,6 +3062,7 @@ and rebuild (cfg:cfg) (env:env) (stack:stack) (t:term) : ML term =
   match resume_projector [] [] stack with
   | Some t -> t
   | None ->
+  if ctor_head t then do_rebuild cfg env stack t else
   let f_opt =
     //AR: it is crucial to check that (on_domain a #b) is actually applied, else it would be unsound to reduce it to f
     match stack with
@@ -3402,13 +3526,20 @@ and do_rebuild (cfg:cfg) (env:env) (stack:stack) (t:term) : ML term =
         in
 
 
+        (* Whether [matches_pat] unfolded a lazy term, whose sub-terms are then
+           not sub-terms of the scrutinee. *)
+        let unlazied = mk_ref false in
         let rec matches_pat (scrutinee_orig:term) (p:pat)
           : ML (either (list (bv & term)) bool)
             (* Inl ts: p matches t and ts are bindings for the branch *)
             (* Inr false: p definitely does not match t *)
             (* Inr true: p may match t, but p is an open term and we cannot decide for sure *)
           = let scrutinee = U.unmeta scrutinee_orig in
-            let scrutinee = U.unlazy scrutinee in
+            let scrutinee =
+              let t = U.unlazy scrutinee in
+              if not (BU.physical_equality t scrutinee) then unlazied := true;
+              t
+            in
             let head, args = U.head_and_args_full scrutinee in
             match p.v with
             | Pat_var bv -> Inl [(bv, scrutinee_orig)]
@@ -3479,9 +3610,12 @@ and do_rebuild (cfg:cfg) (env:env) (stack:stack) (t:term) : ML term =
                 //weakly reduce the scrutinee. Otherwise the weak reductions of
                 //the enclosing matches would keep recomputing them, making,
                 //e.g., normalizing List.length quadratic (issue #4394).
+                (* Sub-terms of an inert scrutinee are inert too. *)
+                let inert = not !unlazied && is_physically last_inert_value scrutinee in
                 let env = List.fold_left
                       (fun env (bv, t) ->
                         let m = fresh_cfg_memo () in
+                        if inert then m.inert := Some t;
                         if not cfg.steps.hnf then begin
                           m.weak_memo := Some (weak_cfg cfg, ([], t));
                           if not cfg.steps.weak then
