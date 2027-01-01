@@ -17,6 +17,7 @@ FSTAR_ROOT ?= ../../..
 # plugin.test rule below instead.
 FSTAR_FILES := CustardPlugin.fst CustardPluginAux.fst CustardRulePlugin.fst \
                CustardRuleTest.fst CustardRuleArity.fst CustardRuleBare.fst \
+               CustardRuleAny.fst \
                CustardRuleOverArity.fst CustardNormSteps.fst \
                CustardFunctorLink.fst CustardEmbA.fst CustardEmbB.fst
 
@@ -197,6 +198,30 @@ $(OUTPUT_DIR)/CustardRuleOverArity.diag: $(OUTPUT_DIR)/CustardPlugin.$(PLUGIN_LI
 	  || { echo "ERROR: an over-declared rule arity was not reported as 396"; \
 	       cat $(OUTPUT_DIR)/overarity.log; exit 1; }
 	touch $@
+
+# Section 94.5: an [EAny] from a rule, bound by a [let], is declared without
+# an initializer rather than as [(T){0}].
+$(OUTPUT_DIR)/CustardRuleAny.ran: $(OUTPUT_DIR)/CustardPlugin.$(PLUGIN_LIB) \
+                                  $(CACHE_DIR)/CustardRuleAny.fst.checked
+	$(call msg, "RULE", CustardRuleAny)
+	$(Q)$(FSTAR) --load_cmxs $(PLUGIN) \
+	  --codegen C \
+	  --custard_main CustardRuleAny.main \
+	  CustardRuleAny.fst -o $(OUTPUT_DIR)/CustardRuleAny.c
+	$(Q)grep -q '{ *0 *}' $(OUTPUT_DIR)/CustardRuleAny.c \
+	  && { echo "ERROR: an arbitrary value was initialized with {0}"; \
+	       cat $(OUTPUT_DIR)/CustardRuleAny.c; exit 1; } || true
+	$(Q)grep -qE '^ *CustardRuleAny_pair [a-z_0-9]+;$$' $(OUTPUT_DIR)/CustardRuleAny.c \
+	  || { echo "ERROR: the record was not declared without an initializer"; \
+	       cat $(OUTPUT_DIR)/CustardRuleAny.c; exit 1; }
+	$(Q)grep -qE '^ *uint32_t [a-z_0-9]+;$$' $(OUTPUT_DIR)/CustardRuleAny.c \
+	  || { echo "ERROR: the integer was not declared without an initializer"; \
+	       cat $(OUTPUT_DIR)/CustardRuleAny.c; exit 1; }
+	$(Q)$(CC) -std=c11 -I$(abspath $(OUTPUT_DIR)) \
+	  -c -x c $(OUTPUT_DIR)/CustardRuleAny.c -o $(OUTPUT_DIR)/CustardRuleAny.o
+	touch $@
+
+all: $(OUTPUT_DIR)/CustardRuleAny.ran
 
 all: $(OUTPUT_DIR)/CustardRuleArity.diag
 all: $(OUTPUT_DIR)/CustardRuleBare.diag

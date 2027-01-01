@@ -3965,6 +3965,15 @@ and emit (ind:string) (d:dest) (e:expr) : ML c_body =
               let s = emit ind (D_Assign x) e1 in
               scope := saved'; s in
             typed_local ind t x None ++ body)
+      (* Section 94.5, for a value rather than a cell: an arbitrary value is
+         the one a declaration without an initializer already holds, as
+         karamel printed [let x = any].  [(T){0}] is not valid for every
+         type -- a C++ aggregate whose first member is a [__half] rejects
+         the [0] when CUDA's implicit half conversions are off -- and
+         --custard_init_locals still zeroes the declaration on request. *)
+      else if EAny? e1.e then
+        (let x = bind_var x in
+         typed_local ind t x None)
       else (let out = mk_ref empty_body in
             let v = c_rvalue out ind t e1 in
             let x = bind_var x in
