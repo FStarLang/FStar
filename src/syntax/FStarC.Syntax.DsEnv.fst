@@ -20,6 +20,7 @@ open FStarC.List
 open FStarC
 open FStarC.Syntax
 open FStarC.Syntax.Syntax
+open FStarC.Syntax.NameResolution
 open FStarC.Syntax.Util
 open FStarC.Parser
 open FStarC.Ident
@@ -109,7 +110,13 @@ let scope_mod_as_parsing_data (s:scope_mod)
   | Local_bindings _ -> []
   | Rec_binding _ -> []
   | Module_abbrev ma -> [ P_alias ma ]
-  | Open_module_or_namespace ((l, _k, _restrict), _) -> [P_open (false, l)]
+  | Open_module_or_namespace ((l, k, _), true) ->
+    let kind = match k with
+      | S.Open_namespace -> Dep.Open_namespace
+      | S.Open_module -> Dep.Open_module
+    in
+    [P_implicit_open_module_or_namespace (kind, l)]
+  | Open_module_or_namespace ((l, _, _), false) -> [P_open (false, l)]
   | Top_level_defs _ -> []
   | Record_or_dc _ -> []
 
@@ -180,24 +187,7 @@ and dsenv_hooks =
     ds_push_module_abbrev_hook : env -> ident -> lident -> ML unit }
 
 let parsing_data_for_scope (e:env) : ML (list FStarC.Parser.Dep.parsing_data_elt) =
-  let curmod_scope =
-    match e.curmodule with
-    | None -> []
-    | Some m -> namespace_scope_of_module m
-  in
-  let scope_mods =
-    match curmod_scope with
-    | [] -> e.scope_mods
-    | [lid, _, _] -> 
-      //filter out _implicit_ namespace of current module
-      //this is handled by the auto opens in Dep
-      List.filter (function 
-        | Open_module_or_namespace ((lid', _, _), true) -> //true-->implicit open
-          not (Ident.lid_equals lid lid')
-        | _ -> true)
-        e.scope_mods
-  in
-  List.collect scope_mod_as_parsing_data scope_mods
+  List.collect scope_mod_as_parsing_data e.scope_mods
 
 let with_restored_scope (e:env) (f: env -> ML ('a & env)) : ML ('a & env) =
   let res, e1 = f e in
@@ -327,11 +317,6 @@ let set_bv_range bv r =
 
 let bv_to_name bv r = bv_to_name (set_bv_range bv r)
 
-type cont_t 'a =
-    | Cont_ok of 'a  (* found *)
-    | Cont_fail      (* not found, do not retry *)
-    | Cont_ignore    (* not found, retry *)
-
 let option_of_cont (k_ignore: unit -> ML (option 'a)) = function
     | Cont_ok a -> Some a
     | Cont_fail -> None
@@ -383,26 +368,6 @@ let is_exported_id_field = function
   | _ -> false
 
 
-(* [find_in_module_with_includes_gen collect ...] walks the include graph of
-   [ns] as a worklist: [ns] itself, then the modules it includes in order,
-   then theirs.
-
-   The first answer found is returned as a [cont_t] -- that is the one plain
-   name resolution wants, the innermost definition. With [collect] the walk
-   keeps going past it and also returns the definitions it shadowed, in the
-   same order, for type-based overloading to choose among (see
-   FStarC.TypeChecker.Overload). With [collect=false] it stops at the first
-   hit exactly as it always has, so ordinary resolution pays nothing.
-
-   The [cont_t] is not folded into the list because it carries a distinction
-   the list cannot: [Cont_fail] means "not found, do not retry" and
-   [Cont_ignore] means "not found, retry", and [try_lookup_id''_gen] ends the
-   whole scope walk on the former. An empty list conflates the two.
-
-   [seen] keeps the walk finite, keyed by module *and* identifier since a
-   restriction may rename, so one module can legitimately be visited for two
-   names. Collecting would otherwise follow an include cycle forever, where
-   returning on the first hit merely made it unobservable. *)
 let find_in_module_with_includes_gen
     (collect: bool)
     (eikind: exported_id_kind)
@@ -412,55 +377,20 @@ let find_in_module_with_includes_gen
     (ns: lident)
     (id: ident)
     : ML (cont_t 'a & list 'a) =
-  let rec aux (seen: list (string & string))
-              (found: option (cont_t 'a))
-              (acc: list 'a)
-              (x: list (lident & ident))
-    : ML (cont_t 'a & list 'a) =
-    let finish () = match found with
-      | None -> (find_in_module_default, [])
-      | Some k -> (k, List.rev acc)
+  let candidates modul id =
+    let name = string_of_lid modul in
+    let includes = match HashTable.try_find env.includes name with
+      | None -> []
+      | Some inc ->
+        !inc |> filter_map (fun (ns, restriction) ->
+          is_ident_allowed_by_restriction id restriction
+          |> Option.map (fun id -> Visit (ns, id)))
     in
-    match x with
-    | [] -> finish ()
-    | (modul, id) :: q ->
-      let mname = string_of_lid modul in
-      let key = (mname, string_of_id id) in
-      if List.mem key seen then aux seen found acc q
-      else
-        let seen = key :: seen in
-        let not_shadowed = match get_exported_id_set env mname with
-        | None -> true
-        | Some mex ->
-          let mexports = !(mex eikind) in
-          mem (string_of_id id) mexports
-        in
-        let mincludes = match HashTable.try_find env.includes mname with
-        | None -> []
-        | Some minc ->
-          !minc |> filter_map (fun (ns, restriction) ->
-            let opt = is_ident_allowed_by_restriction id restriction in
-            Option.map (fun id -> (ns, id)) opt)
-        in
-        let look_into =
-         if not_shadowed
-         then find_in_module (qual modul id)
-         else Cont_ignore
-        in
-        begin match look_into with
-        | Cont_ignore -> aux seen found acc (mincludes @ q)
-        | Cont_fail ->
-          (* "do not retry" ends the walk; an answer already in hand stands. *)
-          finish ()
-        | Cont_ok v ->
-          match found with
-          | None ->
-            if not collect
-            then (Cont_ok v, [])
-            else aux seen (Some (Cont_ok v)) acc (mincludes @ q)
-          | Some _ -> aux seen found (v :: acc) (mincludes @ q)
-        end
-  in aux [] None [] [ (ns, id) ]
+    match get_exported_id_set env name with
+    | Some ids when not (mem (string_of_id id) !(ids eikind)) -> includes
+    | _ -> Local_result (find_in_module (qual modul id)) :: includes
+  in
+  find_in_includes collect string_of_lid candidates find_in_module_default ns id
 
 let find_in_module_with_includes
     (eikind: exported_id_kind)
@@ -656,27 +586,12 @@ let resolve_module_name_with env lid (honor_ns: bool) (missing:lident -> ML (opt
     (* Try each re-export at its place in scope. A later namespace may
        shadow a loaded module with the same short name. *)
     let resolve m = if module_is_defined env m then Some m else missing m in
-    let nslen = List.length (ns_of_lid lid) in
-    let rec aux (l:list scope_mod) : ML (option lident) = match l with
-        | [] -> resolve lid
-
-        | Open_module_or_namespace ((ns, Open_namespace, restriction),_) :: q
-          when honor_ns ->
-          let new_lid = lid_of_path (path_of_lid ns @ path_of_lid lid) (range_of_lid lid)
-          in
-          (match resolve new_lid with
-           | Some m -> Some m
-           | None -> aux q)
-
-        | Module_abbrev (name, modul) :: _
-          when nslen = 0 && (string_of_id name) = (string_of_id (ident_of_lid lid)) ->
-          Some modul
-
-        | _ :: q ->
-          aux q
-
+    let project = function
+      | Open_module_or_namespace ((ns, Open_namespace, _), _) -> Namespace ns
+      | Module_abbrev (name, m) -> Abbreviation (name, m)
+      | _ -> Other
     in
-    aux env.scope_mods
+    resolve_module project resolve honor_ns lid env.scope_mods
 
 let resolve_module_name env lid honor_ns =
   resolve_module_name_with env lid honor_ns (fun _ -> None)
@@ -738,7 +653,7 @@ let resolve_in_open_namespaces''_gen
   | _ :: _ ->
     (* A qualified name is never overloaded: it names exactly one thing. *)
     let missing m =
-      if is_exported_id_termtype eikind
+      if is_exported_id_termtype eikind && HashTable.size env.includes > 0
       then Dep.forwarded_module env.dep_graph m (ident_of_lid lid)
       else None
     in
@@ -1619,7 +1534,12 @@ let push_namespace' env ns restriction : ML _ =
      env.ds_hooks.ds_push_open_hook env (ns', kd, restriction);
      push_scope_mod env (Open_module_or_namespace ((ns', kd, restriction), false))
 
-let push_resolved_include env ns restriction : ML _ =
+let push_include' env ns restriction : ML _ =
+    (* similarly to push_namespace in the case of modules, we allow
+       module abbrevs, but not namespace resolution *)
+    let ns0 = ns in
+    match resolve_module_name env ns false with
+    | Some ns ->
       (* Reject self-inclusion. Unlike `open`, which just adds a scope hint
          for name resolution, `include` re-exports symbols by merging the
          included module's trans_exported_ids into the current module's
@@ -1630,6 +1550,7 @@ let push_resolved_include env ns restriction : ML _ =
       env.ds_hooks.ds_push_include_hook env ns;
       (* from within the current module, include is equivalent to open *)
       let env = push_scope_mod env (Open_module_or_namespace ((ns, Open_module, restriction),false)) in
+      (* update the list of includes *)
       let curmod = string_of_lid (current_module env) in
       let () = match HashTable.try_find env.includes curmod with
       | None -> ()
@@ -1658,13 +1579,7 @@ let push_resolved_include env ns restriction : ML _ =
         raise_error ns Errors.Fatal_IncludeModuleNotPrepared
           (Format.fmt1 "include: Module %s was not prepared" (string_of_lid ns))
       end
-
-let push_include' env ns restriction : ML _ =
-    match resolve_module_name env ns false with
-    | Some lid ->
-      (* An alias points to its definition. Replay needs the include site. *)
-      push_resolved_include env (set_lid_range lid (range_of_lid ns)) restriction
-    | None ->
+    | _ ->
       raise_error ns Errors.Fatal_ModuleNotFound
         (Format.fmt1 "include: Module %s cannot be found" (string_of_lid ns))
 
@@ -2069,59 +1984,10 @@ let prepare_module_or_interface no_prelude intf admitted env mname (mii:module_i
           //we have an interface for this module already; if we're not interactive then do not export any symbols from this module
           prep (push env) mii, true //push a context so that we can pop it when we're done // FIXME PUSH POP
 
-let replay_cached_module e (m:modul) (mii:module_inclusion_info) (stop:option sigelt)
-                         (push_sigelt:env -> sigelt -> ML env) : ML env =
-  let initial = if None? stop then mii else {default_mii with mii_no_prelude=mii.mii_no_prelude} in
-  let env, pop_when_done = prepare_module_or_interface false false false e m.name initial in
-  let env = set_current_module env m.name in
-  let env = match stop with
-    | None ->
-      let env = List.fold_left push_sigelt env m.declarations in
-      (* Replaying a local name can undo a later include. The final export
-         sets record which names and fields remain visible. *)
-      if Some? mii.mii_exported_ids then set_inclusion_info env m.name mii;
-      finish env m
-    | Some cutoff ->
-      (* A partial IDE load cannot use the final export sets. Each sigelt
-         records its scope, newest first. An include also appears as an
-         open, so use its source location to distinguish the two. *)
-      let includes = Option.dflt [] mii.mii_includes in
-      let restore e = function
-        | Inr (id, l) -> push_module_abbrev e id l
-        | Inl op ->
-          let l, _, restriction = op in
-          let included = List.existsML (fun (ns, _) ->
-            lid_equals ns l && Range.compare (range_of_lid ns) (range_of_lid l) = 0) includes in
-          let e =
-            if included then push_resolved_include e l restriction
-            else (
-              e.ds_hooks.ds_push_open_hook e op;
-              push_scope_mod e (Open_module_or_namespace (op, false)))
-          in
-          reshadow_iface_defs e
-      in
-      (* Replay only the new entries. Interleaved interface declarations
-         have their own scope. Generated declarations can have no range. *)
-      let before e count (se:sigelt) =
-        (* The type checker keeps the scope on the members of a bundle. *)
-        let scope = match se.sigel with
-          | Sig_bundle {ses=first::_} -> first.sigopens_and_abbrevs
-          | _ -> se.sigopens_and_abbrevs
-        in
-        let n = List.length scope in
-        let file = Range.file_of_range se.sigrng in
-        if n <= count || (not m.is_interface && file <> "" && Dep.is_interface file)
-        then e, count
-        else
-          let added, _ = List.splitAt (n - count) scope in
-          List.fold_left restore e (List.rev added), n
-      in
-      let env, count = List.fold_left (fun (e, count) se ->
-        let e, count = before e count se in
-        push_sigelt e se, count) (env, List.length (opens_and_abbrevs env)) m.declarations in
-      fst (before env count cutoff)
-  in
-  if pop_when_done then export_interface m.name env else env
+let finish_cached_module e (m:modul) (mii:module_inclusion_info) : ML env =
+  (* Replaying a local declaration can restore a name shadowed by a later include. *)
+  if Some? mii.mii_exported_ids then set_inclusion_info e m.name mii;
+  finish e m
 
 let enter_monad_scope env mname : ML _ =
   match env.curmonad with

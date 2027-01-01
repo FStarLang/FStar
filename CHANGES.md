@@ -39,9 +39,8 @@ Guidelines for the changelog:
     `ALL_CHECKED_FILES` from `--dep full` before extracting a program.
     If a proof relies on facts or instances from a module that is no
     longer loaded, add an explicit `open` of that module.
-    Partial loads in the IDE restore the opens, includes and module
-    abbreviations in scope at the requested declaration.
-    See [#1977](https://github.com/FStarLang/FStar/issues/1977).
+    See [issue #1977](https://github.com/FStarLang/FStar/issues/1977) and
+    [PR #5188](https://github.com/FStarLang/FStar/pull/5188).
 
 ## Custard is the only extraction backend
 

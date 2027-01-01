@@ -265,34 +265,25 @@ let dump_cache_keys tag =
   if !dbg then Format.print2 "(%s) Cache contains %s\n" tag (show (HashTable.keys mcache))
  
 
+(* [digest_of_file] memoizes a path for the life of the process.
+   The IDE can see disk edits between two reads of the same path. *)
 let source_digest fn =
   match Parser.Frontend.read_vfs_entry fn with
   | Some (_, contents) -> BU.digest_of_string contents
+  | None when Options.ide () -> BU.digest_of_string (BU.file_get_contents fn)
   | None -> BU.digest_of_file fn
 
-(*
- * Load a checked file into the cache
- *
- * This is loading the parsing data, and tc data as Unknown (unless checked file is invalid)
- *
- * See above for the two steps of loading the checked files
- *)
+(* Refresh the parsing data after edits. Preserve validation of the same
+   checked file so that its clients can still use its digest. *)
 let load_checked_file (fn:string) (checked_fn:string) : ML cache_t =
   debug (fun _ ->
       Format.print1
         "Trying to load checked file result %s\n"
         checked_fn);
-  let elt =
-    match try_find_in_cache checked_fn with
-    | Some (Invalid _, _) when Options.ide () -> None
-    | cached ->
-      if Some? (Parser.Frontend.read_vfs_entry fn) then None else cached
-  in
-  if elt |> Some?
-  then (
-    //already loaded
-    elt |> Option.must
-  ) else
+  let cached = try_find_in_cache checked_fn in
+  match cached with
+  | Some entry when not (Options.ide ()) && None? (Parser.Frontend.read_vfs_entry fn) -> entry
+  | _ ->
     let add_and_return = add_and_return checked_fn in
     if not (Filepath.file_exists checked_fn)
     then let msg = Format.fmt1 "checked file %s does not exist" checked_fn in
@@ -314,12 +305,18 @@ let load_checked_file (fn:string) (checked_fn:string) : ML cache_t =
              let msg = Format.fmt2 "checked file %s is stale (digest mismatch for %s)" checked_fn fn in
              add_and_return (Invalid msg, Inl msg)
            end
-           else add_and_return (Unknown checked_digest, Inr x.parsing_data)
+           else
+             let state = match cached with
+               | Some (Valid d, _) when d = checked_digest -> Valid d
+               | _ -> Unknown checked_digest
+             in
+             add_and_return (state, Inr x.parsing_data)
 
-(*
- * Either the reason because of which dependences are stale/invalid
- *   or the list of dep string, as defined in the checked_file_entry above
- *)
+(* Module keys are lowercase. Keep these entries distinct from modules
+   named Source or Interface when checking [--already_cached]. *)
+let source_key = "@source"
+let interface_key = "@interface"
+
 let hash_dependences (deps:Dep.deps) (fn:string) (deps_of_fn:list string): ML (either string (list (string & string))) =
   Stats.record "hash_dependences" fun () ->
   let fn =
@@ -366,14 +363,14 @@ let hash_dependences (deps:Dep.deps) (fn:string) (deps_of_fn:list string): ML (e
      covers its interface. *)
   let maybe_add_iface_hash out =
     match interface_source_file_name with
-    | None -> Inr (("source", source_hash fn)::out)
+    | None -> Inr ((source_key, source_hash fn)::out)
     | Some iface ->
       let iface =
         match Find.find_file iface with
         | Some f -> f
         | None -> iface
       in
-      Inr (("source", source_hash fn)::("interface", source_hash iface)::out)
+      Inr ((source_key, source_hash fn)::(interface_key, source_hash iface)::out)
   in
 
   let rec hash_deps out (l:list string) : ML (either string (list (string & string))) = match l with
@@ -487,7 +484,7 @@ let load_checked_file_with_tc_result
     | None -> vanished ()
     | Some (deps_dig, tc_result) ->
       let module_name = fn |> Dep.module_name_of_file in
-      let inputs = List.filter (fun (name, _) -> name = "source" || name = "interface") in
+      let inputs = List.filter (fun (name, _) -> name = source_key || name = interface_key) in
       if deps_dig = deps_dig'
       || (Options.should_be_already_cached module_name && inputs deps_dig = inputs deps_dig')
       then begin

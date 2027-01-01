@@ -21,9 +21,7 @@ $(OUTPUT_DIR)/Missin%.ideout: Missin%.in
 	$(call msg, "OUT_IDE", $<)
 	$(FSTAR) --ide --silent /Missing.fst < "$<" | $(JSON_CLEANUP) "$@"
 
-# Load the cached module up to the declaration named by the IDE request.
-$(OUTPUT_DIR)/ReexportPrefix.scope.ideout: $(CACHE_DIR)/ReexportPrefix.fst.checked
-
+# The Harness.* tests for the push-partial-checked-file request require Harness.fst.checked
 $(OUTPUT_DIR)/Harness.%.ideout: Harness.%.in $(CACHE_DIR)/Harness.fst.checked
 	$(call msg, "OUT_IDE", $<)
 	$(Q)$(eval FST := $(firstword $(subst ., ,$<)))

@@ -1,2 +1,0 @@
-{"query-id":"1","query":"push-partial-checked-file","args":{"until-lid":"ReexportPrefix.cut"}}
-{"query-id":"2","query":"push","args":{"kind":"full","code":"let cut : int -> int = ReexportPrefix.f","line":5,"column":0}}

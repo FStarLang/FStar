@@ -45,7 +45,8 @@ let find_file (filename:string) : ML string =
 let vfs_entries : HT.t string (time_of_day & string) = HT.create 1
 
 let read_vfs_entry (fname:string) : ML (option (time_of_day & string)) =
-  HT.try_find vfs_entries (Filepath.normalize_file_path fname)
+  if HT.size vfs_entries = 0 then None
+  else HT.try_find vfs_entries (Filepath.normalize_file_path fname)
 
 let add_vfs_entry (fname:string) (contents:string) : ML unit =
   HT.add vfs_entries (Filepath.normalize_file_path fname) (get_time_of_day (), contents)
