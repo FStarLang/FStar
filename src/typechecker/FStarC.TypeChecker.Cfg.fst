@@ -67,6 +67,7 @@ let steps_to_string f : ML string =
     default_univs_to_zero = %s;\n\
     tactics = %s;\n\
     reduce_projections = %s;\n\
+    delayed_implicits = %s;\n\
   }"
   [ f.beta |> show;
     f.iota |> show;
@@ -102,6 +103,7 @@ let steps_to_string f : ML string =
     f.default_univs_to_zero |> show;
     f.tactics |> show;
     f.reduce_projections |> show;
+    f.delayed_implicits |> show;
    ]
 
 instance deq_fsteps : deq fsteps = {
@@ -139,7 +141,8 @@ instance deq_fsteps : deq fsteps = {
             f1.unrefine =? f2.unrefine &&
             f1.default_univs_to_zero =? f2.default_univs_to_zero &&
             f1.tactics =? f2.tactics &&
-            f1.reduce_projections =? f2.reduce_projections
+            f1.reduce_projections =? f2.reduce_projections &&
+            f1.delayed_implicits =? f2.delayed_implicits
             );
 }
 
@@ -179,6 +182,7 @@ let default_steps : fsteps = {
     default_univs_to_zero = false;
     tactics = false;
     reduce_projections = false;
+    delayed_implicits = false;
 }
 
 let fstep_add_one s fs : ML fsteps =
@@ -230,6 +234,7 @@ let fstep_add_one s fs : ML fsteps =
     | DefaultUnivsToZero -> {fs with default_univs_to_zero = true}
     | Tactics -> { fs with tactics = true }
     | ReduceProjections -> {fs with reduce_projections = true}
+    | DelayedImplicits -> {fs with delayed_implicits = true}
 
 let to_fsteps (s : list step) : ML fsteps =
     List.fold_right fstep_add_one s default_steps
@@ -586,6 +591,7 @@ let translate_norm_step s : ML (list Env.step) = match s with
     | NormSteps.NBE -> [NBE]
     | NormSteps.Unmeta -> [Unmeta]
     | NormSteps.ReduceProjections -> [ReduceProjections]
+    | NormSteps.DelayedImplicits -> [DelayedImplicits]
 
 let translate_norm_steps s : ML (list Env.step) =
     let s = List.concatMap translate_norm_step s in

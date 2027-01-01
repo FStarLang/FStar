@@ -628,6 +628,11 @@ Guidelines for the changelog:
 
 ## Tactics & Reflection
 
+  * New normalization step `delayed_implicits` does not normalize implicit
+    arguments when rebuilding an application, so that type arguments keep
+    their abbreviations (e.g. `list nat` is not unfolded to
+    `list (i:int{i >= 0})`). See `tests/tactics/DelayedImplicits.fst`.
+
   * Typeclass constraints are now resolved as soon as the arguments that are
     not functional dependencies of the class are known, while checking an
     application, rather than only after all arguments are checked. So in

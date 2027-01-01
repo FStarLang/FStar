@@ -837,6 +837,7 @@ let steps_Unascribe     = tconst PC.steps_unascribe
 let steps_NBE           = tconst PC.steps_nbe
 let steps_Unmeta        = tconst PC.steps_unmeta
 let steps_ReduceProjections = tconst PC.steps_reduce_projections
+let steps_DelayedImplicits = tconst PC.steps_delayed_implicits
 
 let e_norm_step : embedding NormSteps.norm_step =
   let open FStarC.NormSteps in
@@ -899,6 +900,8 @@ let e_norm_step : embedding NormSteps.norm_step =
 
                 | ReduceProjections ->
                     steps_ReduceProjections
+                | DelayedImplicits ->
+                    steps_DelayedImplicits
 
                 )
     in
@@ -957,6 +960,8 @@ let e_norm_step : embedding NormSteps.norm_step =
                     Some <| UnfoldNamespace ss)
                 | Tm_fvar fv, [] when S.fv_eq_lid fv PC.steps_reduce_projections ->
                     Some ReduceProjections
+                | Tm_fvar fv, [] when S.fv_eq_lid fv PC.steps_delayed_implicits ->
+                    Some DelayedImplicits
                 | _ -> None)
     in
     mk_emb_full
