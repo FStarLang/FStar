@@ -2,6 +2,8 @@ module TestImmutableArray
 module IA = FStar.ImmutableArray
 module L = FStar.List.Tot
 open FStar.Tactics.V2
+module RB = FStar.Stubs.Reflection.V2.Builtins
+module RD = FStar.Stubs.Reflection.V2.Data
 
 let test1 () = IA.of_list [0;1;2]
 
@@ -62,3 +64,18 @@ let test_index_correspondence (l:list 'a) (i:nat{ i < L.length l }) = assert (IA
 noeq type test_pos =
 | Test : test_pos
 | Array : IA.t test_pos -> test_pos
+
+(* [IA.of_list] on a list of terms lazily embedded by a reflection primitive
+   ([sigelt_attrs]) must keep their quotations: the element of [attrs_arr] is
+   the quoted quotation [`(`1)], not [`1]. *)
+let quoted_one : term = `(`1)
+let attrs_arr : IA.t term =
+  let se = RB.pack_sigelt (RD.Sg_Val ["M"; "x"] [] (`unit)) in
+  IA.of_list (RB.sigelt_attrs (RB.set_sigelt_attrs [quoted_one] se))
+
+[@@expect_failure [19]]
+let test_attrs_unquoted () =
+  assert_norm (0 < IA.length attrs_arr /\ IA.index attrs_arr 0 == (`1))
+
+let test_attrs_quoted () =
+  assert_norm (0 < IA.length attrs_arr /\ IA.index attrs_arr 0 == quoted_one)

@@ -423,7 +423,7 @@ let goal_with_type g t
   : ML goal
   = let u = g.goal_ctx_uvar in
     set_uvar_expected_typ u t;
-    g
+    { g with goal_ty = t }
 
 
 let divide (n:int) (l : tac 'a) (r : tac 'b) : tac ('a & 'b) =

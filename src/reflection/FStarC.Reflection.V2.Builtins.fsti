@@ -97,6 +97,7 @@ val explode_qn     : string -> list string
 val compare_string : string -> string -> int
 
 val push_namedv    : Env.env -> bv     -> ML Env.env
+val push_binding   : Env.env -> RD.binding -> ML Env.env
 
 val subst_term : list subst_elt -> term -> ML term
 val subst_comp : list subst_elt -> comp -> ML comp

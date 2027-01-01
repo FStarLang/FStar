@@ -194,6 +194,8 @@ let reflection_primops : list PO.primitive_step = [
   mk1 "explode_qn" RB.explode_qn;
   mk2 "compare_string" RB.compare_string;
 
+  mk2 "push_binding" RB.push_binding;
+
   mk1 "range_of_term"
     #RE.e_term
     RB.range_of_term;

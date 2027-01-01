@@ -1321,6 +1321,7 @@ let is_stub_module (ns : list string) : bool =
    compile that file (Cherry) has nothing to lay the types out with. *)
 let stub_aliases : list (string & string) = [
   "FStar.Stubs.Tactics.Common.Stop", "FStarC.Errors.Stop";
+  "FStar.Stubs.Tactics.Types.goal_type", "FStarC.Tactics.Types.goal_type_snapshot";
   "FStar.Stubs.Reflection.Types.namedv", "FStarC.Syntax.Syntax.bv";
   "FStar.Stubs.Reflection.Types.bv", "FStarC.Syntax.Syntax.bv";
   "FStar.Stubs.Reflection.Types.binder", "FStarC.Syntax.Syntax.binder";

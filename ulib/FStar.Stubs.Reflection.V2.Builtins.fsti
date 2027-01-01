@@ -179,6 +179,7 @@ val env_open_modules      : env -> list name
 This is useful as one traverses the syntax of a term,
 pushing bindings as one traverses (and opens) a binder in a lambda,
 match, etc. *)
+val push_binding          : env -> binding -> env
 val push_namedv           : env -> namedv -> env
 
 (** Attributes are terms, not to be confused with Prims.attribute. *)

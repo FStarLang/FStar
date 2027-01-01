@@ -81,15 +81,6 @@ let mk_implicit_binder (nm : string) (sort : typ) : binder =
     sort   = sort;
   }
 
-let push_binding (e:env) (b:binding) : env =
-  let nv : namedv = pack_namedv {
-    uniq = b.uniq;
-    sort = seal b.sort;
-    ppname = b.ppname;
-  }
-  in
-  push_namedv e nv
-
 val flatten_name : name -> Tot string
 let rec flatten_name ns =
     match ns with
