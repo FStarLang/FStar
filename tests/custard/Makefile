@@ -675,6 +675,11 @@ CNOGREP_CFalseElim = "FStar_Pervasives_false_elim"
 C_TESTS += CAdmitKept
 CGREP_CAdmitKept = "Prims.admit" "abort();"
 CNOGREP_CAdmitKept = "FStar.Pervasives.false_elim"
+# Section 3.1.  MonoThunk on the direct backend, which has no heap-closure
+# calling convention to keep the trailing erased binder of a definition whose
+# [Mono] binder is dead.
+C_TESTS += CMonoThunk
+CGREP_CMonoThunk = "CMonoThunk_loud__uint_to_t_1();" "CMonoThunk_quiet();"
 CNOGREP_CInitTrap = "(*CInitTrap_wrapped)" "(*CInitTrap_picked)" \
                     "custard_init_globals" "CInitTrap_id_fn" "CInitTrap_snd_fn"
 # Section 30.5.  A Type0 *field* projected in a type position, inside a
@@ -3229,6 +3234,13 @@ GREP_AnyLambda += "Obj.magic"
 # turned into a saturated one: the thunk has to be run by [ext], not by the
 # [spawn] that builds it, so the order of the two lines is the assertion.
 CUSTARD_TESTS += ThunkArity
+
+# Section 3.1.  A definition with no [Poly] binder takes no parameter once
+# specialized: unless its codomain is pure, it is given a [unit] one.  The
+# GREPs are that every one of them is still specialized.
+CUSTARD_TESTS += MonoThunk
+GREP_MonoThunk = "monoThunk_say__uint_to_t_1 (" "monoThunk_greet__Mkgreeter (" \
+                 "monoThunk_double__uint_to_t_4 :"
 
 # Section 5.2, in the two places that were reaching a backend with a free
 # name: a *pattern* whose sub-pattern is deleted, and a *binder* -- top-level

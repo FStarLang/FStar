@@ -1,0 +1,8 @@
+begin
+say 1
+say_erased 2
+hello
+say 1
+hello
+8
+end
