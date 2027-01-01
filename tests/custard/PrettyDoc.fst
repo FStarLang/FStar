@@ -53,6 +53,12 @@ let main () : ML unit =
                   long_left_arrow);
   show "utf8" 6 (group (utf8string "\u00e9\u00e9\u00e9" ^/^ s "x"));
   show "bytes" 6 (group (s "\u00e9\u00e9\u00e9" ^/^ s "x"));
+  (* No cut inside a UTF-8 character: it made a string that is not UTF-8. *)
+  show "substring-utf8" 80 (substring "\u00e9t\u00e9" 1 2 ^^ space ^^
+                            fancysubstring "\u00e9t\u00e9" 0 1 1 ^^ space ^^
+                            substring "ab" 1 5 ^^ substring "ab" 2 1);
+  show "split-utf8" 80 (separate (s "<>")
+                          (split (fun c -> c = ',' || c = '\u00a9') "\u00e9,\u00a9"));
   show "fancy" 8 (group (fancystring "<b>ab</b>" 2 ^/^ s "cdef"));
   show "enclose" 80 (squotes (s "a") ^^ dquotes (s "b") ^^ bquotes (s "c") ^^
                      braces (s "d") ^^ parens (s "e") ^^ angles (s "f") ^^

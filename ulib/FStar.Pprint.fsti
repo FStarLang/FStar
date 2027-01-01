@@ -53,8 +53,8 @@ val doc_of_string: string -> document
 val doc_of_bool: bool -> document
 
 (** [substring s ofs len] is a document that consists of the portion of the
-    string [s] delimited by the offset [ofs] and the length [len]. This
-    portion must contain a newline. *)
+    string [s] delimited by the offset [ofs] and the length [len], counted in
+    characters and clamped to [s]. This portion must contain a newline. *)
 val substring: string -> int -> int -> document
 
 (** [fancystring s apparent_length] is a document that consists of the string
@@ -66,8 +66,8 @@ val fancystring: string -> int -> document
 
 (** [fancysubstring s ofs len apparent_length] is a document that consists of
     the portion of the string [s] delimited by the offset [ofs] and the length
-    [len]. This portion must not contain a newline. The string may contain fancy
-    characters. *)
+    [len], counted in characters and clamped to [s]. This portion must not
+    contain a newline. The string may contain fancy characters. *)
 val fancysubstring : string -> int -> int -> int -> document
 
 (** [utf8string s] is a document that consists of the UTF-8-encoded string [s].

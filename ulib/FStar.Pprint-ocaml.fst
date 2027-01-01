@@ -55,21 +55,21 @@ let doc_of_string _ = admit ()
 
 let doc_of_bool b = doc_of_string (if b then "true" else "false")
 
-[@@custard_extern "PPrint.substring"]
-private assume val ocaml_substring : string -> ocaml_int -> ocaml_int -> document
+(* [PPrint] counts bytes, and could cut a character in two *)
+private let sub_chars (s:string) (ofs len:int) : string =
+  let n = String.length s in
+  if ofs < 0 || len <= 0 || ofs >= n then ""
+  else String.sub s ofs (if len > n - ofs then n - ofs else len)
 
-let substring s ofs len = ocaml_substring s (oi ofs) (oi len)
+let substring s ofs len = doc_of_string (sub_chars s ofs len)
 
 [@@custard_extern "PPrint.fancystring"]
 private assume val ocaml_fancystring : string -> ocaml_int -> document
 
 let fancystring s apparent_length = ocaml_fancystring s (oi apparent_length)
 
-[@@custard_extern "PPrint.fancysubstring"]
-private assume val ocaml_fancysubstring : string -> ocaml_int -> ocaml_int -> ocaml_int -> document
-
 let fancysubstring s ofs len apparent_length =
-  ocaml_fancysubstring s (oi ofs) (oi len) (oi apparent_length)
+  fancystring (sub_chars s ofs len) apparent_length
 
 [@@custard_extern "PPrint.utf8string"]
 let utf8string _ = admit ()

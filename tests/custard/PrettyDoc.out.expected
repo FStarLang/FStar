@@ -47,6 +47,10 @@ x|
 == bytes w=6
 ééé|
 x|
+== substring-utf8 w=80
+té é b|
+== split-utf8 w=80
+é<>,<>©|
 == fancy w=8
 <b>ab</b> cdef|
 == enclose w=80
