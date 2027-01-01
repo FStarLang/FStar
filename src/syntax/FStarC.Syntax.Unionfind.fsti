@@ -26,6 +26,9 @@ module S = FStarC.Syntax.Syntax
 val uf : Type0
 val get : unit -> ML uf
 
+(* Whether the graph is in read-only mode *)
+val is_ro : unit -> ML bool
+
 (* Set read-only mode *)
 val set_ro : unit -> ML unit
 

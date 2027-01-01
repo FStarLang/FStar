@@ -88,6 +88,8 @@ let state : ref uf =
 let get () : ML _ = !state
 
 
+let is_ro () : ML bool = (get ()).ro
+
 let set_ro () : ML unit =
     let s = get () in
     state := { s with ro = true }

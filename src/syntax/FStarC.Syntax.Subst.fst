@@ -95,6 +95,41 @@ let delay (t:term) (s : subst_ts) : ML term =
  | _ ->
     mk_Tm_delayed (t, s) t.pos
 
+(* The solution of [uv], if any, following any chain of uvar-to-uvar solutions
+   with empty substitutions. The end of the chain replaces the solution of
+   each uvar on it in the unionfind graph, so later lookups do not walk it
+   again. This is sound: the new solution is equal to the old one after
+   forcing, and the graph is persistent, so a rollback that reverts a link of
+   the chain also reverts the shortcut.
+
+   A link with a nonempty substitution is left for the caller to follow.
+   Composing here would append to the substitution accumulated from the rest
+   of the chain, copying it at every link, and each shortcut would retain its
+   copy: quadratic time and space in the length of the chain.
+
+   In read-only mode no shortcut can be recorded, so this is just a lookup. *)
+let rec resolve_uvar_solution (uv:uvar) : ML (option term) =
+  match Unionfind.find uv with
+  | None -> None
+  | Some t ->
+    if Unionfind.is_ro () then Some t else
+    let link =
+      match t.n with
+      | Tm_uvar ({ctx_uvar_head=uv'}, s') -> Some (uv', s')
+      | Tm_delayed {tm={n=Tm_uvar ({ctx_uvar_head=uv'}, s')}; substs=s} ->
+        Some (uv', compose_subst s' s)
+      | _ -> None
+    in
+    match link with
+    | Some (uv', s') when Nil? s'.subst_lists ->
+      (match resolve_uvar_solution uv' with
+       | None -> Some t
+       | Some t' ->
+         let t' = delay t' s' in
+         Unionfind.change uv t';
+         Some t')
+    | _ -> Some t
+
 (*
     force_uvar' (t:term) : term * bool
         replaces any unification variable at the head of t
@@ -110,7 +145,7 @@ let delay (t:term) (s : subst_ts) : ML term =
 let rec force_uvar' t : ML _ =
   match t.n with
   | Tm_uvar ({ctx_uvar_head=uv}, s) ->
-      (match Unionfind.find uv with
+      (match resolve_uvar_solution uv with
           | Some t' -> fst (force_uvar' (delay t' s)), true
           | _ -> t, false)
   | _ -> t, false
@@ -432,8 +467,10 @@ let rec push_subst_aux (resolve_uvars:bool) s t : ML _ =
       in
       if not resolve_uvars
       then fallback ()
-      else (match (Unionfind.find uv.ctx_uvar_head) with
+      else (match resolve_uvar_solution uv.ctx_uvar_head with
             | None -> fallback ()
+            | Some {n=Tm_delayed {tm=t; substs=sd}} ->
+              push_subst_aux resolve_uvars (compose_subst sd (compose_subst s0 s)) t
             | Some t -> push_subst_aux resolve_uvars (compose_subst s0 s) t)
 
     | Tm_type u ->
