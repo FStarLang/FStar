@@ -200,15 +200,16 @@ let rec ensure_loaded (deps:Dep.deps) (env:TcEnv.env) (m:string) : ML TcEnv.env 
        does not -- a plugin, whose compiler-side references are reached through
        a linked unit (section 12) rather than through its own imports -- does
        not, and the failure is an Error 133 in a module nobody named.
-       [prime_cache] above is not enough: it validates checked files, it does
-       not register anything.  Recursion is broken by {!loading}, since a
-       module's dependences include its own interface. *)
+       [prime_cache] validates checked files without registering them.
+       An initializer may come through the interface alone. Visit its
+       imports in place without loading the same module twice. *)
     HashTable.add loading (String.lowercase m) ();
+    let load_import env file = ensure_loaded deps env (Dep.module_name_of_file file) in
     let env =
       Dep.full_deps_of deps fn |> List.fold_left (fun env dfn ->
-        let dm = Dep.module_name_of_file dfn in
-        if String.lowercase dm = String.lowercase m then env
-        else ensure_loaded deps env dm) env in
+        if Dep.is_interface dfn && Dep.lowercase_module_name dfn = String.lowercase m
+        then Dep.full_deps_of deps dfn |> List.fold_left load_import env
+        else load_import env dfn) env in
     HashTable.remove loading (String.lowercase m);
     (* We asked for an implementation and got an interface: the implementation
        is realized by hand and nothing ever checked it (section 8.2).  Record

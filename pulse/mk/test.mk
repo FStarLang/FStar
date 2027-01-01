@@ -72,6 +72,9 @@ FSTAR = $(RAMON) $(FSTAR_EXE) $(SIL) 				\
 	--already_cached Prims,FStar,Pulse.Nolib,Pulse.Lib,Pulse.Class,PulseCore	\
 	 $(OTHERFLAGS) $(MAYBE_ADMIT)
 
+# Older .depend files do not list extraction inputs per root.
+extraction_inputs = $(if $(filter undefined,$(origin EXTRACT_INPUTS_$(1))),$(ALL_CHECKED_FILES),$(EXTRACT_INPUTS_$(1)))
+
 ifneq ($(MAKECMDGOALS),clean)
 ifeq ($(NODEPEND),) # Set NODEPEND=1 to not dependency analysis
 FSTAR_FILES ?= $(wildcard *.fst) $(wildcard *.fsti)
@@ -80,7 +83,7 @@ FSTAR_FILES := $(strip $(FSTAR_FILES))
 ifneq ($(FSTAR_FILES),) # It anyway only runs if fst/fsti files are found in the cwd
 .depend: $(FSTAR_FILES)
 	$(call msg, "DEPEND", $(CURDIR))
-	$(FSTAR) --dep full $(FSTAR_FILES) --output_deps_to $@
+	$(FSTAR) --dep full --ext dep_extract $(FSTAR_FILES) --output_deps_to $@
 depend: .depend
 include .depend
 endif
@@ -90,7 +93,7 @@ endif
 # the prerequisites. Keep M's checked file first for $<. Custard also
 # reads the modules that supply initializers.
 define extraction_targets
-$(OUTPUT_DIR)/$(subst .,_,$(1)).ml $(OUTPUT_DIR)/$(subst .,_,$(1)).fs $(OUTPUT_DIR)/$(subst .,_,$(1)).krml: $(CACHE_DIR)/$(1).fst.checked $$(ALL_CHECKED_FILES)
+$(OUTPUT_DIR)/$(subst .,_,$(1)).ml $(OUTPUT_DIR)/$(subst .,_,$(1)).fs $(OUTPUT_DIR)/$(subst .,_,$(1)).krml: $(CACHE_DIR)/$(1).fst.checked $$(call extraction_inputs,$(1))
 endef
 $(foreach f,$(filter %.fst,$(FSTAR_FILES)),$(eval $(call extraction_targets,$(basename $(notdir $(f))))))
 

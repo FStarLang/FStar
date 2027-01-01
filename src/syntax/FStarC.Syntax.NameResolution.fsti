@@ -25,16 +25,24 @@ type cont_t 'a =
     | Cont_ignore    (* not found, retry *)
 
 type step 'm 'a =
-  | Visit of 'm & ident
+  | Visit of 'm
   | Local_result of cont_t 'a
 
-(* Supply candidates in lookup order. The desugarer knows which names
-   are visible. Dependency analysis must stop at an unknown export.
-   With [collect], keep shadowed hits for overload resolution. *)
+(* Visit candidates in lookup order. A failed lookup stops the whole
+   search. Return true from [accept] when no more hits are needed. *)
+val walk_includes
+    (#k:Type0) {| FStarC.Class.Deq.deq k |} {| FStarC.Class.Hashable.hashable k |}
+    (key:'m -> k)
+    (candidates:'m -> ML (list (step 'm 'a)))
+    (accept:'a -> ML bool)
+    (root:'m)
+  : ML unit
+
+(* With [collect], keep shadowed hits for overload resolution. *)
 val find_in_includes :
     collect:bool
  -> key:('m -> string)
- -> candidates:('m -> ident -> ML (list (step 'm 'a)))
+ -> candidates:('m -> ident -> ML (list (step ('m & ident) 'a)))
  -> default:cont_t 'a
  -> 'm -> ident
  -> ML (cont_t 'a & list 'a)
@@ -45,9 +53,11 @@ type binding 'm =
   | Other
 
 (* Search from the innermost scope. Only an unqualified module name
-   can denote an abbreviation. Try the literal name last. *)
+   can denote an abbreviation. Continue past a tentative binding
+   if [accept] returns false. Try the literal name last. *)
 val resolve_module :
     project:('s -> binding 'm)
  -> lookup:(lident -> ML (option 'm))
+ -> accept:('s -> 'm -> ML bool)
  -> honor_ns:bool -> lident -> list 's
  -> ML (option 'm)

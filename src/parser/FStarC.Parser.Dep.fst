@@ -325,6 +325,7 @@ let str_of_parsing_data_elt elt =
   | P_implicit_open_module_or_namespace (k, lid) -> "P_implicit_open_module_or_namespace (" ^ (str_of_open_kind k) ^ ", " ^ (string_of_lid lid) ^ ")"
   | P_dep (b, lid) -> "P_dep (" ^ (string_of_lid lid) ^ ", " ^ (show b) ^ ")"
   | P_alias (id, lid) -> "P_alias (" ^ (string_of_id id) ^ ", " ^ (string_of_lid lid) ^ ")"
+  | P_optional_import (id, lid) -> "P_optional_import (" ^ show id ^ ", " ^ string_of_lid lid ^ ")"
   | P_lid lid -> "P_lid (" ^ (string_of_lid lid) ^ ")"
   | P_end_open -> "P_end_open"
   | P_include lid -> "P_include (" ^ string_of_lid lid ^ ")"
@@ -385,6 +386,7 @@ instance serializable_parsing_data : FStarC.Serialize.serializable parsing_data 
     | P_inline_for_extraction -> write_tag w 6uy
     | P_end_open -> write_tag w 7uy
     | P_include l -> write_tag w 8uy; ser w l
+    | P_optional_import (i, l) -> write_tag w 9uy; ser w i; ser w l
   in
   let deser_elt r : ML parsing_data_elt =
     match read_tag r with
@@ -404,6 +406,7 @@ instance serializable_parsing_data : FStarC.Serialize.serializable parsing_data 
     | 6uy -> P_inline_for_extraction
     | 7uy -> P_end_open
     | 8uy -> P_include (deser r)
+    | 9uy -> let i : option ident = deser r in let l : lident = deser r in P_optional_import (i, l)
     | t -> bad_tag "parsing_data_elt" t
   in
   {
@@ -431,6 +434,7 @@ type forwarding = {
        can change between runs, so these routes stay out of .checked files. *)
     routes: HashTable.t string string;
     sources: list file_name;
+    friends: list string;
 }
 
 (* Large and passed around much more often than built: boxed under Cherry,
@@ -442,6 +446,7 @@ type deps = {
     dep_graph:dependence_graph;
     full_graph:dependence_graph;
     file_system_map:files_for_module_name;      //an abstraction of the file system, keys are lowercase module names
+    source_overrides:HashTable.t file_name unit;
     valid_namespaces: HashTable.t string (list string);     //all namespaces, mapped to the modules in that namespace
     cmd_line_files:list file_name;              //all command-line files
     all_files:ref (RBSet.t file_name);                   //all files
@@ -449,14 +454,12 @@ type deps = {
     parse_results:HashTable.t file_name parsing_data;
     forwarding:HashTable.t file_name forwarding;
     range_files:HashTable.t string file_name;
-    friend_modules:HashTable.t string unit;
     file_deps:HashTable.t file_name (list file_name);
 }
 let copy_deps (d:deps) : ML deps =
   { d with dep_graph = copy_dep_graph d.dep_graph; all_files=mk_ref (!d.all_files);
            full_graph = copy_dep_graph d.full_graph;
            range_files = HashTable.copy d.range_files;
-           friend_modules = HashTable.copy d.friend_modules;
            parse_results = HashTable.copy d.parse_results;
            forwarding = HashTable.copy d.forwarding; file_deps = HashTable.create 0 }
 let deps_try_find (Deps m) k = HashTable.try_find m k
@@ -468,6 +471,7 @@ let mk_deps dg fs ns c a i = {
     dep_graph=dg;
     full_graph=deps_empty ();
     file_system_map=fs;
+    source_overrides=HashTable.create 0;
     valid_namespaces=ns;
     cmd_line_files=c;
     all_files=mk_ref a;
@@ -475,7 +479,6 @@ let mk_deps dg fs ns c a i = {
     parse_results=HashTable.create 40;
     forwarding=HashTable.create 0;
     range_files=HashTable.create 40;
-    friend_modules=HashTable.create 0;
     file_deps=HashTable.create 40;
 }
 (* In public interface *)
@@ -584,28 +587,6 @@ let check_stable (rng:option Range.t) (from:string) (m:string) (k:file_kind)
               else "Give the file a more specific tag.");
       ])
 
-(* Find the module (without tag) that [key] names in [map], as
-   seen from context [ctx]. *)
-let module_of_key (map:files_for_module_name) (ctx:Target.tag) (key:string) : ML (option string) =
-  let probe (k:string) : ML (option string) =
-    match HashTable.try_find map k with
-    | Some (Some fn, _)
-    | Some (_, Some fn) -> Some (module_name_of_file fn)
-    | _ -> None
-  in
-  let rec go (ts:list Target.tag) : ML (option string) =
-    match ts with
-    | [] -> None
-    | t :: ts ->
-      (match probe (key_for_target key t) with
-       | Some m -> Some m
-       | None -> go ts)
-  in
-  match probe key with
-  | Some m -> Some m
-  | None when Nil? (variants_of key) -> None
-  | None -> go (Target.applicable_tags ctx)
-
 (* The key of module [m] in context [ctx], adding the entry for this context
    to [fs_map] if needed.  Common files are found under [m]. *)
 let key_in_context (fs_map:files_for_module_name) (rng:option Range.t) (m:string) (ctx:Target.tag)
@@ -669,7 +650,7 @@ let cache_file_location =
       let cache_fn =
         let bn = Filepath.basename fn in
         let ext = match check_and_strip_suffix bn with
-                  | Some stem -> Util.substring_from bn (String.length stem)
+                  | Some stem -> String.byte_substring bn (String.byte_length stem) (String.byte_length bn)
                   | None ->
                     // Unreachable: [module_name_of_file fn] above would
                     // already have raised Fatal_NotValidFStarFile if [bn]
@@ -686,7 +667,8 @@ let cache_file_location =
         let expected_cache_file = Find.prepend_cache_dir cache_fn in
         let local = path = expected_cache_file ||
                     (Filepath.file_exists expected_cache_file &&
-                     Filepath.paths_to_same_file path expected_cache_file) in
+                     (Some? (Find.get_cache_dir ()) ||
+                      Filepath.paths_to_same_file path expected_cache_file)) in
         if Some? (Options.dep()) && not (Options.should_be_already_cached mname) && not local
         then (
           let open FStarC.Pprint in
@@ -993,11 +975,19 @@ let build_inclusion_candidates_list (): ML (list (string & string)) =
     all normalized to lowercase. The first component of the pair is the
     interface (if any). The second component of the pair is the implementation
     (if any). *)
-let build_map fs_map valid_ns_map (filenames: list string): ML unit =
+let build_map (deps:deps) (filenames: list string): ML unit =
+  let fs_map, valid_ns_map = deps.file_system_map, deps.valid_namespaces in
   let add_fs_entry key full_path =
     match HashTable.try_find fs_map key with
     | Some (intf, impl) ->
-        if is_interface full_path then
+        let iface = is_interface full_path in
+        let previous = if iface then intf else impl in
+        (match previous with
+         | Some prev when prev <> full_path &&
+                          Filepath.normalize_file_path prev <> Filepath.normalize_file_path full_path ->
+           HashTable.add deps.source_overrides full_path ()
+         | _ -> ());
+        if iface then
           HashTable.add fs_map key (Some full_path, impl)
         else
           HashTable.add fs_map key (intf, Some full_path)
@@ -1007,20 +997,17 @@ let build_map fs_map valid_ns_map (filenames: list string): ML unit =
         else
           HashTable.add fs_map key (None, Some full_path)
   in
-  let rec add_ns_entry key : ML unit =
+  let rec add_ns_entry leaf key : ML unit =
     match namespace_of_module key with
     | None -> ()
     | Some ns ->
       let ns = Ident.string_of_lid ns in
-      match HashTable.try_find valid_ns_map ns with
-      | None ->
-        HashTable.add valid_ns_map ns [key];
-        add_ns_entry ns
-      | Some keys -> HashTable.add valid_ns_map ns (key::keys)
+      let keys = Option.dflt [] (HashTable.try_find valid_ns_map ns) in
+      HashTable.add valid_ns_map ns (leaf :: keys);
+      add_ns_entry leaf ns
   in
   let add_entry key full_path =
-    add_fs_entry key full_path;
-    add_ns_entry (fst (split_target key))
+    add_fs_entry key full_path
   in
   (* Add files from all include directories *)
   List.iter (fun (longname, full_path) ->
@@ -1040,7 +1027,8 @@ let build_map fs_map valid_ns_map (filenames: list string): ML unit =
     let cur = match HashTable.try_find idx m with Some l -> l | None -> [] in
     HashTable.add idx m ({ v_tag = t; v_intf = intf; v_impl = impl } :: cur));
   (* Sort by tag, so that error messages do not depend on hashing order. *)
-  HashTable.keys idx |> List.iter (fun m ->
+  HashTable.keys idx |> List.sortWith String.compare |> List.iter (fun m ->
+    add_ns_entry m m;
     let tag_str (v:variant) = match v.v_tag with Some t -> t | None -> "" in
     HashTable.add idx m (List.sortWith (fun v1 v2 -> String.compare (tag_str v1) (tag_str v2))
                            (Option.must (HashTable.try_find idx m))));
@@ -1056,20 +1044,32 @@ let build_map fs_map valid_ns_map (filenames: list string): ML unit =
       in
       HashTable.add fs_map key (pick KIntf, pick KImpl))
 
-let is_valid_namespace deps ns =
-  let res = Some? (HashTable.try_find deps.valid_namespaces (String.lowercase (Ident.string_of_lid ns))) in
-  if not res
-  then Format.print2 "Could not resolve namespace %s\n valid namespaces are %s\n"
-      (show ns) (show <| List.sortWith String.compare (HashTable.keys deps.valid_namespaces));
-  res
+let declared_name pd filename =
+  match pd.elts with
+  | P_begin_module m :: _ -> Ident.string_of_lid m
+  | _ -> module_name_of_file filename
+
+let module_name_in_graph graph fn =
+  match HashTable.try_find graph.parse_results fn with
+  | Some pd -> declared_name pd fn
+  | None -> module_name_of_file fn
+
+let namespace_file deps tgt name =
+  match HashTable.try_find deps.valid_namespaces (String.lowercase name) with
+  | None -> None
+  | Some keys ->
+    BU.find_map keys (fun k ->
+      match module_path_for_target tgt k with
+      | Some fn when BU.starts_with (module_name_in_graph deps fn) (name ^ ".") -> Some fn
+      | _ -> None)
 
 let interface_of deps key = 
   if HashTable.size deps.file_system_map = 0
-  then build_map deps.file_system_map deps.valid_namespaces deps.cmd_line_files;
+  then build_map deps deps.cmd_line_files;
   interface_of_internal deps.file_system_map key
 let implementation_of deps key =
   if HashTable.size deps.file_system_map = 0
-  then build_map deps.file_system_map deps.valid_namespaces deps.cmd_line_files;
+  then build_map deps deps.cmd_line_files;
   implementation_of_internal deps.file_system_map key
 
 let string_of_lid (l: lident) (last: bool) =
@@ -1103,7 +1103,7 @@ let dep_subsumed_by d d' =
 
 let warned_about : ref (list intf_and_impl) = mk_ref Nil
 
-type namespace_shadows = HashTable.t string (list (string & intf_and_impl))
+type namespace_shadows = HashTable.t string (list string)
 
 let ns_index_memo : ref (option (files_for_module_name & namespace_shadows)) =
   mk_ref None
@@ -1117,18 +1117,17 @@ let namespace_index (m:files_for_module_name) : ML namespace_shadows =
       match fn with
       | None, None -> ()
       | Some f, _ | _, Some f ->
-        let k = module_name_of_file f in
+        let k = lowercase_module_name f in
         let rec prefixes acc segs : ML unit =
           match segs with
           | [] | [_] -> ()
           | seg :: rest ->
             let prefix = acc ^ seg ^ "." in
-            let suffix = BU.substring_from k (String.length prefix) in
+            let suffix = String.byte_substring k (String.byte_length prefix) (String.byte_length k) in
             let cur = Option.dflt [] (HashTable.try_find idx prefix) in
             let shadows =
-              match HashTable.try_find m (String.lowercase suffix) with
-              | None | Some (None, None) -> cur
-              | Some target -> (suffix, target) :: cur
+              if Nil? (variants_of (String.lowercase suffix)) then cur
+              else suffix :: cur
             in
             HashTable.add idx prefix shadows;
             prefixes prefix rest
@@ -1137,27 +1136,36 @@ let namespace_index (m:files_for_module_name) : ML namespace_shadows =
     ns_index_memo := Some (m, idx);
     idx
 
-let check_namespace original_map name implicit_open =
+let check_namespace graph tgt name implicit_open =
+  let original_map = graph.file_system_map in
   let sprefix = name ^ "." in
-  match HashTable.try_find (namespace_index original_map) sprefix with
+  match HashTable.try_find (namespace_index original_map) (String.lowercase sprefix) with
   | None -> false
   | Some shadows ->
     if implicit_open then
-      List.rev shadows |> List.iter (fun (short_name, target) ->
-        if not (List.mem target !warned_about) then (
-          warned_about := target :: !warned_about;
-          let open FStarC.Pprint in
-          log_issue0 Errors.Warning_UnexpectedFile [
-            flow (break_ 1) [
-              text "Implicitly opening namespace";
-              fquotes (doc_of_string sprefix);
-              text "shadows module";
-              fquotes (doc_of_string short_name);
-              text "in file";
-              fquotes (doc_of_string (intf_and_impl_to_string target)) ^^ dot;
-            ];
-            text "Rename" ^/^ fquotes (doc_of_string short_name) ^/^ text "to avoid conflicts.";
-          ]));
+      List.rev shadows |> List.iter (fun short ->
+        let full = String.lowercase sprefix ^ short in
+        match module_path_for_target tgt full, module_path_for_target tgt short with
+        | Some f, Some s when module_name_in_graph graph f = sprefix ^ module_name_in_graph graph s ->
+          let short_name = module_name_in_graph graph s in
+          let key = Option.must (key_in_context original_map None short tgt) in
+          let target = Option.must (HashTable.try_find original_map key) in
+          if not (List.mem target !warned_about) then (
+            warned_about := target :: !warned_about;
+            let open FStarC.Pprint in
+            let file = fquotes (doc_of_string (intf_and_impl_to_string target)) in
+            log_issue0 Errors.Warning_UnexpectedFile [
+              flow (break_ 1) [
+                text "Implicitly opening namespace";
+                fquotes (doc_of_string sprefix);
+                text "shadows module";
+                fquotes (doc_of_string short_name);
+                text "in file";
+                file ^^ dot;
+              ];
+              text "Rename" ^/^ file ^/^ text "to avoid conflicts.";
+            ])
+        | _ -> ());
     true
 
 let prelude_lid = Ident.lid_of_str "FStar.Prelude"
@@ -1221,6 +1229,11 @@ let collect_module_or_decls (filename:string) (m:either modul (list decl)) : ML 
     if not (List.mem name (!pd).implicit_modules) then
       pd := { !pd with implicit_modules = name :: (!pd).implicit_modules }
   in
+  let tuple_module dep arity =
+    if not dep then Const.pervasives_native_lid
+    else if arity = 2 then Const.prims_lid
+    else Const.pervasives_lid
+  in
   let attr_open = mk_ref None in
   let add_to_parsing_data elt =
     (match !attr_open, elt with
@@ -1240,10 +1253,14 @@ let collect_module_or_decls (filename:string) (m:either modul (list decl)) : ML 
       | e :: _ when parsing_data_elt_eq e elt -> true
       | P_open _ :: _
       | P_end_open :: _
+      | P_optional_import _ :: _
       | P_alias _ :: _ when scoped -> false
       | _ :: rest -> seen rest
     in
-    if (match elt with P_open (true, _) | P_end_open -> true | _ -> not (seen (!pd).elts))
+    if (match elt with
+        | P_lid lid when Nil? (ns_of_lid lid) -> false
+        | P_open (true, _) | P_end_open | P_optional_import _ -> true
+        | _ -> not (seen (!pd).elts))
     then pd := { !pd with elts = elt::(!pd).elts }
   in
 
@@ -1273,7 +1290,10 @@ let collect_module_or_decls (filename:string) (m:either modul (list decl)) : ML 
        | Include (_, FStarC.Syntax.Syntax.AllowList _)
        | Friend _ -> pd := { !pd with check_imports = true }
        | _ -> ());
-      collect_decl x.d;
+      (match x.d with
+       | Open (lid, _) when Cons? x.attrs -> add_to_parsing_data (P_optional_import (None, lid))
+       | ModuleAbbrev (id, lid) when Cons? x.attrs -> add_to_parsing_data (P_optional_import (Some id, lid))
+       | _ -> collect_decl x.d);
       if List.contains Inline_for_extraction x.quals then
         add_to_parsing_data P_inline_for_extraction) decls
 
@@ -1390,12 +1410,12 @@ let collect_module_or_decls (filename:string) (m:either modul (list decl)) : ML 
     collect_term' t.tm
 
   and collect_constant (c: sconst) : ML unit = match c with
-    | Const_machine_int (_, _, Unsigned, Sizet) ->
-        add_to_parsing_data (P_dep (false, ("fstar.sizeT" |> Ident.lid_of_str)))
     | Const_machine_int (_, _, signedness, width) ->
-        let u = match signedness with | Unsigned -> "u" | Signed -> "" in
-        let w = match width with | Int8 -> "8" | Int16 -> "16" | Int32 -> "32" | Int64 -> "64" in
-        add_to_parsing_data (P_dep (false, (Format.fmt2 "fstar.%sint%s" u w |> Ident.lid_of_str)))
+        let name = if width = Sizet then "FStar.SizeT" else
+          let u = match signedness with | Unsigned -> "U" | Signed -> "" in
+          let w = match width with | Int8 -> "8" | Int16 -> "16" | Int32 -> "32" | Int64 -> "64" in
+          Format.fmt2 "FStar.%sInt%s" u w in
+        add_to_parsing_data (P_implicit_open_module_or_namespace (Open_module, Ident.lid_of_str name))
     | Const_char _ ->
         add_to_parsing_data (P_dep (false, ("fstar.char" |> Ident.lid_of_str)))
     | Const_range_of
@@ -1425,6 +1445,8 @@ let collect_module_or_decls (filename:string) (m:either modul (list decl)) : ML 
     | Name lid ->
         add_to_parsing_data (P_lid lid)
     | Construct (lid, termimps) ->
+        if List.length termimps = 1 && List.mem (Ident.string_of_lid lid) ["SMTPat"; "SMTPatT"; "SMTPatOr"] then
+          add_to_parsing_data (P_dep (false, Const.pervasives_lid));
         add_to_parsing_data (P_lid lid);
         List.iter (fun (t, _) -> collect_term t) termimps
     | Function (branches, _) ->
@@ -1504,6 +1526,8 @@ let collect_module_or_decls (filename:string) (m:either modul (list decl)) : ML 
       collect_binders binders;
       collect_term t
     | Sum (binders, t) ->
+        let dep = List.existsb Inl? binders in
+        add_to_parsing_data (P_dep (false, tuple_module dep (1 + List.length binders)));
         List.iter (function
           | Inl b -> collect_binder b
           | Inr t -> collect_term t)
@@ -1615,6 +1639,7 @@ let collect_module_or_decls (filename:string) (m:either modul (list decl)) : ML 
       collect_term e'
 
     | ListLiteral ts ->
+      add_to_parsing_data (P_dep (false, Const.prims_lid));
       List.iter collect_term ts
 
     | SeqLiteral ts ->
@@ -1644,9 +1669,11 @@ let collect_module_or_decls (filename:string) (m:either modul (list decl)) : ML 
         collect_patterns ps
     | PatName lid ->
         add_to_parsing_data (P_lid lid)
+    | PatTuple (ps, dep) ->
+        add_to_parsing_data (P_dep (false, tuple_module dep (List.length ps)));
+        collect_patterns ps
     | PatList ps
-    | PatOr ps
-    | PatTuple (ps, _) ->
+    | PatOr ps ->
         collect_patterns ps
     | PatRecord lidpats ->
         List.iter (fun (fn, p) -> collect_fieldname fn; collect_pattern p) lidpats
@@ -1701,6 +1728,22 @@ let read_parsing_data (graph:deps) (get_cached:string -> ML (option parsing_data
     HashTable.add graph.parse_results filename pd;
     pd
 
+let namespace_source graph tgt name =
+  match namespace_file graph tgt name with
+  | Some file -> Some file
+  | None ->
+    let keys = Option.dflt [] (HashTable.try_find graph.valid_namespaces (String.lowercase name)) in
+    BU.find_map keys (fun k ->
+      match module_path_for_target tgt k with
+      | Some fn when not (HashTable.mem graph.parse_results fn) ->
+        let pd = read_parsing_data graph (fun _ -> None) fn in
+        if BU.starts_with (declared_name pd fn) (name ^ ".") then Some fn else None
+      | _ -> None)
+
+let is_valid_namespace deps ns =
+  let tgt = target_of_file (Range.file_of_range (range_of_lid ns)) in
+  Some? (namespace_source deps tgt (Ident.string_of_lid ns))
+
 let file_for_range graph r =
   HashTable.try_find graph.range_files (Range.file_of_range r)
 
@@ -1713,6 +1756,11 @@ let forwarded_module graph lid id =
     Option.map (fun owner -> set_lid_range (lid_of_str owner) r)
       (HashTable.try_find f.routes name)
 
+let is_direct_friend graph importer name =
+  match Option.bind (file_for_range graph (range_of_lid importer)) (HashTable.try_find graph.forwarding) with
+  | Some f -> List.mem (String.lowercase name) f.friends
+  | None -> false
+
 let forwarded_namespace graph ns loaded =
   let prefix = Ident.string_of_lid ns ^ "." in
   let seen = HashTable.create 8 in
@@ -1720,7 +1768,7 @@ let forwarded_namespace graph ns loaded =
     if Some? (HashTable.try_find seen fn) then false
     else begin
       HashTable.add seen fn ();
-      BU.starts_with (module_name_of_file fn) prefix ||
+      BU.starts_with (module_name_in_graph graph fn) prefix ||
       List.existsML reachable (dependences_of graph.file_system_map graph.full_graph graph.cmd_line_files fn)
     end
   in
@@ -1731,7 +1779,7 @@ let forwarded_namespace graph ns loaded =
       let hint =
         match HashTable.try_find graph.forwarding fn with
         | None -> false
-        | Some f -> List.existsML (fun s -> BU.starts_with (module_name_of_file s) prefix) f.sources
+        | Some f -> List.existsML (fun s -> BU.starts_with (module_name_in_graph graph s) prefix) f.sources
       in
       hint || reachable fn
   in
@@ -1746,18 +1794,19 @@ type member_uses = {
   names: HashTable.t string (option (list string));
   namespaces: list string;
   hints: list file_name;
+  spelling_inputs: list file_name;
   fallbacks: list string;
   keep: bool;
 }
 
-let no_uses () = { names = HashTable.create 0; namespaces = []; hints = []; fallbacks = []; keep = false }
+let no_uses () = { names = HashTable.create 0; namespaces = []; hints = []; spelling_inputs = []; fallbacks = []; keep = false }
 
 (*
   * Construct dependences from the parsing data
   * This is common function for when the parsing data is read from the checked files
   *   or constructed after AST traversal of the module
   *)
-let deps_from_parsing_data (pd:parsing_data) (graph:deps) (filename:string)
+let deps_from_parsing_data (read:file_name -> ML parsing_data) (pd:parsing_data) (graph:deps) (filename:string)
   : ML (list dependence & bool & list dependence & member_uses)
 = 
   let original_map = graph.file_system_map in
@@ -1766,6 +1815,7 @@ let deps_from_parsing_data (pd:parsing_data) (graph:deps) (filename:string)
   let members = HashTable.create 8 in
   let namespaces = mk_ref [] in
   let hints = mk_ref [] in
+  let spelling_inputs = mk_ref [] in
   let keep = mk_ref pd.check_imports in
   let has_inline_for_extraction = mk_ref false in
 
@@ -1791,8 +1841,9 @@ let deps_from_parsing_data (pd:parsing_data) (graph:deps) (filename:string)
     else []
   in
 
-  let scope : ref (list (Resolve.binding module_name)) = mk_ref [] in
+  let scope : ref (list (Resolve.binding module_name & bool)) = mk_ref [] in
   let local_scopes = mk_ref [] in
+  let push optional binding = scope := (binding, optional) :: !scope in
 
   let set_interface_inlining () =
     if is_interface filename
@@ -1841,18 +1892,30 @@ let deps_from_parsing_data (pd:parsing_data) (graph:deps) (filename:string)
     let from = if has_range then Range.file_of_range r else filename in
     let tgt = if from = filename then tgt else target_of_file from in
     let name = Ident.string_of_lid full in
-    match module_of_key original_map tgt (String.lowercase name) with
+    let m = String.lowercase name in
+    (* File names fix the module name only up to case. A change to a
+       rejected header can make it shadow the current binding. *)
+    let matches key =
+      let fn = file_of_dep original_map [] (PreferInterface key) in
+      if fn = filename then module_name_in_graph graph fn = name else
+      match (read fn).elts with
+      | P_begin_module declared :: _ when not (lid_equals declared full) ->
+        spelling_inputs := fn :: !spelling_inputs;
+        false
+      | _ -> true
+    in
+    if Nil? (variants_of m) then None else
+    match key_in_context original_map rng m tgt with
     | None -> None
-    | Some m when exact && m <> name -> None
-    | Some m ->
-      let m = String.lowercase m in
+    | Some key when exact && not (matches key) -> None
+    | Some key ->
       if m <> own_module then begin
         let i = select_or_fail rng m KIntf tgt in
         check_stable rng from m KIntf tgt i;
         if is_friend || None? i then
           check_stable rng from m KImpl tgt (select_or_fail rng m KImpl tgt)
       end;
-      key_in_context original_map rng m tgt
+      Some key
   in
 
   let filename_of_entry entry =
@@ -1876,19 +1939,25 @@ let deps_from_parsing_data (pd:parsing_data) (graph:deps) (filename:string)
       let exact = not honor_ns || not (lid_equals lid full) in
       resolve_dep lid full false exact
     in
-    Resolve.resolve_module (fun x -> x) lookup honor_ns lid !scope
+    (* An attributed import can be rolled back. Record its dependency
+       and continue to the first unconditional binding in one pass. *)
+    let accept (_, optional) key =
+      if optional then add_dep (PreferInterface key) None;
+      not optional
+    in
+    Resolve.resolve_module fst lookup accept honor_ns lid !scope
   in
 
   let scope_hint lid =
     if Cons? !namespaces then begin
       let lookup full =
-        let key = lowercase_join_longident full true in
-        if not (lid_equals lid full) && HashTable.mem original_map key then Some key
-        else None
+        if lid_equals lid full then None
+        else module_path_for_target tgt (lowercase_join_longident full true)
       in
-      match Resolve.resolve_module (fun x -> x) lookup true lid !scope with
-      | Some key -> add_hint (Option.bind (HashTable.try_find original_map key) filename_of_entry)
-      | None -> ()
+      let project = function
+        | Resolve.Namespace ns, _ -> Resolve.Namespace ns
+        | _ -> Resolve.Other in
+      add_hint (Resolve.resolve_module project lookup (fun _ _ -> true) true lid !scope)
     end
   in
 
@@ -1901,10 +1970,10 @@ let deps_from_parsing_data (pd:parsing_data) (graph:deps) (filename:string)
       true
   in
 
-  let record_open_namespace lid (implicit_open:bool) =
+  let record_open_namespace lid (implicit_open:bool) optional =
     let name = Ident.string_of_lid lid in
-    let r = check_namespace original_map name implicit_open in
-    scope := Resolve.Namespace lid :: !scope;
+    let r = check_namespace graph tgt name implicit_open in
+    push optional (Resolve.Namespace lid);
     if not implicit_open then begin
       if Range.file_of_range (range_of_lid lid) = file then
         namespaces := name :: !namespaces;
@@ -1916,12 +1985,18 @@ let deps_from_parsing_data (pd:parsing_data) (graph:deps) (filename:string)
     end
   in
 
-  let record_open let_open lid =
+  let record_open let_open lid optional =
     if let_open then begin
       local_scopes := !scope :: !local_scopes;
       scope_hint lid
     end;
-    if not (record_open_module lid false) then record_open_namespace lid false
+    if not (record_open_module lid false) then begin
+      let may_be_alias = Nil? (ns_of_lid lid) && List.existsb (function
+        | Resolve.Abbreviation (id, _), true -> string_of_id id = Ident.string_of_lid lid
+        | _ -> false) !scope in
+      if not may_be_alias || Some? (HashTable.try_find graph.valid_namespaces (lowercase_join_longident lid true)) then
+        record_open_namespace lid false (optional || may_be_alias)
+    end
   in
 
   let end_open () =
@@ -1935,24 +2010,25 @@ let deps_from_parsing_data (pd:parsing_data) (graph:deps) (filename:string)
   let record_implicit_open_module_or_namespace (lid, kind) =
     match kind with
     | Open_namespace when lid_equals lid Const.fstar_ns_lid ->
-      scope := Resolve.Namespace lid :: !scope
-    | Open_namespace -> record_open_namespace lid true
+      push false (Resolve.Namespace lid)
+    | Open_namespace -> record_open_namespace lid true false
     | Open_module -> ignore (record_open_module lid false)
   in
 
-  let record_module_alias ident lid =
+  let record_module_alias ident lid optional =
     let full = lowercase_join_longident lid true in
     // Only fully qualified module aliases are allowed.
-    match resolve_dep lid lid false false with
+    match resolve_dep lid lid false true with
     | Some alias ->
       check_spelling lid alias;
-      scope := Resolve.Abbreviation (ident, alias) :: !scope;
+      push optional (Resolve.Abbreviation (ident, alias));
       add_dep (dep_edge alias false) None;
       true
     | None ->
       keep := true;
-      log_issue lid Errors.Warning_ModuleOrFileNotFoundWarning
-        (Format.fmt1 "module not found in search path: %s" full);
+      if None? (module_path_for_target tgt full) then
+        log_issue lid Errors.Warning_ModuleOrFileNotFoundWarning
+          (Format.fmt1 "module not found in search path: %s" full);
       false
   in
 
@@ -2007,7 +2083,7 @@ let deps_from_parsing_data (pd:parsing_data) (graph:deps) (filename:string)
   let begin_module lid =
     if Cons? (ns_of_lid lid) then (
       if !dbg then Format.print1 "Begin module %s ..\n" (show lid);
-      record_open_namespace (Ident.lid_of_ids (ns_of_lid lid)) true
+      record_open_namespace (Ident.lid_of_ids (ns_of_lid lid)) true false
     )
   in
 
@@ -2018,41 +2094,49 @@ let deps_from_parsing_data (pd:parsing_data) (graph:deps) (filename:string)
     elts |> List.iter (fun elt ->
       match elt with
       | P_begin_module lid -> begin_module lid
-      | P_open (b, lid) -> record_open b lid
+      | P_open (b, lid) -> record_open b lid false
       | P_end_open -> end_open ()
+      | P_optional_import (None, lid) -> record_open false lid true
+      | P_optional_import (Some id, lid) -> ignore (record_module_alias id lid true)
       | P_include lid ->
-        if not (record_open_module lid true) then (
-          keep := true;
-          record_open_namespace lid false)
+        if not (record_open_module lid true) then keep := true
       | P_implicit_open_module_or_namespace (k, lid) -> 
         if !dbg then Format.print1 "Implicitly opening %s ..\n" (show lid);
         record_implicit_open_module_or_namespace (lid, k)
+      (* Syntax can resolve a prelude name through an open namespace.
+         Only the shadowing module needs a separate edge. *)
+      | P_dep (false, lid) when not pd.no_prelude &&
+          (lid_equals lid Const.prims_lid || lid_equals lid Const.pervasives_lid ||
+           lid_equals lid Const.pervasives_native_lid) ->
+        (match resolve_in_scope lid true with
+         | Some key when fst (split_target key) <> lowercase_join_longident lid true ->
+           add_dep (PreferInterface key) None
+         | _ -> ())
       | P_dep (b, lid) -> add_dep_on_module lid b None
-      | P_alias (id, lid) -> ignore (record_module_alias id lid)
+      | P_alias (id, lid) -> ignore (record_module_alias id lid false)
       | P_lid lid -> record_lid lid
       | P_inline_for_extraction -> set_interface_inlining ())
   end;
   List.iter (fun name ->
-    let entry = HashTable.try_find original_map (String.lowercase name) in
-    add_hint (Option.bind entry filename_of_entry)) pd.open_hints;
+    add_hint (module_path_for_target tgt (String.lowercase name))) pd.open_hints;
   !deps, !has_inline_for_extraction, mo_roots,
-  { names = members; namespaces = !namespaces; hints = !hints; fallbacks = pd.implicit_modules; keep = !keep }
-
-let note_friends (graph:deps) (edges:dependences) =
-  edges |> List.iter (function
-    | FriendImplementation k -> HashTable.add graph.friend_modules (fst (split_target k)) ()
-    | _ -> ())
+  { names = members; namespaces = !namespaces; hints = !hints; spelling_inputs = !spelling_inputs;
+    fallbacks = pd.implicit_modules; keep = !keep }
 
 let refine_deps (graph:deps) filename (edges:dependences) (members:member_uses) : ML (dependences & bool) =
   let keep = mk_ref members.keep in
   let routes = HashTable.create 0 in
-  let sources = mk_ref [] in
+  let sources = mk_ref members.spelling_inputs in
   let fs = graph.file_system_map in
   let source key = file_of_dep fs graph.cmd_line_files (PreferInterface key) in
   let summaries = HashTable.create 8 in
   let direct_friends = HashTable.create 0 in
+  (* A checked file has the same inputs when reached through another
+     root. Only its own friends affect its choice of re-exports. The
+     implementation's friends preload dependencies for its interface. *)
   edges |> List.iter (function
-    | FriendImplementation k -> HashTable.add direct_friends k ()
+    | FriendImplementation k when not (is_interface filename) ->
+      HashTable.add direct_friends (file_of_dep fs [] (PreferInterface k)) ()
     | _ -> ());
   (* Reuse the target selected at each include. Resolving the same
      module again at the use site can select a different variant. *)
@@ -2062,12 +2146,7 @@ let refine_deps (graph:deps) filename (edges:dependences) (members:member_uses) 
     | None ->
       let fn = source key in
       let info =
-        let base = fst (split_target key) in
-        let exposed =
-          HashTable.mem direct_friends key || HashTable.mem graph.friend_modules base ||
-          (is_interface fn && (None? (Options.dep ()) || Options.expose_interfaces ()) &&
-           List.existsML (fun f -> is_implementation f && lowercase_module_name f = base) graph.cmd_line_files)
-        in
+        let exposed = HashTable.mem direct_friends fn in
         if is_implementation fn && has_interface fs key then None
         else
         match HashTable.try_find graph.parse_results fn, deps_try_find graph.full_graph fn with
@@ -2096,43 +2175,55 @@ let refine_deps (graph:deps) filename (edges:dependences) (members:member_uses) 
   in
   let refine key names =
     let open FStarC.Syntax.NameResolution in
+    let names = remove_dups_fast names in
+    let wanted = HashTable.create (List.length names) in
+    let found = HashTable.create (List.length names) in
+    List.iter (fun n -> HashTable.add wanted n ()) names;
     let consulted = mk_ref [] in
-    let candidates k id =
+    (* Summaries only contain unrestricted includes. Search all requested
+       names in one pass. Before following an include or falling through
+       to another module, record the source that could shadow that choice. *)
+    let candidates k =
       match summary k with
       | None -> [Local_result Cont_fail]
       | Some (fn, complete, entries) ->
-        let name = string_of_id id in
-        let rec scan acc entries : ML (list (step string string)) =
+        let rec scan acc mark entries : ML (list (step string (either (string & string) string))) =
+          let record acc = if mark then Local_result (Cont_ok (Inr fn)) :: acc else acc in
           match entries with
           | [] ->
-            let rest = if complete then acc else Local_result Cont_fail :: acc in
+            let rest = if complete then record acc else Local_result Cont_fail :: acc in
             List.rev rest
-          | Inl n :: _ when n = name -> List.rev (Local_result (Cont_ok k) :: acc)
-          | Inl _ :: rest -> scan acc rest
-          | Inr dep :: rest -> scan (Visit (dep, id) :: acc) rest
+          | Inl n :: rest ->
+            let acc = if HashTable.mem wanted n
+                      then Local_result (Cont_ok (Inl (n, k))) :: acc
+                      else acc in
+            scan acc mark rest
+          | Inr dep :: rest -> scan (Visit dep :: record acc) false rest
         in
-        let choices = scan [] entries in
-        (match choices with
-         | Local_result (Cont_ok _) :: _ -> ()
-         | _ -> consulted := fn :: !consulted);
-        choices
+        scan [] true entries
     in
-    let lookup name =
-      match fst (find_in_includes false (fun k -> k) candidates Cont_fail key (id_of_text name)) with
-      | Cont_ok owner when owner <> key -> Some (name, owner)
-      | _ -> None
+    let accept = function
+      | Inr fn -> consulted := fn :: !consulted; false
+      | Inl (name, owner) ->
+        if not (HashTable.mem wanted name) then false
+        else if owner = key then true
+        else begin
+          HashTable.remove wanted name;
+          HashTable.add found name owner;
+          HashTable.size wanted = 0
+        end
     in
-    let names = remove_dups_fast names in
-    let found = List.filter_map lookup names in
-    if List.length found <> List.length names then [PreferInterface key]
+    walk_includes (fun k -> k) candidates accept key;
+    if HashTable.size wanted <> 0 then [PreferInterface key]
     else begin
+      let found = List.map (fun n -> n, Option.must (HashTable.try_find found n)) names in
       let via = module_name_of_file (source key) in
       sources := !consulted @ !sources;
       List.iter (fun (name, owner) ->
         HashTable.add routes (via ^ "." ^ name) (module_name_of_file (source owner))) found;
       found |> List.map snd |> remove_dups_fast |> List.rev
             |> List.filter_map (fun owner ->
-              if HashTable.mem direct_friends owner then None
+              if HashTable.mem direct_friends (source owner) then None
               else Some (PreferInterface owner))
     end
   in
@@ -2185,11 +2276,16 @@ let refine_deps (graph:deps) filename (edges:dependences) (members:member_uses) 
         | None ->
           match List.tryFind (fun f -> matches (module_name_of_file f)) members.hints with
           | Some fn -> sources := fn :: !sources
-          | None -> keep := true);
+          | None ->
+            match namespace_source graph (target_of_file filename) name with
+            | Some fn -> sources := fn :: !sources
+            | None -> keep := true);
   HashTable.remove graph.file_deps filename;
-  if HashTable.size routes = 0 && Nil? !sources then HashTable.remove graph.forwarding filename
+  if HashTable.size routes = 0 && Nil? !sources && HashTable.size direct_friends = 0 then
+    HashTable.remove graph.forwarding filename
   else HashTable.add graph.forwarding filename {
     routes;
+    friends = List.map lowercase_module_name (HashTable.keys direct_friends);
     sources = List.sortWith (fun f g -> String.compare (module_stem_of_file f) (module_stem_of_file g))
                  (remove_dups_fast !sources)
   };
@@ -2358,8 +2454,20 @@ let topological_dependences_of'
        module implementaions first, then their interfaces, emitting
        them adjacent to the each other in the final order.
     *)
+    (* A named interface can be visited too early even after widening
+       the edges. Visit it through its implementation instead. *)
+    let roots_without_paired_interfaces roots implementations =
+      let paired = HashTable.create 8 in
+      List.iter (fun k ->
+        Option.iter (fun f -> HashTable.add paired f ()) (interface_of_internal file_system_map k)
+      ) implementations;
+      List.filter (fun f -> not (HashTable.mem paired f)) roots
+    in
+    let implementations = List.filter_map (fun f ->
+      if is_implementation f then Some (module_key_of_file f) else None) root_files in
+    let roots = roots_without_paired_interfaces root_files implementations in
     let friends, all_files_0 =
-        all_friend_deps dep_graph [] ([], []) root_files
+        all_friend_deps dep_graph [] ([], []) roots
     in
     if !dbg
     then Format.print3 "Phase1 complete:\n\t\
@@ -2379,7 +2487,7 @@ let topological_dependences_of'
         let _, all_files =
           if !dbg
           then Format.print_string "==============Phase2==================\n";
-          all_friend_deps dep_graph [] ([], []) root_files
+          all_friend_deps dep_graph [] ([], []) (roots_without_paired_interfaces roots friends)
         in
         if !dbg
         then Format.print1 "Phase2 complete: all_files = %s\n" (String.concat ", " all_files);
@@ -2432,6 +2540,7 @@ let build_dep_graph_for_files
   let file_system_map = graph.file_system_map in
   let dep_graph = graph.full_graph in
   let pending = mk_ref [] in
+  let extra_roots = mk_ref [] in
   let read = read_parsing_data graph get_parsing_data_from_cache in
   let interfaces_needing_inlining = mk_ref [] in
   let add_interface_for_inlining l =
@@ -2460,7 +2569,7 @@ let build_dep_graph_for_files
         | None ->
           let pd = read file_name in
           let deps, needs_interface_inlining, additional_roots, members =
-            deps_from_parsing_data pd graph file_name
+            deps_from_parsing_data read pd graph file_name
           in
           deps, additional_roots, needs_interface_inlining, members
       in
@@ -2505,29 +2614,23 @@ let build_dep_graph_for_files
           |> List.filter (fun f -> f <> file_name)
         else []
       in
-      List.iter
-            discover_one
-            (List.map (file_of_dep file_system_map all_cmd_line_files)
-                      (deps @ mo_roots) @ impls_in_context @ other_variants);
+      let files_of = List.map (file_of_dep file_system_map all_cmd_line_files) in
+      List.iter discover_one (files_of deps);
       deps_add_dep dep_graph file_name dep_node;
-      pending := (file_name, dep_node, members) :: !pending
+      pending := (file_name, dep_node, members) :: !pending;
+      (* Additional roots do not form dependency edges. Follow them after
+         the current traversal so an implementation always sees the refined
+         dependencies of its interface. *)
+      extra_roots := files_of mo_roots @ impls_in_context @ other_variants @ !extra_roots
     end
   in
-  profile (fun () -> List.iter discover_one files) "FStarC.Parser.Dep.discover";
-  (* Discover friends before deciding which interfaces describe the
-     names that will be visible to the checker. *)
-  if peek_past_interfaces () then begin
-    let seen = HashTable.create 40 in
-    let rec visit fn : ML unit =
-      if None? (HashTable.try_find seen fn) then begin
-        HashTable.add seen fn ();
-        let node = Option.must (deps_try_find dep_graph fn) in
-        note_friends graph node.edges;
-        List.iter visit (files_of_dependences fn file_system_map all_cmd_line_files node.edges)
-      end
-    in
-    List.iter visit files
-  end else List.iter (fun (_, node, _) -> note_friends graph node.edges) !pending;
+  let rec discover files : ML unit =
+    List.iter discover_one files;
+    match !extra_roots with
+    | [] -> ()
+    | more -> extra_roots := []; discover (List.rev more)
+  in
+  profile (fun () -> discover files) "FStarC.Parser.Dep.discover";
   List.iter (fun (fn, node, members) ->
     let edges, keep = refine_deps graph fn node.edges members in
     let keep_module = keep ||
@@ -2566,7 +2669,7 @@ let collect_deps_of_decl (deps:deps) (filename:string) (ds:list decl)
    | _ -> Inr ds
   in
   if HashTable.size deps.file_system_map = 0
-  then build_map deps.file_system_map deps.valid_namespaces [filename];
+  then build_map deps [filename];
   let pd = collect_module_or_decls filename roots in
   let pd =
     match HashTable.try_find deps.parse_results filename with
@@ -2597,14 +2700,22 @@ let collect_deps_of_decl (deps:deps) (filename:string) (ds:list decl)
         in
         Some iface, friends
     )
-    | _ -> None, []
+    | _ ->
+      (* The IDE submits one fragment at a time. A new header resets
+         the scope. Later fragments retain its friend declarations. *)
+      let previous =
+        match roots, HashTable.try_find deps.forwarding filename with
+        | Inr _, Some f when Nil? !root_friends ->
+          List.map (fun name -> P_dep (true, Ident.lid_of_str name)) f.friends
+        | _ -> []
+      in
+      None, previous
   in
   let pd = { pd with elts = List.map (fun l -> P_dep (true, l)) !root_friends
                              @ own_friends
                              @ List.rev scope_pds @ pd.elts } in
   let direct_deps, _has_inline_for_extraction, _additional_roots, members =
-    deps_from_parsing_data pd deps filename in
-  note_friends deps direct_deps;
+    deps_from_parsing_data (read_parsing_data deps get_parsing_data_from_cache) pd deps filename in
   debug_print (fun _ ->
      Format.print3 "direct deps of %s is %s, mo_roots=%s\n" 
       (show ds) (show direct_deps) (show _additional_roots)); 
@@ -2685,8 +2796,8 @@ let collect (all_cmd_line_files: list file_name)
   // immutable from there on.
   let file_system_map = HashTable.create 41 in
   let valid_namespaces = HashTable.create 41 in
-  build_map file_system_map valid_namespaces all_cmd_line_files;
   let graph = mk_deps dep_graph file_system_map valid_namespaces all_cmd_line_files (RBSet.empty ()) [] in
+  build_map graph all_cmd_line_files;
   let inlining_ifaces =
     build_dep_graph_for_files all_cmd_line_files all_cmd_line_files graph get_parsing_data_from_cache
   in
@@ -2990,11 +3101,14 @@ let print_include_checks (pr:string -> ML unit) (files:list string) : ML string 
       if List.existsb (fun f -> BU.contains f " ") files then "1"
       else "$(filter 4.0 4.0.% 4.1 4.1.%,$(MAKE_VERSION))"
     in
+    let shell_read prefix =
+      "$(or $(shell f='$(subst ','\"'\"',$(_fstar_path))'; if test -s \"$$f\"; then { " ^
+      prefix ^ "sed 's/\r$$//; s/|/||/g; s/^/|/; s/$$/|/'; } < \"$$f\"; " ^
+      "else echo '||'; fi),$(error Cannot read $(_fstar_path))) ||"
+    in
     pr "_fstar_includes_ok := 1\n";
     pr ("ifneq (," ^ use_sed ^ ")\n");
-    pr "_fstar_read = $(or $(shell f='$(subst ','\"'\"',$(_fstar_path))'; ";
-    pr "if test -s \"$$f\"; then sed 's/\r$$//; s/|/||/g; s/^/|/; s/$$/|/' \"$$f\"; ";
-    pr "else echo '||'; fi),$(error Cannot read $(_fstar_path))) ||\n";
+    pr ("_fstar_read = " ^ shell_read "" ^ "\n");
     pr "else\n";
     pr "define _fstar_nl\n\n\nendef\n";
     pr "_fstar_cr := $(subst x,,x\rx)\n";
@@ -3006,23 +3120,36 @@ let print_include_checks (pr:string -> ML unit) (files:list string) : ML string 
        and dollar signs in the file from becoming Make syntax. *)
     files |> List.iter (fun f ->
       let raw = BU.file_get_contents f in
-      let raw = if BU.ends_with raw "\n" then raw else raw ^ "\n" in
-      let lines = String.concat "\n" (BU.split raw "\r\n") in
+      let normalized = String.concat "\n" (BU.split raw "\r\n") in
+      (* Find also accepts a bare CR. Map it before Make or the shell
+         can drop a different number of trailing CRs. *)
+      let s, read =
+        if BU.contains normalized "\r" then
+          replace_chars raw '\r' "\n", shell_read "tr '\\r' '\\n' | "
+        else normalized, "$(_fstar_read)"
+      in
+      let lines = if BU.ends_with s "\n" then s else s ^ "\n" in
       let expected = replace_chars (replace_chars lines '|' "||") '\n' "| |" in
-      pr ("_fstar_path := " ^ replace_chars f '\\' "/" ^ "\n");
+      let path = replace_chars f '\\' "/" in
+      let path = replace_chars (replace_chars path '$' "$$") '#' "\\#" in
+      pr ("_fstar_path := " ^ path ^ "\n");
       pr ("define _fstar_expected\n|" ^ expected ^ "|\nendef\n");
-      pr "ifneq ($(value _fstar_expected),$(_fstar_read))\n";
+      pr ("ifneq ($(value _fstar_expected)," ^ read ^ ")\n");
       pr "_fstar_includes_ok :=\nendif\n");
     "$(_fstar_includes_ok)"
   end
 
 (** A checked target depends on the checked modules it loads and on the
     sources consulted to resolve re-exports. *)
-let print_full (outc : out_channel) (fn:string) (fresh:bool) (deps:deps) : ML unit =
+let print_full (outc : out_channel) (deps:deps) : ML unit =
     let pre_tag = Options.Ext.get "dep_pretag" in
     let sb = FStarC.StringBuffer.create 10000 in
     let pr str = ignore <| FStarC.StringBuffer.add str sb in
-    let norm_path s = replace_chars (replace_chars s '\\' "/") ' ' "\\ " in
+    let norm_path s =
+      let s = replace_chars (replace_chars s '\\' "/") ' ' "\\ " in
+      replace_chars (replace_chars s '$' "$$") '#' "\\#"
+    in
+    let target_path f = replace_chars (norm_path f) '%' "\\%" in
     let print_entry (target : string) (all_deps : list string) : ML unit =
         (* Print a target with dependencies. *)
         pr target; pr ":";
@@ -3038,6 +3165,30 @@ let print_full (outc : out_channel) (fn:string) (fresh:bool) (deps:deps) : ML un
     in
     let keys = deps_keys deps.dep_graph in
     let all_sources = mk_ref [] in
+    let bindings = mk_ref [] in
+    let installed = mk_ref [] in
+    let locations = HashTable.create 40 in
+    (* A replacement can still resolve to the original module's checked file. *)
+    let overrides f = HashTable.mem deps.source_overrides f in
+    let rec location file : ML (string & bool) =
+      match HashTable.try_find locations file with
+      | Some entry -> entry
+      | None ->
+        let path, local = cache_file_location file in
+        let entry =
+          if Options.should_be_already_cached (module_name_of_file file) then path, false
+          else if local then path, true
+          else if Some? (Find.get_cache_dir ()) &&
+                  (List.mem file deps.cmd_line_files ||
+                   overrides file || List.existsML overrides (source_deps deps file) ||
+                   List.existsML (fun f -> snd (location f)) (checked_inputs deps file))
+          then Find.prepend_cache_dir path, true
+          else path, false
+        in
+        HashTable.add locations file entry;
+        entry
+    in
+    let checked file = fst (location file) in
     let all_checked_files =
         keys |>
         List.fold_left
@@ -3047,11 +3198,16 @@ let print_full (outc : out_channel) (fn:string) (fresh:bool) (deps:deps) : ML un
             then all_checked_files
             else
               let inputs = checked_inputs deps file_name in
-              let files = List.map cache_file_name inputs in
-              let target, local = cache_file_location file_name in
+              let files = List.map checked inputs in
+              let target, local = location file_name in
               let sources = source_deps deps file_name in
               all_sources := file_name :: sources @ inputs @ !all_sources;
-              print_entry (norm_path target) (file_name :: sources @ files);
+              if local then begin
+                let prereqs = file_name :: sources @ files in
+                print_entry (target_path target) prereqs;
+                let digest = BU.digest_of_string (String.concat "\n" (target :: prereqs)) in
+                bindings := (target, digest) :: !bindings
+              end else installed := target :: !installed;
               (target, local) :: all_checked_files
           in
         profile process_one_key "FStarC.Parser.Dep.process_one_key")
@@ -3085,6 +3241,36 @@ let print_full (outc : out_channel) (fn:string) (fresh:bool) (deps:deps) : ML un
     print_all "ALL_FSTI_FILES" all_fsti_files;
     print_all "ALL_CHECKED_FILES" (List.map fst all_checked_files);
 
+    (* Make chooses the backend after --dep. A variant selected by an
+       extension of the root target is also selected by the root target
+       joined with that variant's tag. Visit only tags present on disk. *)
+    if Options.Ext.enabled "dep_extract" then begin
+      let target = Options.codegen_target () in
+      deps.cmd_line_files |> List.filter is_implementation |> List.iter (fun root ->
+        let tgt = Target.join target (target_of_file root) in
+        let seen = HashTable.create 16 in
+        let rec visit f : ML unit =
+          if not (HashTable.mem seen f) &&
+             not (Options.should_be_already_cached (module_name_of_file f)) then begin
+            HashTable.add seen f ();
+            List.iter visit (full_deps_of deps f);
+            if is_interface f then begin
+              let vs = variants_of (lowercase_module_name f) in
+              vs |> List.iter (fun v ->
+                if None? tgt then Option.iter visit v.v_impl
+                else if Some? v.v_impl && Target.compatible tgt v.v_tag then
+                  match select_variant vs KImpl (Target.join tgt v.v_tag) with
+                  | Inr (Some {v_impl = Some impl}) -> visit impl
+                  | _ -> ())
+            end
+          end
+        in
+        visit root;
+        HashTable.remove seen root;
+        print_all ("EXTRACT_INPUTS_" ^ module_stem_of_file root)
+                  (HashTable.keys seen |> List.map checked |> List.sortWith String.compare))
+    end;
+
     let sources = remove_dups_fast !all_sources in
     (* A client's search path can change independently of an installed
        library. Rebuilding shared checked files here can invalidate the
@@ -3092,32 +3278,86 @@ let print_full (outc : out_channel) (fn:string) (fresh:bool) (deps:deps) : ML un
     let local_files = List.filter_map (fun (f, local) -> if local then Some f else None) all_checked_files in
     let targets =
       if List.length local_files = List.length all_checked_files
-      then "$(" ^ pre_tag ^ "ALL_CHECKED_FILES)"
-      else String.concat " " (List.map norm_path local_files)
+      then "$(subst %,\\%,$(" ^ pre_tag ^ "ALL_CHECKED_FILES))"
+      else String.concat " " (List.map target_path local_files)
     in
-    let manifest = if fn = "<stdout>" then "$(lastword $(MAKEFILE_LIST))" else norm_path fn in
-    (* Adding or removing a file on the search path can select an older
-       source. Keep the change time across make's restart, even if the new
-       graph contains no re-exports. Regular edits use the edges above. *)
-    let changed = manifest ^ ".inputs" in
-    if Cons? local_files then begin
-      pr ("ifneq (,$(wildcard " ^ changed ^ "))\n");
-      pr (targets ^ ": " ^ changed ^ "\nendif\n")
-    end;
     if Cons? sources then begin
+      (* MAKEFILE_LIST leaves spaces unquoted. Identical suffixes can
+         name copies of the same manifest. Give each copy the source
+         prerequisites. Make only remakes the files it included. *)
+      let hashes = String.concat " " (List.map snd !bindings) in
+      let id = BU.digest_of_string (show (BU.get_cmd_args ()) ^ hashes) in
+      pr ("_fstar_id := " ^ id ^ "\n");
+      pr "_fstar_also :=\n";
+      pr "_fstar_space := $(subst x,,x x)\n";
+      pr "_fstar_escape = $(subst $(_fstar_space),\\ ,$1)\n";
+      pr "_fstar_file = $(wildcard $(subst [,[[],$(call _fstar_escape,$1)))\n";
+      pr "_fstar_match = $(and $(call _fstar_file,$1),$(shell f='$(subst ','\"'\"',$1)'; if test -f \"$$f\" && grep -Fq '_fstar_id := $(_fstar_id)' < \"$$f\"; then echo 1; fi))\n";
+      pr "_fstar_pick = $(if $(call _fstar_match,$1),$(if $(call _fstar_match,$2),$(eval _fstar_also += $$(call _fstar_escape,$$2)))$1,$2)\n";
+      pr "_fstar_tail = $(if $(word 2,$1),$(call _fstar_pick,$1,$(call _fstar_tail,$(wordlist 2,$(words $1),$1))),$1)\n";
+      pr "_fstar_manifest := $(call _fstar_tail,$(MAKEFILE_LIST))\n";
+      pr "_fstar_dep := $(call _fstar_escape,$(_fstar_manifest))\n";
+      pr "_fstar_lp := (\n";
+      pr "_fstar_rp := )\n";
+      pr "_fstar_hash := \\#\n";
+      let manifest = "$(subst %,\\%,$(_fstar_dep))" in
+      let manifests_as_targets = "$(subst %,\\%,$(_fstar_dep) $(_fstar_also))" in
       let roots = List.unique (Find.module_include_paths_normalized ()) in
       let dirs = List.map (fun (d:Find.module_include_path) -> d.dir) roots in
       let manifests = List.map (fun dir -> Filepath.join_paths dir "fstar.include") dirs |> remove_dups_fast in
       let found, missing = List.partition Filepath.file_exists manifests in
-      (* A new dependency file has no previous search path to compare.
-         Check any surviving local cache once against the new graph. *)
-      if fresh && Cons? found && Cons? local_files then
-        pr (targets ^ ": " ^ manifest ^ "\n");
-      let inputs = found @ sources in
-      print_entry manifest sources;
-      List.iter (fun f -> print_entry (norm_path f) []) sources;
-      let glob f = replace_chars (norm_path f) '[' "[[]" in
+      let make_arg f =
+        let f = replace_chars f '\\' "/" in
+        let f = replace_chars (replace_chars f '$' "$$") '#' "${_fstar_hash}" in
+        replace_chars (replace_chars f '(' "${_fstar_lp}") ')' "${_fstar_rp}"
+      in
+      let glob f = replace_chars (replace_chars (make_arg f) ' ' "\\ ") '[' "[[]" in
       let wildcard f = "$(wildcard " ^ glob f ^ ")" in
+      if Cons? local_files then begin
+        (* Search paths can select older sources. Track the search config
+           once, and the inputs of each local target independently. *)
+        let configs = List.map (fun f -> f ^ "\n" ^ BU.file_get_contents f) found in
+        let config = BU.digest_of_string (String.concat "\n\n" configs) in
+        let changed = "$(_fstar_dep).inputs" in
+        let changed_target = manifest ^ ".inputs" in
+        pr "_fstar_read = $(if $(or $(word 2,$1),$(filter 4.0 4.0.% 4.1 4.1.%,$(MAKE_VERSION))),$(shell f='$(subst ','\"'\"',$1)'; if test -f \"$$f\"; then cat \"$$f\"; fi),$(file <$1))\n";
+        pr "ifeq (,$(_fstar_also))\n";
+        pr "_fstar_base := $(call _fstar_read,$(_fstar_manifest).inputs)\n";
+        pr ("ifneq (" ^ config ^ ",$(firstword $(_fstar_base)))\n");
+        pr (".PHONY: " ^ changed ^ "\n");
+        pr ("_fstar_base := " ^ config ^ " " ^ hashes ^ "\n");
+        pr (changed_target ^ ": private _fstar_snapshot := $(_fstar_base)\n");
+        pr (changed_target ^ ":\n");
+        pr "\t@$(if $(word 2,$@),printf '%s\\n' '$(_fstar_snapshot)' > '$(subst ','\"'\"',$@)',$(file >$@,$(_fstar_snapshot)))\nendif\n";
+        pr (manifest ^ ": | " ^ changed ^ "\n");
+        pr (targets ^ ": " ^ changed ^ "\n");
+        (* If the path is ambiguous, use the local target stamps alone. *)
+        pr "else\n_fstar_base :=\nendif\n";
+        (* Keep a stamp once a target diverges, even if it returns to its
+           first binding. Check each cache directory once on a clean build.
+           Delay the path expansion until eval has parsed the rule. *)
+        let cache_dirs = List.map Filepath.dirname local_files |> remove_dups_fast in
+        let records = List.map (fun d -> glob (Filepath.join_paths d "*.checked.inputs")) cache_dirs in
+        pr ("_fstar_records := $(wildcard " ^ String.concat " " records ^ ")\n");
+        pr "_fstar_comma := ,\n";
+        pr "_fstar_target = $(subst %,\\%,$(call _fstar_escape,$1))\n";
+        pr "define _fstar_track\n";
+        pr "$$(call _fstar_target,$$1): $$(call _fstar_escape,$$1).inputs\n";
+        pr ("ifneq (" ^ config ^ "$2,$$(call _fstar_read,$$1.inputs))\n");
+        pr ".PHONY: $$(call _fstar_escape,$$1).inputs\n";
+        pr "$$(call _fstar_target,$$1).inputs:\n";
+        pr "\t@mkdir -p -- \"$$$$(dirname -- '$$(subst ','\"'\"',$$@)')\"\n";
+        pr ("\t@printf '%s\\n' '" ^ config ^ "$2' > '$$(subst ','\"'\"',$$@)'\n");
+        pr "endif\n";
+        pr "endef\n";
+        pr "_fstar_watch = $(if $(or $(if $(findstring $2,$(_fstar_base)),,1),$(and $(_fstar_records),$(call _fstar_file,$1.inputs))),$(eval $(_fstar_track)))\n";
+        !bindings |> List.iter (fun (file, digest) ->
+          let arg = replace_chars (make_arg file) ',' "${_fstar_comma}" in
+          pr ("$(call _fstar_watch," ^ arg ^ "," ^ digest ^ ")\n"))
+      end;
+      let inputs = found @ !installed @ sources in
+      print_entry manifests_as_targets sources;
+      List.iter (fun f -> print_entry (target_path f) []) sources;
       let suffixes = all_file_suffixes () in
       let patterns = String.concat " " (List.map (fun ext -> "%" ^ ext) suffixes) in
       (* A new module in an open namespace can shadow a different path.
@@ -3125,36 +3365,55 @@ let print_full (outc : out_channel) (fn:string) (fresh:bool) (deps:deps) : ML un
          trigger a fresh lookup. Flat include roots do not admit subdirs. *)
       let rec additions dir recursive : ML (list string) =
         let entries = safe_readdir_for_include dir |> List.map Filepath.basename in
-        let files = List.filter (fun f -> Some? (check_and_strip_suffix f)) entries in
+        let is_dir name = Filepath.is_directory (Filepath.join_paths dir name) in
+        let candidates = List.filter (fun f -> Some? (check_and_strip_suffix f)) entries in
+        let safe f =
+          let special = [' '; '\t'; '\r'; '\n'; '$'; '%'; ','; '('; ')'; '#'] in
+          not (List.existsb (fun c -> List.mem c special) (String.list_of_string f))
+        in
+        let files, ignored = List.partition (fun f -> safe f && not (is_dir f)) candidates in
         let subdirs =
           if not recursive then [] else
-          List.filter (fun name ->
-            String.length name > 0 && Util.is_letter (String.get name 0) &&
-            Filepath.is_directory (Filepath.join_paths dir name)) entries
+          List.filter (fun name -> can_be_namespace_component name && is_dir name) entries
         in
         let prefix = let p = glob dir in if BU.ends_with p "/" then p else p ^ "/" in
-        let matches = suffixes |> List.map (fun ext -> prefix ^ "*" ^ ext) in
-        let now = "$(filter " ^ patterns ^ ",$(notdir $(wildcard " ^
-          String.concat " " matches ^ ")))" in
-        let now = if not recursive then now else now ^
-          " $(notdir $(patsubst %/,%,$(filter %/,$(wildcard " ^ prefix ^ "[a-zA-Z]*/))))" in
+        let matches pat tail = suffixes |> List.map (fun ext -> prefix ^ pat ^ ext ^ tail) in
+        let expand pats = "$(wildcard " ^ String.concat " " pats ^ ")" in
+        let exclude skip names = "$(filter-out $(subst %,\\%," ^ skip ^ ")," ^ names ^ ")" in
+        let now = expand (matches "*" "") in
+        let now =
+          if Nil? ignored then now else
+          let skip = expand (matches "*[[:space:]$$%,()#]*" "" @ matches "*" "/") in
+          exclude ("$(patsubst %/,%," ^ skip ^ ")") now
+        in
+        let now = "$(filter " ^ patterns ^ ",$(notdir " ^ now ^ "))" in
+        let now = if not recursive then now else
+          let skip = expand [prefix ^ "[a-zA-Z]*[!a-zA-Z0-9_']*/"] in
+          let children = exclude skip (expand [prefix ^ "[a-zA-Z]*/"]) in
+          now ^ " $(notdir $(patsubst %/,%,$(filter %/," ^ children ^ ")))" in
         let known = String.concat " " (Util.sort_with String.compare (files @ subdirs)) in
         let check = "$(filter-out " ^ known ^ "," ^ now ^ ")" in
-        check :: List.collect (fun name ->
+        (* Make splits "A.fst old.fst" at the space. The filter for that
+           file would also hide a new A.fst. Check the first word separately. *)
+        let hidden = ignored |> List.filter_map (fun f ->
+          match String.split [' '; '\t'; '\r'; '\n'] f with
+          | name :: _ :: _ when Some? (check_and_strip_suffix name) && safe name ->
+            let path = Filepath.join_paths dir name in
+            if Filepath.file_exists path then None else Some (wildcard path)
+          | _ -> None) in
+        check :: (hidden @ List.collect (fun name ->
           let path = Filepath.join_paths dir name in
-          if can_be_namespace_component name && not (List.mem path dirs)
-          then additions path true
-          else []) subdirs
+          if List.mem path dirs then [] else additions path true) subdirs)
       in
       let checks = roots |> List.collect (fun (d:Find.module_include_path) ->
         additions d.dir (d.kind = Find.Recursive)) in
       let same = print_include_checks pr found in
       let present = String.concat "," (same :: List.map wildcard inputs) in
-      let added = "$(strip " ^ String.concat " \\\n\t" (List.map wildcard missing @ checks) ^ ")" in
+      let dirs = "$(wildcard " ^ String.concat " " (List.map (fun f -> glob f ^ "/.") inputs) ^ ")" in
+      let added = "$(strip " ^ String.concat " \\\n\t" (dirs :: List.map wildcard missing @ checks) ^ ")" in
       pr ("ifeq (,$(and " ^ present ^ ",$(if " ^ added ^ ",,1)))\n");
-      pr (".PHONY: " ^ changed ^ "\n");
-      pr (manifest ^ ": " ^ changed ^ "\n");
-      pr (changed ^ ":\n\t@touch \"$@\"\n");
+      pr (".PHONY: _fstar_rescan_" ^ id ^ "\n");
+      pr (manifests_as_targets ^ ": _fstar_rescan_" ^ id ^ "\n");
       pr "endif\n"
     end;
 
@@ -3349,7 +3608,7 @@ let print_dune (outc : out_channel) (deps:deps) : ML unit =
 
     FStarC.StringBuffer.output_channel outc sb
 
-let do_print (outc : out_channel) (fn : string) (fresh:bool) deps : ML unit =
+let do_print (outc : out_channel) (fn : string) deps : ML unit =
   let print_header (comment : string) (kind : string) =
     let ver = BU.trim_string !Options._version in
     BU.fprint outc (comment ^ " This %s was generated by F* %s\n") [kind; ver];
@@ -3367,7 +3626,7 @@ let do_print (outc : out_channel) (fn : string) (fresh:bool) deps : ML unit =
       print_make outc deps
   | Some "full" ->
       pref ();
-      profile (fun () -> print_full outc fn fresh deps) "FStarC.Parser.Deps.print_full_deps"
+      profile (fun () -> print_full outc deps) "FStarC.Parser.Deps.print_full_deps"
   | Some "dune" ->
       dune_pref ();
       profile (fun () -> print_dune outc { deps with dep_graph = deps.full_graph }) "FStarC.Parser.Deps.print_dune_deps"
@@ -3382,13 +3641,12 @@ let do_print (outc : out_channel) (fn : string) (fresh:bool) deps : ML unit =
 
 (* Just prints to stdout *)
 let do_print_stdout deps =
-  do_print BU.stdout "<stdout>" false deps
+  do_print BU.stdout "<stdout>" deps
 
 (* Opens the file, prints to it, and closes it. If anything failed, the file
 is deleted. *)
 let do_print_file deps fn =
-  let fresh = not (Filepath.file_exists fn) in
-  with_file_outchannel fn (fun outc -> do_print outc fn fresh deps)
+  with_file_outchannel fn (fun outc -> do_print outc fn deps)
 
 (* In public interface *)
 let print deps =
@@ -3400,7 +3658,7 @@ let print deps =
 
 let ensure_map deps : ML unit =
   if HashTable.size deps.file_system_map = 0
-  then build_map deps.file_system_map deps.valid_namespaces deps.cmd_line_files
+  then build_map deps deps.cmd_line_files
 
 let selects deps tgt module_name k : ML bool =
   ensure_map deps;

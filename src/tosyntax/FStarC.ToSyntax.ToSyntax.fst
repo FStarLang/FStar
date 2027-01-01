@@ -1120,7 +1120,7 @@ and desugar_machine_integer env (repr:int) (base:int_base) (_sw_:(FStarC.Const.s
   in
   let lid = lid_of_path (path_of_text intro_nm) range in
   let lid =
-    match Env.try_lookup_lid env lid with
+    match Env.try_lookup_lid_no_resolve env lid with
     | Some intro_term ->
       begin match intro_term.n with
         | Tm_fvar fv ->

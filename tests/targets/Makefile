@@ -16,7 +16,7 @@ include $(FSTAR_ROOT)/mk/test.mk
 
 # The C backend picks Counter-c.fst.
 all: $(OUTPUT_DIR)/CName.c.grep
-$(OUTPUT_DIR)/CName.c.grep: $(CACHE_DIR)/CName.fst.checked | $(ALL_CHECKED_FILES)
+$(OUTPUT_DIR)/CName.c.grep: $(CACHE_DIR)/CName.fst.checked $(call extraction_inputs,CName)
 	$(call msg, "EXTRACT C", CName)
 	$(FSTAR) --codegen C --custard_entry_module CName $< -o $(OUTPUT_DIR)/CName.c
 	grep -q '"c"' $(OUTPUT_DIR)/CName.c
@@ -26,7 +26,7 @@ $(OUTPUT_DIR)/CName.c.grep: $(CACHE_DIR)/CName.fst.checked | $(ALL_CHECKED_FILES
 
 # Uart under several configurations.
 all: $(OUTPUT_DIR)/Board.grep
-$(OUTPUT_DIR)/Board.grep: $(CACHE_DIR)/Board.fst.checked | $(ALL_CHECKED_FILES)
+$(OUTPUT_DIR)/Board.grep: $(CACHE_DIR)/Board.fst.checked $(call extraction_inputs,Board)
 	$(call msg, "EXTRACT", Board)
 	$(FSTAR) --codegen OCaml --custard_entry_module Board $< -o $(OUTPUT_DIR)/board_generic.ml
 	grep -q '"generic"' $(OUTPUT_DIR)/board_generic.ml
@@ -48,9 +48,13 @@ all: $(OUTPUT_DIR)/DepFull.grep
 $(OUTPUT_DIR)/DepFull.grep: Board.fst Main.fst
 	$(call msg, "DEPEND", DepFull)
 	mkdir -p $(OUTPUT_DIR)
-	$(FSTAR) --dep full Board.fst Main.fst -o $(OUTPUT_DIR)/DepFull.depend
+	$(FSTAR) --dep full --ext dep_extract Board.fst Main.fst -o $(OUTPUT_DIR)/DepFull.depend
 	for f in Uart.fst Uart-s2.fst Uart-s2.qemu.fst Uart-s3-c.fst \
 	         Counter-ocaml.fst Counter-c.fst Counter-model.fst; do \
 	  grep -q "$$f\.checked" $(OUTPUT_DIR)/DepFull.depend || { echo "missing $$f"; exit 1; }; \
 	done
+	sed -n '/^EXTRACT_INPUTS_Main=/,/^$$/p' $(OUTPUT_DIR)/DepFull.depend > $(OUTPUT_DIR)/Main.inputs
+	grep -Fq 'Counter-ocaml.fst.checked' $(OUTPUT_DIR)/Main.inputs
+	grep -Fq 'OcamlOnly-ocaml.fst.checked' $(OUTPUT_DIR)/Main.inputs
+	! grep -Fq 'Uart' $(OUTPUT_DIR)/Main.inputs
 	touch $@

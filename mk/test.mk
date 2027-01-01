@@ -50,6 +50,9 @@ CACHE_DIR ?= _cache
 FSTAR = $(RAMON) $(FSTAR_EXE) $(SIL) 						\
 	$(FSTAR_ARGS)
 
+# Older .depend files do not list extraction inputs per root.
+extraction_inputs = $(if $(filter undefined,$(origin EXTRACT_INPUTS_$(1))),$(ALL_CHECKED_FILES),$(EXTRACT_INPUTS_$(1)))
+
 ifneq ($(MAKECMDGOALS),clean)
 ifeq ($(NODEPEND),) # Set NODEPEND=1 to not dependency analysis
 FSTAR_FILES ?= $(wildcard *.fst) $(wildcard *.fsti)
@@ -58,28 +61,19 @@ FSTAR_FILES := $(strip $(FSTAR_FILES))
 ifneq ($(FSTAR_FILES),) # It anyway only runs if fst/fsti files are found in the cwd
 .depend: $(FSTAR_FILES)
 	$(call msg, "DEPEND", $(CURDIR))
-	$(FSTAR) --dep full $(FSTAR_FILES) -o $@
+	$(FSTAR) --dep full --ext dep_extract $(FSTAR_FILES) -o $@
 depend: .depend
 include .depend
 endif
 
-# Custard runs module initializers even when the checker skips an import.
-# Share one prerequisite across output formats and modules.
-ifneq ($(strip $(ALL_CHECKED_FILES)),)
-CUSTARD_CHECKED_STAMP := $(CACHE_DIR)/.all-checked
-$(CUSTARD_CHECKED_STAMP): $(ALL_CHECKED_FILES)
-	@mkdir -p $(@D)
-	@touch $@
-endif
-
-# The extraction targets of each module M in this directory, named as F*
-# names the OCaml module (dots become underscores).  These rules only give
-# the prerequisite, so that $< in the recipes below is M's checked file;
-# a client can still override the recipe for a given target.
+# Keep the root first for $<. Custard also needs initializers from
+# implementations reachable only through interfaces or re-exports.
+extraction_outputs = $(OUTPUT_DIR)/$(subst .,_,$(1)).ml $(OUTPUT_DIR)/$(subst .,_,$(1)).fs $(OUTPUT_DIR)/$(subst .,_,$(1)).krml $(OUTPUT_DIR)/$(1).cherry.c
 define extraction_targets
-$(OUTPUT_DIR)/$(subst .,_,$(1)).ml $(OUTPUT_DIR)/$(subst .,_,$(1)).fs $(OUTPUT_DIR)/$(subst .,_,$(1)).krml $(OUTPUT_DIR)/$(1).cherry.c: $(CACHE_DIR)/$(1).fst.checked $(CUSTARD_CHECKED_STAMP)
+$(call extraction_outputs,$(1)): $(CACHE_DIR)/$(1).fst.checked $$(call extraction_inputs,$(1))
 endef
-$(foreach f,$(filter %.fst,$(FSTAR_FILES)),$(eval $(call extraction_targets,$(basename $(notdir $(f))))))
+EXTRACTION_ROOTS := $(basename $(notdir $(filter %.fst,$(FSTAR_FILES))))
+$(foreach m,$(EXTRACTION_ROOTS),$(eval $(call extraction_targets,$(m))))
 
 endif
 endif
@@ -239,8 +233,6 @@ __clean:
 	rm -rf $(OUTPUT_DIR) $(CACHE_DIR) .depend .depend.inputs
 clean: __clean
 
-# Keep the root first for $<. Use concrete targets so clients can override
-# the pattern rules (see §49.6 of doc/ref/custard.md).
 RUN_CHERRY := $(filter-out $(NO_CHERRY),$(RUN))
 CUSTARD_EXTRACT_TARGETS := \
   $(patsubst %.fst,$(OUTPUT_DIR)/%.ml,$(EXTRACT) $(BUILD) $(RUN)) \
@@ -248,7 +240,14 @@ CUSTARD_EXTRACT_TARGETS := \
   $(patsubst %.ml.expected,$(OUTPUT_DIR)/%.ml,$(wildcard *.ml.expected)) \
   $(patsubst %.fs.expected,$(OUTPUT_DIR)/%.fs,$(wildcard *.fs.expected)) \
   $(patsubst %.fst,$(OUTPUT_DIR)/%.cherry.c,$(RUN_CHERRY))
-$(sort $(CUSTARD_EXTRACT_TARGETS)): $(or $(CUSTARD_CHECKED_STAMP),$(ALL_CHECKED_FILES))
+CUSTOM_EXTRACT_TARGETS := $(filter-out $(foreach m,$(EXTRACTION_ROOTS),$(call extraction_outputs,$(m))),$(sort $(CUSTARD_EXTRACT_TARGETS)))
+ifneq ($(and $(ALL_CHECKED_FILES),$(strip $(CUSTOM_EXTRACT_TARGETS))),)
+# A client can supply the root after including this file. Read it on
+# the second expansion and leave it first for the client's recipe.
+.SECONDEXPANSION:
+custom_extraction_inputs = $(if $<,$< $(call extraction_inputs,$(subst .fst.checked,,$(notdir $<))),| $(ALL_CHECKED_FILES))
+$(CUSTOM_EXTRACT_TARGETS): $$(custom_extraction_inputs)
+endif
 
 __extract: $(patsubst %.fst,$(OUTPUT_DIR)/%.ml,$(EXTRACT))
 extract: __extract

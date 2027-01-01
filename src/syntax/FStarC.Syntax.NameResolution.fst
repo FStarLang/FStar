@@ -21,43 +21,60 @@ open FStarC.Ident
 open FStarC
 open FStarC.List
 
-let find_in_includes collect (key:'m -> string) candidates (default:cont_t 'a) ns id =
-  let rec search seen first acc (pending:list (step 'm 'a)) : ML (cont_t 'a & list 'a) =
-    let finish () = match first with
-      | None -> default, []
-      | Some k -> k, List.rev acc
-    in
+let walk_includes #k {| _ |} {| _ |} key candidates accept root =
+  let rec search seen (pending:list (step 'm 'a)) : ML unit =
     match pending with
-    | [] -> finish ()
-    | Visit (m, id) :: rest ->
-      (* Two includes of the same module can rename different identifiers. *)
-      let k = key m, string_of_id id in
-      if List.mem k seen then search seen first acc rest
-      else search (k :: seen) first acc (candidates m id @ rest)
-    | Local_result Cont_ignore :: rest -> search seen first acc rest
-    | Local_result Cont_fail :: _ -> finish ()
+    | [] | Local_result Cont_fail :: _ -> ()
+    | Local_result Cont_ignore :: rest -> search seen rest
     | Local_result (Cont_ok v) :: rest ->
-      if not collect then Cont_ok v, []
-      else match first with
-           | None -> search seen (Some (Cont_ok v)) acc rest
-           | Some _ -> search seen first (v :: acc) rest
+      if not (accept v) then search seen rest
+    | Visit m :: rest ->
+      let name = key m in
+      if HashTable.mem seen name then search seen rest
+      else begin
+        HashTable.add seen name ();
+        search seen (candidates m @ rest)
+      end
   in
-  search [] None [] [Visit (ns, id)]
+  match candidates root with
+  | [] | [Local_result Cont_fail] | [Local_result Cont_ignore] -> ()
+  | [Local_result (Cont_ok v)] -> ignore (accept v)
+  | steps ->
+    let seen = HashTable.create 8 in
+    HashTable.add seen (key root) ();
+    search seen steps
 
-let resolve_module project (lookup:lident -> ML (option 'm)) honor_ns lid scope =
+let find_in_includes collect key candidates default ns id =
+  let first = mk_ref None in
+  let others = mk_ref [] in
+  let accept v =
+    (match !first with
+     | None -> first := Some (Cont_ok v)
+     | Some _ -> others := v :: !others);
+    not collect
+  in
+  (* Two includes of the same module can rename different identifiers. *)
+  walk_includes (fun (m, id) -> key m, string_of_id id)
+    (fun (m, id) -> candidates m id) accept (ns, id);
+  Option.dflt default !first, List.rev !others
+
+let resolve_module project (lookup:lident -> ML (option 'm)) accept honor_ns lid scope =
   let short = Nil? (ns_of_lid lid) in
   let rec search scope : ML (option 'm) =
     match scope with
     | [] -> lookup lid
     | entry :: rest ->
-      match project entry with
-      | Namespace ns when honor_ns ->
-        let full = lid_of_path (path_of_lid ns @ path_of_lid lid) (range_of_lid lid) in
-        (match lookup full with
-         | Some m -> Some m
-         | None -> search rest)
-      | Abbreviation (name, m)
-        when short && string_of_id name = string_of_id (ident_of_lid lid) -> Some m
+      let candidate =
+        match project entry with
+        | Namespace ns when honor_ns ->
+          let full = lid_of_path (path_of_lid ns @ path_of_lid lid) (range_of_lid lid) in
+          lookup full
+        | Abbreviation (name, m)
+          when short && string_of_id name = string_of_id (ident_of_lid lid) -> Some m
+        | _ -> None
+      in
+      match candidate with
+      | Some m when accept entry m -> Some m
       | _ -> search rest
   in
   search scope

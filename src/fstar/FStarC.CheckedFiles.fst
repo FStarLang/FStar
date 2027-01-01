@@ -42,7 +42,7 @@ let debug (f:unit -> ML unit) : ML unit = if !dbg then f () else ()
  * Bumped whenever the format of checked files changes, see the container
  * format below and FStarC.Serialize.
  *)
-let cache_version_number = 110
+let cache_version_number = 111
 
 (*
  * Abbreviation for what we store in the checked files (stages as described below)
@@ -267,11 +267,35 @@ let dump_cache_keys tag =
 
 (* [digest_of_file] memoizes a path for the life of the process.
    The IDE can see disk edits between two reads of the same path. *)
+let source_digests : ref (option (HashTable.t string string)) = mk_ref None
+
+let with_source_digest_cache load =
+  let saved = !source_digests in
+  source_digests := Some (HashTable.create 40);
+  BU.finally (fun () -> source_digests := saved) load
+
 let source_digest fn =
   match Parser.Frontend.read_vfs_entry fn with
   | Some (_, contents) -> BU.digest_of_string contents
-  | None when Options.ide () -> BU.digest_of_string (BU.file_get_contents fn)
-  | None -> BU.digest_of_file fn
+  | None ->
+    let read (f:string -> ML string) =
+      try f fn with
+      | BU.SigInt -> raise BU.SigInt
+      | e ->
+        if Filepath.file_exists fn then raise e
+        else Errors.raise_error0 Errors.Fatal_UnableToReadFile
+               (Format.fmt1 "Unable to read file %s" fn)
+    in
+    let fresh () = BU.digest_of_string (read BU.file_get_contents) in
+    match !source_digests with
+    | None -> if Options.ide () then fresh () else read BU.digest_of_file
+    | Some cache ->
+      match HashTable.try_find cache fn with
+      | Some digest -> digest
+      | None ->
+        let digest = fresh () in
+        HashTable.add cache fn digest;
+        digest
 
 (* Refresh the parsing data after edits. Preserve validation of the same
    checked file so that its clients can still use its digest. *)
@@ -389,6 +413,10 @@ let hash_dependences (deps:Dep.deps) (fn:string) (deps_of_fn:list string): ML (e
         Inl msg
       | Some (Invalid msg, _) -> Inl msg
       | Some (Valid dig, _)   -> Inr dig
+      (* The IDE can keep a loaded module while a new scan refreshes
+         its cache entry. Its clients must then be checked again. *)
+      | Some (Unknown _, _) when Options.ide () ->
+        Inl (Format.fmt1 "cache file %s has not been validated" cache_fn)
       | Some (Unknown _, _)   ->
         failwith (Format.fmt2
                     "Impossible: unknown entry in the cache for dependence %s of module %s"

@@ -610,7 +610,8 @@ let load_deps st =
   | None -> Inr st
   | Some (deps, tasks, dep_graph) ->
     let st = {st with repl_env=FStarC.TypeChecker.Env.set_dep_graph st.repl_env dep_graph} in
-    match run_repl_ld_transactions st tasks write_repl_ld_task_progress with
+    let load () = run_repl_ld_transactions st tasks write_repl_ld_task_progress in
+    match FStarC.CheckedFiles.with_source_digest_cache load with
     | Inr st -> write_progress None []; Inr st
     | Inl st -> write_progress None []; Inl (st, deps)
 
