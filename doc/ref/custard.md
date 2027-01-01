@@ -1168,8 +1168,10 @@ bound variables printed as their de Bruijn index and binders as their sort
 alone — so the key is α-canonical for free, since terms are locally nameless
 and are never opened — integer constants printed with their width and
 signedness, and ranges, attributes, qualifiers and `ppname`s dropped as
-non-semantic.  It is independent of every printing option; `KeyNames` runs
-with `--ugly` on for precisely that reason.
+non-semantic.  A quotation is different: a program can take it apart with
+`inspect_ln` and `range_of_term`, so its key is the exact one of
+`Syntax.TermKey`.  The key is independent of every printing option; `KeyNames`
+runs with `--ugly` on for precisely that reason.
 
 The same string is what §12.2 stores in a unit interface, so it has to mean
 the same thing in the next process as in this one.  The one construct that

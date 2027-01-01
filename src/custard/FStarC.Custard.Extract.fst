@@ -54,6 +54,7 @@ module Unit   = FStarC.Custard.Unit
 module Visit  = FStarC.Syntax.Visit
 module Hash   = FStarC.Syntax.Hash
 module SS     = FStarC.Syntax.Subst
+module TermKey = FStarC.Syntax.TermKey
 module TcEnv  = FStarC.TypeChecker.Env
 module U      = FStarC.Syntax.Util
 module UF     = FStarC.Syntax.Unionfind
@@ -191,7 +192,8 @@ let soft_subst_norm_steps : list TcEnv.step = no_delta subst_norm_steps
        their sort, so the key is alpha-canonical for free -- terms are
        locally nameless and we never open one, which is also why [ppname] and
        [bv.index], both of which are run-local gensym noise, never appear;
-     - ranges and attributes, which are not semantic, are dropped.
+     - ranges and attributes, which are not semantic, are dropped, except in
+       a quotation, whose key is that of [Syntax.TermKey].
 
    It is also what section 12.2 stores in a unit interface, so it has to mean
    the same thing in the next process as in this one. *)
@@ -224,10 +226,9 @@ let key_of_const (c:sconst) : ML string =
     (match sg with Unsigned -> "u" | Signed -> "s") ^
     (match w with Int8 -> "8" | Int16 -> "16" | Int32 -> "32"
                 | Int64 -> "64" | Sizet -> "sz")
-  (* A range is a position, so it cannot appear in a key: two identical calls
-     on different lines would specialize twice, and the key would change
-     whenever anything above it moved. *)
-  | Const_range _       -> "<range>"
+  (* A range constant is a value, which [FStar.Range.explode] observes. *)
+  | Const_range _       ->
+    "<range " ^ Option.must (TermKey.term_key (S.mk (Tm_constant c) Range.dummyRange)) ^ ">"
   | Const_range_of      -> "range_of"
   | Const_set_range_of  -> "set_range_of"
   | Const_reify lopt    ->
@@ -252,7 +253,7 @@ private let rec key_into (acc:ref (list string)) (t:S.term) : ML unit =
   (* A [Tm_name] is bound outside the term, so its identity is the gensym
      index and there is nothing canonical to print.  A key containing one is
      not portable across runs; see section 12.3. *)
-  | Tm_name bv          -> emit ("%" ^ Ident.string_of_id bv.ppname ^ "#" ^ show bv.index)
+  | Tm_name bv          -> emit ("%" ^ show bv.index)
   | Tm_fvar fv          -> emit (Ident.string_of_lid (S.lid_of_fv fv))
   | Tm_uinst (t, _)     -> key_into acc t
   | Tm_constant c       -> emit (key_of_const c)
@@ -280,7 +281,14 @@ private let rec key_into (acc:ref (list string)) (t:S.term) : ML unit =
       key_of_lb acc lb);
     emit " in "; key_into acc body; emit ")"
   | Tm_uvar (u, _)      -> emit ("?" ^ show (UF.uvar_id u.ctx_uvar_head))
-  | Tm_quoted (t, _)    -> emit "(quote "; key_into acc t; emit ")"
+  (* A quotation is a value too: [inspect_ln] and [range_of_term] show parts of
+     it that the rest of this printer drops.  One without a key is not shared. *)
+  | Tm_quoted _         ->
+    emit "(quote ";
+    emit (match TermKey.term_key t with
+          | Some k -> k
+          | None -> "<" ^ show (GenSym.next_id ()) ^ ">");
+    emit ")"
   | Tm_lazy _ ->
     (* One step only: [unlazy] on something that does not unfold gives back
        what it was handed, and we must not loop. *)

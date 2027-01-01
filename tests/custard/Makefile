@@ -2778,8 +2778,12 @@ CNOGREP_NewtypeDead += "NewtypeDead_spect"
 # of them was a *wrong answer* rather than a failure: the collision, the
 # capture and the lost fallthrough all produce output, just not the output the
 # source says.
-CUSTARD_TESTS += KeyCollision SuffixCollision LocalErase
+CUSTARD_TESTS += KeyCollision SuffixCollision LocalErase KeyQual
+# A [@@@monomorphize] range constant keys by its value.
+CUSTARD_TESTS += MonoRange
 CUSTARD_TESTS += SplitAny NestedInline RealizedField OcamlEscape
+# The same, for a static quotation: its antiquotations belong in the key.
+CUSTARD_TESTS += KeyQuote
 
 # Section 116.  The erased thunk at a higher-order call site, the erased
 # capture of a lifted local recursion, the [any] under an exception
