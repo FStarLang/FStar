@@ -16,6 +16,7 @@
 module RangeOf
 
 open FStar.Range
+open FStar.Tactics.V2
 
 (* This is very basic, but we cannot really test that we assign
  * proper ranges because we keep them completely opaque to 
@@ -84,5 +85,14 @@ let norm_same () =
           line (f 2)) by (FStar.Tactics.V2.compute ())
 
 let nbe_norm_agree () =
-  assert (line (f 1) == 69) by (FStar.Tactics.V2.norm [nbe; delta; zeta; iota; primops]);
-  assert (line (f 1) == 69) by (FStar.Tactics.V2.compute ())
+  assert (line (f 1) == 70) by (FStar.Tactics.V2.norm [nbe; delta; zeta; iota; primops]);
+  assert (line (f 1) == 70) by (FStar.Tactics.V2.compute ())
+
+(* The value of [range_of e] is the position of [e], so equal arguments
+ * are not enough for the ranges to be equal. *)
+let q4 : range = range_of 1
+let q5 : range = range_of 1
+
+let _ = assert (q4 == q4) by (norm [delta; simplify]; trivial ())
+[@@expect_failure [228]]
+let _ = assert (q4 == q5) by (norm [delta; simplify]; trivial ())

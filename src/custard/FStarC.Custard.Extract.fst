@@ -3524,6 +3524,14 @@ and expr_of_term (st:state) (t:term) : ML expr =
          ]
        | None -> SS.compress (U.unlazy_emb t')) in
   match t.n with
+  (* A range constant is extracted as the [mk_range] call with the same
+     [explode], which is all of a range the logic observes. *)
+  | Tm_constant (Const_range r) ->
+    let (f, l0, c0, l1, c1) = FStar.Range.explode r in
+    expr_of_term st
+      (U.mk_app (S.fvar PC.mk_range_lid None)
+         (List.map S.as_arg [U.exp_string f; U.exp_int l0; U.exp_int c0;
+                             U.exp_int l1; U.exp_int c1]))
   | Tm_constant c ->
     (match constant_of_sconst c with
      | Some c -> mk (EConst c) (ty_of_constant st c) E_Pure

@@ -207,6 +207,9 @@ let rec eq_tm (env:env_t) (t1:term) (t2:term) : ML eq_result =
       | Tm_fvar f1, Tm_fvar f2 when fv_eq f1 f2 && List.mem (string_of_lid (lid_of_fv f1)) injectives ->
         equal_data f1 [arg1] f2 [arg2] 0
 
+      (* The value of [range_of e] is the position of [e]. *)
+      | _ when Hash.is_range_of h1 && (fst arg1).pos <> (fst arg2).pos -> Unknown
+
       | _ -> // can only assert they're equal if they syntactically match, nothing else
         eq_and (eq_tm env h1 h2) (fun () -> eq_args env [arg1] [arg2])
       end
