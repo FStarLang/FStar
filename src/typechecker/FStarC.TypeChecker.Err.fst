@@ -175,14 +175,31 @@ let exhaustiveness_check = [
   FStarC.Errors.Msg.text "Patterns are incomplete"
 ]
 
+// Look up the binders in gamma: occurrences in the types may carry use-site ranges.
+let shadowed_bindings (env:env) (expected actual:typ) : ML (list document) =
+    let open FStarC.Class.Setlike in
+    let xs = Syntax.Free.names expected in
+    let ys = Syntax.Free.names actual in
+    let only_actual = elems (diff ys xs) in
+    elems (diff xs ys) |> List.choose (fun x ->
+        match List.tryFind (fun y -> ident_equals x.ppname y.ppname) only_actual with
+        | None -> None
+        | Some y ->
+          match try_lookup_bv env x, try_lookup_bv env y with
+          | Some (_, rx), Some (_, ry) when rx <> ry && rx <> dummyRange && ry <> dummyRange ->
+            Some (text (Format.fmt3
+              "The name %s is bound at %s in the expected type and at %s in the actual type."
+              (string_of_id x.ppname) (show rx) (show ry)))
+          | _ -> None)
+
 let subtyping_failed : env -> typ -> typ -> unit -> ML error_message =
      fun env t1 t2 () ->
-      //  let s1, s2 = err_msg_type_strings env t1 t2 in
-      let ppt = N.term_to_doc env in
+       let expected = N.term_to_doc env t2 in
+       let actual = N.term_to_doc env t1 in
        [text "Subtyping check failed";
-        prefix 2 1 (text "Expected type") (ppt t2) ^/^
-        prefix 2 1 (text "got type") (ppt t1);
-       ]
+        prefix 2 1 (text "Expected type") expected ^/^
+        prefix 2 1 (text "got type") actual;
+       ] @ (if renderdoc expected = renderdoc actual then shadowed_bindings env t2 t1 else [])
 
 let ill_kinded_type = Errors.mkmsg "Ill-kinded type"
 

@@ -1,0 +1,16 @@
+* Info at ShadowedBinding.fst(8,38-8,39):
+  - Expected failure:
+  - Subtyping check failed
+  - Expected type i: Prims.nat{i < FStar.Seq.Base.length ns}
+    got type i: Prims.nat{i < FStar.Seq.Base.length ns}
+  - The name ns is bound at ShadowedBinding.fst(8,9-8,11) in the expected type
+    and at ShadowedBinding.fst(7,14-7,16) in the actual type.
+  - The SMT solver could not prove the query.
+  - Failed to prove: i < FStar.Seq.Base.length ns
+  - In context:
+      ns: FStar.Seq.Base.seq Prims.nat
+      i: i: Prims.nat{i < FStar.Seq.Base.length ns}
+      ns: FStar.Seq.Base.seq Prims.nat
+      i < FStar.Seq.Base.length ns
+  - See also FStar.Seq.Base.fsti(32,40-32,52)
+
