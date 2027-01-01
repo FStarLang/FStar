@@ -28,11 +28,15 @@ type t a = ocaml_array a
 
 let array_has_eq _ = admit ()
 
-[@@custard_extern "Array.of_list"]
+(* OCaml makes an array flat, holding only doubles, when its first element is
+   a float.  A list of [FStar.Dyn.dyn]s can mix floats with other values, so
+   only a list of floats gets a flat array. *)
+[@@custard_extern "(fun l -> if List.for_all (fun x -> Obj.tag (Obj.repr x) = Obj.double_tag) l then Array.of_list l else (let a = Array.make (List.length l) (Obj.repr 0) in List.iteri (fun i x -> a.(i) <- Obj.repr x) l; Obj.magic a))"]
 let of_list _ = admit ()
 
 [@@custard_extern "(fun a -> Z.of_int (Array.length a))"]
 let length _ = admit ()
 
-[@@custard_extern "(fun a i -> Array.get a (Z.to_int i))"]
+(* At type [float array], [Array.get] would assume a flat array. *)
+[@@custard_extern "(fun a i -> Obj.magic (Array.get (Obj.magic a : Obj.t array) (Z.to_int i)))"]
 let index _ _ = admit ()

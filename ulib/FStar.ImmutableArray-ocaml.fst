@@ -34,15 +34,16 @@ let index_spec _ _ = admit ()
 
 let to_list_precedes _ = admit ()
 
-[@@custard_extern "(fun x i v -> let y = Array.copy x in y.(Z.to_int i) <- v; y)"]
-let upd _ _ _ = admit ()
+(* [upd] and [push] rebuild the array with [of_list], which decides whether it
+   may be flat: copying a flat array or appending to one would keep it flat. *)
+let upd s i v =
+  FStar.ImmutableArray.Base.of_list (FStar.List.Tot.mapi (fun j x -> if j = i then v else x) (to_list s))
 
 let length_upd _ _ _ = admit ()
 
 let index_upd _ _ _ _ = admit ()
 
-[@@custard_extern "(fun x v -> Array.append x [| v |])"]
-let push _ _ = admit ()
+let push s v = FStar.ImmutableArray.Base.of_list (FStar.List.Tot.append (to_list s) [v])
 
 let to_list_push _ _ = admit ()
 
