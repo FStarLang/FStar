@@ -135,6 +135,21 @@ let record_params : ref (HashTable.t string int) = mk_ref (HashTable.create 0)
    [both__int] and [both__bool] do make [fst] ambiguous. *)
 let record_labels : ref (HashTable.t string int) = mk_ref (HashTable.create 0)
 
+(* Section 77.5.  The bodies of the [NoUnfold] abbreviations without
+   parameters.  Their uses reach the printer as the name, and the name is the
+   same OCaml type as the body; a conversion of a machine integer ([ECast]
+   in {!term}) still has to see the width behind it, or it falls through to
+   a bare [Obj.magic]. *)
+let no_unfolds : ref (HashTable.t string cty) = mk_ref (HashTable.create 0)
+
+let rec unabbrev (fuel:int) (c:cty) : ML cty =
+  match c with
+  | TApp (n, []) when fuel > 0 ->
+    (match HashTable.try_find !no_unfolds (string_of_name n) with
+     | Some c' -> unabbrev (fuel - 1) c'
+     | None -> c)
+  | _ -> c
+
 let label_key (n:name) (f:string) : string =
   String.concat "." n.ns ^ "|" ^ f
 
@@ -879,7 +894,7 @@ let rec term (ind:string) (e:expr) : ML string =
      per-element conversion is possible.  So it is a bare [Obj.magic], at
      every width and at every depth. *)
   | ECast (e1, t) ->
-    (match e1.ty, t with
+    (match unabbrev 100 e1.ty, t with
      | TInt sw1, TInt sw2 when sw1 = sw2 -> term ind e1
      (* Section 38.  [FStar.Float64.of_int] takes an [Int64.t], which the
         realization represents as a [Z.t]. *)
@@ -898,6 +913,11 @@ let rec term (ind:string) (e:expr) : ML string =
        int_module sw2 ^ ".zero)"
      (* The operand's representation was lost upstream, so there is nothing to
         convert *from*; all that can be done is to assert the target. *)
+     | TInt _, TAny | TAny, TInt _ -> coerce ind e1 t
+     (* A conversion between a width and [Prims.int]: [uint_to_t i] on an
+        [i] that is not a literal (see [Builtins.machine_int_rule]). *)
+     | TInt sw1, _ -> "(Obj.magic (" ^ int_module sw1 ^ ".v " ^ term ind e1 ^ "))"
+     | _, TInt sw2 -> "(" ^ int_inj sw2 ^ " (Obj.magic (" ^ term ind e1 ^ ")))"
      | _ -> coerce ind e1 t)
   | ECoerce (e1, t) -> coerce ind e1 t
   (* An OCaml array is indexed by [int], the IR by a machine integer. *)
@@ -977,20 +997,12 @@ let rec term (ind:string) (e:expr) : ML string =
 
 (* An array index: the IR value is a machine integer, whose OCaml realization
    is a [Stdint] value with a [v] projection into a [Z.t]. *)
-(* A coercion changes no representation, so between two types that have one it
-   is [Obj.magic] and nothing else.  The two exceptions are the widths whose
-   OCaml representation is *boxed*: [FStar.SizeT] is an [Sz] and [FStar.UInt8]
-   a plain [int], so a coercion that puts one of those where an unrepresented
-   value is expected -- or takes one out -- has to open and close the box, or
-   the [Obj.magic] would hand the other side a pointer where it wanted a
-   scalar.  [TAny] on the other side is not such a case: it is opaque, so
-   whatever the box is, it survives. *)
+(* A coercion changes no representation, so it is [Obj.magic] and nothing
+   else, at every width and whatever is on the other side (see [ECast]): a
+   value reaches a type variable through a [TAny] as well as directly, so a
+   conversion on one of those paths would not be undone on the other. *)
 and coerce (ind:string) (e1:expr) (t:cty) : ML string =
-  match e1.ty, t with
-  | TInt _, TAny | TAny, TInt _ -> "(Obj.magic (" ^ term ind e1 ^ "))"
-  | TInt sw1, _ -> "(Obj.magic (" ^ int_module sw1 ^ ".v " ^ term ind e1 ^ "))"
-  | _, TInt sw2 -> "(" ^ int_inj sw2 ^ " (Obj.magic (" ^ term ind e1 ^ ")))"
-  | _ -> "(Obj.magic (" ^ term ind e1 ^ "))"
+  "(Obj.magic (" ^ term ind e1 ^ "))"
 
 and index (ind:string) (e:expr) : ML string =
   match e.e with
@@ -1312,6 +1324,14 @@ let build_tables (homes : HashTable.t string string) (p:program) : ML unit =
   tuples := tups;
   record_params := recs;
   record_labels := labels;
+  let nus : HashTable.t string cty = HashTable.create 20 in
+  p |> List.iter (fun d ->
+    match d with
+    | DType { dt_name = n; dt_params = []; dt_body = TAbbrev c; dt_flags = fl }
+      when has_flag fl NoUnfold && not (has_flag fl Realized) ->
+      HashTable.add nus (string_of_name n) c
+    | _ -> ());
+  no_unfolds := nus;
 
   (* Section 125.7.  Last, because it reads [at_home] through
      {!ocaml_ctor_ident}: an exception keeps its plain identifier when nothing
