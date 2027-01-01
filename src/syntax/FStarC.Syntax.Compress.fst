@@ -89,6 +89,7 @@ let deep_compress_if_no_uvars (tm : term) : ML (option term) =
               tm)
     with
     | Errors.Error (Err.Error_UnexpectedUnresolvedUvar, _, _, _) -> None
+    | Errors.Error (Err.Fatal_BadUvar, _, _, _) -> None // of a rolled-back transaction
   )
 
 let deep_compress_se (allow_uvars:bool) (allow_names:bool) (se : sigelt) : ML sigelt =

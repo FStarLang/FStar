@@ -2998,6 +2998,8 @@ and pattern_branch_condition' (g:env)
 
 (*** The public API *)
 
+let initial_env (g:Env.env) : ML env = initial_env (Cache.compress_context g)
+
 //
 // In case the expected type and effect are set,
 //   they are returned as is
@@ -3257,7 +3259,7 @@ let compute_term_comp g e topt check_t =
   | Error err -> Inr err
 
 let open_binders_in_term (env:Env.env) (bs:binders) (t:term) =
-  let g = initial_env env in
+  let g = FStarC.TypeChecker.Core.Binders.initial_env env in
   let g', bs, t = open_term_binders g bs t in
   g'.tcenv, bs, t
 

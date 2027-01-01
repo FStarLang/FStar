@@ -30,7 +30,8 @@ module O     = FStarC.Options
 
 type vops_t = {
     next_major : unit -> ML S.version;
-    next_minor : unit -> ML S.version
+    next_minor : unit -> ML S.version;
+    last_minor : unit -> ML int
 }
 
 let vops =
@@ -46,7 +47,8 @@ let vops =
          minor=(BU.incr minor; !minor)}
     in
     {next_major=next_major;
-     next_minor=next_minor}
+     next_minor=next_minor;
+     last_minor=(fun () -> !minor)}
 
 (* private *)
 type tgraph = PU.puf (option S.term & S.uvar_decoration)
@@ -62,6 +64,8 @@ type uf = {
   univ_graph: ugraph;
   version:version;
   ro:bool;
+  (* Intervals of minor versions that were rolled back, newest first *)
+  rolled_back:list (int & int);
 }
 
 let empty (v:version) : ML _ = {
@@ -69,6 +73,7 @@ let empty (v:version) : ML _ = {
     univ_graph = PU.puf_empty();
     version = v;
     ro = false;
+    rolled_back = [];
   }
 
 (*private*)
@@ -122,16 +127,27 @@ let reset () : ML unit =
     set ({ empty v with ro = false })
 
 type tx =
-    | TX of uf
+    | TX of uf & int (* the graph and the first minor version of the transaction *)
 
 ////////////////////////////////////////////////////////////////////////////////
 //Transacational interface, used in FStarC.TypeChecker.Rel
 ////////////////////////////////////////////////////////////////////////////////
 let new_transaction () : ML _ =
-    let tx = TX (get ()) in
-    set ({get() with version=vops.next_minor()});
-    tx
-let rollback t : ML _ = let TX uf = t in set uf
+    let uf = get () in
+    let v = vops.next_minor() in
+    set ({uf with version=v});
+    TX (uf, v.minor)
+(* The minor versions since [t] began belong to [t] or to transactions nested
+   in it. Record them, so that [chk_v_t] rejects their uvars later. *)
+let rollback t : ML _ =
+    let TX (uf, lo) = t in
+    let hi = vops.last_minor () in
+    let rolled_back =
+      match uf.rolled_back with
+      | (lo', hi') :: l when lo = hi' + 1 -> (lo', hi) :: l
+      | l -> (lo, hi) :: l
+    in
+    set ({uf with rolled_back=rolled_back})
 let commit (tx:tx) = ()
 let update_in_tx (r:ref 'a) (x:'a) = ()
 
@@ -141,6 +157,12 @@ let update_in_tx (r:ref 'a) (x:'a) = ()
 (* private *)
 let get_term_graph () : ML _ = (get()).term_graph
 let get_version () : ML _ = (get()).version
+
+(*private*)
+let rec is_rolled_back (minor:int) (l:list (int & int)) : bool =
+  match l with
+  | [] -> false
+  | (lo, hi) :: l -> minor <= hi && (minor >= lo || is_rolled_back minor l)
 
 (* private *)
 let set_term_graph tg : ML _ =
@@ -153,6 +175,7 @@ let chk_v_t (su:S.uvar) : ML _ =
     let expected = get_version () in
     if v.major = expected.major
     && v.minor <= expected.minor
+    && not (is_rolled_back v.minor (get()).rolled_back)
     then u
     else
       let open FStarC.Pprint in
@@ -191,6 +214,7 @@ let chk_v_u x : ML _ =
     let expected = get_version () in
     if v.major = expected.major
     && v.minor <= expected.minor
+    && not (is_rolled_back v.minor (get()).rolled_back)
     then u
     else
       let open FStarC.Pprint in

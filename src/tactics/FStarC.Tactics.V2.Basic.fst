@@ -3276,6 +3276,7 @@ let run_unembedded_tactic_on_ps_and_solve_remaining
 
 let call_subtac (g:env) (f : tac unit) (_u:universe) (goal_ty : typ)  : ML (tac (option term & issues)) =
   return ();! // thunk
+  let tx = UF.new_transaction () in
   let rng = Env.get_range g in
   let ps, w = proofstate_of_goal_ty rng g goal_ty in
   let ps = { ps with dump_on_failure = false } in // subtacs can fail gracefully, do not dump the failed proofstate.
@@ -3285,6 +3286,7 @@ let call_subtac (g:env) (f : tac unit) (_u:universe) (goal_ty : typ)  : ML (tac 
   | [], Some () ->
     return (Some w, [])
   | issues, _ ->
+    UF.rollback tx;
     return (None, issues)
 
 let run_tactic_on_ps_and_solve_remaining
@@ -3309,6 +3311,7 @@ let run_tactic_on_ps_and_solve_remaining
 
 let call_subtac_tm (g:env) (f_tm : term) (_u:universe) (goal_ty : typ)  : ML (tac (option term & issues)) =
   return ();! // thunk
+  let tx = UF.new_transaction () in
   let rng = Env.get_range g in
   let ps, w = proofstate_of_goal_ty rng g goal_ty in
   let ps = { ps with dump_on_failure = false } in // subtacs can fail gracefully, do not dump the failed proofstate.
@@ -3318,6 +3321,7 @@ let call_subtac_tm (g:env) (f_tm : term) (_u:universe) (goal_ty : typ)  : ML (ta
   | [], Some () ->
     return (Some w, [])
   | issues, _ ->
+    UF.rollback tx;
     return (None, issues)
 
 let stats_record (a:'a) (wp:'b) (s:string) (f : tac 'c)  : ML (tac 'c) =
