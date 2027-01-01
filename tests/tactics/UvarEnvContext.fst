@@ -22,3 +22,29 @@ let bad () : Lemma (forall (a:int). a >= 0) =
 (* [nat] is a subtype of [int]: fine. *)
 let ok () : Lemma (forall (a:nat). a + 0 == a) =
   assert (forall (a:nat). a + 0 == a) by (rebind (`int))
+
+open FStar.Stubs.Syntax.Syntax { subst_t, NT }
+open FStar.Stubs.Reflection.V2.Builtins { subst_term }
+
+(* A uvar created under a hypothesis [h : squash p], then used to solve a goal
+   without it, after the substitution [s h]: it must replace [h] by a proof. *)
+let with_hyp (p:term) (s:_ -> subst_t) : Tac unit =
+  let h = FStar.Stubs.Reflection.V2.Builtins.pack_namedv { uniq = fresh (); ppname = seal "h"; sort = seal (`squash (`#p)) } in
+  let u = uvar_env (push_namedv (cur_env ()) h) (Some (cur_goal ())) in
+  apply (`(id (`#(subst_term (s h) u))));
+  unshelve u;
+  smt ()
+
+(* [h] is not in scope in the goal. *)
+[@@expect_failure [12]]
+let bad_scope () : Lemma False =
+  assert False by (with_hyp (`False) (fun _ -> []))
+
+(* [()] does not prove [False]. *)
+[@@expect_failure [19]]
+let bad_subst () : Lemma False =
+  assert False by (with_hyp (`False) (fun h -> [NT h (`())]))
+
+(* [()] proves [1 + 1 == 2]: fine. *)
+let ok_subst () : Lemma (1 + 1 == 2) =
+  assert (1 + 1 == 2) by (with_hyp (`(1 + 1 == 2)) (fun h -> [NT h (`())]))

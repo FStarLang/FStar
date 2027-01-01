@@ -6,7 +6,7 @@ module IntroFresh
 
 open FStar.Tactics.V2
 
-[@@expect_failure [228]]
+[@@expect_failure [12]]
 let bad : squash ((forall (x:int{x > 0}). True) /\ (forall (y:int). y > 0)) = _ by (
   split ();
   let x = forall_intro () in

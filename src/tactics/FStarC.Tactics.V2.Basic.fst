@@ -733,7 +733,12 @@ let __tc_lax (e : env) (t : term)  : ML (tac (term & comp & guard_t)) =
                            (Env.all_binders e |> show));!
     let e = {e with admit = true} in
     let e = {e with letrecs=[]} in
-    return (TcTerm.tc_term e t)
+    let t, c, g = TcTerm.tc_term e t in
+    (* The result can mention unsolved implicits, so track them *)
+    let g = Rel.solve_deferred_constraints e g in
+    let imps, _ = Rel.try_solve_single_valued_implicits e false (Listlike.to_list g.implicits) in
+    add_implicits (List.filter (fun imp -> None? (UF.find imp.imp_uvar.ctx_uvar_head)) imps) ;!
+    return (t, c, g)
 
 let tcc (e : env) (t : term) : ML (tac comp) = wrap_err "tcc" <| (
   let! (_, lc, _) = __tc_lax e t in
@@ -963,8 +968,6 @@ let refine_intro () : ML (tac unit) = wrap_err "refine_intro" <| (
     match Rel.base_and_refinement (goal_env g) (goal_type g) with
     | _, None -> fail "not a refinement"
     | t, Some (bv, phi) ->
-      //Mark goal as untyped, since we're adding its refinement as a separate goal
-      mark_goal_implicit_already_checked g;
       let g1 = goal_with_type g t in
       let bv, phi =
         let bvs, phi = SS.open_term [S.mk_binder bv] phi in
@@ -1753,8 +1756,7 @@ let dup ()  : ML (tac unit) =
                 (rangeof g) in
   //the new uvar is just as Strict as the original one. So, its assignement will be checked
   //and we have a goal that requires us to prove it equal to the original uvar
-  //so we can clear the should_check status of the current uvar
-  mark_uvar_as_already_checked g.goal_ctx_uvar;
+  //the original uvar must still be checked: [unify_env] can assign it without solving that goal
   let g' = { g with goal_ctx_uvar = u_uvar } in
   dismiss ;!
   let t_eq = U.mk_eq2 (env.universe_of env (goal_type g)) (goal_type g) u (goal_witness g) in
