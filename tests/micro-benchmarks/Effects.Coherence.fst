@@ -84,3 +84,14 @@ assume sub_effect M6 ~> M7
  *)
 [@@expect_failure]
 assume sub_effect M7 ~> M5
+
+(*
+ * A second lift between effects that are already ordered, directly or
+ * through other lifts, is rejected: it would change how the terms checked
+ * with the first one reify and extract
+ *)
+[@@expect_failure [329]]
+assume sub_effect M1 ~> M3
+
+[@@expect_failure [329]]
+assume sub_effect Tot ~> M3

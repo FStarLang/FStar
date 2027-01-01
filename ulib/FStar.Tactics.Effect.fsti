@@ -78,12 +78,13 @@ let lift_ndet_tac (a:Type) (f:unit -> Nd a) : tac_repr a
 #pop-options
 val lift_div_tac_interleave_end : unit
 
-sub_effect Div ~> TAC = lift_div_tac
-
-(* [NDET] reaches [TAC] through [DIV] already, but we give the lift
-   explicitly so that reification (hence extraction of metaprograms) does
-   not have to go through [DIV]'s (nonexistent) representation. *)
+(* [NDET] also reaches [TAC] through [DIV], but we give the lift explicitly
+   (and first: a lift between effects that are already ordered is rejected) so
+   that reification (hence extraction of metaprograms) does not have to go
+   through [DIV]'s (nonexistent) representation. *)
 sub_effect NDET ~> TAC = lift_ndet_tac
+
+sub_effect Div ~> TAC = lift_div_tac
 
 /// assert p by t
 

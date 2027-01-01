@@ -65,3 +65,27 @@ let mk () : L (squash False) = loop ()
 
 [@@ expect_failure [19]]
 let pf : squash False = mk ()
+
+//
+// But an erasable effect cannot be used at the top-level, even with the
+// attribute: extraction erases the computation, so x would not be 5
+//
+
+let erepr (a:Type) : Type = unit
+let ereturn (a:Type) (x:a) : erepr a = ()
+let ebind (a b:Type) (f:erepr a) (g:a -> erepr b) : erepr b = ()
+
+[@@ erasable; top_level_effect]
+total effect { E with {repr = erepr; return = ereturn; bind = ebind} }
+
+let lift_PURE_E (a:Type) (f:unit -> a) : erepr a = ()
+
+sub_effect Tot ~> E = lift_PURE_E
+
+let five (_:unit) : E (y:int{y == 5}) = 5
+
+[@@ expect_failure [187]]
+let x = five ()
+
+// Inside an E computation, it is fine
+let six (_:unit) : E (y:int{y == 6}) = five () + 1

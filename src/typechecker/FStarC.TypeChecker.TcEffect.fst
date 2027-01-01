@@ -231,6 +231,12 @@ let tc_lift env (sub:S.sub_eff) (r:Range.t) : ML S.sub_eff =
       let src_arg =
         match Env.effect_decl_opt env sub.source with
         | Some (ed_src, _) when Some? ed_src.combinators ->
+          if ed_src.extraction_mode <> ed_tgt.extraction_mode
+          then raise_error r Errors.Fatal_UnexpectedEffect
+                 (Format.fmt2 "Effect %s cannot be lifted to %s: only one of them is marked \
+                               primitive_extraction, so they are extracted to different \
+                               representations"
+                    (string_of_lid sub.source) (string_of_lid sub.target));
           repr_app (ed_src |> U.get_eff_repr |> Option.must) u_a a r
         | _ ->
           let c = S.mk_Comp ({ effect_name = sub.source;
