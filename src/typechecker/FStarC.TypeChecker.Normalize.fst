@@ -2100,6 +2100,7 @@ and handle_norm_request (cfg:Cfg.cfg) env stack (k : norm_request_kind) (hd : te
     | NormalizeTerm, Arg (Clos (_, _, _, _) , _, _) :: Arg (Clos (a_env, a_t, _, _) , _, _) :: stack'
     | Normalize, Arg (Clos (a_env, a_t, _, _) , _, _) :: stack' ->
       let steps = [Beta; Zeta; Iota; Primops; UnfoldUntil delta_constant; Reify] in
+      let steps = if cfg.steps.force_implicits then ForceImplicits :: steps else steps in
       let steps = DontUnfoldAttr [PC.tac_opaque_attr] :: inherited_steps @ steps in
       Some (a_env, a_t, steps), stack'
     | Norm, UnivArgs _ :: Arg (Clos (s_env, s_t, _, _), _, _) :: Arg (Clos (_, _, _, _) , _, _) :: Arg (Clos (a_env, a_t, _, _) , _, _) :: stack'

@@ -631,7 +631,8 @@ Guidelines for the changelog:
   * The standard normalizer now delays implicit type arguments when rebuilding
     applications with a known head, preserving type abbreviations. Use the
     `force_implicits` normalization step to normalize them like explicit ones.
-    Normalization for extraction retains its previous behavior.
+    Verification-condition simplification, SMT preprocessing, and extraction
+    retain eager normalization.
 
   * Typeclass constraints are now resolved as soon as the arguments that are
     not functional dependencies of the class are known, while checking an
