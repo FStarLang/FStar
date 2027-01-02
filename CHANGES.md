@@ -635,6 +635,14 @@ Guidelines for the changelog:
 
 ## Tactics & Reflection
 
+  * The standard normalizer now delays computationally irrelevant implicit
+    arguments (those whose declared sort is non-informative, such as types,
+    proofs, and erased values) when rebuilding applications with a known head,
+    preserving type abbreviations. Use the
+    `force_implicits` normalization step to normalize them like explicit ones.
+    Verification-condition simplification, SMT preprocessing, and extraction
+    retain eager normalization.
+
   * Typeclass constraints are now resolved as soon as the arguments that are
     not functional dependencies of the class are known, while checking an
     application, rather than only after all arguments are checked. So in

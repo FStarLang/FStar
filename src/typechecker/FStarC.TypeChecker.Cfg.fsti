@@ -76,6 +76,7 @@ type fsteps = {
      default_univs_to_zero:bool; (* Default unresolved universe levels to zero *)
      tactics : bool;
      reduce_projections : bool;
+     force_implicits : bool;
 }
 
 instance val deq_fsteps : deq fsteps

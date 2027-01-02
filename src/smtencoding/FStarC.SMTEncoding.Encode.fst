@@ -50,6 +50,7 @@ let dbg_Time        = Debug.get_toggle "Time"
 
 let norm_before_encoding env t =
     let steps = [Env.Eager_unfolding;
+                 Env.ForceImplicits;
                  Env.Simplify;
                  Env.Primops;
                  Env.Exclude Env.Zeta] in
@@ -2450,7 +2451,7 @@ let encode_query use_env_msg (tcenv:Env.env) (q:S.term)
                       //if the assumption is of the form x:(forall y. P) etc.
                     | _ ->
                       x.sort in
-                let t = norm_with_steps [Env.Eager_unfolding; Env.Beta; Env.Simplify; Env.Primops] env.tcenv t in
+                let t = norm_with_steps [Env.Eager_unfolding; Env.Beta; Env.ForceImplicits; Env.Simplify; Env.Primops] env.tcenv t in
                 Syntax.mk_binder ({x with sort=t})::out, rest
             | _ -> [], bindings in
         let closing, bindings = aux tcenv.gamma in

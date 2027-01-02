@@ -2100,6 +2100,7 @@ and handle_norm_request (cfg:Cfg.cfg) env stack (k : norm_request_kind) (hd : te
     | NormalizeTerm, Arg (Clos (_, _, _, _) , _, _) :: Arg (Clos (a_env, a_t, _, _) , _, _) :: stack'
     | Normalize, Arg (Clos (a_env, a_t, _, _) , _, _) :: stack' ->
       let steps = [Beta; Zeta; Iota; Primops; UnfoldUntil delta_constant; Reify] in
+      let steps = if cfg.steps.force_implicits then ForceImplicits :: steps else steps in
       let steps = DontUnfoldAttr [PC.tac_opaque_attr] :: inherited_steps @ steps in
       Some (a_env, a_t, steps), stack'
     | Norm, UnivArgs _ :: Arg (Clos (s_env, s_t, _, _), _, _) :: Arg (Clos (_, _, _, _) , _, _) :: Arg (Clos (a_env, a_t, _, _) , _, _) :: stack'
@@ -2580,6 +2581,23 @@ and spec_arg_replacement (cfg:cfg) (t:term) : ML (option term) =
     let n = List.length args in
     if n < List.length rs then List.nth rs n else None
   | _ -> None
+
+(* Whether the next argument of [t] is computationally irrelevant, judging
+   from the declared sort of the corresponding binder of its head. Unknown
+   heads and sorts count as relevant, so their arguments are normalized. *)
+and next_arg_is_irrelevant (cfg:cfg) (t:term) : ML bool =
+  let hd, args = U.head_and_args_full t in
+  match (U.un_uinst (SS.compress hd)).n with
+  | Tm_fvar fv ->
+    begin match Env.try_lookup_lid cfg.tcenv (S.lid_of_fv fv) with
+    | Some ((_, ty), _) ->
+      let bs, _ = U.arrow_formals_comp ty in
+      let i = List.length args in
+      if i >= List.length bs then false
+      else Env.non_informative cfg.tcenv (SS.compress (List.nth bs i).binder_bv.sort)
+    | None -> false
+    end
+  | _ -> false
 
 and maybe_simplify cfg env stack tm : ML (term & bool) =
     let tm', renorm = maybe_simplify_aux cfg env stack tm in
@@ -3082,6 +3100,14 @@ and do_rebuild (cfg:cfg) (env:env) (stack:stack) (t:term) : ML term =
       | Arg (Clos(env_arg, tm, _, _), aq, r) :: stack
             when U.is_fstar_tactics_by_tactic (head_of t) ->
         let t = S.extend_app t (closure_as_term cfg env_arg tm, aq) r in
+        rebuild cfg env stack t
+
+      // Extraction needs the existing normalization and erasure of arguments.
+      | Arg (Clos(env_arg, tm, _, _), Q_Implicit, r) :: stack
+            when not (cfg.steps.force_implicits || cfg.steps.hnf || erasing_spec_args cfg)
+              && not (is_partial_primop_app cfg t)
+              && next_arg_is_irrelevant cfg t ->
+        let t = S.extend_app t (closure_as_term cfg env_arg tm, Q_Implicit) r in
         rebuild cfg env stack t
 
       | Arg (Clos(env_arg, tm, m, _), aq, r) :: stack ->

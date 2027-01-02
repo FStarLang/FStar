@@ -222,6 +222,7 @@ let simplify_vc full_norm_allowed env t : ML _
     Format.print1 "Simplifying guard %s\n" (show t);
   let steps = [Env.Beta;
                Env.Eager_unfolding;
+               Env.ForceImplicits;
                Env.Simplify;
                Env.Primops;
                Env.Exclude Env.Zeta] in

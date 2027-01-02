@@ -68,6 +68,7 @@ type step =
   | DefaultUnivsToZero // default al unresolved universe uvars to zero
   | Tactics
   | ReduceProjections
+  | ForceImplicits // normalize implicit arguments like explicit ones, see FStar.NormSteps.force_implicits
 and steps = list step
 
 instance val deq_step : deq step
