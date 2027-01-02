@@ -11,6 +11,32 @@ Guidelines for the changelog:
   possibly with details in the PR or links to sample fixes (for example, changes
   to F*'s test suite).
 
+## Function domains
+
+  * Subtyping no longer relates functions with different domains, which was
+    unsound (#5239): `int -> t` is not a subtype of `nat -> t`. Codomains are
+    still covariant, and effects are still subsumed.
+    Where a function is used at a smaller domain, F* now inserts an
+    eta-expansion, so most programs are accepted as before. However, the
+    result is a different function: with `f : int -> t`, the function
+    `(f <: nat -> t)` is `fun (x:nat) -> f x`, which is not equal to `f`.
+
+    In return, functional extensionality holds for all functions, without
+    restricting them first: see `extensionality` in
+    `FStar.FunctionalExtensionality`. `restricted_t`, `^->`, `on_dom`, `on` and
+    `feq` remain, but they are now the plain arrow, identity functions and
+    pointwise equality, and can be removed from client code.
+
+    To update code:
+    - An equality between functions that were related by domain subtyping only
+      holds on the smaller domain: state it pointwise, or between the
+      restrictions.
+    - If a proof relating functions whose domains depend on different terms
+      fails, call `extensionality`, or a congruence lemma with pointwise
+      hypotheses for the function that takes them as arguments.
+    - In the body of a `let rec`, the recursive function must be applied to all
+      the arguments that its termination metric depends on.
+
 ## SMT solver
 
   * The default Z3 version is now 5.3.0. Binary packages include this

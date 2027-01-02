@@ -72,7 +72,7 @@ let tc_type_common (env:env) (ts:tscheme) (expected_typ:typ) (r:Range.t) : ML ts
     //AR: generalize_universes only calls N.reduce_uvar_solutions, so make sure there are no uvars left
     TcUtil.check_uvars r t;
     uvs, t
-  else uvs, t |> N.remove_uvar_solutions env |> SS.close_univ_vars uvs
+  else uvs, t |> TcUtil.finalize_elaboration env |> SS.close_univ_vars uvs
 
 (* Checking [tc_type_common]'s elaboration [ts] with Core: its universes are
    generalized, and it is recorded as is. It must be a type, or have
@@ -123,7 +123,7 @@ let tc_decl_attributes env se =
       let g, other_attrs = tc_attributes env1 other_attrs in
       Rel.force_trivial_guard env1 g;
       FStarC.TypeChecker.Core.clear_memo_table ();
-      List.map (N.remove_uvar_solutions env) other_attrs
+      List.map (TcUtil.finalize_elaboration env) other_attrs
     in
     List.iter (fun a -> ignore (CoreCheck.compute_term_type env "this attribute" a)) other_attrs;
     other_attrs
@@ -334,7 +334,7 @@ let process_pragma (env:Env.env) (p:pragma) (r:Range.range) : ML unit =
       let env' = { env' with instantiate_imp = false } in
       (* Core checks the elaboration (see [CoreCheck]). The guard is not
          discharged. *)
-      let t = N.remove_uvar_solutions env' t_elab in
+      let t = TcUtil.finalize_elaboration env' t_elab in
       if CoreCheck.enabled env' then (
         match Core.compute_term_comp env' t None false with
         | Inl _ -> ()

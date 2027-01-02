@@ -22,11 +22,9 @@ module FStar.Real.Dedekind.Base
 /// Such a set is a *cut*: nonempty, not everything, downward closed, and
 /// without a greatest element.
 ///
-/// Because a cut is a *restricted* predicate on [Q.rat] (see
-/// [FStar.FunctionalExtensionality]), two cuts with the same members are equal
+/// Because a cut is a predicate on [Q.rat], two cuts with the same members are equal
 /// for F*'s propositional equality [==]. This uses functional and
-/// propositional extensionality, two standard logical axioms already present
-/// in F*'s library; classical reasoning uses [FStar.IndefiniteDescription].
+/// propositional extensionality (see [FStar.PredicateExtensionality]); classical reasoning uses [FStar.IndefiniteDescription].
 /// No property of the real numbers is assumed anywhere in this development.
 ///
 /// Note on proof engineering: [is_cut] is marked [opaque_to_smt]. Its
@@ -37,7 +35,6 @@ module FStar.Real.Dedekind.Base
 /// four accessors below.
 
 module Q = FStar.Rational
-module F = FStar.FunctionalExtensionality
 module PE = FStar.PredicateExtensionality
 module ID = FStar.IndefiniteDescription
 
@@ -45,10 +42,10 @@ module ID = FStar.IndefiniteDescription
 
 (**** Sets of rationals *)
 
-let qset = F.restricted_t Q.rat (fun _ -> prop)
+let qset = Q.rat -> prop
 
 #push-options "--using_facts_from '*'"
-let mk (p:Q.rat -> prop) : qset = F.on_dom Q.rat p
+let mk (p:Q.rat -> prop) : qset = p
 
 let mk_mem (p:Q.rat -> prop) (q:Q.rat)
   : Lemma (mk p q <==> p q)
@@ -58,9 +55,7 @@ let mk_mem (p:Q.rat -> prop) (q:Q.rat)
 /// propositional extensionality are used.
 let qset_ext (x y:qset)
   : Lemma (requires forall (q:Q.rat). x q <==> y q) (ensures x == y)
-  = PE.predicateExtensionality Q.rat x y;
-    assert (F.on_domain Q.rat x == x);
-    assert (F.on_domain Q.rat y == y)
+  = PE.predicateExtensionality Q.rat x y
 #pop-options
 
 (**** Cuts *)

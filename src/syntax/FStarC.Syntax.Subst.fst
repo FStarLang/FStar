@@ -510,6 +510,9 @@ let rec push_subst_aux (resolve_uvars:bool) s t : ML _ =
     | Tm_meta {tm=t0; meta=Meta_monadic_lift (m1, m2, t)} ->
         mk (Tm_meta {tm=subst' s t0; meta=Meta_monadic_lift (m1, m2, subst' s t)})
 
+    | Tm_meta {tm=t0; meta=Meta_coerce_domains (t1, t2)} ->
+        mk (Tm_meta {tm=subst' s t0; meta=Meta_coerce_domains (subst' s t1, subst' s t2)})
+
     | Tm_quoted (tm, qi) ->
         begin match qi.qkind with
         | Quote_dynamic -> mk (Tm_quoted (subst' s tm, qi))

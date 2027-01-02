@@ -177,6 +177,10 @@ let rec compress_shared (t:term) : ML term =
         let ty' = compress_shared ty in if same ty ty' then meta else Meta_monadic (m, ty')
       | Meta_monadic_lift (m1, m2, ty) ->
         let ty' = compress_shared ty in if same ty ty' then meta else Meta_monadic_lift (m1, m2, ty')
+      | Meta_coerce_domains (t1, t2) ->
+        let t1' = compress_shared t1 in
+        let t2' = compress_shared t2 in
+        if same t1 t1' && same t2 t2' then meta else Meta_coerce_domains (t1', t2')
       | _ -> meta
     in
     if same tm tm' && same meta meta' then t0 else rebuild (Tm_meta {tm=tm'; meta=meta'})

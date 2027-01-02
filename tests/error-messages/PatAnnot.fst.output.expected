@@ -53,11 +53,12 @@
   - In context: i: Prims.int
   - See also Prims.fst(477,18-477,24)
 
-* Info at PatAnnot.fst(55,36-55,39):
+* Info at PatAnnot.fst(55,34-55,35):
   - Expected failure:
-  - Type annotation on parameter incompatible with the expected type
+  - Subtyping check failed
+  - Expected type Prims.nat got type Prims.int
   - The SMT solver could not prove the query.
-  - Failed to prove: _ >= 0
-  - In context: uu___: Prims.int
+  - Failed to prove: x >= 0
+  - In context: x: Prims.int
   - See also Prims.fst(477,18-477,24)
 

@@ -217,6 +217,9 @@ let rec free_names_and_uvs' (w:want) tm (use_cache:use_cache_t) (acc:free_vars_a
         | Meta_monadic_lift(_, _, t') ->
           free_names_and_uvars w t' use_cache acc
 
+        | Meta_coerce_domains(t1, t2) ->
+          free_names_and_uvars w t2 use_cache (free_names_and_uvars w t1 use_cache acc)
+
         | Meta_labeled _
         | Meta_desugared _
         | Meta_named _ -> acc

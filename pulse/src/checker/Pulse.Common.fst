@@ -167,24 +167,33 @@ let lemma_map_opt_dec_index (top:'z) (f : (x:'a{x << top}) -> option 'b) (xs : l
 
 
 
-let rec lemma_map_dec_len #a #b #z (top:z) (f : (x:a{x << top}) -> b) (xs : list a{xs << top})
+(* The domain of the function shrinks at each recursive call of map_dec, so the
+lemmas are stated for functions on that exact domain. *)
+let rec lemma_map_dec_len #a #b #z (top:z) (xs : list a{xs << top}) (f : (x:a{x << xs}) -> b)
   : Lemma (ensures (L.length (map_dec top xs f) == L.length xs))
           [SMTPat (map_dec top xs f)]
   = match xs with
     | [] -> ()
-    | x::xs -> lemma_map_dec_len top f xs
+    | x::xs -> lemma_map_dec_len top xs f
 
-let rec __lemma_map_dec_index (top:'z) (f : (x:'a{x<<top}-> 'b)) (xs : list 'a{xs << top}) (ys : list 'b) (i:nat{i < L.length xs})
-  : Lemma (requires ys == map_dec top xs f)
-          (ensures f (xs `L.index` i) == ys `L.index` i)
-  = match xs, ys, i with
-    | _, _, 0 -> ()
-    | x::xs, y::ys, _ ->
-     __lemma_map_dec_index top f xs ys (i-1)
+let rec dec_index_self #a (l : list a) (i : nat{i < L.length l})
+  : Lemma (l `L.index` i << l)
+  = match l, i with
+    | _, 0 -> ()
+    | _::l, _ -> dec_index_self l (i-1)
+
+let rec __lemma_map_dec_index (top:'z) (xs : list 'a{xs << top}) (f : (x:'a{x << xs}) -> 'b) (i:nat{i < L.length xs})
+  : Lemma (xs `L.index` i << xs /\
+           f (xs `L.index` i) == map_dec top xs f `L.index` i)
+  = dec_index_self xs i;
+    match xs, i with
+    | _, 0 -> ()
+    | x::xs, _ ->
+     __lemma_map_dec_index top xs f (i-1)
 
 let lemma_map_dec_index (top:'z) (f : (x:'a{x<<top}) -> 'b) (xs : list 'a{xs << top})
   : Lemma (ensures forall i. f (xs `L.index` i) == map_dec top xs f `L.index` i)
-  = Classical.forall_intro (Classical.move_requires (__lemma_map_dec_index top f xs (map_dec top xs f)))
+  = Classical.forall_intro (__lemma_map_dec_index top xs f)
 
 let lemma_map_dec_index_i (top:'z) (f : (x:'a{x<<top}) -> 'b) (xs : list 'a{xs << top}) (i : nat {i < L.length xs})
   : Lemma (ensures f (xs `L.index` i) == map_dec top xs f `L.index` i)

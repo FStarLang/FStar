@@ -35,6 +35,17 @@ val seq_list_match
   (item_match: (t -> (v': t' { v' << v }) -> slprop))
 : Tot slprop
 
+(* The domain of the last argument of [seq_list_match] mentions the list, so
+   this is not a mere congruence when the lists are different terms. *)
+val seq_list_match_congr
+  (#t #t': Type)
+  (item_match: (t -> t' -> slprop))
+  (c1 c2: Seq.seq t)
+  (v1 v2: list t')
+: Lemma
+  (requires c1 == c2 /\ v1 == v2)
+  (ensures seq_list_match c1 v1 item_match == seq_list_match c2 v2 item_match)
+
 val seq_list_match_nil_intro
   (#t #t': Type0)
   (c: Seq.seq t)

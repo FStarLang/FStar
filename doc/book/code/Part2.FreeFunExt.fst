@@ -16,9 +16,7 @@ type tree (acts:action_class) (a:Type) =
   | Return : x:a -> tree acts a
   | DoThen : act:acts.t ->
              input:acts.input_of act ->
-             //We have to restrict continuations to be eta expanded
-             //that what `^->` does. Its defined in FStar.FunctionalExtensionality
-             continue:(acts.output_of act ^-> tree acts a) ->
+             continue:(acts.output_of act -> tree acts a) ->
              tree acts a
 
 let return #a #acts (x:a)
@@ -30,9 +28,7 @@ let rec bind #acts #a #b (f: tree acts a) (g: a -> tree acts b)
   = match f with
     | Return x -> g x
     | DoThen act i k ->
-      //Now, we have to ensure that continuations are instances of
-      //F.( ^-> )
-      DoThen act i (F.on _ (fun x -> bind (k x) g))
+      DoThen act i (fun x -> bind (k x) g)
 
 let rec equiv #acts #a (x y: tree acts a) =
   match x, y with 
@@ -128,9 +124,8 @@ let output_of : rw -> Type =
 
 let rw_action_class = { t = rw; input_of ; output_of }
 
-//Here again the continuation has to be F.( ^-> )
-let read : tree rw_action_class int = DoThen Read () (F.on _ Return) 
-let write (x:int) : tree rw_action_class unit = DoThen Write x (F.on _ Return)
+let read : tree rw_action_class int = DoThen Read () Return
+let write (x:int) : tree rw_action_class unit = DoThen Write x Return
 let read_and_increment 
   : tree rw_action_class int
   = x <-- read ;

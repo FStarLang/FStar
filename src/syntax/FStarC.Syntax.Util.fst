@@ -150,7 +150,8 @@ let rec unmeta_safe e =
     | Tm_meta {tm=e'; meta=m} ->
       begin match m with
             | Meta_monadic _
-            | Meta_monadic_lift _ ->
+            | Meta_monadic_lift _
+            | Meta_coerce_domains _ ->
               e // don't remove the metas that really matter
             | _ -> unmeta_safe e'
       end
@@ -1423,6 +1424,10 @@ let rec term_eq_dbg (dbg : bool) (t1 t2 : term) : ML bool =
         (check "meta_monadic_lift tgt"   (lid_equals t1 t2)) &&
         (check "meta_monadic_lift type"  (term_eq_dbg dbg ty1 ty2))
 
+    | Meta_coerce_domains (s1, t1), Meta_coerce_domains (s2, t2) ->
+        (check "meta_coerce_domains src"  (term_eq_dbg dbg s1 s2)) &&
+        (check "meta_coerce_domains tgt"  (term_eq_dbg dbg t1 t2))
+
     | _ -> fail "metas"
     end
 
@@ -1775,6 +1780,9 @@ let rec unbound_variables tm : ML (list bv) =
            | Meta_monadic_lift(_, _, t')
            | Meta_monadic(_, t') ->
              unbound_variables t'
+
+           | Meta_coerce_domains(t1, t2) ->
+             unbound_variables t1 @ unbound_variables t2
 
            | Meta_labeled _
            | Meta_desugared _

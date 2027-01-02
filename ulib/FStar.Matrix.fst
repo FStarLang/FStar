@@ -250,6 +250,7 @@ let rec matrix_fold_equals_double_fold #c #eq (#p:pos) #n (cm:CE.cm c eq)
     let rhs_seq_gen = fun (i: under m) -> SP.foldm_snoc cm (SB.init n (generator i)) in
     let rhs_seq_subgen = fun (i: under (m-1)) -> SP.foldm_snoc cm (SB.init n (generator i)) in
     let rhs_seq = SB.init m rhs_seq_gen in
+    SB.lemma_eq_elim rhs_seq (SB.init m (fun (i: under m) -> SP.foldm_snoc cm (SB.init n (generator i))));
     let lhs = SP.foldm_snoc cm lhs_seq in
     let rhs = SP.foldm_snoc cm rhs_seq in
     let matrix = lhs_seq in 
@@ -262,6 +263,8 @@ let rec matrix_fold_equals_double_fold #c #eq (#p:pos) #n (cm:CE.cm c eq)
     matrix_fold_equals_double_fold #c #eq #p #n cm generator (m-1);  
     SB.lemma_eq_elim (SB.init (m-1) rhs_seq_gen)
                      (SB.init (m-1) rhs_seq_subgen); 
+    SB.lemma_eq_elim (SB.init (m-1) rhs_seq_subgen)
+                     (SB.init (m-1) (fun (i: under (m-1)) -> SP.foldm_snoc cm (SB.init n (generator i))));
     let aux (j: under n) : Lemma (SB.index last_row j == generator (m-1) j) =
       SB.lemma_index_app2 submatrix last_row (j+((m-1)*n));
       math_aux_2 m n j;
@@ -297,76 +300,38 @@ let matrix_fold_equals_fold_of_seq_folds #c #eq #m #n cm generator : Lemma
           (SB.init m (fun (i: under m) -> SP.foldm_snoc cm (SB.init n (generator i)))));
 ()
 
-(* This auxiliary lemma shows that the fold of the last line of a matrix
-   is equal to the corresponding fold of the generator function *) 
-let matrix_last_line_equals_gen_fold #c #eq 
-                                        (#m #n: pos)  
-                                        (cm: CE.cm c eq) 
-                                        (generator: matrix_generator c m n) 
-  : Lemma (SP.foldm_snoc cm (SB.slice (matrix_seq generator) ((m-1)*n) (m*n))
-           `eq.eq` CF.fold cm 0 (n-1) (generator (m-1))) = 
-  let slice = SB.slice #c in
-  let foldm_snoc = SP.foldm_snoc #c #eq in
-  assert (matrix_seq generator == seq_of_matrix (init generator));
-  let init = SB.init #c in
-  let lemma_eq_elim = SB.lemma_eq_elim #c in 
-  lemma_eq_elim (slice (matrix_seq generator) ((m-1)*n) (m*n)) 
-                (init n (generator (m-1))); 
-  let g : ifrom_ito 0 (n-1) -> c = generator (m-1) in 
-  CF.fold_equals_seq_foldm cm 0 (n-1) g;
-  let gen = CF.init_func_from_expr g 0 (n-1) in
-  eq.reflexivity (foldm_snoc cm (init (closed_interval_size 0 (n-1)) gen));  
-  lemma_eq_elim (slice (matrix_seq generator) ((m-1)*n) (m*n))    
-                (init (closed_interval_size 0 (n-1)) gen); 
-  eq.symmetry (CF.fold cm 0 (n-1) (generator (m-1)))
-              (foldm_snoc cm (init (closed_interval_size 0 (n-1)) gen)); 
-  eq.transitivity (foldm_snoc cm (slice (matrix_seq generator) ((m-1)*n) (m*n)))
-                  (foldm_snoc cm (init (closed_interval_size 0 (n-1)) gen))
-                  (CF.fold cm 0 (n-1) (generator (m-1))) 
- 
-(* This lemma proves that a matrix fold is the same thing as double-fold of
-   its generator function against full indices ranges *)
-#push-options "--ifuel 0 --fuel 0"
-let rec matrix_fold_aux #c #eq // lemma needed for precise generator domain control
-                           (#gen_m #gen_n: pos) // full generator domain
-                           (cm: CE.cm c eq) 
-                           (m: ifrom_ito 1 gen_m) (n: ifrom_ito 1 gen_n) //subdomain
-                           (generator: matrix_generator c gen_m gen_n)
-  : Lemma (ensures SP.foldm_snoc cm (matrix_seq #c #m #n generator) `eq.eq` 
-                   CF.fold cm 0 (m-1) (fun (i: under m) -> CF.fold cm 0 (n-1) (generator i)))
-          (decreases m) = 
-  Classical.forall_intro_2 (ijth_lemma (init generator));
-  let slice = SB.slice #c in
-  let foldm_snoc = SP.foldm_snoc #c #eq in
-  let lemma_eq_elim = SB.lemma_eq_elim #c in
-  if m = 1 then begin
-    matrix_fold_equals_fold_of_seq cm (init generator);
-    matrix_last_line_equals_gen_fold #c #eq #m #n cm generator;  
-    CF.fold_singleton_lemma cm 0 (fun (i:under m) -> CF.fold cm 0 (n-1) (generator i));
-    assert (CF.fold cm 0 (m-1) (fun (i: under m) -> CF.fold cm 0 (n-1) (generator i)) 
-            == CF.fold cm 0 (n-1) (generator 0)) 
-  end else begin     
-    Classical.forall_intro_3 (Classical.move_requires_3 eq.transitivity);  
-    matrix_fold_aux cm (m-1) n generator;    
-    let outer_func (i: under m) = CF.fold cm 0 (n-1) (generator i) in
-    let outer_func_on_subdomain (i: under (m-1)) = CF.fold cm 0 (n-1) (generator i) in
-    CF.fold_equality cm 0 (m-2) outer_func_on_subdomain outer_func;
-    CF.fold_snoc_decomposition cm 0 (m-1) outer_func;  
-    matrix_fold_snoc_lemma #c #eq #m #n cm generator;
-    matrix_last_line_equals_gen_fold #c #eq #m #n cm generator;
-    cm.congruence (foldm_snoc cm (matrix_seq #c #(m-1) #n generator))
-                  (foldm_snoc cm (slice (matrix_seq #c #m #n generator) ((m-1)*n) (m*n)))
-                  (CF.fold cm 0 (m-2) outer_func)
-                  (CF.fold cm 0 (n-1) (generator (m-1))) 
-  end  
-#pop-options
+(* The fold of a sequence given by a generator function is equal to the
+   corresponding fold of the function *)
+let foldm_snoc_init_equals_fold #c #eq (n: pos) (cm: CE.cm c eq)
+                                (f: under n -> c)
+  : Lemma (SP.foldm_snoc cm (SB.init n f) `eq.eq` CF.fold cm 0 (n-1) f)
+  = CF.fold_equals_seq_foldm cm 0 (n-1) f;
+    SB.lemma_eq_elim (SB.init n f)
+                     (SB.init (closed_interval_size 0 (n-1)) (CF.init_func_from_expr #_ #0 #(n-1) f 0 (n-1)));
+    eq.symmetry (CF.fold cm 0 (n-1) f) (SP.foldm_snoc cm (SB.init n f))
 
 (* This lemma establishes that the fold of a matrix is equal to
    nested Algebra.CommMonoid.Fold.fold over the matrix generator *)
 let matrix_fold_equals_func_double_fold #c #eq #m #n cm generator
   : Lemma (foldm cm (init generator) `eq.eq` 
            CF.fold cm 0 (m-1) (fun (i:under m) -> CF.fold cm 0 (n-1) (generator i))) 
-  = matrix_fold_aux cm m n generator
+  = let inner_seq_fold (i: under m) = SP.foldm_snoc cm (SB.init n (generator i)) in
+    let inner_fold (i: under m) = CF.fold cm 0 (n-1) (generator i) in
+    let aux (i: under m) : Lemma (inner_seq_fold i `eq.eq` inner_fold i)
+      = foldm_snoc_init_equals_fold n cm (generator i) in
+    Classical.forall_intro aux;
+    matrix_fold_equals_fold_of_seq_folds cm generator;
+    SB.lemma_eq_elim (SB.init m (fun (i: under m) -> SP.foldm_snoc cm (SB.init n (generator i))))
+                     (SB.init m inner_seq_fold);
+    SP.foldm_snoc_of_equal_inits cm inner_seq_fold inner_fold;
+    foldm_snoc_init_equals_fold m cm inner_fold;
+    CF.fold_equality cm 0 (m-1) inner_fold (fun (i: under m) -> CF.fold cm 0 (n-1) (generator i));
+    eq.transitivity (foldm cm (init generator))
+                    (SP.foldm_snoc cm (SB.init m inner_seq_fold))
+                    (SP.foldm_snoc cm (SB.init m inner_fold));
+    eq.transitivity (foldm cm (init generator))
+                    (SP.foldm_snoc cm (SB.init m inner_fold))
+                    (CF.fold cm 0 (m-1) inner_fold)
 
 (* This function provides the transposed matrix generator, with indices swapped
    Notice how the forall property of the result function is happily proved 
@@ -809,6 +774,9 @@ let rec matrix_right_mul_identity_aux_1 #c #eq #m
       let liat,last = SProp.un_snoc full in
       matrix_right_mul_identity_aux_1 add mul mx i j (k-1);
       liat_equals_init k gen;
+      SB.lemma_eq_elim full (SB.init k (fun (k: under m) -> ijth mx i k `mul.mult` ijth (matrix_mul_unit add mul m) k j));
+      SB.lemma_eq_elim (SB.init (k-1) gen)
+                       (SB.init (k-1) (fun (k: under m) -> ijth mx i k `mul.mult` ijth (matrix_mul_unit add mul m) k j));
       eq.reflexivity (SP.foldm_snoc add liat);
       mul.congruence last (SP.foldm_snoc add liat) add.unit (SP.foldm_snoc add liat);
       eq.transitivity (last * SP.foldm_snoc add liat)
@@ -838,8 +806,11 @@ let matrix_right_mul_identity_aux_2 #c #eq #m
   let gen = fun (k: under m) -> ijth mx i k * ijth unit k j in  
   let full = SB.init k gen in
   let liat,last = SProp.un_snoc full in
-  matrix_right_mul_identity_aux_1 add mul mx i j j;
+  matrix_right_mul_identity_aux_1 add mul mx i j (k-1);
   liat_equals_init k gen;
+  SB.lemma_eq_elim full (SB.init k (fun (k: under m) -> ijth mx i k `mul.mult` ijth (matrix_mul_unit add mul m) k j));
+  SB.lemma_eq_elim (SB.init (k-1) gen)
+                   (SB.init (k-1) (fun (k: under m) -> ijth mx i k `mul.mult` ijth (matrix_mul_unit add mul m) k j));
   mul.identity (ijth mx i j);
   eq.reflexivity last; 
   add.congruence last (SP.foldm_snoc add liat) last add.unit;
@@ -870,7 +841,10 @@ let rec matrix_right_mul_identity_aux_3 #c #eq #m
   let subgen (i: under (k)) = gen i in
   let full = SB.init k gen in
   SP.foldm_snoc_decomposition add full;
-  liat_equals_init k gen;   
+  liat_equals_init k gen;
+  SB.lemma_eq_elim full (SB.init k (fun (k: under m) -> ijth mx i k `mul.mult` ijth (matrix_mul_unit add mul m) k j));
+  SB.lemma_eq_elim (SB.init (k-1) gen)
+                   (SB.init (k-1) (fun (k: under m) -> ijth mx i k `mul.mult` ijth (matrix_mul_unit add mul m) k j));
   let liat,last = SProp.un_snoc full in
   SB.lemma_eq_elim liat (SB.init (k-1) gen); 
   add.identity add.unit;
@@ -928,6 +902,9 @@ let rec matrix_left_mul_identity_aux_1 #c #eq #m
   if k=1 then matrix_left_mul_identity_aux_0 add mul mx i j (k-1)
   else matrix_left_mul_identity_aux_1 add mul mx i j (k-1);
   liat_equals_init k gen;
+  SB.lemma_eq_elim full (SB.init k (fun (k: under m) -> ijth (matrix_mul_unit add mul m) i k `mul.mult` ijth mx k j));
+  SB.lemma_eq_elim (SB.init (k-1) gen)
+                   (SB.init (k-1) (fun (k: under m) -> ijth (matrix_mul_unit add mul m) i k `mul.mult` ijth mx k j));
   eq.reflexivity (SP.foldm_snoc add liat);
   SP.foldm_snoc_decomposition add full;
   mul.congruence last (SP.foldm_snoc add liat) add.unit (SP.foldm_snoc add liat);
@@ -958,7 +935,10 @@ let matrix_left_mul_identity_aux_2 #c #eq #m
   else matrix_left_mul_identity_aux_1 add mul mx i j (k-1);
   matrix_mul_unit_ijth add mul m i (k-1); // This one reduces the rlimits needs to default
   SP.foldm_snoc_decomposition add full;
-  liat_equals_init k gen; 
+  liat_equals_init k gen;
+  SB.lemma_eq_elim full (SB.init k (fun (k: under m) -> ijth (matrix_mul_unit add mul m) i k `mul.mult` ijth mx k j));
+  SB.lemma_eq_elim (SB.init (k-1) gen)
+                   (SB.init (k-1) (fun (k: under m) -> ijth (matrix_mul_unit add mul m) i k `mul.mult` ijth mx k j));
   mul.identity (ijth mx i j);
   eq.reflexivity last; 
   add.congruence last (SP.foldm_snoc add liat) last add.unit;
@@ -986,7 +966,10 @@ let rec matrix_left_mul_identity_aux_3 #c #eq #m
   else matrix_left_mul_identity_aux_3 add mul mx i j (k-1);
   matrix_mul_unit_ijth add mul m i (k-1); // This one reduces the rlimits needs to default
   SP.foldm_snoc_decomposition add full;
-  liat_equals_init k gen;  
+  liat_equals_init k gen;
+  SB.lemma_eq_elim full (SB.init k (fun (k: under m) -> ijth (matrix_mul_unit add mul m) i k `mul.mult` ijth mx k j));
+  SB.lemma_eq_elim (SB.init (k-1) gen)
+                   (SB.init (k-1) (fun (k: under m) -> ijth (matrix_mul_unit add mul m) i k `mul.mult` ijth mx k j));
   let liat,last = SProp.un_snoc full in
   SB.lemma_eq_elim liat (SB.init (k-1) gen); 
   add.identity add.unit;
@@ -1025,9 +1008,7 @@ let matrix_mul_right_identity #c #eq #m (add: CE.cm c eq)
   let unfold ( * ) = mul.mult in
   let ( $=$ ) = eq.eq in
   let aux (i j: under m) : Lemma (ijth mxu i j $=$ ijth mx i j) = 
-    let gen = fun (k: under m) -> ijth mx i k * ijth unit k j in
-    matrix_mul_ijth_eq_sum_of_seq_for_init add mul mx unit i j gen;
-    let seq = SB.init m gen in       
+    matrix_mul_ijth_as_sum add mul mx unit i j;
     matrix_right_identity_aux add mul mx i j m
     in Classical.forall_intro_2 aux;
   matrix_equiv_from_element_eq eq mxu mx  
@@ -1041,9 +1022,7 @@ let matrix_mul_left_identity #c #eq #m (add: CE.cm c eq)
   let unfold ( * ) = mul.mult in
   let ( $=$ ) = eq.eq in
   let aux (i j: under m) : squash (ijth mxu i j $=$ ijth mx i j) = 
-    let gen (k: under m) = ijth unit i k * ijth mx k j in
-    matrix_mul_ijth_eq_sum_of_seq_for_init add mul unit mx i j gen;
-    let seq = SB.init m gen in       
+    matrix_mul_ijth_as_sum add mul unit mx i j;
     matrix_left_identity_aux add mul mx i j m
     in  
   matrix_equiv_from_proof eq mxu mx aux 

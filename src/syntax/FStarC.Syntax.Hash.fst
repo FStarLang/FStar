@@ -311,6 +311,9 @@ and equal_meta (c:bool) m1 m2
     Ident.lid_equals m1 m2 &&
     Ident.lid_equals n1 n2 &&
     equal_term_c c t1 t2
+  | Meta_coerce_domains (s1, t1), Meta_coerce_domains (s2, t2) ->
+    equal_term_c c s1 s2 &&
+    equal_term_c c t1 t2
   | _ -> false
 
 and equal_lazyinfo (c:bool) l1 l2

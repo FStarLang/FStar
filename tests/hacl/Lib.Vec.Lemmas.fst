@@ -377,13 +377,12 @@ let lemma_repeat_blocks_vec_equiv_pre #a #b #b_vec #c w blocksize n f l l_v norm
 
 
 let lemma_repeat_blocks_vec #a #b #b_vec #c w blocksize inp f l f_v l_v normalize_v acc_v0 =
-  let unfold blocksize_v = w * blocksize in
-  let nb_v = length inp / blocksize_v in
+  let nb_v = length inp / (w * blocksize) in
 
   calc (==) {
-    repeat_blocks blocksize_v inp f_v l_v acc_v0;
-    (==) { repeat_blocks_is_repeat_gen_blocks nb_v blocksize_v inp f_v l_v acc_v0 }
-    repeat_gen_blocks blocksize_v 0 nb_v inp (Loops.fixed_a b_vec) (Loops.fixed_i f_v) (Loops.fixed_i l_v) acc_v0;
+    repeat_blocks (w * blocksize) inp f_v l_v acc_v0;
+    (==) { repeat_blocks_is_repeat_gen_blocks nb_v (w * blocksize) inp f_v l_v acc_v0 }
+    repeat_gen_blocks (w * blocksize) 0 nb_v inp (Loops.fixed_a b_vec) (Loops.fixed_i f_v) (Loops.fixed_i l_v) acc_v0;
     (==) { Classical.forall_intro_3 (lemma_repeat_blocks_multi_vec_equiv_pre w blocksize nb_v (w * nb_v + w) f f_v normalize_v ());
            Classical.forall_intro_3 (lemma_repeat_blocks_vec_equiv_pre #a #b #b_vec #c w blocksize nb_v f l l_v normalize_v ());
            lemma_repeat_gen_blocks_vec w blocksize inp nb_v

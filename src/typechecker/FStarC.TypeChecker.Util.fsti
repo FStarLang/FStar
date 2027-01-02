@@ -143,6 +143,21 @@ val maybe_coerce_lc : env -> term -> comp -> typ -> ML (term & comp & guard_t)
    Its own result is all an effectful computation's continuation knows of it. *)
 val effectful_res_typ_at (env:env) (lc:comp) (t:typ) : ML typ
 
+val has_uvars : term -> ML bool
+(* Apply a term, which may be a lambda, to arguments. Arguments that are names are
+   substituted rather than leaving a beta-redex. *)
+val apply_atoms (f:term) (args:args) (r:Range.range) : ML term
+
+(* [e], to be coerced from [t1] to [t2] by [resolve_coercions]. *)
+val pending_domain_coercion (e:term) (t1 t2:typ) : ML term
+(* Turn the pending coercions between functions with different domains (see
+   [Meta_coerce_domains]) into eta-expansions, if they are needed at all. To be
+   called once the unification variables of the term are solved, before Core
+   checks it. *)
+val resolve_coercions : env -> term -> ML term
+(* [resolve_coercions], followed by [N.remove_uvar_solutions]. *)
+val finalize_elaboration : env -> term -> ML term
+
 (*
  * weaken_result_type env e lc t use_eq
  *   precondition: env |- e : lc

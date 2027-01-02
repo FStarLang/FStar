@@ -1009,7 +1009,8 @@ let rec resugar_term_base' (env: DsEnv.env) (t : S.term) : ML A.term =
           mk (A.Name t)
       | Meta_pattern _ // stray pattern, ignore
       | Meta_monadic _
-      | Meta_monadic_lift _ -> resugar_term' env e
+      | Meta_monadic_lift _
+      | Meta_coerce_domains _ -> resugar_term' env e
       end
 
     | Tm_unknown -> mk A.Wild

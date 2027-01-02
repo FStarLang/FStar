@@ -13,5 +13,5 @@ let squashArgErasure_callee (f : (Prims.int -> (Prims.int -> (unit -> (unit) squ
 
 let rec squashArgErasure_caller (fuel : Prims.int) (x : Prims.int) (y : Prims.int) : (unit) squashArgErasure_result =
   (if ((=) fuel Prims.int_zero) then SquashArgErasure_RFail else (let fuel' = (Prims.op_Minus fuel Prims.int_one) in
-  (squashArgErasure_callee (fun eta eta1 eta2 -> (squashArgErasure_caller fuel' eta eta1)) x y)))
+  (squashArgErasure_callee (fun x1 y1 tmp -> (squashArgErasure_caller fuel' x1 y1)) x y)))
 

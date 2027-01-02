@@ -294,6 +294,9 @@ let metadata_to_string : metadata -> ML string = function
     | Meta_monadic_lift (m, m', t) ->
         Format.fmt3 "{Meta_monadic_lift(%s -> %s @ %s)}" (show m) (show m') (term_to_string t)
 
+    | Meta_coerce_domains (t1, t2) ->
+        Format.fmt2 "{Meta_coerce_domains(%s ~> %s)}" (term_to_string t1) (term_to_string t2)
+
 
 instance showable_term   = { show = term_to_string; }
 instance showable_univ   = { show = univ_to_string; }

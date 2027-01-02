@@ -195,6 +195,9 @@ let power_mono (a:real{a >=. 1.0R}) (x y:real{0.0R <=. x /\ x <=. y})
 let ratio_cancel (m:nat) (n:pos)
   : Lemma ((of_int m /. of_int n) *. of_int n == of_int m) = ()
 
+let ratio_nonneg (m:nat) (n:pos)
+  : Lemma (of_int m /. of_int n >=. 0.0R) = ()
+
 let ratio_cross (k m:nat) (l n:pos)
   : Lemma (requires of_int k <=. (of_int m /. of_int n) *. of_int l)
           (ensures k*n <= m*l /\ k*n >= 0 /\ m*l >= 0 /\ l*n > 0)
@@ -223,6 +226,7 @@ let power_rational_unique (a:real{a >=. 1.0R}) (m:nat) (n:pos)
   : Lemma (power_ge_one a (of_int m /. of_int n) == r)
   = let x = of_int m /. of_int n in
     ratio_cancel m n;
+    ratio_nonneg m n;
     introduce exists (k:nat) (l:pos).
       of_int k <=. x *. of_int l /\ pow_nat r l <=. pow_nat a k
     with m n and ();

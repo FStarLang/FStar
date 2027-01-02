@@ -38,6 +38,7 @@ module Free = FStarC.Syntax.Free
 module Compress = FStarC.Syntax.Compress
 module Visit = FStarC.Syntax.Visit
 module N = FStarC.TypeChecker.Normalize
+module TcUtil = FStarC.TypeChecker.Util
 module Rel = FStarC.TypeChecker.Rel
 module CoreRel = FStarC.TypeChecker.CoreRel
 module PC = FStarC.Parser.Const
@@ -434,6 +435,7 @@ and try_instance (gs:gst) (st:st) (goal:typ) (inst:term) (t:typ) : ML result =
       Some (e, guard_imps g0 @ guard_imps g1 @ imps)
 
 let resolve (env:Env.env) (scope:tc_scope) (goal:typ) (rng:Range.t) : ML (term & list implicit) =
+  let goal = TcUtil.resolve_coercions env goal in
   let gs = { steps = mk_ref 0; cuts = mk_ref 0; warned = mk_ref false; rng } in
   let st = { env = with_scope env scope; scope; seen = []; depth = 0 } in
   debug (fun () -> "resolve " ^ show goal);

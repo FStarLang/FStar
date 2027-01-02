@@ -16,22 +16,6 @@
 
 module FStar.FunctionalExtensionality
 
-inline_for_extraction
-let on_domain (a:Type) (#b:a -> Type) ([@@@strictly_positive] f:arrow a b)
-  = fun (x:a) -> f x
-
-let feq_on_domain (#a:Type) (#b:a -> Type) (f:arrow a b)
-  = ()
-
-let idempotence_on_domain #a #b f
-  = assert_norm (on_domain a f == (on_domain a (on_domain a f)))
-
-let quantifier_as_lemma (#a:Type) (#b: a -> prop)
-                        (f:squash (forall (x:a). b x))
-                        (x:a)
-    : Lemma (b x)
-    = ()
-
 open FStar.Stubs.Tactics.V2.Builtins
 open FStar.Stubs.Reflection.Types
 open FStar.Stubs.Tactics.Types
@@ -52,52 +36,30 @@ let l_to_r (t:term) : Tac unit =
       try t_apply_lemma false true t
       with _ -> t_trefl false)
 
-let extensionality_1 (a:Type)
-                     (b: a -> Type)
-                     (f g: arrow a b)
-                     (sq_feq : squash (feq f g))
-  : Lemma (ensures on_domain a f == on_domain a g)
-  = assert (on_domain a f == on_domain a g)
-       by  (norm [delta_only [`%on_domain]];
-            l_to_r (quote (quantifier_as_lemma sq_feq));
-            t_trefl false)
+let quantifier_as_lemma (#a:Type) (#b: a -> prop)
+                        (f:squash (forall (x:a). b x))
+                        (x:a)
+    : Lemma (b x)
+    = ()
+
+let feq_eq (#a:Type) (#b:a -> Type) (f g:arrow a b) (sq_feq:squash (feq f g))
+  : Lemma (f == g)
+  = assert ((fun (x:a) -> f x) == (fun (x:a) -> g x))
+       by (l_to_r (quote (quantifier_as_lemma sq_feq));
+           t_trefl false);
+    assert (f == (fun (x:a) -> f x));
+    assert (g == (fun (x:a) -> g x))
 
 let extensionality a b f g
-  = let fwd (f g:arrow a b)
-     : Lemma (requires feq #a #b f g)
-             (ensures on_domain a f == on_domain a g)
-             [SMTPat (feq #a #b f g)]
-     = extensionality_1 a b f g ()
-    in
-    ()
+  = introduce feq f g ==> f == g with feq_eq f g ()
 
-
-(****** GTot version ******)
-
-let on_domain_g (a:Type) (#b:a -> Type) (f:arrow_g a b)
-  = fun (x:a) -> f x
-
-let feq_on_domain_g (#a:Type) (#b:a -> Type) (f:arrow_g a b)
-  = ()
-
-let idempotence_on_domain_g #a #b f
-  = assert_norm (on_domain_g a f == (on_domain_g a (on_domain_g a f)))
-
-let extensionality_1_g (a:Type)
-                       (b: a -> Type)
-                       (f g: arrow_g a b)
-                       (sq_feq : squash (feq_g f g))
-  : Lemma (ensures on_domain_g a f == on_domain_g a g)
-  = assert (on_domain_g a f == on_domain_g a g)
-       by  (norm [delta_only [`%on_domain_g]];
-            l_to_r (quote (quantifier_as_lemma sq_feq));
-            t_trefl false)
+let feq_g_eq (#a:Type) (#b:a -> Type) (f g:arrow_g a b) (sq_feq:squash (feq_g f g))
+  : Lemma (f == g)
+  = assert ((fun (x:a) -> f x) == (fun (x:a) -> g x))
+       by (l_to_r (quote (quantifier_as_lemma sq_feq));
+           t_trefl false);
+    assert (f == (fun (x:a) -> f x));
+    assert (g == (fun (x:a) -> g x))
 
 let extensionality_g a b f g
-  = let fwd (f g:arrow_g a b)
-     : Lemma (requires feq_g #a #b f g)
-             (ensures on_domain_g a f == on_domain_g a g)
-             [SMTPat (feq_g #a #b f g)]
-     = extensionality_1_g a b f g ()
-    in
-    ()
+  = introduce feq_g f g ==> f == g with feq_g_eq f g ()

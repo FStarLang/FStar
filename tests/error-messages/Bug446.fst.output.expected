@@ -1,7 +1,7 @@
-* Info at Bug446.fst(30,59-30,62):
+* Info at Bug446.fst(29,7-30,74):
   - Expected failure:
   - Subtyping check failed
-  - Expected type wP a got type wP b
+  - Expected type b got type a
   - The SMT solver could not prove the query.
   - Failed to prove: Prims.has_type _ b
   - In context:
@@ -11,5 +11,5 @@
       wp2: Bug446.wP b
       f: Bug446.m a wp1
       uu___: a
-  - See also Bug446.fst(29,55-29,58)
+      uu___: Prims.int
 

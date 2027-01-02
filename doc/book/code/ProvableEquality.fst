@@ -142,6 +142,7 @@ let lbz_eq_equals (#a:Type) (x y:a) (pf:lbz_eq x y)
 open FStar.Tactics
 
 //SNIPPET_START: funext_eta$
+unfold
 let eta (#a:Type) (#b: a -> Type) (f: (x:a -> b x)) = fun x -> f x
 let funext_on_eta (#a : Type) (#b: a -> Type) (f g : (x:a -> b x))
                   (hyp : (x:a -> Lemma (f x == g x)))
@@ -156,44 +157,27 @@ let funext_on_eta (#a : Type) (#b: a -> Type) (f g : (x:a -> b x))
 
 
 //SNIPPET_START: funext$
-let funext =
-  #a:Type ->
-  #b:(a -> Type) ->
-  f:(x:a -> b x) ->
-  g:(x:a -> b x) ->
-  Lemma (requires (forall (x:a). f x == g x))
-        (ensures f == g)
+let funext (#a:Type) (#b:a -> Type) (f g:(x:a -> b x))
+  : Lemma (requires (forall (x:a). f x == g x))
+          (ensures f == g)
+  = assert (f == eta f);
+    assert (g == eta g);
+    funext_on_eta f g (fun x -> ())
 //SNIPPET_END: funext$
 
-//SNIPPET_START: funext_false$
+//SNIPPET_START: funext_domain$
 let f (x:nat) : int = 0
 let g (x:nat) : int = if x = 0 then 1 else 0
 let pos = x:nat{x > 0}
-let full_funext_false (ax:funext)
-  : False
-  = ax #pos f g;
-    assert (f == g);
-    assert (f 0 == g 0);
-    false_elim()
-//SNIPPET_END: funext_false$
 
+let f_pos : pos -> int = f  //elaborated to (fun (x:pos) -> f x)
+let g_pos : pos -> int = g  //elaborated to (fun (x:pos) -> g x)
 
-//SNIPPET_START: eta_equiv_false$
-let eta_equiv =
-  #a:Type ->
-  #b:(a -> Type) ->
-  f:(x:a -> b x) ->
-  Lemma (f == eta f)
+let equal_on_pos () : Lemma (f_pos == g_pos) = funext f_pos g_pos
 
-let eta_equiv_false (ax:eta_equiv)
-  : False
-  = funext_on_eta #pos f g (fun x -> ());
-    ax #pos f;
-    ax #pos g;
-    assert (f == g);
-    assert (f 0 == g 0);
-    false_elim()
-//SNIPPET_END: eta_equiv_false$
+[@@expect_failure]
+let equal_on_nat () : Lemma (f == g) = equal_on_pos ()
+//SNIPPET_END: funext_domain$
 
 
 //SNIPPET_START: dec_equals_dec$

@@ -86,6 +86,10 @@ let double_fold_transpose_lemma #c #eq
   matrix_fold_equals_func_double_fold cm (trans gen);
   let matrix_mn = matrix_seq gen in
   let matrix_nm = matrix_seq (trans gen) in
+  CF.fold_offset_irrelevance_lemma cm 0 (m-1) subfold_lhs_base0
+                                      0 (m-1) (fun (i:under m) -> CF.fold cm 0 (n-1) (gen i));
+  CF.fold_offset_irrelevance_lemma cm 0 (n-1) subfold_rhs_base0
+                                      0 (n-1) (fun (j:under n) -> CF.fold cm 0 (m-1) (trans gen j));
   CF.fold_offset_elimination_lemma cm m0 mk subfold_lhs_precise subfold_lhs_base0;  
   CF.fold_offset_elimination_lemma cm n0 nk subfold_rhs_precise subfold_rhs_base0;  
   FStar.Classical.forall_intro_2 (FStar.Classical.move_requires_2 eq.symmetry);

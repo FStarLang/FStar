@@ -17,21 +17,19 @@
 (** Propositional sets (on any types): membership is a predicate *)
 module FStar.TSet
 
-module F = FStar.FunctionalExtensionality
-
 [@@erasable]
-let set a = F.restricted_t a (fun _ -> prop)
+let set a = a -> prop
 
 let equal #_ s1 s2 = forall x. s1 x <==> s2 x
 
 let mem x s = s x
 
-let empty #a           = F.on_dom a #(fun _ -> prop) (fun x -> False)
-let singleton #a x     = F.on_dom a #(fun _ -> prop) (fun y -> y == x)
-let union #a s1 s2     = F.on_dom a #(fun _ -> prop) (fun x -> s1 x \/ s2 x)
-let intersect #a s1 s2 = F.on_dom a #(fun _ -> prop) (fun x -> s1 x /\ s2 x)
-let complement #a s    = F.on_dom a #(fun _ -> prop) (fun x -> ~ (s x))
-let intension #a f     = F.on_dom a #(fun _ -> prop) f
+let empty #a           = fun x -> False
+let singleton #a x     = fun y -> y == x
+let union #a s1 s2     = fun x -> s1 x \/ s2 x
+let intersect #a s1 s2 = fun x -> s1 x /\ s2 x
+let complement #a s    = fun x -> ~ (s x)
+let intension #a f     = f
 
 let mem_empty      #_ _     = ()
 let mem_singleton  #_ _ _   = ()
@@ -47,17 +45,17 @@ let lemma_equal_elim  #a s1 s2 = PredicateExtensionality.predicateExtensionality
 let lemma_equal_refl  #_ _ _   = ()
 
 let tset_of_set #a s =
-  F.on_dom a #(fun _ -> prop) fun (x:a) -> Set.mem x s
+  fun (x:a) -> Set.mem x s
 
 let lemma_mem_tset_of_set #a s x = ()
 
-let filter #a f s = F.on_dom a #(fun _ -> prop) (fun (x:a) -> f x /\ s x)
+let filter #a f s = fun (x:a) -> f x /\ s x
 
 let lemma_mem_filter #a f s x = ()
 
 let exists_y_in_s (#a:Type) (#b:Type) (s:set a) (f:a -> Tot b) (x:b) : Tot prop =
   exists (y:a). mem y s /\ x == f y
 
-let map #_ #b f s = F.on_dom b (exists_y_in_s s f)
+let map #_ #b f s = exists_y_in_s s f
 
 let lemma_mem_map #_ #_ _ _ _ = ()

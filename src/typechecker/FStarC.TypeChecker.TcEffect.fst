@@ -85,7 +85,7 @@ let check_comb env (us:list univ_name) (expected:term) (t:term) : ML S.tscheme =
   let t =
     CoreCheck.check_or_elaborate env
       (fun () -> CoreCheck.check_term env "this effect combinator" t expected true; t)
-      (fun () -> tc_check_trivial_guard env t expected)
+      (fun () -> TcUtil.resolve_coercions env (tc_check_trivial_guard env t expected))
   in
   us, SS.close_univ_vars us t
 

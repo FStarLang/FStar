@@ -51,7 +51,7 @@ let elaborate (env:Env.env) (tc:Env.env -> term -> ML (term & 'a & FStarC.TypeCh
     let e, x, g = tc env1 e in
     Rel.force_trivial_guard env1 g;
     e, x) in
-  N.remove_uvar_solutions env e, x
+  TcUtil.finalize_elaboration env e, x
 
 let raise_core_error #a (env:Env.env) (what:string) (err:Core.error) : ML a =
   let r = match Core.error_range err with Some r -> r | None -> Env.get_range env in

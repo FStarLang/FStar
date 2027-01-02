@@ -48,6 +48,7 @@ module BU = FStarC.Util
 module U  = FStarC.Syntax.Util
 module UF = FStarC.Syntax.Unionfind
 module Const = FStarC.Parser.Const
+module Core = FStarC.TypeChecker.Core
 module TEQ = FStarC.TypeChecker.TermEqAndSimplify
 module Overload = FStarC.TypeChecker.Overload
 module Print = FStarC.Syntax.Print
@@ -464,6 +465,63 @@ let check_smt_pat env t : ML unit =
 (* Building the environment for the body of a let rec;                                                      *)
 (* guards the recursively bound names with a termination check                                              *)
 (************************************************************************************************************)
+(* In its own body, a terminating recursive [f : x:a -> b x] is in scope at the
+   type [x:a{x << x0} -> b x], where its termination is guaranteed. The
+   elaborated body must however make sense at the declared type of [f], and as
+   there is no subtyping on domains, these types are not related (see #5239).
+   An application of [f] to all the arguments its termination depends on means
+   the same at both types. Any other occurrence of [f] is the restriction of
+   [f], i.e. it is coerced from its declared type to the refined one. Core
+   insists on this, see [Core.check_letrec_occurrences]. *)
+let guarded_letrec env (e:term) : ML (option (int & typ)) =
+  let find (p : lbname -> ML bool) : ML (option (int & typ)) =
+    match List.tryFind (fun (l, _, _) -> p l) env.guarded_letrecs with
+    | Some (_, arity, t) -> Some (arity, t)
+    | None -> None
+  in
+  if Nil? env.guarded_letrecs then None else
+  match (U.un_uinst e).n with
+  | Tm_name x -> find (function Inl y -> S.bv_eq x y | _ -> false)
+  | Tm_fvar fv -> find (function Inr fv' -> S.fv_eq fv fv' | _ -> false)
+  | _ -> None
+
+(* The arity of a let rec in its elaborated definition: trailing implicit
+   binders of its type, such as its precondition, are also added to the
+   definition (see [tc_abs]), even if they are not in [arity]. *)
+let rec elaborated_arity env (arity:int) (t:typ) : ML int =
+  let _, c = N.get_n_binders_no_unrefine env arity t in
+  if not (U.is_total_comp c) then arity else
+  match N.get_n_binders_no_unrefine env 1 (U.comp_result c) with
+  | [b], _ when S.is_bqual_implicit_or_meta b.binder_qual ->
+    arity + elaborated_arity env 1 (U.comp_result c)
+  | _ -> arity
+
+let restrict_letrec env (e:term) (refined:typ) : ML term =
+  match guarded_letrec env e with
+  | None -> e
+  | Some (_, declared) -> TcUtil.pending_domain_coercion e declared refined
+
+let eta_expand_letrec env (arity:int) (e:term) (refined:typ) : ML term =
+  let bs, c = N.get_n_binders_no_unrefine env arity refined in
+  let bs, args = U.args_of_binders bs in
+  U.abs bs (S.mk_Tm_app e args e.pos) (Some (U.residual_comp_of_comp c))
+
+(* [S.mk_Tm_app], where a recursive name in the head needs no coercion if it is
+   fully applied, and otherwise is coerced right away: the normalizer drops
+   pending coercions from heads, so as not to block reduction. *)
+let mk_app_letrec env (head:term) (args:S.args) r : ML term =
+  if Nil? env.guarded_letrecs then S.mk_Tm_app head args r else
+  let hd, args0 = U.head_and_args_full head in
+  match (SS.compress hd).n with
+  | Tm_meta {tm; meta=Meta_coerce_domains (_, refined)} ->
+    (match guarded_letrec env tm with
+     | Some (arity, _) ->
+       if List.length args0 + List.length args >= arity
+       then S.mk_Tm_app (S.mk_Tm_app tm args0 head.pos) args r
+       else TcUtil.apply_atoms (eta_expand_letrec env arity tm refined) (args0 @ args) r
+     | None -> S.mk_Tm_app head args r)
+  | _ -> S.mk_Tm_app head args r
+
 let guard_letrecs env actuals expected_c : ML (list (lbname&typ&univ_names)) =
   Termination.guard_letrecs false env actuals expected_c
 
@@ -690,7 +748,8 @@ and tc_maybe_toplevel_term env (e:term) : ML (term                  (* type-chec
     e, c, g
 
   | Tm_meta {tm=e; meta=Meta_monadic _}
-  | Tm_meta {tm=e; meta=Meta_monadic_lift _} ->
+  | Tm_meta {tm=e; meta=Meta_monadic_lift _}
+  | Tm_meta {tm=e; meta=Meta_coerce_domains _} ->
     (* KM : This case should not happen when typechecking once but is it really *)
     (* okay to just drop the annotation ? *)
     tc_term env e
@@ -1965,6 +2024,7 @@ and check_instantiated_fvar (env:Env.env) (v:S.var) (q:option S.fv_qual) (e:term
     | [], _ -> t
     | bs, c -> S.mk_Tm_arrow bs c t.pos
   in
+  let e = restrict_letrec env e t in
   let e, t, implicits = TcUtil.maybe_instantiate env e t in
   let tc =
     if Env.should_verify env
@@ -2029,7 +2089,7 @@ and tc_value env (e:term) : ML (term
     let t, rng = Env.lookup_bv env x in
     let x = S.set_range_of_bv ({x with sort=t}) rng in
     Env.insert_bv_info env x t;
-    let e = S.bv_to_name x in
+    let e = restrict_letrec env (S.bv_to_name x) t in
     let e, t, implicits = TcUtil.maybe_instantiate env e t in
     let tc = if Env.should_verify env then Inl t else Inr (mk_Total t) in
     value_check_expected_typ env e tc implicits
@@ -2347,7 +2407,8 @@ and tc_abs_expected_function_typ env (bs:binders) (t0:option (typ & bool)) (body
           & comp
           & term)
           = let rec handle_more args c_expected body : ML _ =
-              let (env_bs, bs, more, guard_env, subst) = args in
+              let (env_bs, bs, more, guard_env, subst, casts) = args in
+              let body = tc_abs_cast_binders casts body in
               match more with
               | None -> //number of binders match up
                 env_bs, bs, guard_env, SS.subst_comp subst c_expected, body
@@ -2364,9 +2425,9 @@ and tc_abs_expected_function_typ env (bs:binders) (t0:option (typ & bool)) (body
                   match t.n with
                   | Tm_arrow _ ->
                     let bs_expected, c_expected = U.arrow_formals_comp_strict t in
-                    let (env_bs_bs', bs', more, guard'_env_bs, subst) = tc_abs_check_binders env_bs more_bs bs_expected use_eq in
+                    let (env_bs_bs', bs', more, guard'_env_bs, subst, casts) = tc_abs_check_binders env_bs more_bs bs_expected use_eq in
                     let guard'_env = Env.close_guard env_bs bs guard'_env_bs in
-                    handle_more (env_bs_bs', bs@bs', more, guard_env ++ guard'_env, subst) c_expected body
+                    handle_more (env_bs_bs', bs@bs', more, guard_env ++ guard'_env, subst, casts) c_expected body
                   | _ ->
                     let body = U.abs more_bs body None in
                     env_bs, bs, guard_env, c, body
@@ -2378,7 +2439,8 @@ and tc_abs_expected_function_typ env (bs:binders) (t0:option (typ & bool)) (body
 
         let mk_letrec_env envbody bs c =
           let letrecs = guard_letrecs envbody bs c in
-          let envbody = {envbody with letrecs=[]} in
+          let guarded = List.map (fun (l, arity, t, _) -> (l, elaborated_arity envbody arity t, t)) envbody.letrecs in
+          let envbody = {envbody with letrecs=[]; guarded_letrecs=guarded @ envbody.guarded_letrecs} in
           let envbody, letrec_binders, g =
             letrecs |> List.fold_left (fun (env, letrec_binders, g) (l,t,u_names) ->
               //let t = N.normalize [Env.EraseUniverses; Env.Beta] env t in
@@ -2419,6 +2481,7 @@ and tc_abs_expected_function_typ env (bs:binders) (t0:option (typ & bool)) (body
     (*               If there are more bs than bs_expected, we only check a prefix and the suffix is returned Inl  *)
     (*               If there are more bs_expected than bs, the suffix of bs_expected is returned Inr              *)
     (*               If use_eq flag is set, we check type equality for the binder types                            *)
+    (*               The binders returned have the expected types, as the domains of functions must be equal       *)
 (***************************************************************************************************************)
 and tc_abs_check_binders env bs bs_expected use_eq
   : ML (Env.env                         (* env extended with a prefix of bs  *)
@@ -2426,16 +2489,20 @@ and tc_abs_check_binders env bs bs_expected use_eq
   & option (either binders binders) (* suffix of either bs or bs_expected*)
   & guard_t                         (* accumulated logical guard
                                        well-formed in argument env *)
-  & subst_t) =                      (* alpha conv. of bs_expected to bs  *)
+  & subst_t                         (* alpha conv. of bs_expected to bs  *)
+  & list (bv & typ)) =              (* binders whose annotation is not evidently
+                                       implied by the expected type, with that
+                                       annotation; see [tc_abs_cast_binders] *)
   let rec aux env_subst (bs:binders) (bs_expected:binders)
     : ML (Env.env
     & binders
     & option (either binders binders)
     & guard_t    //guard is well-formed in the input environment
-    & subst_t) =
+    & subst_t
+    & list (bv & typ)) =
     let (env, subst) = env_subst in
     match bs, bs_expected with
-    | [], [] -> env, [], None, mzero, subst
+    | [], [] -> env, [], None, mzero, subst, []
 
     | [], ({binder_bv=hd_e;binder_qual=q;binder_positivity=pqual;binder_attrs=attrs})::_
       when BQ_Implicit? q
@@ -2489,9 +2556,9 @@ and tc_abs_check_binders env bs bs_expected use_eq
 
         (* since binders depend on previous ones, we accumulate a substitution *)
         let expected_t = SS.subst subst hd_expected.sort in
-        let t, g_env =
+        let t, g_env, cast =
           match (U.unmeta hd.sort).n with
-          | Tm_unknown -> expected_t, mzero
+          | Tm_unknown -> expected_t, mzero, None
             (* in case we have an annotation on both implementation and declaration, we:
              * 1) type check the implementation type
              * 2) add an extra guard that the two types must be equal (use_eq will be used in Rel.teq
@@ -2500,7 +2567,7 @@ and tc_abs_check_binders env bs bs_expected use_eq
             if Debug.high () then Format.print1 "Checking binder %s\n" (show hd);
             let tu, u = U.type_u () in
             let t, _, g1_env = tc_check_tot_or_gtot_term env hd.sort tu None in
-            let g2_env =
+            let g2_env, t, cast =
               let label_guard g =
                 TcUtil.label_guard
                   hd.sort.pos
@@ -2511,17 +2578,29 @@ and tc_abs_check_binders env bs bs_expected use_eq
               //check that the context is more demanding of the argument type
 
               match Rel.teq_nosmt env t expected_t with
-              | Some g -> g |> Rel.resolve_implicits env  //AR: why resolve here?
+              | Some g -> g |> Rel.resolve_implicits env, t, None  //AR: why resolve here?
               | None ->
                 if use_eq
-                then Rel.teq env t expected_t |> label_guard
+                then Rel.teq env t expected_t |> label_guard, t, None
                 else match Rel.try_subtype env expected_t t with
                 | None ->
                   // GM: Make sense of this, is basic_type_error fatal or not?
                   Err.raise_basic_type_error env (Env.get_range env) None expected_t t
-                | Some g_env -> label_guard g_env
+                | Some g_env ->
+                  (* There is no subtyping on the domains of functions: the
+                     abstraction must have the expected one. *)
+                  if TcUtil.has_uvars t || TcUtil.has_uvars expected_t
+                  then label_guard g_env, t, None
+                  else
+                    let cast =
+                      match Errors.catch_errors_and_ignore_rest (fun () ->
+                              Core.check_term_subtyping false true env expected_t t) with
+                      | _, Some (Inl None) -> None
+                      | _ -> Some t
+                    in
+                    label_guard g_env, expected_t, cast
             in
-            t, g1_env ++ g2_env
+            t, g1_env ++ g2_env, cast
         in
 
         let hd = {hd with sort=t} in
@@ -2536,17 +2615,31 @@ and tc_abs_check_binders env bs bs_expected use_eq
         let b_expected = ({binder_bv=hd_expected;binder_qual=imp';binder_positivity=pqual_expected;binder_attrs=attrs'}) in
         let env_b = push_binding env b in
         let subst = maybe_extend_subst subst b_expected (S.bv_to_name hd) in
-        let env_bs, bs, rest, g'_env_b, subst = aux (env_b, subst) bs bs_expected in
+        let env_bs, bs, rest, g'_env_b, subst, casts = aux (env_b, subst) bs bs_expected in
         let g'_env = Env.close_guard env_bs [b] g'_env_b in
-        env_bs, b::bs, rest, g_env ++ g'_env, subst
+        let casts = match cast with
+          | None -> casts
+          | Some t -> (hd, t)::casts
+        in
+        env_bs, b::bs, rest, g_env ++ g'_env, subst, casts
 
     | rest, [] ->
-      env, [], Some (Inl rest), mzero, subst
+      env, [], Some (Inl rest), mzero, subst, []
 
     | [], rest ->
-      env, [], Some (Inr rest), mzero, subst in
+      env, [], Some (Inr rest), mzero, subst, [] in
 
       aux (env, []) bs bs_expected
+
+(* [let x : t = x in body] for each of the [casts], so that the body is checked
+   at the types the user annotated the binders with. *)
+and tc_abs_cast_binders (casts:list (bv & typ)) (body:term) : ML term =
+  List.fold_right (fun ((x:bv), (t:typ)) body ->
+    let x' = S.freshen_bv ({ x with sort = t }) in
+    let body = SS.subst [NT (x, S.bv_to_name x')] body in
+    let lb = U.mk_letbinding (Inl x') [] t Const.effect_Tot_lid (S.bv_to_name x) [] t.pos in
+    S.mk (Tm_let {lbs=(false, [lb]); body=SS.close [S.mk_binder x'] body}) body.pos)
+  casts body
 
 (*******************************************************************************************************************)
 (* Type-checking abstractions, aka lambdas                                                                         *)
@@ -2949,7 +3042,7 @@ and check_application_args env head (chead:comp) ghead args expected_topt
          (* If the head is shortcutting we cannot hoist its arguments *)
          (* Leaving it `as is` is a little dubious, it would fail whenever we try to reify it *)
          let args = List.fold_left (fun args (arg, _, _) -> arg::args) [] arg_comps_rev in
-         let app = mk_Tm_app head args r in
+         let app = mk_app_letrec env head args r in
          let app = TcUtil.maybe_lift env app (U.comp_effect_name cres) (U.comp_effect_name comp) (U.comp_result comp) in
          TcUtil.maybe_monadic env app (U.comp_effect_name comp) (U.comp_result comp)
 
@@ -2994,7 +3087,7 @@ and check_application_args env head (chead:comp) ghead args expected_topt
           (* 3. We apply the (non-monadic) head to the non-monadic arguments, lift the *)
           (*    result to comp and then bind each monadic arguments to close over the *)
           (*    variables introduces at step 2. *)
-          let app = mk_Tm_app head args r in
+          let app = mk_app_letrec env head args r in
           let app = TcUtil.maybe_lift env app (U.comp_effect_name cres) (U.comp_effect_name comp) (U.comp_result comp) in
           let app = TcUtil.maybe_monadic env app (U.comp_effect_name comp) (U.comp_result comp) in
           let bind_lifted_args e = function
@@ -4820,7 +4913,8 @@ and build_let_rec_env _top_level env lbs : ML (list letbinding & env_t & guard_t
    let check_annot univ_vars t =
        let env0 = Env.push_univ_vars env0 univ_vars in
        let t, _, g = tc_check_tot_or_gtot_term ({env0 with check_uvars=true}) t (fst <| U.type_u()) None in
-       env0, g |> Rel.resolve_implicits env |> Rel.discharge_guard env0, t
+       let g = g |> Rel.resolve_implicits env |> Rel.discharge_guard env0 in
+       env0, g, TcUtil.resolve_coercions env0 t
    in
    let _, lbs, env, g = List.fold_left (fun (univ_vars_acc, lbs, env, g_acc) lb ->
         let univ_vars, lbtyp, lbdef, check_t = TcUtil.extract_let_rec_annotation env lb in

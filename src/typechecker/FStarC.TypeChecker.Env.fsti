@@ -164,6 +164,7 @@ and env = {
   generalize     :bool;                         (* should we generalize let bindings? *)
   letrecs        :list (lbname & int & typ & univ_names);  (* mutually recursive names, with recursion arity and their types (for termination checking), adding universes, see the note in TcTerm.fs:build_let_rec_env about usage of this field *)
   rec_names      :list bv;                      (* names bound by a [let rec] whose body is being checked; they go out of scope with the [let rec], so no type may mention one *)
+  guarded_letrecs:list (lbname & int & typ);    (* the terminating recursive names whose bodies are being checked, in scope at types refined for termination, with their arities and declared types; see [TcTerm.restrict_letrec] *)
   top_level      :bool;                         (* is this a top-level term? if so, then discharge guards *)
   check_uvars    :bool;                         (* paranoid: re-typecheck unification variables *)
   use_eq_strict  :bool;                         (* this flag runs the typechecker in non-subtyping mode *)

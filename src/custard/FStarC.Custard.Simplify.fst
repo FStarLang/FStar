@@ -4107,6 +4107,14 @@ let coerce_prog (prog:program) : ML program =
   and go (env:cenv) (exp:option cty) (x:expr) : ML expr =
     let same (e':expr') : expr = { x with e = e' } in
     match x.e with
+    (* Cherry reads a variable's representation off its node, which is not
+       always its binder's: inlining [fun_a x s], for a [fun_a] that returns
+       its first argument, leaves an [x] of type [any] typed as the call was.
+       Its coercion out of [any] would then be mistaken for a no-op. *)
+    | EVar v when Options.custard_cherry () ->
+      (match lookup env v with
+       | Some (Some TAny) -> { x with ty = TAny }
+       | _ -> x)
     | EConst _ | EVar _ | EQual _ | EAny | EAbort _ | EUnreachable _ -> x
     | ECast (e1, t) -> same (ECast (go env None e1, t))
     | ECoerce (e1, t) -> same (ECoerce (go env None e1, t))

@@ -305,6 +305,7 @@ let count_swap (#t:eqtype) (s:Seq.seq t) (i j:nat{i < Seq.length s /\ j < Seq.le
       // swap_seq uses Seq.upd twice, need to relate to Seq.swap
       // Seq.swap s i j = upd (upd s i s[j]) j s[i]
       // which is exactly swap_seq
+      if i = j then assert (Seq.equal (swap_seq s i j) s);
       assert (Seq.equal (swap_seq s i j) (Seq.swap s i j));
       SeqP.lemma_swap_permutes_aux s i j x
     ) else (

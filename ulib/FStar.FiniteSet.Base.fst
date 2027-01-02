@@ -39,11 +39,11 @@ module FStar.FiniteSet.Base
 module FLT = FStar.List.Tot
 open FStar.FunctionalExtensionality
 
-let has_elements (#a: eqtype) (f: a ^-> bool) (xs: list a): prop =
+let has_elements (#a: eqtype) (f: a -> bool) (xs: list a): prop =
   forall x. f x == x `FLT.mem` xs
 
 // Finite sets
-type set (a: eqtype) = f:(a ^-> bool){exists xs. f `has_elements` xs}
+type set (a: eqtype) = f:(a -> bool){exists xs. f `has_elements` xs}
 
 /// We represent the Dafny function [] on sets with `mem`:
 
@@ -67,7 +67,7 @@ let set_as_list (#a: eqtype) (s: set a): GTot (xs: list a{list_nonrepeating xs /
 let cardinality (#a: eqtype) (s: set a) : GTot nat =
   FLT.length (set_as_list s)
 
-let intro_set (#a: eqtype) (f: a ^-> bool) (xs: Ghost.erased (list a))
+let intro_set (#a: eqtype) (f: a -> bool) (xs: Ghost.erased (list a))
 : Pure (set a)
     (requires f `has_elements` xs)
     (ensures fun _ -> True)
@@ -76,14 +76,14 @@ let intro_set (#a: eqtype) (f: a ^-> bool) (xs: Ghost.erased (list a))
 
 /// We represent the Dafny function `Set#Empty` with `empty`:
 
-let emptyset (#a: eqtype): set a = intro_set (on_dom a (fun _ -> false)) []
+let emptyset (#a: eqtype): set a = intro_set (fun _ -> false) []
 
 /// We represent the Dafny function `Set#UnionOne` with `insert`:
 ///
 /// function Set#UnionOne<T>(Set T, T): Set T;
 
 let insert (#a: eqtype) (x: a) (s: set a): set a =
-  intro_set (on_dom _ (fun x' -> x = x' || s x')) (x :: set_as_list s)
+  intro_set (fun x' -> x = x' || s x') (x :: set_as_list s)
 
 /// We represent the Dafny function `Set#Singleton` with `singleton`:
 ///
@@ -102,7 +102,7 @@ let rec union_lists (#a: eqtype) (xs: list a) (ys: list a) : (zs: list a{forall 
   | hd :: tl -> hd :: union_lists tl ys
 
 let union (#a: eqtype) (s1: set a) (s2: set a) : (set a) =
-  intro_set (on_dom a (fun x -> s1 x || s2 x)) (union_lists (set_as_list s1) (set_as_list s2))
+  intro_set (fun x -> s1 x || s2 x) (union_lists (set_as_list s1) (set_as_list s2))
 
 /// We represent the Dafny function `Set#Intersection` with `intersection`:
 ///
@@ -115,7 +115,7 @@ let rec intersect_lists (#a: eqtype) (xs: list a) (ys: list a)
   | hd :: tl -> let zs' = intersect_lists tl ys in if FLT.mem hd ys then hd :: zs' else zs'
 
 let intersection (#a: eqtype) (s1: set a) (s2: set a) : set a =
-  intro_set (on_dom a (fun x -> s1 x && s2 x)) (intersect_lists (set_as_list s1) (set_as_list s2))
+  intro_set (fun x -> s1 x && s2 x) (intersect_lists (set_as_list s1) (set_as_list s2))
 
 /// We represent the Dafny function `Set#Difference` with `difference`:
 ///
@@ -128,7 +128,7 @@ let rec difference_lists (#a: eqtype) (xs: list a) (ys: list a)
   | hd :: tl -> let zs' = difference_lists tl ys in if FLT.mem hd ys then zs' else hd :: zs'
 
 let difference (#a: eqtype) (s1: set a) (s2: set a) : set a =
-  intro_set (on_dom a (fun x -> s1 x && not (s2 x))) (difference_lists (set_as_list s1) (set_as_list s2))
+  intro_set (fun x -> s1 x && not (s2 x)) (difference_lists (set_as_list s1) (set_as_list s2))
 
 /// We represent the Dafny function `Set#Subset` with `subset`:
 ///

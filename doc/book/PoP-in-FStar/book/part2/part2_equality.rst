@@ -276,9 +276,9 @@ equality of functions that are pointwise equal. That is, for functions
 :math:`f` and :math:`g`, :math:`\forall x. f x == g x` implies
 :math:`f == g`.
 
-This principle is provable as a theorem in F*, but only for function
-literals, or, equivalently, :math:`\eta`-expanded functions. That is,
-the following is a theorem in F*.
+This principle is provable as a theorem in F*. The first step is to prove
+it for function literals, or, equivalently, :math:`\eta`-expanded
+functions.
 
 .. literalinclude:: ../code/ProvableEquality.fst
    :language: fstar
@@ -294,50 +294,52 @@ the following is a theorem in F*.
    hypothesis ``hyp``, and if it fails to just rewrite the sub-term to
    itself.
 
-Unfortunately, functional extensionality does not apply to all
-functions. That is, the following is not provable in F* nor is it
-sound to assume it as an axiom.
+Since every function is provably equal to its :math:`\eta`-expansion,
+functional extensionality holds for all functions.
 
 .. literalinclude:: ../code/ProvableEquality.fst
    :language: fstar
    :start-after: //SNIPPET_START: funext$
    :end-before: //SNIPPET_END: funext$
 
-The problem is illustrated by the following counterexample, which
-allows deriving ``False`` in a context where ``funext`` is valid.
+Functions and refinement subtyping
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+Functional extensionality relies on every function having exactly one
+domain, the one given by its type. In particular, although every
+``x:pos`` is also a ``nat``, the type ``nat -> int`` is *not* a subtype
+of ``pos -> int``. You can still use a function ``f : nat -> int`` where
+a ``pos -> int`` is expected, but F* inserts a coercion: it elaborates
+``f`` to its restriction ``fun (x:pos) -> f x``, which is a different
+function.
+
+The example below shows why this matters. ``f`` and ``g`` are not
+pointwise equal on all natural numbers, yet they are pointwise equal on
+the positive ones. So, their restrictions to ``pos`` are equal, while
+``f`` and ``g`` themselves are not. If ``f`` and ``f_pos`` were the same
+function, we could conclude ``f == g`` and hence ``f 0 == g 0``, which is
+false.
 
 .. literalinclude:: ../code/ProvableEquality.fst
    :language: fstar
-   :start-after: //SNIPPET_START: funext_false$
-   :end-before: //SNIPPET_END: funext_false$
+   :start-after: //SNIPPET_START: funext_domain$
+   :end-before: //SNIPPET_END: funext_domain$
 
-The proof works by exploiting the interaction with refinement
-subtyping. ``f`` and ``g`` are clearly not pointwise equal on the
-entire domain of natural numbers, yet they are pointwise equal on the
-positive natural numbers. However, from ``ax #pos f g`` we gain that
-``f == g``, and in particular that ``f 0 == g 0``, which is false.
+There is no such restriction on the result type: a function of type ``int
+-> nat`` also has type ``int -> int``.
+
+The F* standard library module ``FStar.FunctionalExtensionality``
+provides functional extensionality as a lemma, ``extensionality``, which
+is also triggered by asserting ``feq f g``, the pointwise equality of
+``f`` and ``g``.
 
 .. note::
 
-   The trouble arises in part because although ``ax:funext`` proves
-   ``squash (equals #(pos -> int) f g)``, F*'s encoding of the
-   equality to the SMT solver (whose equality is untyped) treats the
-   equality as ``squash (equals #(nat -> int) f g)``, which leads to
-   the contradiction.
-
-Further, :math:`\eta`-equivalent functions in F* are not considered
-provably equal. Otherwise, in combination with ``funext_on_eta``, an
-:math:`\eta`-equivalence principle leads to the same contradiction as
-``funext_false``, as shown below.
-
-.. literalinclude:: ../code/ProvableEquality.fst
-   :language: fstar
-   :start-after: //SNIPPET_START: eta_equiv_false$
-   :end-before: //SNIPPET_END: eta_equiv_false$
-
-The F* standard library module ``FStar.FunctionalExtensionality``
-provides more information and several utilities to work with
-functional extensionality on :math:`\eta`-expanded functions.
+   In older versions of F*, functional extensionality only held for
+   functions that were explicitly restricted to their domain, with the
+   type ``a ^-> b`` and the functions ``on`` and ``on_dom`` from
+   ``FStar.FunctionalExtensionality``. These are no longer needed, and
+   are only kept for compatibility.
 
 Thanks in particular to Aseem Rastogi and Dominique Unruh for many
 insights and discussions related to functional extensionality.

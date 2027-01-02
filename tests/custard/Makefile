@@ -675,7 +675,7 @@ CNOGREP_CVarArity = "CVarArity_e(a);"
 # the leftover arrow in the declared result, so the greps are on the
 # signature.
 C_TESTS += CAbbrevArity
-CGREP_CAbbrevArity = "bool CAbbrevArity_mk_eq_test__bool_band(bool x, bool b)"
+CGREP_CAbbrevArity = "bool CAbbrevArity_mk_eq_test__bool_band(bool x1, bool b)"
 CNOGREP_CAbbrevArity = "(*CAbbrevArity_mk_eq_test__bool"
 # Section 27.4: a saturated call to a forwarder is the identity on one of its
 # arguments, so the definition becomes a real function instead of a mutable

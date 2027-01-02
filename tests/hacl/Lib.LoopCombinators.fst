@@ -125,69 +125,28 @@ let repeati_repeat_left_rewrite_type (#a:Type) (n:nat) (pred:(i:nat{i <= n} -> a
              T.l_to_r [`nat_refine_equiv];                                                   
              T.trefl())
 
-(* This proof is technical, for multiple reasons. 
+let rec repeat_right_ext
+  (lo:nat)
+  (hi:nat{lo <= hi})
+  (a:(i:nat{lo <= i /\ i <= hi} -> Type))
+  (b:(i:nat{lo <= i /\ i <= hi} -> Type))
+  (f:(i:nat{lo <= i /\ i < hi} -> a i -> a (i + 1)))
+  (g:(i:nat{lo <= i /\ i < hi} -> b i -> b (i + 1)))
+  (acc:a lo)
+  : Lemma
+    (requires
+      (forall (i:nat{lo <= i /\ i <= hi}). a i == b i) /\
+      (forall (i:nat{lo <= i /\ i < hi}) (x:a i). f i x == g i x))
+    (ensures repeat_right lo hi a f acc == repeat_right lo hi b g acc)
+    (decreases hi)
+  = if lo = hi then ()
+    else repeat_right_ext lo (hi - 1) a b f g acc
 
-   1. It requires an extensionality lemma at the level to types to
-      relate the type of a dependent function and an eta expansion of
-      that type
-
-   2. It requires an extensionality lemma at the level of the
-      computation, which also introduces an eta expansion on f to
-      retype it
-
-   3. The retyping introduces a function type at a different by
-      propositional equal domain, so it requires a use of rewriting
-      based on propositional extensionality to prove that the retyping
-      is benign
-
-   The proof was simpler earlier, when F* had eta
-   equivalence. But the use of eta reduction in the SMT encoding which
-   this was relying on was a bit dodgy. In particular, the eta
-   reduction hid the retyping and so was silently (and
-   unintentionally) also enabling the use of propositional
-   extensionality. Now, that has to be explicit.
-*)      
 let repeati_inductive_repeat_gen #a n pred f x0 =
-  let eta_a n (a:(i:nat{0 <= i /\ i <= n} -> Type)) = fun i -> a i in
-  let eta_f (f:repeatable #a #n pred) (i:nat{i < n}) (x:a' n pred i) : a' n pred (i + 1) = f i x in
-  let rec repeat_right_eta
-    (n:nat)
-    (hi:nat{hi <= n})
-    (a:(i:nat{0 <= i /\ i <= n} -> Type))
-    (f:(i:nat{0 <= i /\ i < n} -> a i -> a (i + 1)))
-    (acc:a 0) 
-   : Lemma (ensures repeat_right 0 hi a f acc == repeat_right 0 hi (eta_a n a) f acc) 
-           (decreases hi)
-   = if hi = 0
-     then () 
-     else (repeat_right_eta n (hi - 1) a f acc)
-  in
-  repeat_right_eta n n (a' n pred) (eta_f f) x0;
-  assert (repeat_gen n (fun i -> x:a{pred i x}) f x0 ==
-          repeat_right 0 n (fun (i:nat{i <= n}) -> x:a{pred i x}) f x0)
-       by (T.norm [delta_only [`%repeat_gen]];
-           T.trefl());
-  assert_norm (a' n pred == (fun (i:nat{i <= n}) -> x:a{pred i x}));
-  assert (repeat_right 0 n (fun (i:nat{i <= n}) -> x:a{pred i x}) f x0 ==
-          repeat_right 0 n (a' n pred) f x0);
-  let rec repeat_right_eta_f
-    (hi:nat{hi <= n})
-    (acc:a' n pred 0)
-   : Lemma (ensures repeat_right 0 hi (a' n pred) f acc ==
-                    repeat_right 0 hi (a' n pred) (eta_f f) acc)
-           (decreases hi)
-   = if hi = 0
-     then () 
-     else (repeat_right_eta_f (hi - 1) acc)
-  in
   repeati_repeat_left_rewrite_type n pred f x0;
-  assert (repeati_inductive n pred f x0 ==
-          repeat_left 0 n (a' n pred) f x0);
   repeat_left_right 0 n (a' n pred) f x0;
-  assert (repeat_left 0 n (a' n pred) f x0 ==
-          repeat_right 0 n (a' n pred) f x0); 
-  repeat_right_eta_f n x0
-  
+  repeat_gen_def n (fun i -> x:a{pred i x}) f x0;
+  repeat_right_ext 0 n (fun i -> x:a{pred i x}) (a' n pred) f f x0
 
 let repeat_gen_inductive n a pred f x0 =
   let f' (i:nat{i < n})

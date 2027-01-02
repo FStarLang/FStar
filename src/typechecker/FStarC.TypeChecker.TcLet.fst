@@ -282,14 +282,14 @@ let elaborate (env:env) (e_src:term) : ML term =
         if mem PC.synth_lid (Free.fvars e_src)
         then
           let e1, _, _ = tc e_src () in
-          let e1 = N.remove_uvar_solutions env e1 in
+          let e1 = TcUtil.finalize_elaboration env e1 in
           let e1 = if env.admit then e1 else erase_inferred_type e_src e1 in
           TcUtil.with_synth env.admit (tc e1)
         else tc e_src ())
     in
     if Debug.medium () || !dbg_Elab then
       Format.print1 "Let binding after elaboration, before removing uvars: %s\n" (show e);
-    let e = N.remove_uvar_solutions env e in
+    let e = TcUtil.finalize_elaboration env e in
     if Debug.medium () || !dbg_Elab then
       Format.print1 "Let binding after elaboration, uvars removed: %s\n" (show e);
     e)

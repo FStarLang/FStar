@@ -429,17 +429,21 @@ that allows no guard (`no_guard`), it fails instead of emitting one.
   bases, then emits the implication of the refinements (over the witness,
   if any). Without guards, normalized equality is tried instead. Refinements
   are typed `Type u`, even when their sort is an `eqtype`.
-* Arrows: the domains contravariantly (by `EQUALITY` when relating by
-  equality), the computation types under the binder. A refined domain `y:t{phi}` is
-  quantified at `t`, with `phi` a hypothesis (`with_binder_unrefined`), as
-  TcTerm's guards for arrow domains are.
+* Arrows: the domains by `EQUALITY`, also when subtyping, and the computation
+  types under the binder. **There is no subtyping of domains**: a function is
+  identified with its graph on its domain, so that functional extensionality
+  holds at every function type (`FStar.FunctionalExtensionality`), and
+  `int -> t <: nat -> t` would equate functions that differ on the negative
+  integers (#5239). See [Domain coercions](#domain-coercions).
+  A refined domain `y:t{phi}` is quantified at `t`, with `phi` a hypothesis
+  (`with_binder_unrefined`), as TcTerm's guards for arrow domains are.
 * Abstraction against abstraction: domains and bodies by `EQUALITY`.
 * Abstraction against a term that is not one: the latter is unfolded, as in
   Rel's `head_matches_delta` (`abs_vs_unfoldable`;
-  `bug-reports/closed/Bug2002`). **There is no eta rule**: `fun (x:a) -> f
-  x` is not equal to `f`, whose domain may be larger than `a` (see
-  `FStar.FunctionalExtensionality` and
-  `tests/micro-benchmarks/Test.FunctionalExtensionality`).
+  `bug-reports/closed/Bug2002`). There is no eta rule in `check_relation`:
+  `fun (x:a) -> f x` is equal to `f` only if `a` is the domain of `f`. Such
+  equalities are left to the SMT solver, whose encoding decides them from the
+  domains (see below).
 * `match` against `match`: equal scrutinees and patterns, and branches
   related under the equation of the scrutinee with the pattern.
 * Applications with the same head and arity: when they cannot be related
@@ -489,6 +493,42 @@ Core therefore chooses the form of a guard:
   (`bug-reports/closed/Phase2CoreStuckMatchByEval`).
 * When neither side unfolds and one of them is a literal, both sides are
   evaluated (`closes_by_evaluation`).
+
+#### Domain coercions
+
+Where a function is used at a type with a different domain, the elaborator
+inserts an eta-expansion: with `f : int -> t`, using `f` at `nat -> t`
+elaborates to `fun (x:nat) -> f x`, a different function from `f`. Core only
+checks the result; a coercion that the elaborator misses is a type error.
+
+* `TcUtil.coerce_domains` builds the expansion, with the binder types of the
+  expected type. It applies to terms without effects.
+* While the types still contain unification variables, the term is wrapped in
+  a `Meta_coerce_domains` node. `TcUtil.resolve_coercions` replaces the node by
+  the expansion, or drops it if the domains turn out to be equal. Every path
+  that elaborates a term must call it once the unification variables are solved. The node has no
+  meaning for Core, which ignores it.
+* In the body of a `let rec`, the domain of a recursive occurrence is restricted
+  by the termination refinement, so the occurrence is coerced too. Core rejects
+  an occurrence that is not applied to all the arguments in the termination
+  metric (`check_letrec_occurrences`).
+
+The SMT encoding records the domain of every function:
+
+* `InFunDomain f x` holds for the `x` in the domain of `f`. It is an
+  equivalence for abstractions and top-level functions, and an implication
+  from the typing for other functions.
+* `IsRestriction_n f g`, for an abstraction `f` of the form
+  `fun x1 .. xn -> g x1 .. xn`, says that `f` is the restriction of `g` to the
+  domain of `f`. Axioms in the prelude (`restriction_axioms`) make a
+  restriction equal to `g` if it has the domain of `g`, and make two
+  restrictions of `g` equal if they have the same domain, in both cases
+  up to provable equivalence. So `f` coerced to `i:nat{i < n + 1} -> t` and to
+  `i:nat{i < 1 + n} -> t` are equal for the solver.
+* If all binders have the types of the formals of `g`, the axiom is
+  `HasType g t ==> f = g`, with the type `t` of `f`. The premise is necessary:
+  an axiom is closed over the free variables of `g` without their types, so
+  `g` can have values that are not functions.
 
 ### 6.5 Non-recursive `let`
 

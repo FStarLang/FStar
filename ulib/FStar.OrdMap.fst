@@ -20,7 +20,7 @@ open FStar.FunctionalExtensionality
 module F = FStar.FunctionalExtensionality
 
 let map_t (k:eqtype) (v:Type) (f:cmp k) (d:ordset k f) =
-  g:F.restricted_t k (fun _ -> option v){forall x. mem x d == Some? (g x)}
+  g:(k -> option v){forall x. mem x d == Some? (g x)}
 
 noeq
 type ordmap (k:eqtype) (v:Type) (f:cmp k) =
@@ -28,11 +28,11 @@ type ordmap (k:eqtype) (v:Type) (f:cmp k) =
 
 let empty (#k:eqtype) (#v:Type) #f =
   let d = OrdSet.empty in
-  let g = F.on_dom k (fun x -> None) in
+  let g (x:k) : option v = None in
   Mk_map d g
 
 let const_on (#k:eqtype) (#v:Type) #f d x =
-  let g = F.on_dom k (fun y -> if mem y d then Some x else None) in
+  let g (y:k) = if mem y d then Some x else None in
   Mk_map d g
 
 let select (#k:eqtype) (#v:Type) #f x m = (Mk_map?.m m) x
@@ -41,7 +41,7 @@ let insert (#a:eqtype) (#f:cmp a) (x:a) (s:ordset a f) = union #a #f (singleton 
 
 let update (#k:eqtype) (#v:Type) #f x y m =
   let s' = insert x (Mk_map?.d m) in
-  let g' = F.on_dom k (fun (x':k) -> if x' = x then Some y else (Mk_map?.m m) x') in
+  let g' (x':k) = if x' = x then Some y else (Mk_map?.m m) x' in
   Mk_map s' g'
 
 let contains (#k:eqtype) (#v:Type) #f x m = mem x (Mk_map?.d m)
@@ -50,7 +50,7 @@ let dom (#k:eqtype) (#v:Type) #f m = (Mk_map?.d m)
 
 let remove (#k:eqtype) (#v:Type) #f x m =
   let s' = remove x (Mk_map?.d m) in
-  let g' = F.on_dom k (fun x' -> if x' = x then None else (Mk_map?.m m) x') in
+  let g' (x':k) = if x' = x then None else (Mk_map?.m m) x' in
   Mk_map s' g'
 
 let choose (#k:eqtype) (#v:Type) #f m =
