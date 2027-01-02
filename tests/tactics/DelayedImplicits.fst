@@ -48,3 +48,25 @@ assume val indexed (#n:nat) (_:unit) : nat
 let _ = assert True by (
   let t = norm_term steps (`(indexed #(1 + 1) ())) in
   guard (term_eq (first_implicit t) (`2)))
+
+(* Other computationally irrelevant implicits are delayed too: erased
+   values and proofs. *)
+module E = FStar.Ghost
+
+assume val with_erased (#n:E.erased nat) (_:unit) : nat
+let erased_two : E.erased nat = E.hide (1 + 1)
+
+let _ = assert True by (
+  let t = norm_term steps (`(with_erased #erased_two ())) in
+  guard (term_eq (first_implicit t) (`erased_two)))
+
+let _ = assert True by (
+  let t = norm_term (force_implicits :: steps) (`(with_erased #erased_two ())) in
+  guard (not (term_eq (first_implicit t) (`erased_two))))
+
+assume val with_proof (#_:squash (1 + 1 == 2)) (_:unit) : nat
+let two_proof : squash (1 + 1 == 2) = ()
+
+let _ = assert True by (
+  let t = norm_term steps (`(with_proof #two_proof ())) in
+  guard (term_eq (first_implicit t) (`two_proof)))

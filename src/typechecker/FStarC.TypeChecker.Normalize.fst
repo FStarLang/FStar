@@ -2582,7 +2582,10 @@ and spec_arg_replacement (cfg:cfg) (t:term) : ML (option term) =
     if n < List.length rs then List.nth rs n else None
   | _ -> None
 
-and next_arg_is_type (cfg:cfg) (t:term) : ML bool =
+(* Whether the next argument of [t] is computationally irrelevant, judging
+   from the declared sort of the corresponding binder of its head. Unknown
+   heads and sorts count as relevant, so their arguments are normalized. *)
+and next_arg_is_irrelevant (cfg:cfg) (t:term) : ML bool =
   let hd, args = U.head_and_args_full t in
   match (U.un_uinst (SS.compress hd)).n with
   | Tm_fvar fv ->
@@ -2591,7 +2594,7 @@ and next_arg_is_type (cfg:cfg) (t:term) : ML bool =
       let bs, _ = U.arrow_formals_comp ty in
       let i = List.length args in
       if i >= List.length bs then false
-      else Tm_type? (SS.compress (List.nth bs i).binder_bv.sort).n
+      else Env.non_informative cfg.tcenv (SS.compress (List.nth bs i).binder_bv.sort)
     | None -> false
     end
   | _ -> false
@@ -3103,7 +3106,7 @@ and do_rebuild (cfg:cfg) (env:env) (stack:stack) (t:term) : ML term =
       | Arg (Clos(env_arg, tm, _, _), Q_Implicit, r) :: stack
             when not (cfg.steps.force_implicits || cfg.steps.hnf || erasing_spec_args cfg)
               && not (is_partial_primop_app cfg t)
-              && next_arg_is_type cfg t ->
+              && next_arg_is_irrelevant cfg t ->
         let t = S.extend_app t (closure_as_term cfg env_arg tm, Q_Implicit) r in
         rebuild cfg env stack t
 

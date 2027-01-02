@@ -164,8 +164,10 @@ val unascribe : norm_step
 
 val reduce_projections : norm_step
 
-(** Normalize implicit type arguments like explicit ones when rebuilding an
-    application in the standard normalizer. By default, implicit arguments
-    whose declared sort is a universe are left unnormalized unless needed for
-    reduction. Normalization for extraction retains its previous behavior. *)
+(** Normalize computationally irrelevant implicit arguments like explicit
+    ones when rebuilding an application in the standard normalizer. By
+    default, implicit arguments whose declared sort is non-informative (e.g.
+    a universe, [prop], [squash p], or [erased a]) are left unnormalized
+    unless needed for reduction. Normalization for extraction retains its
+    previous behavior. *)
 val force_implicits : norm_step
