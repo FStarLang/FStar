@@ -1506,19 +1506,25 @@ and encode_term (t:typ) (env:env_t) : ML (term         (* encoding of t, expects
                 (* [formals] is derived from the head's type, whose arrow spine need
                    not match the arity the symbol was declared with (a projector of
                    a function-typed field, say).  The declared arity is what the
-                   symbol's axioms are stated at, so accept it too. *)
-                let declared_arity_matches (l:lident) =
+                   symbol's axioms are stated at, so accept it too.  Given more
+                   arguments than that, apply the symbol to the first ones and
+                   curry the rest: going through the token instead would require
+                   proving that the arguments are well-typed, see
+                   [name_tok_corr_formula] in FStarC.SMTEncoding.Encode. *)
+                let saturates_declared_arity (l:lident) =
                   match FStarC.SMTEncoding.Env.lookup_fvar_binding env l with
-                  | Some fvb -> fvb.smt_arity = List.length args
+                  | Some fvb ->
+                    fvb.smt_arity = List.length args
+                    || (0 < fvb.smt_arity && fvb.smt_arity < List.length args)
                   | None -> false
                 in
                 match head.n with
                 | Tm_uinst({n=Tm_fvar fv}, us)
                     when (List.length formals = List.length args
-                          || declared_arity_matches fv.fv_name) ->
+                          || saturates_declared_arity fv.fv_name) ->
                   encode_full_app fv.fv_name (List.map encode_universe us)
                 | Tm_fvar fv when (List.length formals = List.length args
-                                   || declared_arity_matches fv.fv_name) ->
+                                   || saturates_declared_arity fv.fv_name) ->
                   encode_full_app fv.fv_name []
                 | _ ->
                     if List.length formals > List.length args
