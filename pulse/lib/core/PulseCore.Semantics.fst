@@ -848,6 +848,8 @@ let nst_sep (st:state u#s) (a:Type u#a) (pre:st.pred) (post:a -> st.pred) =
 let tstep_t (#st:state u#s) (#p:st.pred) (t:thread #st false p) =
   c:tcfg st & tred c (| p, t |)
 
+// With ifuel 1, some goals loop in Z3 until they reach the rlimit.
+#push-options "--initial_ifuel 2"
 let rec tstep_tot (#st:state u#s) (#p:st.pred)
   (t:thread #st false p { ~(TDone? t) })
   (frame:st.pred)
@@ -937,6 +939,8 @@ let rec step_tot (#st:state u#s) (#a:Type u#a) (#q:post st a) (#p:st.pred)
               NST.bind (step_tot k (p0 `st.star` frame)) step_right)
       in
       NST.weaken (NST.bind (NST.flip ()) choose)
+
+#pop-options
 
 (** The scheduler loop, by well-founded recursion on accessibility *)
 let rec run_acc (#st:state u#s) (#a:Type u#a) (#q:post st a)
