@@ -505,6 +505,19 @@ let cached_translate_steps (s : list step) : ML translated =
       translated_steps_cache := (gen, Some ext, (s, r) :: (if List.length entries >= 16 then fst (List.splitAt 15 entries) else entries));
       r
 
+(* Whether a policy can unfold any top-level definition at all, see
+   Normalize.Unfolding.should_unfold. *)
+let may_unfold (d : list delta_level) (steps : fsteps) : ML bool =
+  List.existsb (function NoDelta -> false | _ -> true) d ||
+  Some? steps.unfold_only ||
+  Some? steps.unfold_once ||
+  Some? steps.unfold_fully ||
+  Some? steps.unfold_attr ||
+  Some? steps.unfold_qual ||
+  Some? steps.unfold_namespace ||
+  steps.for_extraction ||
+  steps.reify_
+
 let config_with_prim_step_set psteps s e : ML cfg =
     let d, steps, dbg_flag, normalize_pure_lets, compat_memo_ignore_cfg = cached_translate_steps s in
     {
@@ -535,6 +548,7 @@ let config_with_prim_step_set psteps s e : ML cfg =
       normalize_pure_lets = normalize_pure_lets;
       reifying = false;
       compat_memo_ignore_cfg = compat_memo_ignore_cfg;
+      global_values = if may_unfold d steps then Some (mk_ref None) else None;
    }
 
 let config' psteps s e : ML cfg =

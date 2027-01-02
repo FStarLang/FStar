@@ -472,6 +472,10 @@ type stack_elt =
  | Arg      of closure & aqual & Range.t
  | UnivArgs of list universe & Range.t // NB: universes must be values already, no bvars allowed
  | MemoLazy of cfg_memo (env & term)
+ (* Records the weak value of a top-level definition in the context's table,
+    under the given key, once it is reached, then continues with the given
+    cfg; see [do_unfold_fv]. *)
+ | MemoGlobal of HashTable.t string term & string & cfg
  | Projector of
     cfg & env & //cfg and env at the site of the projector/discriminator application
     term & //the head term of the application, i.e., the projector or discriminator itself
@@ -523,6 +527,16 @@ let cfg_equivalent (c1 c2 : Cfg.cfg) : ML bool =
   c1.steps =? c2.steps &&
   c1.delta_level =? c2.delta_level &&
   c1.normalize_pure_lets =? c2.normalize_pure_lets
+
+(* Whether caching the value of a definition [t] can save work, judged before
+   evaluating it: not if [t] is already its own value, i.e. a literal, a
+   variable, another name, a function or a type that needs no evaluation. *)
+let worth_caching (t:term) : ML bool =
+  match (SS.compress (U.unmeta t)).n with
+  | Tm_constant _ | Tm_name _ | Tm_fvar _ | Tm_uinst _
+  | Tm_abs _
+  | Tm_type _ | Tm_arrow _ | Tm_refine _ -> false
+  | _ -> true
 
 (* The cfg used to weakly reduce the scrutinee of a match (see the Tm_match
    case of norm). We cache the last one so that, besides saving the allocation,
@@ -601,6 +615,7 @@ instance showable_stack_elt : showable stack_elt = {
   show = (function
           | Arg (c, _, _) -> Format.fmt1 "Arg %s" (show c)
           | MemoLazy _ -> "MemoLazy"
+          | MemoGlobal (_, k, _) -> "MemoGlobal " ^ k
           | Projector _ -> "Projector"
           | Abs (_, bs, _, _, _) -> Format.fmt1 "Abs %s" (show <| List.length bs)
           | UnivArgs us -> "UnivArgs " ^ show us
@@ -955,6 +970,7 @@ let reduce_primops (norm_cb:cfg -> EMB.norm_cb) (cb_cfg:cfg) cfg (env:env) tm : 
 
 let reduce_equality norm_cb cfg tm =
     reduce_primops norm_cb cfg ({cfg with steps = { default_steps with primops = true };
+                              global_values = None;
                               primitive_steps=simplification_steps;
                               env_dependent_steps=PO.simplification_env_op}) tm
 
@@ -982,6 +998,7 @@ let firstn k l = if List.length l < k then l,[] else first_N k l
 let should_reify cfg stack =
     let rec drop_irrel = function
         | MemoLazy _ :: s
+        | MemoGlobal _ :: s
         | UnivArgs _ :: s ->
             drop_irrel s
         | s -> s
@@ -1067,22 +1084,23 @@ let decide_unfolding cfg stack fv qninfo =
 
     | Should_unfold_once ->
         let Some once = cfg.steps.unfold_once in
-        let cfg' = { cfg with steps = {
-                     cfg.steps with unfold_once =
-                     Some <| List.filter (fun lid -> not (S.fv_eq_lid fv lid)) once } } in
+        let steps = { cfg.steps with unfold_once =
+                      Some <| List.filter (fun lid -> not (S.fv_eq_lid fv lid)) once } in
+        let cfg' = { cfg with steps = steps; global_values = None } in
         // Unfold only once. Keep the stack, but remove the lid from the step.
         Some (Some cfg', stack)
 
     | Should_unfold_fully ->
         // Unfolding fully, use new cfg with more steps and keep old one in stack
-        let cfg' =
-            { cfg with steps = { cfg.steps with
-                       unfold_only  = None
-                     ; unfold_fully = None
-                     ; unfold_attr  = None
-                     ; unfold_qual  = None
-                     ; unfold_namespace = None
-                     ; unfold_until = Some delta_constant } } in
+        let steps =
+            { cfg.steps with
+              unfold_only  = None
+            ; unfold_fully = None
+            ; unfold_attr  = None
+            ; unfold_qual  = None
+            ; unfold_namespace = None
+            ; unfold_until = Some delta_constant } in
+        let cfg' = { cfg with steps = steps; global_values = None } in
 
         (* Take care to not change the stack's head if there's a universe
          * instantiation, but we do need to keep the old cfg. *)
@@ -1586,6 +1604,15 @@ let rec norm : cfg -> env -> stack -> term -> ML term =
               log cfg  (fun () -> Format.print1 "\tSet memo %s\n" (show t));
               norm cfg env stack t
 
+            | MemoGlobal (tab, key, cfg') :: stack ->
+              (* A definition whose value is a function: record the closed
+                 abstraction, so that the computation that produced it is
+                 not repeated. *)
+              let v = closure_as_term cfg env t in
+              HashTable.add tab key v;
+              log cfg (fun () -> Format.print2 "\tSet global value %s = %s\n" key (show v));
+              norm cfg' env stack t
+
             | Meta _::_ ->
               //
               //Top of the stack is a meta, try stripping meta DIV nodes that
@@ -1751,6 +1778,7 @@ let rec norm : cfg -> env -> stack -> term -> ML term =
               | App (_, {n=Tm_constant (FC.Const_reify _)}, _, _) :: _
               | MemoLazy _ :: _ when cfg.steps.beta ->
                 true
+              | MemoGlobal _ :: s -> stack_may_reduce s
               | _ ->
                 false
             in
@@ -1847,7 +1875,8 @@ let rec norm : cfg -> env -> stack -> term -> ML term =
             let rec strip_reify (s:list stack_elt) : ML (option Ident.lid & list stack_elt) =
               match s with
               | App (_, {n=Tm_constant (FC.Const_reify lopt)}, _, _) :: s -> lopt, s
-              | MemoLazy _ :: s' ->
+              | MemoLazy _ :: s'
+              | MemoGlobal _ :: s' ->
                 let lopt, s' = strip_reify s' in
                 lopt, List.hd s :: s'
               | UnivArgs _ :: s' ->
@@ -2054,6 +2083,36 @@ and do_unfold_fv (cfg:Cfg.cfg) stack (t0:term) (qninfo : qninfo) (f:fv) : ML ter
 
        | Some (us, t) ->
          begin
+         (* Evaluate the definition [t] once per context: the first weak
+            evaluation records its value through a [MemoGlobal] frame, and
+            later ones reuse it. A strong cfg evaluates the definition weakly
+            and continues from its value. A head-normal-form cfg only reads
+            the table, so that projecting one field of a definition does not
+            evaluate the others. Abstractions are not cached, their bodies are
+            evaluated per application anyway, nor definitions that are
+            already values; a definition that evaluates to a function is. *)
+         let evaluate env stack (us : universes) (t : term) : ML term =
+           if not (worth_caching t) then norm cfg env stack t else
+           match cfg.global_values with
+           | None -> norm cfg env stack t
+           | Some gv ->
+             let tab =
+               match !gv with
+               | Some tab -> tab
+               | None -> let tab = HashTable.create 16 in gv := Some tab; tab
+             in
+             let key = Ident.string_of_lid f.fv_name in
+             let key = if Nil? us then key else key ^ "@" ^ show us in
+             match HashTable.try_find tab key with
+             | Some v ->
+               log_unfolding cfg (fun () -> Format.print1 " >> Reusing the value of %s\n" key);
+               if maybe_weakly_reduced v
+               then norm cfg empty_env stack v
+               else rebuild cfg empty_env stack v
+             | None ->
+               if cfg.steps.hnf then norm cfg env stack t
+               else norm (weak_cfg cfg) env (MemoGlobal (tab, key, cfg) :: stack) t
+         in
          log_unfolding cfg (fun () -> Format.print2 " >> Unfolded %s to %s\n" (show t0) (show t));
          maybe_warn_if_unfolding_plugin ();
          // preserve the range info on the returned term
@@ -2072,11 +2131,11 @@ and do_unfold_fv (cfg:Cfg.cfg) stack (t0:term) (qninfo : qninfo) (f:fv) : ML ter
                       List.iter (fun x -> Format.print1 "Univ (normalizer) %s\n" (show x)) us'
                   else ();
                   let env = us' |> List.fold_left (fun env u -> (None, Univ u, fresh_memo ())::env) empty_env in
-                  norm cfg env stack t
+                  evaluate env stack us' t
                 | _ when cfg.steps.erase_universes || cfg.steps.allow_unbound_universes ->
-                  norm cfg empty_env stack t
+                  evaluate empty_env stack [] t
                 | _ -> failwith (Format.fmt1 "Impossible: missing universe instantiation on %s" (show f.fv_name))
-         else norm cfg empty_env stack t
+         else evaluate empty_env stack [] t
          end
 
 and handle_norm_request (cfg:Cfg.cfg) env stack (k : norm_request_kind) (hd : term) : ML term =
@@ -2108,7 +2167,8 @@ and handle_norm_request (cfg:Cfg.cfg) env stack (k : norm_request_kind) (hd : te
                                                   ; unfold_fully = None
                                                   ; do_not_unfold_pure_lets = false };
                             delta_level=[Unfold delta_constant];
-                            normalize_pure_lets=true} in
+                            normalize_pure_lets=true;
+                            global_values=None} in
       let s_t = norm cfg' s_env [] s_t in
       begin match parse_steps s_t with
       | Some s ->
@@ -2164,7 +2224,8 @@ and handle_norm_request (cfg:Cfg.cfg) env stack (k : norm_request_kind) (hd : te
                                     with in_full_norm_request=true;
                                           for_extraction=cfg.steps.for_extraction})
                       ; delta_level = delta_level
-                      ; normalize_pure_lets = true } in
+                      ; normalize_pure_lets = true
+                      ; global_values = None } in
     (* We reduce the term in an empty stack to prevent unwanted interactions.
     Later, we rebuild the normalized term with the current stack. This is
     not a tail-call, but this happens rarely enough that it should not be a problem. *)
@@ -2871,6 +2932,10 @@ and rebuild (cfg:cfg) (env:env) (stack:stack) (t:term) : ML term =
         else (memo, List.rev rev_cargs) :: projectee_memos
       in
       resume_projector rev_cargs projectee_memos st
+    | MemoGlobal _ :: _ ->
+      (* The definition's whole value is wanted for the table: evaluate the
+         arguments rather than selecting one closure. *)
+      None
     | Projector (cfg0, projectee_env, _, args, n_indexed,
                  d, is_disc, idx, r) :: st ->
       (match (U.un_uinst t).n with
@@ -3041,6 +3106,17 @@ and do_rebuild (cfg:cfg) (env:env) (stack:stack) (t:term) : ML term =
         set_memo cfg r (env, t);
         log cfg  (fun () -> Format.print1 "\tSet memo %s\n" (show t));
         rebuild cfg env stack t
+
+      | MemoGlobal (tab, key, cfg)::stack ->
+        HashTable.add tab key t;
+        log cfg (fun () -> Format.print2 "\tSet global value %s = %s\n" key (show t));
+        (* The value is weak: a strong caller normalizes it further, and a
+           value that may still reduce, e.g. a function exposed under an
+           ascription, is normalized again against its arguments. *)
+        if maybe_weakly_reduced t
+           && (not cfg.steps.weak || (match stack with Arg _ :: _ -> true | _ -> false))
+        then norm cfg env stack t
+        else rebuild cfg env stack t
 
       | Projector (cfg0, projectee_env, head, args, n_indexed,
                    d, is_disc, idx, r) :: stack ->
@@ -3265,7 +3341,7 @@ and do_rebuild (cfg:cfg) (env:env) (stack:stack) (t:term) : ML term =
                     dont_unfold_attr = None;
              }
              in
-            ({cfg with delta_level=new_delta; steps=steps; strong=true})
+            ({cfg with delta_level=new_delta; steps=steps; strong=true; global_values=None})
           in
           let norm_or_whnf env t =
             if whnf
@@ -3534,13 +3610,28 @@ and norm_residual_comp cfg env (rc:residual_comp) : ML residual_comp =
 
 let reflection_env_hook = mk_ref None
 
-let normalize_with_prim_step_set ps s e (t:term) =
+type norm_ctx = {
+  nc_cfg : Cfg.cfg;
+  nc_steps : steps;
+}
+
+let new_norm_ctx_with_prim_step_set ps s e : ML norm_ctx =
+  { nc_cfg = config_with_prim_step_set ps s e; nc_steps = s }
+
+let new_norm_ctx s e : ML norm_ctx =
+  new_norm_ctx_with_prim_step_set (Cfg.prim_steps_with []) s e
+
+let normalize_with_ctx (ctx:norm_ctx) e (t:term) : ML term =
   Stats.record "norm_term" fun () ->
+  let s = ctx.nc_steps in
   let is_nbe = is_nbe_request s in
   let maybe_nbe = if is_nbe then " (NBE)" else "" in
   Errors.with_ctx ("While normalizing a term" ^ maybe_nbe) (fun () ->
     Profiling.profile (fun () ->
-      let c = config_with_prim_step_set ps s e in
+      let c =
+        if BU.physical_equality ctx.nc_cfg.tcenv e then ctx.nc_cfg
+        else { ctx.nc_cfg with tcenv = e }
+      in
       reflection_env_hook := Some e;
       plugin_unfold_warn_ctr := 1;
       log_top c (fun () -> Format.print2 "\nStarting normalizer%s for (%s) {\n" maybe_nbe (show t));
@@ -3559,6 +3650,9 @@ let normalize_with_prim_step_set ps s e (t:term) =
     (Some (Ident.string_of_lid (Env.current_module e)))
     "FStarC.TypeChecker.Normalize.normalize_with_primitive_steps"
   )
+
+let normalize_with_prim_step_set ps s e (t:term) =
+  normalize_with_ctx (new_norm_ctx_with_prim_step_set ps s e) e t
 
 let normalize_with_primitive_steps ps s e (t:term) =
   normalize_with_prim_step_set (Cfg.prim_steps_with ps) s e t

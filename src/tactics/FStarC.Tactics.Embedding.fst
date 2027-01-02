@@ -533,6 +533,37 @@ let e_tref_nbe #a =
       mkFV (S.lid_as_fv PC.tref_lid None) [U_zero] [NBETerm.as_arg term_t])
   ; NBETerm.e_typ = (fun () -> ET_app (PC.tref_lid |> Ident.string_of_lid, [ET_abstract])) }
 
+let t_norm_ctx = S.fv_to_tm (S.lid_as_fv PC.norm_ctx_lid None)
+
+instance e_norm_ctx : embedding norm_ctx = e_lazy Lazy_norm_ctx t_norm_ctx
+
+let e_norm_ctx_nbe =
+  let embed_norm_ctx _cb (c:norm_ctx) : ML NBETerm.t =
+    let li = { lkind = Lazy_norm_ctx
+             ; blob = FStar.Dyn.mkdyn c
+             ; ltyp = t_norm_ctx
+             ; rng = Range.dummyRange }
+    in
+    let thunk = Thunk.mk (fun () -> NBETerm.mk_t <| NBETerm.Constant (NBETerm.String ("(((norm_ctx.nbe)))", Range.dummyRange))) in
+    NBETerm.mk_t (NBETerm.Lazy (Inl li, thunk))
+  in
+  let unembed_norm_ctx _cb (t:NBETerm.t) : ML (option norm_ctx) =
+    match NBETerm.nbe_t_of_t t with
+    | NBETerm.Lazy (Inl {blob=b; lkind = Lazy_norm_ctx}, _) ->
+      Some <| FStar.Dyn.undyn b
+    | _ ->
+      if !Options.debug_embedding then
+        Err.log_issue0
+          Err.Warning_NotEmbedded
+          (Format.fmt1 "Not an embedded NBE norm_ctx: %s\n"
+             (NBETerm.t_to_string t));
+      None
+  in
+  { NBETerm.em = embed_norm_ctx
+  ; NBETerm.un = unembed_norm_ctx
+  ; NBETerm.typ = (fun () -> mkFV (S.lid_as_fv PC.norm_ctx_lid None) [] [])
+  ; NBETerm.e_typ = (fun () -> ET_app (PC.norm_ctx_lid |> Ident.string_of_lid, [])) }
+
 let e_guard_policy =
     let embed_guard_policy (rng:Range.t) (p : guard_policy) : term =
         match p with

@@ -67,3 +67,8 @@ inline_for_extraction
 let issues = list FStar.Issue.issue
 
 val tref (a:Type) : Type0
+
+(** A normalization context: a list of normalization steps, and the values
+of top-level definitions computed so far by normalizations in the context.
+See [new_norm_ctx]. *)
+val norm_ctx : Type0

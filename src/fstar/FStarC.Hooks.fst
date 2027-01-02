@@ -51,6 +51,7 @@ let lazy_chooser (k:Syntax.Syntax.lazy_kind) (i:Syntax.Syntax.lazyinfo) : ML Syn
     | Syntax.Syntax.Lazy_universe_uvar    -> FStarC.Syntax.Util.exp_string "((universe_uvar))"
     | Syntax.Syntax.Lazy_issue            -> FStarC.Syntax.Util.exp_string "((issue))"
     | Syntax.Syntax.Lazy_tref             -> FStarC.Syntax.Util.exp_string "((tref))"
+    | Syntax.Syntax.Lazy_norm_ctx         -> FStarC.Syntax.Util.exp_string "((norm_ctx))"
 
     | Syntax.Syntax.Lazy_embedding (_, t) -> Thunk.force t
     | Syntax.Syntax.Lazy_extension s      -> FStarC.Syntax.Util.exp_string (Format.fmt1 "((extension %s))" s)

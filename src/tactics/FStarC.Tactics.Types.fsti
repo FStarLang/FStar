@@ -139,3 +139,5 @@ val check_goal_solved' : goal -> ML (option term)
 val check_goal_solved  : goal -> ML bool
 
 type tref (a:Type) = ref a
+
+type norm_ctx = FStarC.TypeChecker.Normalize.norm_ctx

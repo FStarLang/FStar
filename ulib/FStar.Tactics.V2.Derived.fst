@@ -497,6 +497,14 @@ let norm_term (s : list norm_step) (t : term) : Tac term =
     in
     norm_term_env e s t
 
+(** Like [norm_term], with a normalization context (see [new_norm_ctx]). *)
+let norm_term_with_ctx (ctx : norm_ctx) (t : term) : Tac term =
+    let e =
+        try cur_env ()
+        with | _ -> top_env ()
+    in
+    norm_term_env_with_ctx ctx e t
+
 (** Join all of the SMT goals into one. This helps when all of them are
 expected to be similar, and therefore easier to prove at once by the SMT
 solver. TODO: would be nice to try to join them in a more meaningful

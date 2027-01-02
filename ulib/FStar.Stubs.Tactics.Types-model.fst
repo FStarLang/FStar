@@ -27,3 +27,4 @@ let tracepoint _ = true
 let set_proofstate_range ps _ = ps
 
 let tref _ = bool
+let norm_ctx = bool
