@@ -2581,6 +2581,20 @@ and spec_arg_replacement (cfg:cfg) (t:term) : ML (option term) =
     if n < List.length rs then List.nth rs n else None
   | _ -> None
 
+and next_arg_is_type (cfg:cfg) (t:term) : ML bool =
+  let hd, args = U.head_and_args_full t in
+  match (U.un_uinst (SS.compress hd)).n with
+  | Tm_fvar fv ->
+    begin match Env.try_lookup_lid cfg.tcenv (S.lid_of_fv fv) with
+    | Some ((_, ty), _) ->
+      let bs, _ = U.arrow_formals_comp ty in
+      let i = List.length args in
+      if i >= List.length bs then false
+      else Tm_type? (SS.compress (List.nth bs i).binder_bv.sort).n
+    | None -> false
+    end
+  | _ -> false
+
 and maybe_simplify cfg env stack tm : ML (term & bool) =
     let tm', renorm = maybe_simplify_aux cfg env stack tm in
     if cfg.debug.b380
@@ -3084,10 +3098,11 @@ and do_rebuild (cfg:cfg) (env:env) (stack:stack) (t:term) : ML term =
         let t = S.extend_app t (closure_as_term cfg env_arg tm, aq) r in
         rebuild cfg env stack t
 
-      (* [DelayedImplicits]: an implicit argument, usually a type, is not
-         normalized. *)
+      // Extraction needs the existing normalization and erasure of arguments.
       | Arg (Clos(env_arg, tm, _, _), Q_Implicit, r) :: stack
-            when cfg.steps.delayed_implicits && not (is_partial_primop_app cfg t) ->
+            when not (cfg.steps.force_implicits || cfg.steps.hnf || erasing_spec_args cfg)
+              && not (is_partial_primop_app cfg t)
+              && next_arg_is_type cfg t ->
         let t = S.extend_app t (closure_as_term cfg env_arg tm, Q_Implicit) r in
         rebuild cfg env stack t
 

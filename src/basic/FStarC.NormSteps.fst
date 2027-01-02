@@ -28,7 +28,7 @@ type norm_step =
   | Unmeta : norm_step
   | Unascribe // Remove type ascriptions [t <: ty ~> t]
   | ReduceProjections : norm_step
-  | DelayedImplicits // Do not normalize implicit arguments when rebuilding an application
+  | ForceImplicits // Normalize implicit arguments like explicit ones
 
 irreducible
 let simplify = Simpl
@@ -91,4 +91,4 @@ irreducible
 let reduce_projections = ReduceProjections
 
 irreducible
-let delayed_implicits = DelayedImplicits
+let force_implicits = ForceImplicits

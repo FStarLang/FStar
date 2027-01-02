@@ -295,6 +295,7 @@ let signed_int2bv_bv_sext #n #i a =
     assert (U.from_vec #(i + n) extended == a);
     assert (I.from_vec #(i + n) extended == a);
     FStar.Math.Lemmas.small_mod a (pow2 (i + n));
+    assert (a < pow2 (i + n) / 2);
     assert (I.to_int_t (i + n) a == a)
   );
   assert

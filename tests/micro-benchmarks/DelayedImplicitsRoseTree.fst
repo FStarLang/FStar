@@ -1,9 +1,9 @@
 module DelayedImplicitsRoseTree
 
 (* A large evaluation whose result has many implicit type arguments: a rose
-   tree of triples of an abbreviation. With [delayed_implicits], the
+   tree of triples of an abbreviation. By default, the
    implicit arguments of [Node], [Cons], [Nil] and the tuple constructor
-   stay as written ([triple], [rose triple], [label]); without it, each one
+   stay as written ([triple], [rose triple], [label]); with [force_implicits], each one
    is normalized, unfolding [label] to its refinement. The tree has 5461
    nodes; compare the two declarations with --timing. *)
 
@@ -27,8 +27,8 @@ let steps = [delta; zeta; iota; primops]
 
 let big () = build 6 4 1
 
-let with_delayed_implicits = assert True by (
-  let _ = norm_term (delayed_implicits :: steps) (`(big ())) in ())
-
-let without_delayed_implicits = assert True by (
+let default_implicits = assert True by (
   let _ = norm_term steps (`(big ())) in ())
+
+let forced_implicits = assert True by (
+  let _ = norm_term (force_implicits :: steps) (`(big ())) in ())
