@@ -179,9 +179,12 @@ CNOGREP_MonoAttrI += "MonoAttrI_f(size_t n"
 # Section 93.  An array is a pointer wherever it stands: as a parameter, and
 # as a component of a tuple a monomorphized projection reads out of.
 C_TESTS += ArrTup
-CGREP_ArrTup += "static uint32_t *ArrTup_get_arr(FStar_Pervasives_Native_tuple2__uint32_ptr_unit p)"
+# The [unit] component leaves the array alone in its tuple, so these two are
+# identities on a pointer, which only being a root keeps.
+EXTRA_ArrTup = --custard_entry ArrTup.get_arr --custard_entry ArrTup.get_snd
+CGREP_ArrTup += "uint32_t *ArrTup_get_arr(uint32_t *p)"
 CGREP_ArrTup += "static uint32_t *ArrTup_three(FStar_Pervasives_Native_tuple2__uint32_ptr_tuple2_uint32_ptr_uint32_ptr p)"
-CGREP_ArrTup += "static uint32_t *ArrTup_get_snd(FStar_Pervasives_Native_tuple2__unit_uint32_ptr p)"
+CGREP_ArrTup += "uint32_t *ArrTup_get_snd(uint32_t *p)"
 
 # Section 106.  The rule one level down: two tuples whose only difference is
 # the element type of an array nested inside an [option] must not share one

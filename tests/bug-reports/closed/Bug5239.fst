@@ -101,3 +101,18 @@ let restrict_t (#c: Type0) (f: (b:bool -> Tot (fam c b))) : (x:t -> Tot (fam c x
 [@@expect_failure [19]]
 let restrict_t_inj (#c: Type0) (f g: (b:bool -> Tot (fam c b)))
   : Lemma (requires restrict_t f == restrict_t g) (ensures f false == g false) = ()
+
+(* The SMT encoding has an axiom [l = g] for a lambda [l] of the form
+   [fun x -> g x]. Here [g] is not a function: it is [3] if [b] is false. So the
+   axiom must require that [g] has the type of [l]. *)
+let coerce_eq (#a #b:Type0) (x:a) (_:squash (a == b)) : b = x
+let use_neg (f:(x:int{x < 0}) -> int) : bool = true
+let use_nat (f:nat -> int) : bool = true
+let mention (b:bool) : prop = True
+
+[@@expect_failure [19]]
+let eta_ill_typed (b:bool{b == false}) : Lemma (has_type 3 (int -> int)) =
+  let r =
+    b && use_neg (fun (x:int{x < 0}) -> (if b then (fun (x:int{x < 0}) -> x) else coerce_eq 3 ()) x)
+      && use_nat (fun (x:nat) -> (if b then (fun (x:nat) -> x) else coerce_eq 3 ()) x) in
+  assert (mention r)

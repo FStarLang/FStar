@@ -378,6 +378,7 @@ let lemma_walk_from_canonical_all_used #kt #kv (repr : repr_t kt kv) (off : nat{
         assert (1 % sz == 1);
         assert (((cidx + off') % sz + 1) % sz == (cidx+off'+1) % sz);
         aunb_shrink repr ((cidx+off')%sz) (off-off') k;
+        assert (all_used_not_by repr ((cidx+(off'+1))%sz) (off-(off'+1)) k);
         aux (off'+1) ()
       end
   in

@@ -505,8 +505,8 @@ checks the result; a coercion that the elaborator misses is a type error.
   expected type. It applies to terms without effects.
 * While the types still contain unification variables, the term is wrapped in
   a `Meta_coerce_domains` node. `TcUtil.resolve_coercions` replaces the node by
-  the expansion, or drops it if the domains turn out to be equal. Every path that elaborates
-  a term must call it once the unification variables are solved. The node has no
+  the expansion, or drops it if the domains turn out to be equal. Every path
+  that elaborates a term must call it once the unification variables are solved. The node has no
   meaning for Core, which ignores it.
 * In the body of a `let rec`, the domain of a recursive occurrence is restricted
   by the termination refinement, so the occurrence is coerced too. Core rejects
@@ -525,6 +525,10 @@ The SMT encoding records the domain of every function:
   restrictions of `g` equal if they have the same domain, in both cases
   up to provable equivalence. So `f` coerced to `i:nat{i < n + 1} -> t` and to
   `i:nat{i < 1 + n} -> t` are equal for the solver.
+* If all binders have the types of the formals of `g`, the axiom is
+  `HasType g t ==> f = g`, with the type `t` of `f`. The premise is necessary:
+  an axiom is closed over the free variables of `g` without their types, so
+  `g` can have values that are not functions.
 
 ### 6.5 Non-recursive `let`
 

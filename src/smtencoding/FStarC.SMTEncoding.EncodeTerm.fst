@@ -1595,19 +1595,25 @@ and encode_term (t:typ) (env:env_t) : ML (term         (* encoding of t, expects
                 (* [formals] is derived from the head's type, whose arrow spine need
                    not match the arity the symbol was declared with (a projector of
                    a function-typed field, say).  The declared arity is what the
-                   symbol's axioms are stated at, so accept it too. *)
-                let declared_arity_matches (l:lident) =
+                   symbol's axioms are stated at, so accept it too.  Given more
+                   arguments than that, apply the symbol to the first ones and
+                   curry the rest: going through the token instead would require
+                   proving that the arguments are well-typed, see
+                   [name_tok_corr_formula] in FStarC.SMTEncoding.Encode. *)
+                let saturates_declared_arity (l:lident) =
                   match FStarC.SMTEncoding.Env.lookup_fvar_binding env l with
-                  | Some fvb -> fvb.smt_arity = List.length args
+                  | Some fvb ->
+                    fvb.smt_arity = List.length args
+                    || (0 < fvb.smt_arity && fvb.smt_arity < List.length args)
                   | None -> false
                 in
                 match head.n with
                 | Tm_uinst({n=Tm_fvar fv}, us)
                     when (List.length formals = List.length args
-                          || declared_arity_matches fv.fv_name) ->
+                          || saturates_declared_arity fv.fv_name) ->
                   encode_full_app fv.fv_name (List.map encode_universe us)
                 | Tm_fvar fv when (List.length formals = List.length args
-                                   || declared_arity_matches fv.fv_name) ->
+                                   || saturates_declared_arity fv.fv_name) ->
                   encode_full_app fv.fv_name []
                 | _ ->
                     if List.length formals > List.length args
@@ -1759,10 +1765,24 @@ and encode_term (t:typ) (env:env_t) : ML (term         (* encoding of t, expects
                   | Some g ->
                     let k = n_restricted_binders env bs g in
                     let g, decls''' = encode_term g env in
+                    (* The free variables may have any value here, also one
+                       outside of their type. Then [g] may be anything, e.g.
+                       an integer, while [f] is always a function. So even if
+                       [k = 0] we cannot equate them unconditionally. There is
+                       no typing axiom for curried partial applications. *)
+                    let is_curried_app =
+                      match g with
+                      | App (Var "ApplyTT") _ _ -> true
+                      | _ -> false
+                    in
                     let fact =
-                      if k = 0 then mkEq (f, g)
-                      else if k <= max_restriction_arity then mk_IsRestriction k f g
-                      else mkImp (funDomain_axioms t0.pos g [] vars guards, mkEq (f, g))
+                      match arrow_t_opt with
+                      | Some t when k = 0 && not is_curried_app ->
+                        mkImp (mk_HasTypeWithFuel None g t, mkEq (f, g))
+                      | _ ->
+                        let k = if k = 0 then List.length bs else k in
+                        if k <= max_restriction_arity then mk_IsRestriction k f g
+                        else mkImp (funDomain_axioms t0.pos g [] vars guards, mkEq (f, g))
                     in
                     let a_name = "eta_"^fsym in
                     [Util.mkAssume(mkForall t0.pos ([[f]], cvars, fact), Some a_name, a_name)],

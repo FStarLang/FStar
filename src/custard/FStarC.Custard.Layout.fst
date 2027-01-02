@@ -22,6 +22,7 @@ open FStarC.List
 open FStarC.Custard.Syntax
 
 module BU = FStarC.Util
+module Builtins = FStarC.Custard.Builtins
 module HashTable = FStarC.HashTable
 module Options = FStarC.Options
 module Prof = FStarC.Custard.Prof
@@ -722,6 +723,7 @@ let record_verdict (dt:dtype) : ML bool =
      [FStarC.Parser.Frontend.code_fragment] is a record in both, and leaving it
      a variant would emit a constructor pattern for an OCaml record. *)
   if has_flag dt.dt_flags Realized then has_flag dt.dt_flags SourceRecord else
+  if Builtins.keeps_tuple_ctor dt.dt_name then false else
   match dt.dt_body with
   | TVariant [(_, fs)] -> Cons? fs
   | _ -> false

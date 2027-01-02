@@ -1062,8 +1062,9 @@ and declToSmt z3options decl : ML string =
   render <| declToSmt' (Options.keep_query_captions())  z3options decl
 
 (* [IsRestriction_n f g] says that [f] is a function of [n] arguments and agrees
-   with [g] on its domain, including the domains of [f x1], [f x1 x2], ... A function is determined by its domain and by its
-   values there, so two restrictions of [g] with the same domain are equal. *)
+   with [g] on its domain, including the domains of [f x1], [f x1 x2], ...
+   A function is determined by its domain and by its values there, so two
+   restrictions of [g] with the same domain are equal. *)
 and restriction_axioms (n:int) : ML string =
   let rec upto (i:int) : ML (list int) = if i = 0 then [] else upto (i - 1) @ [i] in
   let x (i:int) : ML string = "x" ^ show i in

@@ -8,7 +8,7 @@ module PostconditionDomain
 
 let positive_post (y:pos) : prop = True
 
-[@@expect_failure [19; 19]]
+[@@expect_failure [19]]
 let by_name () : Pure int (ensures positive_post) = -1
 
 [@@expect_failure [189]]

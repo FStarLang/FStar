@@ -702,16 +702,20 @@ let encode_free_var uninterpreted env fv us tt t_norm quals is_type_ctor : ML (d
                    equate the two, and use the function symbol for full applications *)
                  let vtok = get_vtok() in
                  let vtok_decl = Term.DeclFun vtok univ_sorts Term_sort None in
+                 //Two functions are equal when they agree on their domain, and then
+                 //their tokens are equal. So the token may only be related to the
+                 //function symbol on the domain. See #5161.
                  let name_tok_corr_formula pat =
+                     let corr = mkImp(guard, mkEq(vtok_app, vapp)) in
                      match univ_fvs with
                      | [] ->
                        mkForall (S.range_of_fv fv)
-                                ([[pat]], vars, mkEq(vtok_app, vapp))
+                                ([[pat]], vars, corr)
                                 //use the patterns provided by the caller
                      | _ ->
                        let inner_quant =
                          mkForall (S.range_of_fv fv)
-                                  ([[vtok_app];[vapp]], vars, mkEq(vtok_app, vapp))
+                                  ([[vtok_app];[vapp]], vars, corr)
                                   //patterns for rewriting in both directions
                                   //since it is nested within a quantifier guarded by
                                   //a universe-application of the token
@@ -1086,7 +1090,7 @@ let encode_top_level_let :
                                 (show binders)
                                 (show body);
                 (* Encode binders *)
-                let vars, guards, env', binder_decls, _ = encode_binders None binders env' in
+                let vars, _binder_guards, env', binder_decls, _ = encode_binders None binders env' in
                 let vars, app =
                     if fvb.fvb_thunked
                     && vars = []
@@ -1106,9 +1110,12 @@ let encode_top_level_let :
                   | _ -> false
                 in
                 let make_eqn pat app body =
-                    //As for a lambda, the equation may only be used on the domain
+                    //No guards are needed: [fvb.smt_id] is a fresh symbol, and this merely
+                    //defines it, also outside of its domain. Function equalities, which
+                    //only hold on the domain, are about the token instead; see the
+                    //guard in [name_tok_corr_formula].
                     Util.mkAssume(mkForall (S.range_of_lbname lbn)
-                                           ([[pat]], vars, mkImp(mk_and_l guards, mkEq(app,body))),
+                                           ([[pat]], vars, mkEq(app,body)),
                                   Some (Format.fmt1 "Equation for %s" (string_of_lid flid)),
                                   ("equation_" ^ fvb.smt_id))
                 in

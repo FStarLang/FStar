@@ -24,6 +24,7 @@ open FStarC.Custard.Syntax
 open FStarC.Errors.Msg
 
 module E      = FStarC.Errors
+module Builtins = FStarC.Custard.Builtins
 module HashTable = FStarC.HashTable
 module GenSym = FStarC.GenSym
 module Format = FStarC.Format
@@ -2801,7 +2802,8 @@ type ctor_info = {
   ci_count:  int;                (* how many constructors that type has *)
   ci_params: list string;        (* that type's parameters, in order *)
   ci_fields: list (string & cty);
-  ci_realized: bool;             (* realized, and a variant there (section 8.2) *)
+  ci_keep_ctor: bool;            (* a realized variant (section 8.2), or a tuple
+                                    the backend knows by its constructor *)
   ci_exn: bool;                  (* a [DExn] constructor: its type is [exn] *)
 }
 
@@ -2817,7 +2819,8 @@ let ctor_infos (prog:program) : ML (HashTable.t string ctor_info) =
         let fs = fs |> List.map (fun (f, c) -> (f, (match c with TInline c -> c | c -> c))) in
         HashTable.add m (string_of_name cn)
           { ci_owner = tn; ci_count = n; ci_params = ps; ci_fields = fs;
-            ci_realized = has_flag fl Realized && not (has_flag fl SourceRecord);
+            ci_keep_ctor = (has_flag fl Realized && not (has_flag fl SourceRecord)) ||
+                           Builtins.keeps_tuple_ctor tn;
             ci_exn = false })
     (* A record is keyed on its type, which is what [ERecord], [EProj] and
        [PRecord] all name.  It has one "constructor" by construction. *)
@@ -2825,7 +2828,8 @@ let ctor_infos (prog:program) : ML (HashTable.t string ctor_info) =
       let fs = fs |> List.map (fun (f, c) -> (f, (match c with TInline c -> c | c -> c))) in
       HashTable.add m (string_of_name tn)
         { ci_owner = tn; ci_count = 1; ci_params = ps; ci_fields = fs;
-          ci_realized = has_flag fl Realized && not (has_flag fl SourceRecord);
+          ci_keep_ctor = (has_flag fl Realized && not (has_flag fl SourceRecord)) ||
+                           Builtins.keeps_tuple_ctor tn;
           ci_exn = false }
     (* Section 116.  An exception constructor belongs here too.  [Prims.exn]
        is extensible and so has no [DType] to walk, which is why this table
@@ -2845,7 +2849,7 @@ let ctor_infos (prog:program) : ML (HashTable.t string ctor_info) =
           ci_fields = de.de_args |> List.mapi (fun i c ->
                         ("_" ^ string_of_int i,
                          (match c with TInline c -> c | c -> c)));
-          ci_realized = false; ci_exn = true }
+          ci_keep_ctor = false; ci_exn = true }
     | _ -> ());
   m
 
@@ -2887,9 +2891,8 @@ let irrefutable (tbl:HashTable.t string ctor_info) (p:pat) (body:expr)
      [match] into an [EProj] here would name a label the realization does not
      have.  A realized type the source wrote as a record is not one of these:
      its realization is an OCaml record, [records] does convert it, and its
-     labels are exactly the source's.  C and Cherry have no realizations: a
-     tuple is a struct with fields [_1], [_2], ..., and its one-arm match is
-     a projection like any other on C (see [projects_realized]).  On Cherry,
+     labels are exactly the source's.  C has no realizations, so a one-arm
+     match is always a projection there (see [projects_realized]).  On Cherry,
      projecting one component out of a borrowed tuple, as [fst] does, does
      not copy the others; but a pattern whose [body] uses several components
      stays a match, which Cherry turns into moving them out of a dying owned
@@ -2899,7 +2902,7 @@ let irrefutable (tbl:HashTable.t string ctor_info) (p:pat) (body:expr)
     let binds_one =
       List.length (List.filter (fun q -> match q with PVar v -> occurs v body | _ -> false) ps) <= 1 in
     (match single_ctor tbl cn with
-     | Some ci when (not ci.ci_realized || projects_realized ()
+     | Some ci when (not ci.ci_keep_ctor || projects_realized ()
                      || (Options.codegen_c () && binds_one))
                  && List.length ps = List.length ci.ci_fields && plain ps ->
        Some (cn, List.zip ci.ci_fields ps)
@@ -3250,9 +3253,7 @@ let rec unbuild (infos:HashTable.t string ctor_info) (x:expr) : ML expr =
      discarded-read deletion of section 99 draws as well.
 
      The [let] itself is then simply gone: [only_projected] says the variable
-     has no other reader.  Nothing here changes a declared type --- a one-field
-     struct behind an erased [unit] tail is still declared, it is just no
-     longer built. *)
+     has no other reader.  Nothing here changes a declared type. *)
   | ELet (v, t, rhs, b) ->
     let rhs = g rhs in
     let b = g b in
